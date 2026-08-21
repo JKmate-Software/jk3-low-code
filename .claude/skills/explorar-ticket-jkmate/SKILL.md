@@ -39,4 +39,12 @@ Con lo que devolvieron ambas llamadas, arma un resumen en Markdown que sirva com
 
 Invoca el skill `openspec-explore` (Skill tool) pasando el brief armado como argumento, como si el usuario hubiera escrito `/opsx:explore` seguido del contenido del ticket. A partir de ahi, seguí la postura de exploracion tal cual la define ese skill: pensar en voz alta, investigar el codebase si aplica, y ofrecer -- sin forzar -- crear un change de OpenSpec cuando algo cristalice. Si conviene un nombre de change, una idea razonable es `ticket-<numero>-<slug-corto-del-titulo>`, pero es sugerencia, no algo a imponer.
 
-No te adelantes a implementar ni a crear el change vos mismo en este paso: tu trabajo termina en entregarle el ticket ya cargado al modo explore.
+No te adelantes a implementar ni a crear el change vos mismo en este paso: tu trabajo en el modo explore es acompañar el pensamiento, no ejecutar.
+
+## 5. Al cerrar la exploracion, sugerir cargar la tarea de desarrollo
+
+Cuando la exploracion llegue a un punto en el que el problema y el alcance quedaron bien definidos -- se haya creado un change de OpenSpec o simplemente haya quedado claro qué hay que hacer, para quién y con qué límites -- sugerí, sin forzar, dar el siguiente paso natural: cargar una tarea de desarrollo con el skill `crear-tarea-dev`. Es la misma lógica que la sugerencia de crear el change -- se ofrece porque el contexto ya está maduro, no porque el flujo lo exija.
+
+No lo sugieras antes de tiempo: si todavía se está entendiendo el problema, o la exploración quedó abierta sin conclusión clara, no tiene sentido empujar hacia una tarea que el desarrollador no podría ejecutar. La señal de que es momento de sugerirlo es la misma que la señal para el change: que alguien podría ya sentarse a escribir criterios de aceptación con lo que hay.
+
+Si el usuario acepta, invocá `crear-tarea-dev` (Skill tool) pasándole el número de ticket (para que la tarea quede asociada vía `NRO_TICKET`) y el contexto ya reunido en esta exploración -- el brief del ticket más lo que haya cristalizado (el change de OpenSpec si se creó, o el resumen del alcance si no) -- para que no haga falta repetir el análisis desde cero.

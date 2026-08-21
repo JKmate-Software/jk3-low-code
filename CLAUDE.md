@@ -1,4 +1,4 @@
-# CLAUDE.md
+﻿# CLAUDE.md
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
@@ -86,6 +86,11 @@ pero no deberían sorprenderte):
 `DESARROLLO/Reportes/` y `DESARROLLO/Plantillas/` siguen el mismo esquema de checkout por
 desarrollador que los formularios: solo aparecen montadas las carpetas que ya se tomaron en esta
 instancia — no asumir que un reporte/plantilla existe en disco solo porque el formulario lo usa.
+
+## Documentación
+
+Toda documentación (notas de tickets, resúmenes, guías, etc.) que no sea un `AGENTS.md`/`README_IA.md`
+puntual de un formulario va dentro de la carpeta `docs/` en la raíz del repo, nunca suelta en la raíz.
 
 ## MCP servers
 

@@ -1,32 +1,52 @@
 schema: spec-driven
 
-# Project context (optional)
-# This is shown to AI when creating artifacts.
-# Add your tech stack, conventions, style guides, domain knowledge, etc.
-# Example:
-#   context: |
-#     Tech stack: TypeScript, React, Node.js
-#     We use conventional commits
-#     Domain: e-commerce platform
+# Project context
+# Shown to AI when creating artifacts.
+context: |
+  Idioma: Español (todos los artefactos).
 
-# Per-artifact rules (optional)
-# Add custom rules for specific artifacts.
-# Example:
-#   rules:
-#     proposal:
-#       - Keep proposals under 500 words
-#       - Always include a "Non-goals" section
-#     tasks:
-#       - Break tasks into chunks of max 2 hours
+  Testing E2E: playwright/ (Node + @playwright/test), abre formularios reales
+  logueando contra la instancia local. Config por instancia en
+  playwright/local/<Instancia>.json (no versionada, ver docs/testing/playwright-config.md).
+  Specs en playwright/specs/<nombre-formulario>.spec.js.
+  NUNCA `npm install` dentro de playwright/ (disco montado por WinFsp, corrompe
+  paquetes) — toolchain aparte, ver playwright/README.md.
 
-# Per-operation guidance (optional)
-# Add advisory guidance for how apply and archive work should be conducted.
-# This is separate from artifact rules above.
-# Example:
-#   operations:
-#     apply:
-#       guidance:
-#         - Keep test summaries concise
-#     archive:
-#       guidance:
-#         - Summarize the archive outcome before finishing
+  Objetos de negocio (control, webservice/procedure, tabla, evento): citar por
+  ID/nombre real (`CHKTOD`, `PROC_SEL_MOV_TRASL_CLI`), nunca descripción genérica.
+  Capabilities: nombrar por concepto de negocio en kebab-case (`traslado-anticipo-cliente`),
+  no por nombre técnico del formulario (`generar_traslado_anticipo_cl`).
+
+  Delta specs: capability-path anidado bajo el formulario,
+  `<formulario_snake_case>/<capability-kebab-case>` (ej.
+  `consulta_de_comprobantes/consulta-comprobantes-devueltos`) →
+  `openspec/changes/<change>/specs/<formulario_snake_case>/<capability-kebab-case>/spec.md`.
+  El CLI soporta `/` en el id nativamente, así que sync/archive resuelve solo a
+  `openspec/specs/<formulario_snake_case>/<capability-kebab-case>/spec.md`.
+  EXCEPCIÓN: `changes/archive/` siempre queda plano (`archive/<fecha>-<nombre-change>`,
+  sin subcarpetas, nombre sin `/`) — no crear subcarpetas ahí a mano, rompe la
+  resolución de changes archivados por ID.
+
+# Per-artifact rules
+rules:
+  proposal:
+    - "'Impact' debe separar: código/formulario afectado (ruta completa), tools MCP para el cambio estructural, cambios de BD (o 'sin cambios de esquema'), y dependencias nuevas a declarar en dependencias.json."
+  specs:
+    - "Los escenarios deben usar los mismos identificadores concretos que la implementación (evento/handler, stored procedure, tabla, control) — nunca descripciones genéricas."
+  tasks:
+    - "Testing: cerrar con 'Testing automatizado (Playwright)' listando specs de playwright/specs/ a crear/actualizar y casos cubiertos. Cuando sea necesario (exploración interactiva contra una instancia real, validar un flujo antes de fijarlo en un spec versionado, o reproducir un caso puntual reportado en un ticket), sumar 'Testing con Claude in Chrome' detallando qué se ejercitó — es un complemento, no reemplaza a Playwright ni a la verificación manual. Para casos que ninguno de los anteriores puede cubrir (visual/layout, estado externo), agregar 'Verificación manual' solo para esos — nunca en reemplazo de lo automatizable. Cada ítem manual exige confirmación del desarrollador (preferentemente con captura; si no, descripción explícita de lo visto)."
+    - "Cambios estructurales de formulario (controles, columnas de grilla, eventos) deben nombrar la tool MCP exacta (`crear_control`, `modificar_control`, `crear_evento_control`) — nunca asumir edición manual de form.json/form.html."
+    - "Toda tanda de cambios estructurales termina con `compilar_y_previsualizar` + verificación en frío de form.json/form.html (releer el archivo, no confiar en el estado previo)."
+
+# Per-operation guidance
+operations:
+  apply:
+    guidance:
+      - "Antes de cerrar testing, correr SOLO el/los spec(s) del formulario tocado (no la suite completa) con el toolchain externo (playwright/README.md, nunca `npm install` en el repo) y confirmar que pasan."
+      - "Si el caso lo amerita, usar Claude in Chrome como complemento (no sustituto) de Playwright: útil para explorar el flujo antes de escribir el spec, o para validar un caso puntual contra una instancia real (credenciales en playwright/local/<Instancia>.json)."
+      - "No marcar 'Verificación manual' completa sin confirmación del desarrollador (captura o descripción explícita) — nunca asumirla."
+      - "Ningún DDL ni INSERT directo contra Firebird durante la implementación: mostrar el cambio como texto y esperar confirmación explícita del desarrollador antes de ejecutarlo."
+  archive:
+    guidance:
+      - "Mencionar en el resumen si Playwright pasó y qué spec(s) se tocaron."
+      - "Si el change agregó una dependencia nueva (webservice/browser/reporte), confirmar que está en dependencias/dependencias.json antes de archivar — si no, avisar."
