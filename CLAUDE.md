@@ -66,8 +66,14 @@ pero no deberían sorprenderte):
   lectura fresca (buscar el `ID` puntual en el archivo en vez de listar el árbol completo con
   `obtener_estado_formulario`, salvo que no tengas el VFS montado).
 - **Seguridad de datos**: ningún DDL (crear/alterar tabla, procedure, vista, trigger, índice) ni
-  `INSERT` se ejecuta directo contra la base — mostrar el cambio propuesto como texto y esperar
-  confirmación explícita del desarrollador humano primero.
+  `INSERT` se ejecuta directo contra la base. Cuando un change de OpenSpec implica crear/modificar un
+  objeto de BD, el script se escribe en `db-scripts/<NombreFormulario>/pendientes/<nombre>.sql` (ver
+  `db-scripts/README.md`; si el change toca más de un formulario, algo raro, preguntar al desarrollador
+  dónde ubicarlo) y se espera confirmación explícita del desarrollador antes de ejecutarlo. Si el
+  agente puede ejecutarlo (p.ej. vía `query_database`), lo hace tras la confirmación y mueve el
+  archivo a `aplicados/` con prefijo de fecha (`AAAAMMDD-nombre.sql`). Si no puede, le pide al
+  desarrollador que lo corra manualmente y recién cuando este confirma que lo aplicó, mueve el archivo
+  a `aplicados/` con el mismo prefijo.
 - **Exploración acotada**: `listar_webservices`/`listar_browsers`/`listar_reportes` exigen `filtro`
   obligatorio (máx. 20 resultados); no existe forma de listar el catálogo completo. Ante algo sin
   pista clara: máximo 1-2 búsquedas puntuales con la mejor hipótesis (o revisar
