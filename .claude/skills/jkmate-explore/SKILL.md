@@ -1,15 +1,20 @@
 ---
-name: explorar-ticket-jkmate
-description: Arranca una sesion de exploracion de OpenSpec (modo pensar, no implementar) anclada en un ticket real de soporte de JKmate. Recibe un numero de ticket, lo busca via el MCP mcp-tickets-jakemate (detalle + historial completo de mensajes y eventos) y usa esa informacion como punto de partida del modo explore. Usar siempre que el usuario pida "explorar el ticket <numero>", "investigar/entender el ticket <numero> antes de armar un change", o mencione "Explorar Ticket JKmate" explicitamente -- incluso si no dice "openspec" ni "explore" en la misma frase, porque justamente ese es el objetivo de este skill: traer el ticket y entrar en modo explore con ese contexto ya cargado.
+name: jkmate-explore
+description: Arranca una sesion de exploracion de OpenSpec (modo pensar, no implementar), opcionalmente anclada en un ticket real de soporte de JKmate. Recibe un numero de ticket, o una descripcion libre de un problema, y si corresponde a un ticket lo busca via el MCP mcp-tickets-jakemate (detalle + historial completo de mensajes y eventos) para usarlo como punto de partida del modo explore. Usar siempre que el usuario pida "explorar el ticket <numero>", "investigar/entender el ticket <numero> antes de armar un change", mencione "Explorar Ticket JKmate" explicitamente, o describa en texto libre un problema/reclamo real que podria estar asociado a un ticket de soporte -- incluso si no dice "openspec" ni "explore" ni da un numero, porque justamente ese es el objetivo de este skill: aclarar si hay un ticket detras, traerlo si existe, y entrar en modo explore con ese contexto ya cargado.
 ---
 
 Este skill conecta dos cosas que normalmente el usuario hace a mano: buscar un ticket de soporte en JKmate y despues pegarlo en una conversacion de exploracion de OpenSpec. Automatiza el paso de "traer el ticket", para que la exploracion arranque ya con el problema real sobre la mesa en vez de con un resumen escrito de memoria.
 
-## 1. Conseguir el numero de ticket
+## 1. Conseguir el punto de partida: numero de ticket o problema sin ticket
 
-El usuario lo pasa como argumento (ej. `/explorar-ticket-jkmate 4521`, "explorame el ticket 4521", "quiero investigar el reclamo 4521"). Es el `COD_RECLAMO` / `NRO_TICKET` que usan las herramientas del MCP `mcp-tickets-jakemate`.
+El usuario puede darte dos cosas distintas:
 
-Si no dio un numero, pedilo antes de seguir -- no adivines ni busques "el ultimo ticket". Si el usuario dio un texto en vez de un numero (por ejemplo el titulo del reclamo), usa `listar_tickets` o `listar_tickets_todos` para encontrar el numero correspondiente y confirmalo con el usuario antes de continuar si hay ambiguedad.
+- **Un numero de ticket** (ej. `/explorar-ticket-jkmate 4521`, "explorame el ticket 4521", "quiero investigar el reclamo 4521"). Es el `COD_RECLAMO` / `NRO_TICKET` que usan las herramientas del MCP `mcp-tickets-jakemate`. Con esto, segui directo al paso 2.
+- **Una descripcion libre de un problema**, sin numero (ej. "un cliente dice que no le anda el filtro de fechas en consulta de comprobantes"). Ahi no asumas nada en ninguna direccion: preguntale al usuario si ese texto corresponde a un ticket ya cargado en JKmate (y en ese caso pedile el numero, o buscalo vos con `listar_tickets`/`listar_tickets_todos` por titulo si te da pistas y confirmaselo antes de seguir) o si es un problema nuevo que todavia no tiene ticket.
+  - Si hay ticket: con el numero confirmado, segui al paso 2.
+  - Si no hay ticket: no llames a `detalle_ticket`/`historial_ticket` -- no hay nada que traer. Saltea directo al paso 4 (modo explore) usando la descripcion del usuario tal cual como brief de contexto.
+
+Si el usuario no dio ni numero ni descripcion del problema, pedile uno de los dos antes de seguir -- no adivines ni busques "el ultimo ticket".
 
 ## 2. Traer el ticket completo
 
@@ -21,6 +26,8 @@ Con el numero, llama en paralelo:
 Si `detalle_ticket` devuelve que el ticket no existe o da error, decíselo al usuario y pará ahí -- no sigas al modo explore sin ticket real. Si el historial viene vacio pero el detalle existe, segui igual con lo que haya (titulo + metadata) y avisa que no hay mensajes registrados.
 
 ## 3. Armar el brief de contexto
+
+Este paso solo aplica si hay ticket (si veniste del caso "sin ticket" del paso 1, saltealo -- el brief ya es la descripcion del usuario tal cual).
 
 Con lo que devolvieron ambas llamadas, arma un resumen en Markdown que sirva como punto de partida de la exploracion. No inventes campos que no vinieron en la respuesta ni fuerces una estructura fija -- listá lo que efectivamente hay. Como guia:
 
@@ -37,7 +44,7 @@ Con lo que devolvieron ambas llamadas, arma un resumen en Markdown que sirva com
 
 ## 4. Entrar en modo explore con ese contexto
 
-Invoca el skill `openspec-explore` (Skill tool) pasando el brief armado como argumento, como si el usuario hubiera escrito `/opsx:explore` seguido del contenido del ticket. A partir de ahi, seguí la postura de exploracion tal cual la define ese skill: pensar en voz alta, investigar el codebase si aplica, y ofrecer -- sin forzar -- crear un change de OpenSpec cuando algo cristalice. Si conviene un nombre de change, una idea razonable es `ticket-<numero>-<slug-corto-del-titulo>`, pero es sugerencia, no algo a imponer.
+Invoca el skill `openspec-explore` (Skill tool) pasando el brief armado (o, si no hay ticket, la descripcion del usuario) como argumento, como si el usuario hubiera escrito `/opsx:explore` seguido de ese contenido. A partir de ahi, seguí la postura de exploracion tal cual la define ese skill: pensar en voz alta, investigar el codebase si aplica, y ofrecer -- sin forzar -- crear un change de OpenSpec cuando algo cristalice. Si conviene un nombre de change y hay ticket, una idea razonable es `ticket-<numero>-<slug-corto-del-titulo>`; si no hay ticket, usa un slug basado en el problema. En ambos casos es sugerencia, no algo a imponer.
 
 No te adelantes a implementar ni a crear el change vos mismo en este paso: tu trabajo en el modo explore es acompañar el pensamiento, no ejecutar.
 
@@ -47,4 +54,4 @@ Cuando la exploracion llegue a un punto en el que el problema y el alcance queda
 
 No lo sugieras antes de tiempo: si todavía se está entendiendo el problema, o la exploración quedó abierta sin conclusión clara, no tiene sentido empujar hacia una tarea que el desarrollador no podría ejecutar. La señal de que es momento de sugerirlo es la misma que la señal para el change: que alguien podría ya sentarse a escribir criterios de aceptación con lo que hay.
 
-Si el usuario acepta, invocá `crear-tarea-dev` (Skill tool) pasándole el número de ticket (para que la tarea quede asociada vía `NRO_TICKET`) y el contexto ya reunido en esta exploración -- el brief del ticket más lo que haya cristalizado (el change de OpenSpec si se creó, o el resumen del alcance si no) -- para que no haga falta repetir el análisis desde cero.
+Si el usuario acepta, invocá `crear-tarea-dev` (Skill tool) pasándole el contexto ya reunido en esta exploración -- el brief del ticket (o la descripción del problema, si no había ticket) más lo que haya cristalizado (el change de OpenSpec si se creó, o el resumen del alcance si no) -- para que no haga falta repetir el análisis desde cero. Si hay ticket, pasale también el número para que la tarea quede asociada vía `NRO_TICKET`; si no hay ticket, la tarea se carga sin esa asociación.
