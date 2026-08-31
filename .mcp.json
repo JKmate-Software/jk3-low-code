@@ -1,10 +1,10 @@
 {
   "mcpServers": {
-    "jk3-futuronuevo": {
+    "jk3-DESARROLLO": {
       "command": "C:\\jakemate\\ADA_VFS\\ADA-JK3-FS.exe",
       "args": [
         "--mcp",
-        "--instance=futuronuevo"
+        "--instance=DESARROLLO"
       ]
     }
   }
