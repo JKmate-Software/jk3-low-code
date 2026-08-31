@@ -18,6 +18,66 @@ docs/                 # documentación (notas de tickets, guías, resúmenes)
 playwright/           # suite de testing E2E (ver docs/testing/)
 ```
 
+## Flujo de trabajo (skills `jkmate-*`)
+
+La planificación de un change se maneja siempre con las skills `jkmate-*` (`.claude/skills/`), nunca
+invocando los comandos `openspec-*` del plugin pelados — cada `jkmate-*` es una capa fina que agrega
+reglas específicas de este repo (trazabilidad con tarea/ticket, protocolo de compilación JK3, flujo
+seguro de `db-scripts/`, etc.) antes/después de delegar en el flujo real de OpenSpec.
+
+Flujo normal de un desarrollador sobre un change ya propuesto:
+
+```
+jkmate-propose -> jkmate-apply -> jkmate-archive
+                (jkmate-update, si hace falta ajustar el alcance
+                 antes de aplicar o antes de archivar)
+```
+
+- **`jkmate-propose`**: genera los artifacts (`proposal.md`, specs, `design.md`, `tasks.md`) a partir
+  de un número de tarea de desarrollador, un ticket de soporte, o una descripción libre.
+- **`jkmate-apply`**: implementa las tasks del change.
+- **`jkmate-archive`**: sincroniza specs y archiva el change una vez implementado.
+- **`jkmate-update`**: revisa/ajusta un change ya existente — se intercala antes de `apply` o antes de
+  `archive` solo cuando cambia algo del alcance ya propuesto, no es un paso fijo del flujo.
+
+`jkmate-explore` (modo de pensar, sin implementar) es el punto de entrada típico de un **rol
+analista** para investigar un problema o ticket antes de comprometerse a un change — no forma parte
+del flujo de desarrollo de arriba. Un desarrollador puede llegar a usarlo también, pero es poco
+frecuente.
+
+## Flujo Git (repo físico, fuera del VFS)
+
+Los comandos de git/GitHub **no funcionan sobre la unidad virtual** (`Z:\DESARROLLO`, montada por
+WinFsp) — hay que ejecutarlos en la carpeta física donde cada desarrollador tenga clonado
+[jk3-low-code](https://github.com/JKmate-Software/jk3-low-code) en disco real. Esa carpeta física
+apunta al mismo repo que se ve montado en el VFS, pero el `.git` real y los comandos de git solo
+operan bien fuera de la unidad virtual.
+
+Setup inicial (una sola vez por máquina, si todavía no tenés el clon físico):
+
+```
+gh repo clone JKmate-Software/jk3-low-code
+```
+
+Ciclo de trabajo por change:
+
+```
+1. En la carpeta física del clon: git pull
+2. Trabajar el ciclo SDD sobre el VFS (Z:\DESARROLLO):
+   jkmate-propose -> jkmate-apply -> jkmate-archive
+3. De vuelta en la carpeta física del clon: commit y push
+```
+
+Comandos de los pasos 1 y 3 (en la carpeta física, nunca en `Z:\DESARROLLO`):
+
+```
+git pull
+
+git add -A
+git commit -m "mensaje del commit"
+git push
+```
+
 ## Setup
 
 ### Plugins de Claude Code
