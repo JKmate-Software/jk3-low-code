@@ -15,7 +15,7 @@ código JS de un evento ya existente).
 Hay dos capas de trabajo que conviene distinguir:
 1. **Planificación** (raíz del repo): flujo OpenSpec spec-driven, independiente de cualquier
    formulario puntual.
-2. **Implementación** (`DESARROLLO/Forms/<id>-<nombre>/`): cada carpeta es un formulario Low-Code
+2. **Implementación** (`JK3-ADA/Forms/<id>-<nombre>/`): cada carpeta es un formulario Low-Code
    montado, con su propia guía canónica de desarrollo.
 
 ## Capa de planificación — OpenSpec (`openspec/`)
@@ -26,9 +26,10 @@ se archivan en `openspec/changes/archive/<fecha>-<nombre>/`, sincronizando el sp
 `openspec/specs/<capability>/spec.md`.
 
 Skills relevantes (usar el Skill tool, no reinventar el flujo a mano):
-- **`explorar-ticket-jkmate`**: dado un número de ticket de soporte JKmate, lo trae completo (detalle
-  + historial) vía el MCP `mcp-tickets-jakemate` y arranca `openspec-explore` con ese contexto ya
-  cargado. Punto de entrada típico cuando el pedido viene de un ticket real.
+- **`jkmate-explore`**: dado un número de ticket de soporte JKmate (o una descripción libre de un
+  problema, si no hay ticket), lo trae completo (detalle + historial) vía el MCP
+  `mcp-tickets-jakemate` y arranca `openspec-explore` con ese contexto ya cargado. Punto de entrada
+  típico cuando el pedido viene de un ticket real o de un reclamo sin ticket todavía.
 - **`openspec-explore`**: modo de pensar/investigar antes de comprometerse a un change.
 - **`openspec-propose`**: genera todos los artefactos de planificación de un change (proposal, specs,
   tasks) en un solo paso — **solo planifica, nunca edita código ni implementa**.
@@ -41,7 +42,7 @@ El flujo esperado es secuencial: explorar (opcionalmente desde un ticket) → pr
 archivar. No saltar a `openspec-apply-change`/editar código de un formulario si el change todavía no
 tiene sus artefactos de planificación.
 
-## Capa de implementación — `DESARROLLO/Forms/<codProceso>-<nombre>/`
+## Capa de implementación — `JK3-ADA/Forms/<codProceso>-<nombre>/`
 
 Cada subcarpeta es un formulario Low-Code independiente. **Siempre leer `AGENTS.md` del formulario
 antes de tocar nada dentro de él** — es el documento canónico (`CLAUDE.md`, `.cursorrules.md`,
@@ -89,7 +90,7 @@ pero no deberían sorprenderte):
   de forma automática, y siempre mostrando una tabla + pidiendo confirmación explícita antes de
   linkear.
 
-`DESARROLLO/Reportes/` y `DESARROLLO/Plantillas/` siguen el mismo esquema de checkout por
+`JK3-ADA/Reportes/` y `JK3-ADA/Plantillas/` siguen el mismo esquema de checkout por
 desarrollador que los formularios: solo aparecen montadas las carpetas que ya se tomaron en esta
 instancia — no asumir que un reporte/plantilla existe en disco solo porque el formulario lo usa.
 
@@ -105,4 +106,4 @@ puntual de un formulario va dentro de la carpeta `docs/` en la raíz del repo, n
   arriba, más acceso directo a Firebird (`query_database`, `extract_ddl`, `get_dependencies`,
   `get_constraints`, `get_indices`, `search_objects`).
 - **`mcp-tickets-jakemate`**: tickets de soporte JKmate (`detalle_ticket`, `historial_ticket`,
-  `listar_tickets*`), usado por el skill `explorar-ticket-jkmate`.
+  `listar_tickets*`), usado por el skill `jkmate-explore`.

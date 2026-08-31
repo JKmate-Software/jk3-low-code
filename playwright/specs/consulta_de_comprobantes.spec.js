@@ -42,3 +42,37 @@ test('el boton Refrescar del tab Estadisticas repuebla las estadisticas sin reca
     await expect(page.locator(`#${id}`)).toBeVisible();
   }
 });
+
+test('los paneles de estadisticas quedan alineados en una fila propia debajo del boton Refrescar', async ({ page }) => {
+  await abrirFormulario({
+    page,
+    instancia: 'DESARROLLO',
+    formulario: '1112514029-consulta_de_comprobantes',
+  });
+
+  await page.getByRole('tab', { name: 'Estadisticas' }).click();
+
+  const boton = page.locator('#btnRefrescarEstadisticas');
+  const panelGenerar = page.locator('#CONTROL_FORM_111747477');
+  const panelPresentar = page.locator('#CONTROL_FORM_111747469');
+  const panelMinimos = page.locator('#CONTROL_FORM_111747473');
+
+  await expect(boton).toBeVisible();
+  await expect(panelGenerar).toBeVisible();
+  await expect(panelPresentar).toBeVisible();
+  await expect(panelMinimos).toBeVisible();
+
+  const [botonBox, generarBox, presentarBox, minimosBox] = await Promise.all([
+    boton.boundingBox(),
+    panelGenerar.boundingBox(),
+    panelPresentar.boundingBox(),
+    panelMinimos.boundingBox(),
+  ]);
+
+  const TOLERANCIA_PX = 5;
+
+  expect(Math.abs(generarBox.y - presentarBox.y)).toBeLessThanOrEqual(TOLERANCIA_PX);
+  expect(Math.abs(generarBox.y - minimosBox.y)).toBeLessThanOrEqual(TOLERANCIA_PX);
+
+  expect(generarBox.y).toBeGreaterThan(botonBox.y + botonBox.height - TOLERANCIA_PX);
+});
