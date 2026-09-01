@@ -1,0 +1,109 @@
+# Jk3OpenSpec
+
+Workspace de desarrollo **JakeMate/JK3**: la plataforma Low-Code expone su base de datos como un
+VFS (Virtual File System) vía un servidor MCP propio (`jk3-DESARROLLO` en [.mcp.json](.mcp.json)).
+No es un repo de código tradicional — no hay build/lint/test como tal, y la fuente de verdad de
+cada formulario es la base de datos, no los archivos que se ven en disco.
+
+Ver [CLAUDE.md](CLAUDE.md) para la guía completa de cómo trabajar en este repo (capas de
+planificación vs. implementación, reglas de MCP, seguridad de datos, etc.).
+
+## Estructura
+
+```
+openspec/            # planificación spec-driven (OpenSpec): changes/, specs/
+JK3-ADA/Forms/        # formularios Low-Code montados, uno por checkout de desarrollador
+db-scripts/           # scripts SQL pendientes/aplicados (ver db-scripts/README.md)
+docs/                 # documentación (notas de tickets, guías, resúmenes)
+playwright/           # suite de testing E2E (ver docs/testing/)
+```
+
+## Flujo de trabajo (skills `jkmate-*`)
+
+La planificación de un change se maneja siempre con las skills `jkmate-*` (`.claude/skills/`), nunca
+invocando los comandos `openspec-*` del plugin pelados — cada `jkmate-*` es una capa fina que agrega
+reglas específicas de este repo (trazabilidad con tarea/ticket, protocolo de compilación JK3, flujo
+seguro de `db-scripts/`, etc.) antes/después de delegar en el flujo real de OpenSpec.
+
+Flujo normal de un desarrollador sobre un change ya propuesto:
+
+```
+jkmate-propose -> jkmate-apply -> jkmate-archive
+                (jkmate-update, si hace falta ajustar el alcance
+                 antes de aplicar o antes de archivar)
+```
+
+- **`jkmate-propose`**: genera los artifacts (`proposal.md`, specs, `design.md`, `tasks.md`) a partir
+  de un número de tarea de desarrollador, un ticket de soporte, o una descripción libre.
+- **`jkmate-apply`**: implementa las tasks del change.
+- **`jkmate-archive`**: sincroniza specs y archiva el change una vez implementado.
+- **`jkmate-update`**: revisa/ajusta un change ya existente — se intercala antes de `apply` o antes de
+  `archive` solo cuando cambia algo del alcance ya propuesto, no es un paso fijo del flujo.
+
+`jkmate-explore` (modo de pensar, sin implementar) es el punto de entrada típico de un **rol
+analista** para investigar un problema o ticket antes de comprometerse a un change — no forma parte
+del flujo de desarrollo de arriba. Un desarrollador puede llegar a usarlo también, pero es poco
+frecuente.
+
+## Flujo Git (repo físico, fuera del VFS)
+
+Los comandos de git/GitHub **no funcionan sobre la unidad virtual** (`Z:\DESARROLLO`, montada por
+WinFsp) — hay que ejecutarlos en la carpeta física donde cada desarrollador tenga clonado
+[jk3-low-code](https://github.com/JKmate-Software/jk3-low-code) en disco real. Esa carpeta física
+apunta al mismo repo que se ve montado en el VFS, pero el `.git` real y los comandos de git solo
+operan bien fuera de la unidad virtual.
+
+Setup inicial (una sola vez por máquina, si todavía no tenés el clon físico):
+
+```
+gh repo clone JKmate-Software/jk3-low-code
+```
+
+Ciclo de trabajo por change:
+
+```
+1. En la carpeta física del clon: git pull
+2. Trabajar el ciclo SDD sobre el VFS (Z:\DESARROLLO):
+   jkmate-propose -> jkmate-apply -> jkmate-archive
+3. De vuelta en la carpeta física del clon: commit y push
+```
+
+Comandos de los pasos 1 y 3 (en la carpeta física, nunca en `Z:\DESARROLLO`):
+
+```
+git pull
+
+git add -A
+git commit -m "mensaje del commit"
+git push
+```
+
+## Setup
+
+### Plugins de Claude Code
+
+Este repo tiene habilitado el plugin `convenciones-jkmate` del marketplace
+[Jk3PluginClaude](https://github.com/JKmate-Software/Jk3-plugin-claude) (ver
+`.claude/settings.json`, clave `extraKnownMarketplaces` + `enabledPlugins`). El marketplace se
+agrega solo, pero cada desarrollador tiene que instalar el plugin una vez en su sesión de Claude
+Code:
+
+```
+/plugin install convenciones-jkmate@Jk3PluginClaude
+```
+
+Ver el [README de Jk3PluginClaude](https://github.com/JKmate-Software/Jk3-plugin-claude) para más
+detalle sobre qué trae el plugin y cómo actualizarlo cuando cambian las skills.
+
+### Testing (Playwright)
+
+El toolchain (Node + `@playwright/test` + Chromium) se instala una sola vez por máquina fuera del
+repo — **nunca correr `npm install` dentro de `playwright/`** (el disco está montado por WinFsp y
+corrompe los paquetes). Ver `docs/testing/instalador-playwright.md` y
+`docs/testing/playwright-config.md`.
+
+## MCP servers
+
+- **`jk3-DESARROLLO`**: VFS/API de la plataforma Low-Code (formularios, browsers, reportes,
+  webservices) más acceso directo a Firebird.
+- **`mcp-tickets-jakemate`**: tickets de soporte JKmate, usado por la skill `jkmate-explore`.
