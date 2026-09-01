@@ -38,4 +38,4 @@ async function abrirFormulario({ page, instancia, formulario }) {
   return page;
 }
 
-module.exports = { abrirFormulario };
+module.exports = { abrirFormulario, loadConfig };

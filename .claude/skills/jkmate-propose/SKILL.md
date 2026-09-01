@@ -1,6 +1,6 @@
 ---
 name: jkmate-propose
-description: Arranca (o continúa) el flujo de propuesta de OpenSpec agregándole tres capas específicas de este repo de JKmate por encima del skill del plugin "openspec-propose": trazabilidad con el ticket de soporte si la propuesta viene de una exploración con jkmate-explore/openspec-explore, forzar que cualquier tarea de tasks.md que implique DDL o INSERT directo quede redactada como "escribir script en db-scripts/<Formulario>/pendientes/" en vez de asumir ejecución directa contra la base, y usar los skills del plugin convenciones-jkmate (firebird-conventions, jk3-javascript-conventions, netcore-conventions, flutter-conventions, agent-safety-conventions) como referencia real al redactar design.md/tasks.md en vez de inventar convenciones a mano. Usar siempre que el usuario pida "proponer un change", "armame la propuesta", "generá los artifacts de OpenSpec", o quiera pasar de una exploración ya hecha a una propuesta formal -- incluso si no menciona "jkmate-propose" ni "openspec-propose" explícitamente, porque el objetivo de este skill es justamente que /openspec-propose nunca se invoque "pelado" en este repo sin estas tres capas encima.
+description: Arranca (o continúa) el flujo de propuesta de OpenSpec agregándole tres capas específicas de este repo de JKmate por encima del skill del plugin "openspec-propose": trazabilidad con la tarea de desarrollador y/o el ticket de soporte que originaron el pedido (leyendo la tarea vía listar_tareas_desarrollador si el usuario da un número de tarea, o rescatando el ticket si la propuesta viene de una exploración con jkmate-explore/openspec-explore), forzar que cualquier tarea de tasks.md que implique DDL o INSERT directo quede redactada como "escribir script en db-scripts/<Formulario>/pendientes/" en vez de asumir ejecución directa contra la base, y usar los skills del plugin convenciones-jkmate (firebird-conventions, jk3-javascript-conventions, netcore-conventions, flutter-conventions, agent-safety-conventions) como referencia real al redactar design.md/tasks.md en vez de inventar convenciones a mano. Usar siempre que el usuario pida "proponer un change", "armame la propuesta", "generá los artifacts de OpenSpec", pase un número de tarea de desarrollador para partir de ahí, o quiera pasar de una exploración ya hecha a una propuesta formal -- incluso si no menciona "jkmate-propose" ni "openspec-propose" explícitamente, porque el objetivo de este skill es justamente que /openspec-propose nunca se invoque "pelado" en este repo sin estas tres capas encima.
 ---
 
 Este skill es una capa fina sobre el skill del plugin `openspec-propose`: no reimplementa nada del
@@ -8,21 +8,41 @@ flujo real (creación del change, resolución de schema, generación de artifact
 solo le agrega tres cosas específicas de este repo antes/durante/después de invocarlo. Es el mismo
 patrón que `jkmate-explore` aplica sobre `openspec-explore`.
 
-## 1. Antes de invocar openspec-propose: rescatar el ticket si hay uno
+## 1. Antes de invocar openspec-propose: reunir el contexto (tarea, ticket o texto libre)
 
-Si esta propuesta viene de una exploración reciente (`jkmate-explore` / `openspec-explore`) que trajo
-un ticket de JKmate, el número (`COD_RECLAMO`/`NRO_TICKET`) solo existe en el contexto de esa
-conversación -- el flujo de `jkmate-explore` no lo persiste en ningún artifact. Si no lo capturás acá,
-se pierde en cuanto el change se archive y ya no habrá forma de saber qué reclamo real lo originó.
+Este change puede arrancar de tres fuentes distintas -- resolvé cuál aplica antes de seguir:
 
-- Revisá el contexto de la conversación: si en algún momento se trajo un ticket (brief con
-  "## Ticket #\<numero\> -- \<título\>"), ese es tu número y título.
-- Si no es evidente si hay ticket detrás (el usuario pidió la propuesta directo, sin pasar por
-  exploración), preguntale: "¿Esta propuesta corresponde a algún ticket de soporte de JKmate? Si es
-  así, pasame el número." No asumas que no hay ticket solo porque no se mencionó, pero tampoco repitas
-  la pregunta si ya quedó claro en la conversación que no lo hay.
-- Guardá el número (y el título si lo tenés) para el paso 3. Si no hay ticket, seguí igual -- es
-  trazabilidad opcional, nunca bloqueante.
+- **El usuario da un número de tarea de desarrollador** (`COD_ASIGNACION_JK3`, ej. "la tarea 5849",
+  "arma la propuesta de la tarea 5849"): traela con la tool `listar_tareas_desarrollador` del MCP de
+  tickets (`tickets-jkmate-mcp` / `mcp-tickets-jakemate`, según cuál esté conectado), pasando
+  `IN_COD_ASIGNACION_JK3` con ese código. Esa tool busca dentro de las tareas de **un desarrollador
+  puntual** (por defecto, si omitís `IN_COD_DESARROLLADOR`, busca solo entre las del usuario
+  autenticado) -- si no sabés a quién pertenece la tarea, preguntale al usuario el
+  `COD_DESARROLLADOR` (o el nombre, y resolvelo con `listar_desarrolladores`) antes de buscar; no
+  asumas "mis tareas" en silencio. Pasá también un rango amplio en `FECHA_INICIO_D`/`FECHA_INICIO_H`
+  (la tarea puede ser vieja) e `IN_TERMINADAS: true`, para no perderla por un filtro de fecha
+  arbitrario.
+  El campo `DESCRIPCION` de la tarea encontrada -- redactado por el skill `crear-tarea-dev` con su
+  misma estructura (Resumen/Análisis/Objetivos/Fuera de alcance/Mockup del layout/Criterios de
+  aceptación/Especificaciones técnicas/Referencias) -- es tu brief de contexto: usalo igual que
+  usarías el brief que trae `jkmate-explore` de un ticket. Si la tarea trae `NRO_TICKET` no nulo,
+  guardalo también -- no lo descartes, es trazabilidad adicional (paso 3).
+- **El usuario menciona un ticket de soporte JKmate**, ya sea porque lo da directo o porque esta
+  propuesta viene de una exploración reciente (`jkmate-explore` / `openspec-explore`) que ya lo trajo:
+  el número (`COD_RECLAMO`/`NRO_TICKET`) solo existe en el contexto de esa conversación -- el flujo de
+  `jkmate-explore` no lo persiste en ningún artifact. Revisá el contexto de la conversación: si en
+  algún momento se trajo un ticket (brief con "## Ticket #\<numero\> -- \<título\>"), ese es tu número
+  y título. Si no es evidente si hay ticket detrás, preguntale: "¿Esta propuesta corresponde a algún
+  ticket de soporte de JKmate? Si es así, pasame el número."
+- **Texto libre / descripción directa**: si no hay ni número de tarea ni ticket (ni en lo que dijo el
+  usuario ni en el contexto de la conversación), trabajá directo con la descripción tal cual -- no
+  fuerces ninguna de las dos búsquedas anteriores.
+
+Si no es evidente cuál de las tres fuentes aplica, preguntale al usuario en vez de asumir -- pero no
+repitas la pregunta si ya quedó claro en la conversación cuál es (o que no hay ninguna).
+
+Guardá lo que encuentres (número de tarea, número de ticket, títulos/nombres) para el paso 3. Ambos
+son trazabilidad opcional, nunca bloqueante -- si no hay ninguno, seguí igual.
 
 ## 2. Ejecutar el flujo real
 
@@ -32,18 +52,22 @@ change, resolver el schema y generar cada artifact (`proposal.md`, `specs/*.md`,
 `tasks.md` en spec-driven). No dupliques su lógica ni te adelantes a escribir vos los artifacts --
 las capas 3, 4 y 5 de abajo se aplican después, sobre lo que ese skill ya generó.
 
-## 3. Después: inyectar la trazabilidad del ticket en proposal.md
+## 3. Después: inyectar la trazabilidad (tarea y/o ticket) en proposal.md
 
-Si en el paso 1 quedó un número de ticket, una vez que `openspec-propose` terminó y `proposal.md`
-existe, agregale como primera línea del archivo (antes del primer encabezado, para no romper la
-estructura de ningún schema):
-
-```
-**Ticket JKmate:** #<numero> -- <título breve del ticket, si lo tenés>
+Si en el paso 1 quedó un número de tarea y/o de ticket, una vez que `openspec-propose` terminó y
+`proposal.md` existe, agregale como primeras líneas del archivo (antes del primer encabezado, para
+no romper la estructura de ningún schema) la(s) que corresponda:
 
 ```
+**Tarea JKmate:** #<numero_tarea> -- <nombre de la tarea, si lo tenés>
+**Ticket JKmate:** #<numero_ticket> -- <título breve del ticket, si lo tenés>
 
-Si no hay ticket, no agregues nada -- no inventes un campo vacío.
+```
+
+Incluí solo la(s) línea(s) para las que efectivamente tenés número -- puede haber solo tarea, solo
+ticket, o ambas (una tarea leída en el paso 1 normalmente ya trae su propio `NRO_TICKET` asociado,
+en cuyo caso van las dos). Si no hay ninguno de los dos, no agregues nada -- no inventes un campo
+vacío.
 
 ## 4. Revisar tasks.md: ninguna tarea puede asumir ejecución directa de DDL/INSERT
 
@@ -119,7 +143,8 @@ decisión tomada en silencio.
 Mostrá el resumen que ya da `openspec-propose` (artifacts creados, ubicación, próximo paso sugerido)
 tal cual, sin recortarlo, y agregale al final -- no en su reemplazo -- estos puntos:
 
-- Si se linkeó un ticket: "Ticket JKmate #\<numero\> agregado a proposal.md."
+- Si se linkeó una tarea y/o un ticket: "Tarea JKmate #\<numero\> / Ticket JKmate #\<numero\>
+  agregado(s) a proposal.md" (según cuál corresponda).
 - Si se reescribió alguna tarea de BD: cuál(es) y por qué quedaron apuntando a
   `db-scripts/.../pendientes/`.
 - Si se consultó alguna convención de `convenciones-jkmate`: mencionalo brevemente (ej. "tasks.md
@@ -128,8 +153,8 @@ tal cual, sin recortarlo, y agregale al final -- no en su reemplazo -- estos pun
 **Guardrails**
 - No dupliques la lógica de `openspec-propose`: creación del change, resolución de schema y escritura
   de artifacts siguen siendo su responsabilidad exclusiva.
-- El paso 1 (ticket) y el paso 5 (convenciones) son condicionales según el caso -- no los fuerces si
-  no aplican, pero tampoco los saltees por asumir que no aplican sin chequear.
+- El paso 1 (tarea/ticket) y el paso 5 (convenciones) son condicionales según el caso -- no los
+  fuerces si no aplican, pero tampoco los saltees por asumir que no aplican sin chequear.
 - El paso 4 (DDL/INSERT en tasks.md) es obligatorio siempre que exista una tarea de BD -- es una regla
   dura del repo (`CLAUDE.md`), no una sugerencia editorial.
 - Respetá el "planning boundary" de `openspec-propose`: este skill tampoco implementa código ni

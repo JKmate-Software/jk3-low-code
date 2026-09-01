@@ -15,11 +15,10 @@ Crear una tarea es una acción visible para otra persona (le aparece asignada a 
 
 1. Reunir contexto (desde un ticket, desde un pedido libre, o ambos)
 2. Verificar contra JK3 los objetos concretos que se mencionen (formularios, browsers, reportes, procedures)
-3. Redactar el documento completo en Markdown, sin límite de extensión
-4. Comprimir ese documento a una versión ≤1000 caracteres para el campo `DESCRIPCION`
-5. Completar los campos del MCP, preguntando lo que falte
-6. Mostrar todo al usuario y confirmar
-7. Llamar `crear_tarea` e informar el resultado
+3. Redactar el documento completo en Markdown, sin límite de extensión — va tal cual al campo `DESCRIPCION`
+4. Completar los campos del MCP, preguntando lo que falte
+5. Mostrar todo al usuario y confirmar
+6. Llamar `crear_tarea` e informar el resultado
 
 ### 1. Reunir contexto
 
@@ -37,9 +36,9 @@ Cuando el pedido nombra formularios, browsers, reportes, webservices o procedure
 
 Esto evita que la tarea quede con nombres inventados y le da al desarrollador referencias exactas y accionables. Si el objeto no se encuentra, decirlo — no seguir como si existiera.
 
-### 3. Documento completo (sin comprimir)
+### 3. Documento completo (va directo a `DESCRIPCION`)
 
-Redactar primero la versión completa, sin preocuparse todavía por el límite de caracteres. Esta es la que se le muestra al usuario para revisar, y de la que después se deriva la versión comprimida. Usar esta estructura:
+Redactar el documento completo en Markdown, sin límite de caracteres — es el mismo texto que se le muestra al usuario para revisar y el que se manda tal cual en `DESCRIPCION` (no hay que comprimirlo ni resumirlo). Usar esta estructura:
 
 ```markdown
 ## Resumen
@@ -53,6 +52,10 @@ Redactar primero la versión completa, sin preocuparse todavía por el límite d
 
 ## Fuera de alcance
 - [Qué explícitamente NO incluye esta tarea, para evitar scope creep]
+
+## Mockup del layout
+[Solo si la tarea implica un cambio visual — un control nuevo, una fila movida, un layout
+reordenado. Dibujar ÚNICAMENTE la parte afectada del formulario, no la pantalla completa.]
 
 ## Criterios de aceptación
 - [Condición verificable 1]
@@ -69,32 +72,31 @@ Redactar primero la versión completa, sin preocuparse todavía por el límite d
 
 No todas las secciones son obligatorias siempre — si no hay nada fuera de alcance que valga la pena aclarar, o no hay ticket, se omite esa sección. Lo que sí importa es que Resumen y Criterios de aceptación estén siempre, porque son lo mínimo con lo que un desarrollador puede arrancar a trabajar.
 
-### 4. Versión comprimida (≤1000 caracteres, para `DESCRIPCION`)
+**Mockup del layout — solo cuando hay cambio visual.** Si la tarea agrega/mueve/reordena algún
+control visible en un formulario, incluir esta sección con un mockup de esa parte puntual del
+formulario (la fila o el panel afectado, no la pantalla entera). Si la tarea es puramente de
+backend (webservice, procedure, lógica sin impacto visual), omitir la sección directamente.
 
-`DESCRIPCION` acepta como máximo 1000 caracteres y es el único campo de texto libre de `crear_tarea` — no hay un campo separado para el detalle largo. Por eso el documento completo del paso 3 se comprime a una versión más densa, no se manda el markdown completo tal cual.
+El mockup va **siempre en ASCII art puro** (`+ - | > <` y similares, solo caracteres del rango
+ASCII básico) — nunca caracteres de dibujo de caja Unicode (`┌┐└┘─│`), emojis, ni flechas Unicode
+(`→ ▼ ✓`).
 
-Plantilla compacta (headers cortos en negrita en vez de `##`, todo en bullets, sin relleno):
+**Charset ISO-8859-1: aplica a TODO el documento, no solo al mockup.** La base de datos donde
+queda cargada la tarea usa charset ISO-8859-1 — cualquier carácter fuera de ese rango se guarda
+corrupto o como `?`, en cualquier sección (Resumen, Análisis, Objetivos, etc.), no solo en el
+mockup. Ya pasó: flechas `→` sueltas en prosa normal ("X → Y") se guardaron como "X ? Y". Evitar en
+todo el texto:
+- Flechas Unicode (`→ ⇒ ▶`) — usar `->` en su lugar.
+- Emojis y caracteres de dibujo de caja (`┌┐└┘─│✓★`).
+- Comillas tipográficas curvas (`" " ' '`) y guion largo/em dash (`—`) — ninguno de los dos está en
+  ISO-8859-1 pese a parecer "texto normal" — usar comillas rectas (`"`) y guion simple (`-`) en su
+  lugar.
 
-```
-**Resumen:** ...
-**Objetivo:** ...
-**Criterios:**
-- ...
-- ...
-**Specs:** [objetos JK3 concretos]
-**Fuera de alcance:** ... (si entra)
-**Ref:** Ticket #...
-```
-
-Si no entra todo en 1000 caracteres, recortar en este orden (de lo primero que se sacrifica a lo último):
-1. Detalle extra de "Análisis" — se resume el resumen a lo esencial.
-2. "Fuera de alcance" — si no entra, se omite (no es tan crítico como los criterios).
-3. Especificaciones técnicas — se dejan solo los nombres de objetos, sin explicación adicional.
-4. Nunca se recortan los Criterios de aceptación ni el Resumen: son lo que hace que la tarea sea ejecutable sin volver a preguntar.
+Tildes y ñ normales (á, é, í, ó, ú, ñ, ¿, ¡) sí están en ISO-8859-1 y no hay problema en usarlas.
 
 El título va en `NOMBRE` (máx. 200 caracteres) — no lo repitas dentro de `DESCRIPCION`.
 
-### 5. Completar los campos del MCP
+### 4. Completar los campos del MCP
 
 Campos de `crear_tarea` y cómo resolverlos:
 
@@ -105,15 +107,14 @@ Campos de `crear_tarea` y cómo resolverlos:
 - `COD_DESARROLLADOR_CREA`: no completar este campo salvo que el usuario lo pida explícitamente — es un valor interno en estado transitorio (ver descripción del parámetro), no representa realmente a quién está usando el MCP ahora.
 - `ES_DESCANSO`: no aplica a este flujo (es para tiempo no laborable), dejar sin usar.
 
-### 6. Confirmar antes de crear
+### 5. Confirmar antes de crear
 
 Mostrarle al usuario:
-- El documento completo (paso 3), para que valide que el análisis está bien.
-- La versión comprimida exacta que va a ir en `DESCRIPCION` (paso 4), para que vea qué se recortó si algo no entró.
+- El documento completo (paso 3), tal cual va a ir en `DESCRIPCION`, para que valide que el análisis está bien.
 - `NOMBRE` y el resto de los campos resueltos (desarrollador, prioridad, ticket asociado, etc.)
 
 Pedir confirmación explícita antes de llamar `crear_tarea`. Si el usuario pide cambios, ajustar y volver a mostrar antes de enviar.
 
-### 7. Crear y confirmar resultado
+### 6. Crear y confirmar resultado
 
 Llamar `crear_tarea` con los campos confirmados. Informar al usuario el resultado (código de tarea creado si el MCP lo devuelve, desarrollador asignado, ticket asociado si corresponde).

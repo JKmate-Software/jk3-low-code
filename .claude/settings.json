@@ -1,4 +1,12 @@
 {
+  "extraKnownMarketplaces": {
+    "Jk3PluginClaude": {
+      "source": {
+        "source": "github",
+        "repo": "JKmate-Software/Jk3-plugin-claude"
+      }
+    }
+  },
   "enabledPlugins": {
     "convenciones-jkmate@Jk3PluginClaude": true
   }
