@@ -48,6 +48,21 @@ Invoca el skill `openspec-explore` (Skill tool) pasando el brief armado (o, si n
 
 No te adelantes a implementar ni a crear el change vos mismo en este paso: tu trabajo en el modo explore es acompañar el pensamiento, no ejecutar.
 
+## 4.1 Si la solucion implica modificar (no crear) un SP/webservice/browser/reporte existente
+
+Si en el curso de la exploracion se identifica que la solucion pasa por modificar un SP, webservice, browser o reporte que YA EXISTE (no crear uno nuevo), antes de dar la exploracion por cerrada corre `JKMT_DONDE_SE_USA` para dimensionar el impacto real -- no esperes a que esto se descubra recien en `jkmate-propose`.
+
+Invoca la tool `query_database` del MCP `jk3-*` conectado (el VFS de la instancia con la que estas trabajando) con `SELECT * FROM JKMT_DONDE_SE_USA(<PROCEDIMIENTO_IN>, <WEBSERVICE_IN>, <REPORTE_IN>, <BROWSER_IN>)`, pasando un solo parametro segun el tipo de objeto y el resto en `NULL`:
+
+- SP -> `PROCEDIMIENTO_IN`
+- Webservice -> `WEBSERVICE_IN`
+- Browser -> `BROWSER_IN`
+- Reporte -> `REPORTE_IN`
+
+El resultado (columnas `WEBSERVICE`, `PROCESO`, `NOMBRE_FUNCION`, `CONTROL`, `BROWSER`, `REPORTE`) lista que formularios/controles/webservices/reportes consumen ese objeto -- para un SP, la propia proc ya expande el impacto a dos niveles (SP -> webservice que lo llama -> formulario que llama a ese webservice) en una sola llamada. Es busqueda de texto (`CONTAINING`), no dependencia estructural garantizada: puede traer falsos positivos con nombres cortos/genericos y solo ve la ultima version de cada evento -- tratalo como una pista fuerte para la conversacion de alcance, no como verdad absoluta.
+
+Suma lo que encuentres a la conversacion de exploracion: si el objeto tiene consumidores no obvios a primera vista, es informacion que deberia pesar en la decision de alcance (¿conviene tocar ese objeto compartido, o aislar la logica nueva para no arrastrar riesgo a otros formularios?) -- no vayas directo a proponer sin haberlo dimensionado. Si la exploracion deriva en `jkmate-propose`, este hallazgo se retoma y se detalla ahi con clasificacion de riesgo por consumidor -- con dejarlo anotado como parte del brief alcanza por ahora.
+
 ## 5. Al cerrar la exploracion, sugerir cargar la tarea de desarrollo
 
 Cuando la exploracion llegue a un punto en el que el problema y el alcance quedaron bien definidos -- se haya creado un change de OpenSpec o simplemente haya quedado claro qué hay que hacer, para quién y con qué límites -- sugerí, sin forzar, dar el siguiente paso natural: cargar una tarea de desarrollo con el skill `crear-tarea-dev`. Es la misma lógica que la sugerencia de crear el change -- se ofrece porque el contexto ya está maduro, no porque el flujo lo exija.
