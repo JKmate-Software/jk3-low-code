@@ -16,6 +16,7 @@ JK3-ADA/Forms/        # formularios Low-Code montados, uno por checkout de desar
 db-scripts/           # scripts SQL pendientes/aplicados (ver db-scripts/README.md)
 docs/                 # documentación (notas de tickets, guías, resúmenes)
 playwright/           # suite de testing E2E (ver docs/testing/)
+workspace/            # insumos temporales del ciclo SDD, sin versionar (ver workspace/README.md)
 ```
 
 ## Flujo de trabajo (skills `jkmate-*`)
@@ -52,6 +53,12 @@ WinFsp) — hay que ejecutarlos en la carpeta física donde cada desarrollador t
 [jk3-low-code](https://github.com/JKmate-Software/jk3-low-code) en disco real. Esa carpeta física
 apunta al mismo repo que se ve montado en el VFS, pero el `.git` real y los comandos de git solo
 operan bien fuera de la unidad virtual.
+
+Esta es una limitación conocida del VFS
+([ada-vfs#4](https://github.com/JKmate-Software/ada-vfs/issues/4)), y el flujo de abajo (clon físico
++ trabajar el ciclo SDD sobre el VFS + commit/push desde el clon físico) es el mecanismo **oficial**
+para trabajar con git/GitHub en este repo — no un workaround provisorio a discontinuar si el issue
+se resuelve.
 
 Setup inicial (una sola vez por máquina, si todavía no tenés el clon físico):
 

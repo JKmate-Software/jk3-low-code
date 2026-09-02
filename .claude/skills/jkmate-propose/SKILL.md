@@ -1,11 +1,11 @@
 ---
 name: jkmate-propose
-description: Arranca (o continúa) el flujo de propuesta de OpenSpec agregándole tres capas específicas de este repo de JKmate por encima del skill del plugin "openspec-propose": trazabilidad con la tarea de desarrollador y/o el ticket de soporte que originaron el pedido (leyendo la tarea vía listar_tareas_desarrollador si el usuario da un número de tarea, o rescatando el ticket si la propuesta viene de una exploración con jkmate-explore/openspec-explore), forzar que cualquier tarea de tasks.md que implique DDL o INSERT directo quede redactada como "escribir script en db-scripts/<Formulario>/pendientes/" en vez de asumir ejecución directa contra la base, y usar los skills del plugin convenciones-jkmate (firebird-conventions, jk3-javascript-conventions, netcore-conventions, flutter-conventions, agent-safety-conventions) como referencia real al redactar design.md/tasks.md en vez de inventar convenciones a mano. Usar siempre que el usuario pida "proponer un change", "armame la propuesta", "generá los artifacts de OpenSpec", pase un número de tarea de desarrollador para partir de ahí, o quiera pasar de una exploración ya hecha a una propuesta formal -- incluso si no menciona "jkmate-propose" ni "openspec-propose" explícitamente, porque el objetivo de este skill es justamente que /openspec-propose nunca se invoque "pelado" en este repo sin estas tres capas encima.
+description: Arranca (o continúa) el flujo de propuesta de OpenSpec agregándole cuatro capas específicas de este repo de JKmate por encima del skill del plugin "openspec-propose": trazabilidad con la tarea de desarrollador y/o el ticket de soporte que originaron el pedido (leyendo la tarea vía listar_tareas_desarrollador si el usuario da un número de tarea, o rescatando el ticket si la propuesta viene de una exploración con jkmate-explore/openspec-explore), forzar que cualquier tarea de tasks.md que implique DDL o INSERT directo quede redactada como "escribir script en db-scripts/<Formulario>/pendientes/" en vez de asumir ejecución directa contra la base, correr el procedure JKMT_DONDE_SE_USA para dimensionar y clasificar por riesgo el impacto real en otros formularios/webservices/browsers/reportes cuando el change modifica (no crea) un SP/webservice/browser/reporte existente, y usar los skills del plugin convenciones-jkmate (firebird-conventions, jk3-javascript-conventions, netcore-conventions, flutter-conventions, agent-safety-conventions) como referencia real al redactar design.md/tasks.md en vez de inventar convenciones a mano. Usar siempre que el usuario pida "proponer un change", "armame la propuesta", "generá los artifacts de OpenSpec", pase un número de tarea de desarrollador para partir de ahí, o quiera pasar de una exploración ya hecha a una propuesta formal -- incluso si no menciona "jkmate-propose" ni "openspec-propose" explícitamente, porque el objetivo de este skill es justamente que /openspec-propose nunca se invoque "pelado" en este repo sin estas cuatro capas encima.
 ---
 
 Este skill es una capa fina sobre el skill del plugin `openspec-propose`: no reimplementa nada del
 flujo real (creación del change, resolución de schema, generación de artifacts vía CLI de OpenSpec),
-solo le agrega tres cosas específicas de este repo antes/durante/después de invocarlo. Es el mismo
+solo le agrega cuatro cosas específicas de este repo antes/durante/después de invocarlo. Es el mismo
 patrón que `jkmate-explore` aplica sobre `openspec-explore`.
 
 ## 1. Antes de invocar openspec-propose: reunir el contexto (tarea, ticket o texto libre)
@@ -50,7 +50,7 @@ Invocá el skill `openspec-propose` (Skill tool) con el mismo nombre/descripció
 usuario, como si hubiera escrito `/openspec-propose`. Dejá que ese skill haga lo suyo: crear el
 change, resolver el schema y generar cada artifact (`proposal.md`, `specs/*.md`, `design.md`,
 `tasks.md` en spec-driven). No dupliques su lógica ni te adelantes a escribir vos los artifacts --
-las capas 3, 4 y 5 de abajo se aplican después, sobre lo que ese skill ya generó.
+las capas 3, 4, 5 y 6 de abajo se aplican después, sobre lo que ese skill ya generó.
 
 ## 3. Después: inyectar la trazabilidad (tarea y/o ticket) en proposal.md
 
@@ -99,7 +99,51 @@ que encuentres:
 
 Si no hay ninguna tarea de BD en el change, no toques nada en este paso.
 
-## 5. Al redactar design.md/tasks.md: apoyate en convenciones-jkmate, no inventes
+## 5. Si el change modifica (no crea) un SP/webservice/browser/reporte existente: dimensionar impacto con JKMT_DONDE_SE_USA
+
+Una vez que `tasks.md` y la sección `Impact` de `proposal.md` dejan claro qué objetos toca el
+change, revisá si alguno de los SP/webservice/browser/reporte involucrados es una **modificación**
+de algo que ya existe (no una creación nueva). Si el change solo crea objetos nuevos, este paso no
+aplica -- no hay consumidores previos que medir.
+
+Por cada objeto existente que se modifica, corré `JKMT_DONDE_SE_USA` con la tool `query_database`
+del MCP `jk3-*` conectado:
+
+```sql
+SELECT * FROM JKMT_DONDE_SE_USA(<PROCEDIMIENTO_IN>, <WEBSERVICE_IN>, <REPORTE_IN>, <BROWSER_IN>)
+```
+
+Pasá un solo parámetro según el tipo de objeto (`PROCEDIMIENTO_IN` para un SP, `WEBSERVICE_IN`,
+`REPORTE_IN` o `BROWSER_IN`) y el resto en `NULL` -- no combines varios en la misma llamada. Es
+búsqueda de texto (`CONTAINING`) sobre el código guardado, no dependencia estructural garantizada:
+puede traer falsos positivos con nombres cortos/genéricos y solo ve la última versión de cada
+evento -- tratalo como evidencia fuerte para la sección `Impact`, no como verdad absoluta.
+
+Con cada consumidor que aparezca en el resultado (columnas `WEBSERVICE`, `PROCESO`,
+`NOMBRE_FUNCION`, `CONTROL`, `BROWSER`, `REPORTE`):
+
+- Agregalo a la sección `Impact` de `proposal.md`, aunque no estuviera contemplado en el alcance
+  original del change -- no lo omitas por no haber sido mencionado por el usuario/ticket.
+- Clasificale un riesgo según el tipo de cambio que sufre el objeto modificado (si el change
+  combina varios tipos de cambio sobre el mismo objeto, usá el riesgo más alto de todos):
+
+  | Tipo de cambio en el objeto modificado | Riesgo |
+  |---|---|
+  | Agregar parámetro de entrada | ALTO |
+  | Quitar parámetro de entrada | ALTO |
+  | Quitar campo de resultado (columna de salida) | ALTO |
+  | Renombrar parámetro o campo de resultado | ALTO |
+  | Cambiar tipo/dominio de un parámetro o campo existente | ALTO |
+  | Agregar campo de resultado (columna nueva) | BAJO |
+  | Cambiar solo lógica interna, misma firma (parámetros y campos iguales) | MEDIO |
+
+- No hace falta pausar el flujo ni preguntarle al usuario por cada consumidor encontrado -- esto no
+  es una ambigüedad de alcance (ver paso 6.1), es información de riesgo que se deja anotada en
+  `Impact` (ej. "`FORM_X` (riesgo ALTO): usa `WEBSERVICE_Y`, que llama al SP modificado y pierde el
+  campo `CAMPO_Z` que hoy lee") para que quede visible antes de implementar, no para bloquear la
+  propuesta.
+
+## 6. Al redactar design.md/tasks.md: apoyate en convenciones-jkmate, no inventes
 
 El plugin `convenciones-jkmate` ya tiene resueltas las convenciones de este repo por dominio. Antes de
 redactar una decisión de diseño o el texto de una tarea que caiga en alguno de estos ámbitos, invocá
@@ -124,7 +168,7 @@ decisiones de esa propuesta en ese ámbito. Volvé a consultarlo solo si aparece
 mismo dominio que la primera respuesta no cubrió (por ejemplo, ya resolviste el naming del SP pero
 ahora tenés que decidir su clasificación público/privado).
 
-## 5.1 Si mientras redactás aparece algo que puede cambiar el alcance
+## 6.1 Si mientras redactás aparece algo que puede cambiar el alcance
 
 `openspec-propose` ya dice que una ambigüedad que cambiaría el alcance, el comportamiento observable
 o los criterios de aceptación hay que resolverla con el usuario antes de escribir `tasks.md`, en vez
@@ -138,7 +182,7 @@ de verificarlo sigue siendo ambiguo si hay que reusar lo existente o crear algo 
 ambigüedad de alcance -- pausá y preguntale al usuario en vez de seguir escribiendo `tasks.md` con una
 decisión tomada en silencio.
 
-## 6. Resultado final
+## 7. Resultado final
 
 Mostrá el resumen que ya da `openspec-propose` (artifacts creados, ubicación, próximo paso sugerido)
 tal cual, sin recortarlo, y agregale al final -- no en su reemplazo -- estos puntos:
@@ -149,13 +193,17 @@ tal cual, sin recortarlo, y agregale al final -- no en su reemplazo -- estos pun
   `db-scripts/.../pendientes/`.
 - Si se consultó alguna convención de `convenciones-jkmate`: mencionalo brevemente (ej. "tasks.md
   sigue la convención de naming de SP de firebird-conventions").
+- Si se corrió `JKMT_DONDE_SE_USA`: cuántos consumidores se agregaron a `Impact` y si alguno quedó
+  marcado con riesgo ALTO -- para que no pase desapercibido en el resumen.
 
 **Guardrails**
 - No dupliques la lógica de `openspec-propose`: creación del change, resolución de schema y escritura
   de artifacts siguen siendo su responsabilidad exclusiva.
-- El paso 1 (tarea/ticket) y el paso 5 (convenciones) son condicionales según el caso -- no los
+- El paso 1 (tarea/ticket) y el paso 6 (convenciones) son condicionales según el caso -- no los
   fuerces si no aplican, pero tampoco los saltees por asumir que no aplican sin chequear.
 - El paso 4 (DDL/INSERT en tasks.md) es obligatorio siempre que exista una tarea de BD -- es una regla
   dura del repo (`CLAUDE.md`), no una sugerencia editorial.
+- El paso 5 (impacto con `JKMT_DONDE_SE_USA`) es obligatorio siempre que el change modifique un
+  SP/webservice/browser/reporte existente -- no es opcional ni depende de que el usuario lo pida.
 - Respetá el "planning boundary" de `openspec-propose`: este skill tampoco implementa código ni
   ejecuta scripts, solo planifica.
