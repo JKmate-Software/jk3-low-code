@@ -115,11 +115,54 @@ test('buscar por un CUIT con multiples coincidencias abre el browser getProveedo
 
   const primeraFila = filas.first();
   const razonSocialEsperada = await primeraFila.locator('td').nth(2).innerText();
+  const cuitEsperado = await primeraFila.locator('td').nth(3).innerText();
   await primeraFila.locator('input[type=checkbox]').check();
   await modal.getByRole('button', { name: 'Seleccionar registro' }).click();
 
   await expect(modal).not.toBeVisible();
   await expect(page.locator('#PROVEEDOR')).toHaveValue(razonSocialEsperada);
+  await expect(page.locator('#CUIT')).toHaveValue(cuitEsperado);
+});
+
+test('click en la lupa del control CUIT sin tipear un CUIT previo abre el browser y completa PROVEEDOR y CUIT al elegir una fila', async ({ page }) => {
+  await abrirForm(page);
+
+  await page.locator('label[for="CHECK_CUIT"]').click();
+  await page.locator(`${CUIT_ROW_SELECTOR} .btnbuscar`).click();
+
+  const modal = page.locator('#modal-brw-frm');
+  await expect(modal).toBeVisible();
+
+  const primeraFila = modal.locator('#tabla-brw-abm tbody tr').first();
+  const razonSocialEsperada = await primeraFila.locator('td').nth(2).innerText();
+  const cuitEsperado = await primeraFila.locator('td').nth(3).innerText();
+  await primeraFila.locator('input[type=checkbox]').check();
+  await modal.getByRole('button', { name: 'Seleccionar registro' }).click();
+
+  await expect(modal).not.toBeVisible();
+  await expect(page.locator('#PROVEEDOR')).toHaveValue(razonSocialEsperada);
+  await expect(page.locator('#CUIT')).toHaveValue(cuitEsperado);
+});
+
+test('buscar un proveedor por razon social con multiples coincidencias completa CUIT al elegir una fila del browser BrowserProveedores', async ({ page }) => {
+  await abrirForm(page);
+
+  await page.locator('label[for="CHECK_PROVEEDOR"]').click();
+  await page.locator('#PROVEEDOR').fill('GRUPO');
+  await page.locator(`${PROVEEDOR_ROW_SELECTOR} .btnbuscar`).click();
+
+  const modal = page.locator('#modal-brw-frm');
+  await expect(modal).toBeVisible();
+
+  const primeraFila = modal.locator('#tabla-brw-abm tbody tr').first();
+  const razonSocialEsperada = await primeraFila.locator('td').nth(1).innerText();
+  const cuitEsperado = await primeraFila.locator('td').nth(4).innerText();
+  await primeraFila.locator('input[type=checkbox]').check();
+  await modal.getByRole('button', { name: 'Seleccionar registro' }).click();
+
+  await expect(modal).not.toBeVisible();
+  await expect(page.locator('#PROVEEDOR')).toHaveValue(razonSocialEsperada);
+  await expect(page.locator('#CUIT')).toHaveValue(cuitEsperado);
 });
 
 test('filtrar comprobantes tras resolver el proveedor por CUIT devuelve los mismos resultados que resolverlo por razon social', async ({ page }) => {
