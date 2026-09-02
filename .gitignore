@@ -1,4 +1,5 @@
 $RECYCLE.BIN/
-DESARROLLO/
+/JK3-ADA
 node_modules/
 settings.local.json
+.mcp.json
