@@ -24,12 +24,27 @@ function columnLetter(index) {
   return letters;
 }
 
+// Serial de fecha de Excel (dias desde 1899-12-30, epoch con el bug de leap year
+// de Excel incluido). Valido para cualquier fecha real de test (posterior a
+// 1900-03-01) -- alcanza para fixtures, no para uso general.
+function excelDateSerial(fechaDDMMYYYY) {
+  const [dia, mes, anio] = fechaDDMMYYYY.split('/').map(Number);
+  const ms = Date.UTC(anio, mes - 1, dia) - Date.UTC(1899, 11, 30);
+  return Math.round(ms / 86400000);
+}
+
 function buildSheetXml(rows) {
   const rowsXml = rows.map((row, rowIndex) => {
     const rowNum = rowIndex + 1;
     const cellsXml = row.map((value, colIndex) => {
       if (value === null || value === undefined || value === '') return '';
       const ref = `${columnLetter(colIndex)}${rowNum}`;
+      // Celda de fecha nativa de Excel (numero de serie + estilo con formato de
+      // fecha), a diferencia del resto de las celdas que son texto plano
+      // (inlineStr) -- usada para el fixture que cubre la tarea 8.1.
+      if (typeof value === 'object' && value.excelDate) {
+        return `<c r="${ref}" s="1"><v>${excelDateSerial(value.excelDate)}</v></c>`;
+      }
       return `<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${xmlEscape(value)}</t></is></c>`;
     }).join('');
     return `<row r="${rowNum}">${cellsXml}</row>`;
@@ -39,6 +54,22 @@ function buildSheetXml(rows) {
     `<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">` +
     `<sheetData>${rowsXml}</sheetData></worksheet>`;
 }
+
+// Estilo minimo con 2 cellXfs: indice 0 (default, sin formato) e indice 1
+// (numFmtId=14, formato de fecha corto incorporado de Excel) -- referenciado por
+// las celdas de fecha nativa con s="1". SheetJS solo convierte una celda numerica
+// a Date (con cellDates:true) si su estilo tiene un numFmt de fecha.
+const STYLES_XML = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n` +
+  `<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">` +
+  `<fonts count="1"><font><sz val="11"/><name val="Calibri"/></font></fonts>` +
+  `<fills count="1"><fill><patternFill patternType="none"/></fill></fills>` +
+  `<borders count="1"><border/></borders>` +
+  `<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>` +
+  `<cellXfs count="2">` +
+  `<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>` +
+  `<xf numFmtId="14" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>` +
+  `</cellXfs>` +
+  `</styleSheet>`;
 
 function buildWorkbookXml(sheetNames) {
   const sheetsXml = sheetNames.map((name, i) =>
@@ -54,8 +85,9 @@ function buildWorkbookRelsXml(sheetNames) {
   const relsXml = sheetNames.map((_, i) =>
     `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`
   ).join('');
+  const stylesRel = `<Relationship Id="rId${sheetNames.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>`;
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n` +
-    `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${relsXml}</Relationships>`;
+    `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${relsXml}${stylesRel}</Relationships>`;
 }
 
 function buildContentTypesXml(sheetNames) {
@@ -67,6 +99,7 @@ function buildContentTypesXml(sheetNames) {
     `<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>` +
     `<Default Extension="xml" ContentType="application/xml"/>` +
     `<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>` +
+    `<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>` +
     `${overridesXml}</Types>`;
 }
 
@@ -141,7 +174,10 @@ function zipEntries(files) {
 }
 
 /**
- * @param {Array<{name: string, rows: Array<Array<string>>}>} sheets
+ * @param {Array<{name: string, rows: Array<Array<string|{excelDate: string}>>}>} sheets
+ *   Cada celda es texto plano, o `{ excelDate: 'DD/MM/YYYY' }` para simular una
+ *   celda de Excel con formato de fecha nativo (no de texto) -- se escribe como
+ *   numero de serie con el estilo de fecha de STYLES_XML.
  * @returns {Buffer}
  */
 function buildXlsxBuffer(sheets) {
@@ -152,6 +188,7 @@ function buildXlsxBuffer(sheets) {
     { name: '_rels/.rels', data: Buffer.from(ROOT_RELS_XML, 'utf8') },
     { name: 'xl/workbook.xml', data: Buffer.from(buildWorkbookXml(sheetNames), 'utf8') },
     { name: 'xl/_rels/workbook.xml.rels', data: Buffer.from(buildWorkbookRelsXml(sheetNames), 'utf8') },
+    { name: 'xl/styles.xml', data: Buffer.from(STYLES_XML, 'utf8') },
     ...sheets.map((s, i) => ({
       name: `xl/worksheets/sheet${i + 1}.xml`,
       data: Buffer.from(buildSheetXml(s.rows), 'utf8'),

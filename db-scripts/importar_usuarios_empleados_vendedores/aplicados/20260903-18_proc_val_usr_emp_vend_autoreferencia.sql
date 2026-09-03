@@ -1,0 +1,188 @@
+/* ============================================================
+   Tarea 9.4 - PROC_VAL_SEMI_USR_EMP_VEND: 0/vacio en columnas de
+   autorreferencia (COD_VENDEDOR_POR_DEFECTO, COD_USUARIO_CAJA)
+   no debe validarse contra el catalogo
+   Change: add-importacion-usuarios-empleados-vendedores
+   ============================================================
+   Ver design.md, Decision 12. El chequeo de existencia contra
+   USUARIOS/VENDEDOR para estas dos columnas solo saltaba cuando
+   el valor era NULL; como 0 no es NULL, la fila quedaba marcada
+   con MENSAJE_ERROR ("... 0 no existe") aunque 0 sea una
+   autorreferencia valida al Usuario/Vendedor que se va a crear en
+   esa misma fila (mismo criterio ya aplicado en PROC_INS_USR_EMP_VEND,
+   script aplicado 20260902-16 + pendiente 17). Se agrega la
+   condicion "<> 0" a ambos chequeos; el resto de los codigos de
+   catalogo de este procedure no tiene esta semantica y no cambia.
+
+   Sobre el script aplicado 20260902-10 (filtro por TRANSACCION).
+   ============================================================ */
+
+CREATE OR ALTER PROCEDURE PROC_VAL_SEMI_USR_EMP_VEND (
+    TRANSACCION_ENTRA T_CLAVE_UNICA
+)
+RETURNS (
+    RESULTADO SMALLINT,
+    MENSAJE_ERROR VARCHAR(500)
+)
+AS
+    DECLARE VARIABLE V_COD                 INTEGER;
+    DECLARE VARIABLE V_ALIAS               VARCHAR(50);
+    DECLARE VARIABLE V_CLAVE_ACCESO        VARCHAR(100);
+    DECLARE VARIABLE V_APELLIDO_PATERNO    VARCHAR(50);
+    DECLARE VARIABLE V_NOMBRE_SOLO         VARCHAR(50);
+    DECLARE VARIABLE V_TIPO_DOCUMENTO      VARCHAR(6);
+    DECLARE VARIABLE V_NRO_DOCUMENTO       VARCHAR(30);
+    DECLARE VARIABLE V_FECHA_NACIMIENTO    DATE;
+    DECLARE VARIABLE V_FECHA_INGRESO       DATE;
+    DECLARE VARIABLE V_CALLE               VARCHAR(40);
+    DECLARE VARIABLE V_NRO                 VARCHAR(10);
+    DECLARE VARIABLE V_COD_BARRIO          INTEGER;
+    DECLARE VARIABLE V_COD_PERFIL_SEG      INTEGER;
+    DECLARE VARIABLE V_COD_CAT_EMPLEADO    INTEGER;
+    DECLARE VARIABLE V_COD_ESTADO_CIVIL    INTEGER;
+    DECLARE VARIABLE V_COD_NACIONALIDAD    INTEGER;
+    DECLARE VARIABLE V_COD_PROFESION       INTEGER;
+    DECLARE VARIABLE V_COD_NIVEL_EDUCAC    INTEGER;
+    DECLARE VARIABLE V_COD_ORIGEN          INTEGER;
+    DECLARE VARIABLE V_COD_FUENTE          INTEGER;
+    DECLARE VARIABLE V_COD_CAPACITADOR     INTEGER;
+    DECLARE VARIABLE V_COD_RECLUTADOR      INTEGER;
+    DECLARE VARIABLE V_COD_PADRINO         INTEGER;
+    DECLARE VARIABLE V_COD_CATEGORIA       INTEGER;
+    DECLARE VARIABLE V_COD_EQUIPO          INTEGER;
+    DECLARE VARIABLE V_COD_USUARIO_CAJA    INTEGER;
+    DECLARE VARIABLE V_COD_VENDEDOR_POR_DEF  INTEGER;
+    DECLARE VARIABLE V_ERROR               VARCHAR(200);
+BEGIN
+    RESULTADO = 1;
+    MENSAJE_ERROR = '';
+
+    FOR SELECT
+            COD_SEMI_USR_EMP_VEND, ALIAS, CLAVE_ACCESO, APELLIDO_PATERNO, NOMBRE_SOLO,
+            TIPO_DOCUMENTO, NRO_DOCUMENTO, FECHA_NACIMIENTO, FECHA_INGRESO, CALLE, NRO,
+            COD_BARRIO, COD_PERFIL_SEG, COD_CAT_EMPLEADO, COD_ESTADO_CIVIL, COD_NACIONALIDAD,
+            COD_PROFESION, COD_NIVEL_EDUCACIONAL, COD_ORIGEN, COD_FUENTE, COD_CAPACITADOR,
+            COD_RECLUTADOR, COD_PADRINO, COD_CATEGORIA, COD_EQUIPO, COD_USUARIO_CAJA,
+            COD_VENDEDOR_POR_DEFECTO
+        FROM SEMI_USR_EMP_VEND
+        WHERE TRANSACCION = :TRANSACCION_ENTRA
+        INTO :V_COD, :V_ALIAS, :V_CLAVE_ACCESO, :V_APELLIDO_PATERNO, :V_NOMBRE_SOLO,
+             :V_TIPO_DOCUMENTO, :V_NRO_DOCUMENTO, :V_FECHA_NACIMIENTO, :V_FECHA_INGRESO, :V_CALLE, :V_NRO,
+             :V_COD_BARRIO, :V_COD_PERFIL_SEG, :V_COD_CAT_EMPLEADO, :V_COD_ESTADO_CIVIL, :V_COD_NACIONALIDAD,
+             :V_COD_PROFESION, :V_COD_NIVEL_EDUCAC, :V_COD_ORIGEN, :V_COD_FUENTE, :V_COD_CAPACITADOR,
+             :V_COD_RECLUTADOR, :V_COD_PADRINO, :V_COD_CATEGORIA, :V_COD_EQUIPO, :V_COD_USUARIO_CAJA,
+             :V_COD_VENDEDOR_POR_DEF
+    DO
+    BEGIN
+        V_ERROR = '';
+
+        -- 1) Campos obligatorios (orden segun spec.md)
+        IF (V_ERROR = '' AND (V_ALIAS IS NULL OR V_ALIAS = '')) THEN
+            V_ERROR = 'Falta el campo obligatorio ALIAS';
+        IF (V_ERROR = '' AND (V_CLAVE_ACCESO IS NULL OR V_CLAVE_ACCESO = '')) THEN
+            V_ERROR = 'Falta el campo obligatorio CLAVE_ACCESO';
+        IF (V_ERROR = '' AND (V_APELLIDO_PATERNO IS NULL OR V_APELLIDO_PATERNO = '')) THEN
+            V_ERROR = 'Falta el campo obligatorio APELLIDO_PATERNO';
+        IF (V_ERROR = '' AND (V_NOMBRE_SOLO IS NULL OR V_NOMBRE_SOLO = '')) THEN
+            V_ERROR = 'Falta el campo obligatorio NOMBRE_SOLO';
+        IF (V_ERROR = '' AND (V_TIPO_DOCUMENTO IS NULL OR V_TIPO_DOCUMENTO = '')) THEN
+            V_ERROR = 'Falta el campo obligatorio TIPO_DOCUMENTO';
+        IF (V_ERROR = '' AND (V_NRO_DOCUMENTO IS NULL OR V_NRO_DOCUMENTO = '')) THEN
+            V_ERROR = 'Falta el campo obligatorio NRO_DOCUMENTO';
+        IF (V_ERROR = '' AND V_FECHA_NACIMIENTO IS NULL) THEN
+            V_ERROR = 'Falta el campo obligatorio FECHA_NACIMIENTO';
+        IF (V_ERROR = '' AND V_FECHA_INGRESO IS NULL) THEN
+            V_ERROR = 'Falta el campo obligatorio FECHA_INGRESO';
+        IF (V_ERROR = '' AND (V_CALLE IS NULL OR V_CALLE = '')) THEN
+            V_ERROR = 'Falta el campo obligatorio CALLE';
+        IF (V_ERROR = '' AND (V_NRO IS NULL OR V_NRO = '')) THEN
+            V_ERROR = 'Falta el campo obligatorio NRO';
+        IF (V_ERROR = '' AND V_COD_BARRIO IS NULL) THEN
+            V_ERROR = 'Falta el campo obligatorio BARRIO';
+
+        -- 2) Codigos de catalogo (solo si vienen informados)
+        IF (V_ERROR = '' AND V_COD_PERFIL_SEG IS NOT NULL) THEN
+        BEGIN
+            IF (NOT EXISTS(SELECT 1 FROM PERFILES_SEGURIDAD WHERE COD_PERFIL_SEGURIDAD = :V_COD_PERFIL_SEG)) THEN
+                V_ERROR = 'El COD_PERFIL_SEG ' || CAST(:V_COD_PERFIL_SEG AS VARCHAR(20)) || ' no existe';
+        END
+        IF (V_ERROR = '' AND V_COD_CAT_EMPLEADO IS NOT NULL) THEN
+        BEGIN
+            IF (NOT EXISTS(SELECT 1 FROM CAT_EMPLEADOS WHERE COD_CAT_EMPLEADO = :V_COD_CAT_EMPLEADO)) THEN
+                V_ERROR = 'El COD_CAT_EMPLEADO ' || CAST(:V_COD_CAT_EMPLEADO AS VARCHAR(20)) || ' no existe';
+        END
+        IF (V_ERROR = '' AND V_COD_ESTADO_CIVIL IS NOT NULL) THEN
+        BEGIN
+            IF (NOT EXISTS(SELECT 1 FROM ESTADOS_CIVILES WHERE COD_ESTADO_CIVIL = :V_COD_ESTADO_CIVIL)) THEN
+                V_ERROR = 'El COD_ESTADO_CIVIL ' || CAST(:V_COD_ESTADO_CIVIL AS VARCHAR(20)) || ' no existe';
+        END
+        IF (V_ERROR = '' AND V_COD_NACIONALIDAD IS NOT NULL) THEN
+        BEGIN
+            IF (NOT EXISTS(SELECT 1 FROM NACIONALIDADES WHERE COD_NACIONALIDAD = :V_COD_NACIONALIDAD)) THEN
+                V_ERROR = 'El COD_NACIONALIDAD ' || CAST(:V_COD_NACIONALIDAD AS VARCHAR(20)) || ' no existe';
+        END
+        IF (V_ERROR = '' AND V_COD_PROFESION IS NOT NULL) THEN
+        BEGIN
+            IF (NOT EXISTS(SELECT 1 FROM PROFESIONES WHERE COD_PROFESION = :V_COD_PROFESION)) THEN
+                V_ERROR = 'El COD_PROFESION ' || CAST(:V_COD_PROFESION AS VARCHAR(20)) || ' no existe';
+        END
+        IF (V_ERROR = '' AND V_COD_NIVEL_EDUCAC IS NOT NULL) THEN
+        BEGIN
+            IF (NOT EXISTS(SELECT 1 FROM NIVELES_EDUCACION WHERE COD_NIVEL_EDUCACION = :V_COD_NIVEL_EDUCAC)) THEN
+                V_ERROR = 'El COD_NIVEL_EDUCACIONAL ' || CAST(:V_COD_NIVEL_EDUCAC AS VARCHAR(20)) || ' no existe';
+        END
+        IF (V_ERROR = '' AND V_COD_ORIGEN IS NOT NULL) THEN
+        BEGIN
+            IF (NOT EXISTS(SELECT 1 FROM TIPOS_VENDEDORES WHERE COD_TIPO_VENDEDOR = :V_COD_ORIGEN)) THEN
+                V_ERROR = 'El COD_ORIGEN ' || CAST(:V_COD_ORIGEN AS VARCHAR(20)) || ' no existe';
+        END
+        IF (V_ERROR = '' AND V_COD_FUENTE IS NOT NULL) THEN
+        BEGIN
+            IF (NOT EXISTS(SELECT 1 FROM FUENTES_VENDEDORES WHERE COD_FUENTE_VENDEDOR = :V_COD_FUENTE)) THEN
+                V_ERROR = 'El COD_FUENTE ' || CAST(:V_COD_FUENTE AS VARCHAR(20)) || ' no existe';
+        END
+        IF (V_ERROR = '' AND V_COD_CAPACITADOR IS NOT NULL) THEN
+        BEGIN
+            IF (NOT EXISTS(SELECT 1 FROM CAPACITADOR_ASIGNADO WHERE COD_CAPACITADOR_ASIGNADO = :V_COD_CAPACITADOR)) THEN
+                V_ERROR = 'El COD_CAPACITADOR ' || CAST(:V_COD_CAPACITADOR AS VARCHAR(20)) || ' no existe';
+        END
+        IF (V_ERROR = '' AND V_COD_RECLUTADOR IS NOT NULL) THEN
+        BEGIN
+            IF (NOT EXISTS(SELECT 1 FROM RECLUTADORES_VENDEDORES WHERE COD_RECLUTADOR_VENDEDOR = :V_COD_RECLUTADOR)) THEN
+                V_ERROR = 'El COD_RECLUTADOR ' || CAST(:V_COD_RECLUTADOR AS VARCHAR(20)) || ' no existe';
+        END
+        IF (V_ERROR = '' AND V_COD_PADRINO IS NOT NULL) THEN
+        BEGIN
+            IF (NOT EXISTS(SELECT 1 FROM VENDEDOR WHERE COD_VENDEDOR = :V_COD_PADRINO)) THEN
+                V_ERROR = 'El COD_PADRINO ' || CAST(:V_COD_PADRINO AS VARCHAR(20)) || ' no existe';
+        END
+        IF (V_ERROR = '' AND V_COD_CATEGORIA IS NOT NULL) THEN
+        BEGIN
+            IF (NOT EXISTS(SELECT 1 FROM CAT_VENDEDORES WHERE COD_CAT_VENDEDOR = :V_COD_CATEGORIA)) THEN
+                V_ERROR = 'El COD_CATEGORIA ' || CAST(:V_COD_CATEGORIA AS VARCHAR(20)) || ' no existe';
+        END
+        IF (V_ERROR = '' AND V_COD_EQUIPO IS NOT NULL) THEN
+        BEGIN
+            IF (NOT EXISTS(SELECT 1 FROM EQUIPO_VENDEDORES WHERE COD_EQUIPO = :V_COD_EQUIPO)) THEN
+                V_ERROR = 'El COD_EQUIPO ' || CAST(:V_COD_EQUIPO AS VARCHAR(20)) || ' no existe';
+        END
+        -- COD_USUARIO_CAJA: 0 (o NULL) es autorreferencia al propio Usuario a crear,
+        -- no se valida contra USUARIOS (ver design.md Decision 12)
+        IF (V_ERROR = '' AND V_COD_USUARIO_CAJA IS NOT NULL AND V_COD_USUARIO_CAJA <> 0) THEN
+        BEGIN
+            IF (NOT EXISTS(SELECT 1 FROM USUARIOS WHERE COD_USUARIO = :V_COD_USUARIO_CAJA)) THEN
+                V_ERROR = 'El COD_USUARIO_CAJA ' || CAST(:V_COD_USUARIO_CAJA AS VARCHAR(20)) || ' no existe';
+        END
+        -- COD_VENDEDOR_POR_DEFECTO: 0 (o NULL) es autorreferencia al propio Vendedor a
+        -- crear, no se valida contra VENDEDOR (ver design.md Decision 12)
+        IF (V_ERROR = '' AND V_COD_VENDEDOR_POR_DEF IS NOT NULL AND V_COD_VENDEDOR_POR_DEF <> 0) THEN
+        BEGIN
+            IF (NOT EXISTS(SELECT 1 FROM VENDEDOR WHERE COD_VENDEDOR = :V_COD_VENDEDOR_POR_DEF)) THEN
+                V_ERROR = 'El COD_VENDEDOR_POR_DEFECTO ' || CAST(:V_COD_VENDEDOR_POR_DEF AS VARCHAR(20)) || ' no existe';
+        END
+
+        UPDATE SEMI_USR_EMP_VEND SET MENSAJE_ERROR = :V_ERROR WHERE COD_SEMI_USR_EMP_VEND = :V_COD;
+    END
+
+    SUSPEND;
+END

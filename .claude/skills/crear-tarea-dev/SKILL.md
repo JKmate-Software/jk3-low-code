@@ -1,6 +1,6 @@
 ---
 name: crear-tarea-dev
-description: "Arma y envía tareas (asignaciones) para desarrolladores usando el MCP de tickets JakeMate (mcp-tickets-jakemate / tickets-jkmate-mcp), con crear_tarea. Usar SIEMPRE que el usuario pida crear, armar, redactar o cargar una 'tarea' para un desarrollador, asignar trabajo a alguien del equipo dev, convertir un ticket en trabajo interno de desarrollo, o pedir algo como 'necesito que Fulano implemente X' o 'carguemos esto como tarea'. Importante: una TAREA no es un TICKET — la tarea es el equivalente interno para desarrolladores (con resumen, análisis, criterios de aceptación, goals/no-goals y specs técnicas como nombres de formularios/browsers/procedures de JK3), mientras que el ticket es el reclamo/pedido del cliente. Si el usuario dice 'tarea' o 'asignación' en este contexto, usar esta skill incluso si no menciona explícitamente el MCP."
+description: "Arma y envía tareas (asignaciones) para desarrolladores usando el MCP de tickets JakeMate (tickets-jkmate-mcp), con crear_tarea. Usar SIEMPRE que el usuario pida crear, armar, redactar o cargar una 'tarea' para un desarrollador, asignar trabajo a alguien del equipo dev, convertir un ticket en trabajo interno de desarrollo, o pedir algo como 'necesito que Fulano implemente X' o 'carguemos esto como tarea'. Importante: una TAREA no es un TICKET — la tarea es el equivalente interno para desarrolladores (con resumen, análisis, criterios de aceptación, goals/no-goals y specs técnicas como nombres de formularios/browsers/procedures de JK3), mientras que el ticket es el reclamo/pedido del cliente. Si el usuario dice 'tarea' o 'asignación' en este contexto, usar esta skill incluso si no menciona explícitamente el MCP."
 ---
 
 # Crear tarea para desarrollador (JakeMate)
@@ -72,25 +72,26 @@ reordenado. Dibujar ÚNICAMENTE la parte afectada del formulario, no la pantalla
 
 No todas las secciones son obligatorias siempre — si no hay nada fuera de alcance que valga la pena aclarar, o no hay ticket, se omite esa sección. Lo que sí importa es que Resumen y Criterios de aceptación estén siempre, porque son lo mínimo con lo que un desarrollador puede arrancar a trabajar.
 
-**Mockup del layout — solo cuando hay cambio visual.** Si la tarea agrega/mueve/reordena algún
-control visible en un formulario, incluir esta sección con un mockup de esa parte puntual del
-formulario (la fila o el panel afectado, no la pantalla entera). Si la tarea es puramente de
+**Mockup del layout — solo cuando hay cambio visual.** Si la tarea agrega/mueve/reordena algún  
+control visible en un formulario, incluir esta sección con un mockup de esa parte puntual del  
+formulario (la fila o el panel afectado, no la pantalla entera). Si la tarea es puramente de  
 backend (webservice, procedure, lógica sin impacto visual), omitir la sección directamente.
 
-El mockup va **siempre en ASCII art puro** (`+ - | > <` y similares, solo caracteres del rango
-ASCII básico) — nunca caracteres de dibujo de caja Unicode (`┌┐└┘─│`), emojis, ni flechas Unicode
+El mockup va **siempre en ASCII art puro** (`+ - | > <` y similares, solo caracteres del rango  
+ASCII básico) — nunca caracteres de dibujo de caja Unicode (`┌┐└┘─│`), emojis, ni flechas Unicode  
 (`→ ▼ ✓`).
 
-**Charset ISO-8859-1: aplica a TODO el documento, no solo al mockup.** La base de datos donde
-queda cargada la tarea usa charset ISO-8859-1 — cualquier carácter fuera de ese rango se guarda
-corrupto o como `?`, en cualquier sección (Resumen, Análisis, Objetivos, etc.), no solo en el
-mockup. Ya pasó: flechas `→` sueltas en prosa normal ("X → Y") se guardaron como "X ? Y". Evitar en
+**Charset ISO-8859-1: aplica a TODO el documento, no solo al mockup.** La base de datos donde  
+queda cargada la tarea usa charset ISO-8859-1 — cualquier carácter fuera de ese rango se guarda  
+corrupto o como `?`, en cualquier sección (Resumen, Análisis, Objetivos, etc.), no solo en el  
+mockup. Ya pasó: flechas `→` sueltas en prosa normal ("X → Y") se guardaron como "X ? Y". Evitar en  
 todo el texto:
+
 - Flechas Unicode (`→ ⇒ ▶`) — usar `->` en su lugar.
 - Emojis y caracteres de dibujo de caja (`┌┐└┘─│✓★`).
-- Comillas tipográficas curvas (`" " ' '`) y guion largo/em dash (`—`) — ninguno de los dos está en
-  ISO-8859-1 pese a parecer "texto normal" — usar comillas rectas (`"`) y guion simple (`-`) en su
-  lugar.
+- Comillas tipográficas curvas (`" " ' '`) y guion largo/em dash (`—`) — ninguno de los dos está en  
+ISO-8859-1 pese a parecer "texto normal" — usar comillas rectas (`"`) y guion simple (`-`) en su  
+lugar.
 
 Tildes y ñ normales (á, é, í, ó, ú, ñ, ¿, ¡) sí están en ISO-8859-1 y no hay problema en usarlas.
 
@@ -110,6 +111,7 @@ Campos de `crear_tarea` y cómo resolverlos:
 ### 5. Confirmar antes de crear
 
 Mostrarle al usuario:
+
 - El documento completo (paso 3), tal cual va a ir en `DESCRIPCION`, para que valide que el análisis está bien.
 - `NOMBRE` y el resto de los campos resueltos (desarrollador, prioridad, ticket asociado, etc.)
 
