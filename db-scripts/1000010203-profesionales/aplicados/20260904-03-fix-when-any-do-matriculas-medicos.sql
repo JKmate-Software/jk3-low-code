@@ -1,0 +1,152 @@
+-- Change: agregar-grilla-matriculas-medicos-profesionales
+-- Corrección post-aplicación: el plugin convenciones-jkmate se actualizó (WHEN ANY DO queda
+-- prohibido salvo pedido explícito; MENSAJE_ERROR debe ser NULL en éxito, no ''). Reemplaza los 3
+-- SPs de 02-sp-matriculas-medicos.sql (ya aplicado) con la misma lógica, ajustando:
+--   - Sin ningún WHEN ... DO (ni genérico ni por GDSCODE puntual) — el desarrollador aclaró que
+--     tampoco está permitido capturar por código de error específico, solo lo declarado con IF.
+--     Si ocurre una violación de FK (COD_TIPO_MATRICULA_MEDICO/COD_PROVINCIA/COD_ESPECIALIDAD/
+--     COD_MEDICO inexistente), se propaga la excepción nativa de Firebird tal cual, sin capturar.
+--   - MENSAJE_ERROR = NULL en el camino de éxito (antes quedaba '').
+
+SET TERM ^ ;
+
+CREATE OR ALTER PROCEDURE PROC_INS_MATRICULA_MEDICO (
+    P_COD_MEDICO INTEGER,
+    P_MATRICULA VARCHAR(30),
+    P_COD_TIPO_MATRICULA_MEDICO INTEGER,
+    P_COD_PROVINCIA INTEGER,
+    P_COD_ESPECIALIDAD INTEGER
+)
+RETURNS (
+    RESULTADO SMALLINT,
+    MENSAJE_ERROR VARCHAR(500),
+    COD_MATRICULA_MEDICO INTEGER
+)
+AS
+BEGIN
+  RESULTADO = 1;
+  MENSAJE_ERROR = NULL;
+
+  IF (:P_COD_MEDICO IS NULL) THEN
+  BEGIN
+    RESULTADO = 0;
+    MENSAJE_ERROR = 'Debe indicar el profesional.';
+    SUSPEND;
+    EXIT;
+  END
+
+  IF (:P_MATRICULA IS NULL OR TRIM(:P_MATRICULA) = '') THEN
+  BEGIN
+    RESULTADO = 0;
+    MENSAJE_ERROR = 'Debe indicar el número de matrícula.';
+    SUSPEND;
+    EXIT;
+  END
+
+  IF (:P_COD_TIPO_MATRICULA_MEDICO IS NULL) THEN
+  BEGIN
+    RESULTADO = 0;
+    MENSAJE_ERROR = 'Debe indicar el tipo de matrícula.';
+    SUSPEND;
+    EXIT;
+  END
+
+  INSERT INTO MATRICULAS_MEDICOS (COD_MEDICO, MATRICULA, COD_TIPO_MATRICULA_MEDICO, COD_PROVINCIA, COD_ESPECIALIDAD)
+  VALUES (:P_COD_MEDICO, :P_MATRICULA, :P_COD_TIPO_MATRICULA_MEDICO, :P_COD_PROVINCIA, :P_COD_ESPECIALIDAD)
+  RETURNING COD_MATRICULA_MEDICO INTO :COD_MATRICULA_MEDICO;
+
+  SUSPEND;
+END^
+
+CREATE OR ALTER PROCEDURE PROC_UPD_MATRICULA_MEDICO (
+    P_COD_MATRICULA_MEDICO INTEGER,
+    P_MATRICULA VARCHAR(30),
+    P_COD_TIPO_MATRICULA_MEDICO INTEGER,
+    P_COD_PROVINCIA INTEGER,
+    P_COD_ESPECIALIDAD INTEGER
+)
+RETURNS (
+    RESULTADO SMALLINT,
+    MENSAJE_ERROR VARCHAR(500)
+)
+AS
+BEGIN
+  RESULTADO = 1;
+  MENSAJE_ERROR = NULL;
+
+  IF (:P_COD_MATRICULA_MEDICO IS NULL) THEN
+  BEGIN
+    RESULTADO = 0;
+    MENSAJE_ERROR = 'Debe indicar la matrícula a modificar.';
+    SUSPEND;
+    EXIT;
+  END
+
+  IF (:P_MATRICULA IS NULL OR TRIM(:P_MATRICULA) = '') THEN
+  BEGIN
+    RESULTADO = 0;
+    MENSAJE_ERROR = 'Debe indicar el número de matrícula.';
+    SUSPEND;
+    EXIT;
+  END
+
+  IF (:P_COD_TIPO_MATRICULA_MEDICO IS NULL) THEN
+  BEGIN
+    RESULTADO = 0;
+    MENSAJE_ERROR = 'Debe indicar el tipo de matrícula.';
+    SUSPEND;
+    EXIT;
+  END
+
+  IF (NOT EXISTS(SELECT 1 FROM MATRICULAS_MEDICOS WHERE COD_MATRICULA_MEDICO = :P_COD_MATRICULA_MEDICO)) THEN
+  BEGIN
+    RESULTADO = 0;
+    MENSAJE_ERROR = 'La matrícula indicada no existe.';
+    SUSPEND;
+    EXIT;
+  END
+
+  UPDATE MATRICULAS_MEDICOS
+  SET MATRICULA = :P_MATRICULA,
+      COD_TIPO_MATRICULA_MEDICO = :P_COD_TIPO_MATRICULA_MEDICO,
+      COD_PROVINCIA = :P_COD_PROVINCIA,
+      COD_ESPECIALIDAD = :P_COD_ESPECIALIDAD
+  WHERE COD_MATRICULA_MEDICO = :P_COD_MATRICULA_MEDICO;
+
+  SUSPEND;
+END^
+
+CREATE OR ALTER PROCEDURE PROC_DEL_MATRICULA_MEDICO (
+    P_COD_MATRICULA_MEDICO INTEGER
+)
+RETURNS (
+    RESULTADO SMALLINT,
+    MENSAJE_ERROR VARCHAR(500)
+)
+AS
+BEGIN
+  RESULTADO = 1;
+  MENSAJE_ERROR = NULL;
+
+  IF (:P_COD_MATRICULA_MEDICO IS NULL) THEN
+  BEGIN
+    RESULTADO = 0;
+    MENSAJE_ERROR = 'Debe indicar la matrícula a eliminar.';
+    SUSPEND;
+    EXIT;
+  END
+
+  IF (NOT EXISTS(SELECT 1 FROM MATRICULAS_MEDICOS WHERE COD_MATRICULA_MEDICO = :P_COD_MATRICULA_MEDICO)) THEN
+  BEGIN
+    RESULTADO = 0;
+    MENSAJE_ERROR = 'La matrícula indicada no existe.';
+    SUSPEND;
+    EXIT;
+  END
+
+  DELETE FROM MATRICULAS_MEDICOS WHERE COD_MATRICULA_MEDICO = :P_COD_MATRICULA_MEDICO;
+
+  SUSPEND;
+END^
+
+SET TERM ; ^
