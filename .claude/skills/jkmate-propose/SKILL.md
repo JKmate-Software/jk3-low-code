@@ -1,11 +1,11 @@
 ---
 name: jkmate-propose
-description: Arranca (o continúa) el flujo de propuesta de OpenSpec agregándole cuatro capas específicas de este repo de JKmate por encima del skill del plugin "openspec-propose": trazabilidad con la tarea de desarrollador y/o el ticket de soporte que originaron el pedido (leyendo la tarea vía listar_tareas_desarrollador si el usuario da un número de tarea, o rescatando el ticket si la propuesta viene de una exploración con jkmate-explore/openspec-explore), forzar que cualquier tarea de tasks.md que implique DDL o INSERT directo quede redactada como "escribir script en db-scripts/<Formulario>/pendientes/" en vez de asumir ejecución directa contra la base, correr el procedure JKMT_DONDE_SE_USA para dimensionar y clasificar por riesgo el impacto real en otros formularios/webservices/browsers/reportes cuando el change modifica (no crea) un SP/webservice/browser/reporte existente, y usar los skills del plugin convenciones-jkmate (firebird-conventions, jk3-javascript-conventions, netcore-conventions, flutter-conventions, agent-safety-conventions) como referencia real al redactar design.md/tasks.md en vez de inventar convenciones a mano. Usar siempre que el usuario pida "proponer un change", "armame la propuesta", "generá los artifacts de OpenSpec", pase un número de tarea de desarrollador para partir de ahí, o quiera pasar de una exploración ya hecha a una propuesta formal -- incluso si no menciona "jkmate-propose" ni "openspec-propose" explícitamente, porque el objetivo de este skill es justamente que /openspec-propose nunca se invoque "pelado" en este repo sin estas cuatro capas encima.
+description: Arranca (o continúa) el flujo de propuesta de OpenSpec agregándole cinco capas específicas de este repo de JKmate por encima del skill del plugin "openspec-propose": prefijar el nombre del change con las iniciales del desarrollador (variable DEV_INITIALS de un .env gitignorado en la raíz del repo, ver .env.example) cuando esa variable está definida, trazabilidad con la tarea de desarrollador y/o el ticket de soporte que originaron el pedido (leyendo la tarea vía listar_tareas_desarrollador si el usuario da un número de tarea, o rescatando el ticket si la propuesta viene de una exploración con jkmate-explore/openspec-explore), forzar que cualquier tarea de tasks.md que implique DDL o INSERT directo quede redactada como "escribir script en db-scripts/<Formulario>/pendientes/" en vez de asumir ejecución directa contra la base, correr el procedure JKMT_DONDE_SE_USA para dimensionar y clasificar por riesgo el impacto real en otros formularios/webservices/browsers/reportes cuando el change modifica (no crea) un SP/webservice/browser/reporte existente, y usar los skills del plugin convenciones-jkmate (firebird-conventions, jk3-javascript-conventions, netcore-conventions, flutter-conventions, agent-safety-conventions) como referencia real al redactar design.md/tasks.md en vez de inventar convenciones a mano. Usar siempre que el usuario pida "proponer un change", "armame la propuesta", "generá los artifacts de OpenSpec", pase un número de tarea de desarrollador para partir de ahí, o quiera pasar de una exploración ya hecha a una propuesta formal -- incluso si no menciona "jkmate-propose" ni "openspec-propose" explícitamente, porque el objetivo de este skill es justamente que /openspec-propose nunca se invoque "pelado" en este repo sin estas cinco capas encima.
 ---
 
 Este skill es una capa fina sobre el skill del plugin `openspec-propose`: no reimplementa nada del
 flujo real (creación del change, resolución de schema, generación de artifacts vía CLI de OpenSpec),
-solo le agrega cuatro cosas específicas de este repo antes/durante/después de invocarlo. Es el mismo
+solo le agrega cinco cosas específicas de este repo antes/durante/después de invocarlo. Es el mismo
 patrón que `jkmate-explore` aplica sobre `openspec-explore`.
 
 ## 1. Antes de invocar openspec-propose: reunir el contexto (tarea, ticket o texto libre)
@@ -46,9 +46,23 @@ son trazabilidad opcional, nunca bloqueante -- si no hay ninguno, seguí igual.
 
 ## 2. Ejecutar el flujo real
 
-Invocá el skill `openspec-propose` (Skill tool) con el mismo nombre/descripción de change que dio el
-usuario, como si hubiera escrito `/openspec-propose`. Dejá que ese skill haga lo suyo: crear el
-change, resolver el schema y generar cada artifact (`proposal.md`, `specs/*.md`, `design.md`,
+Antes de invocar `openspec-propose`, fijate si existe un archivo `.env` (gitignorado) en la raíz del
+repo con una variable `DEV_INITIALS` (ver `.env.example`). Si existe y trae un valor:
+
+- Si el usuario ya dio un nombre de change en kebab-case, prefijalo como
+  `<DEV_INITIALS>-<nombre-que-dio-el-usuario>` -- salvo que ya empiece con ese mismo prefijo (no lo
+  dupliques si el usuario ya lo puso a mano).
+- Si el usuario dio una descripción libre (sin nombre kebab-case explícito) o partiste de una tarea/
+  ticket, dejá que `openspec-propose` derive el nombre kebab-case como hace normalmente y anteponele
+  el prefijo `<DEV_INITIALS>-` al nombre final antes de pasarlo a `openspec new change "<name>"`.
+
+Si no hay `.env` o `DEV_INITIALS` está vacío, seguí sin prefijo -- no bloquees el flujo por esto ni
+se lo preguntes al usuario salvo que él mismo pida explícitamente nombrar el change con sus iniciales
+y no encuentres de dónde sacarlas.
+
+Invocá el skill `openspec-propose` (Skill tool) con ese nombre (prefijado o no, según lo anterior) --
+como si el usuario hubiera escrito `/openspec-propose "<nombre>"`. Dejá que ese skill haga lo suyo:
+crear el change, resolver el schema y generar cada artifact (`proposal.md`, `specs/*.md`, `design.md`,
 `tasks.md` en spec-driven). No dupliques su lógica ni te adelantes a escribir vos los artifacts --
 las capas 3, 4, 5 y 6 de abajo se aplican después, sobre lo que ese skill ya generó.
 

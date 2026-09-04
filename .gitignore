@@ -1,4 +1,5 @@
 $RECYCLE.BIN/
-/JK3-ADA
+JK3-ADA/
 node_modules/
 .mcp.json
+.env
