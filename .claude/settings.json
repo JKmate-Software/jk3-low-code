@@ -9,5 +9,11 @@
   },
   "enabledPlugins": {
     "convenciones-jkmate@Jk3PluginClaude": true
+  },
+  "permissions": {
+    "deny": ["EnterWorktree"]
+  },
+  "worktree": {
+    "bgIsolation": "none"
   }
 }

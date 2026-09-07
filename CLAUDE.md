@@ -94,6 +94,17 @@ pero no deberían sorprenderte):
 desarrollador que los formularios: solo aparecen montadas las carpetas que ya se tomaron en esta
 instancia — no asumir que un reporte/plantilla existe en disco solo porque el formulario lo usa.
 
+## Worktrees — no usar en este repo
+
+Este repo tiene bloqueada la tool `EnterWorktree` (`permissions.deny` en `.claude/settings.json`) y
+`worktree.bgIsolation` en `"none"`. Al delegar tareas con el Agent tool, **nunca** pasar
+`isolation: "worktree"` en este repo (eso no lo bloquea la config, es a criterio del agente
+orquestador). Motivo: `JK3-ADA/Forms|Reportes|Plantillas` usa un esquema de checkout por
+desarrollador — solo están montadas las carpetas ya tomadas en esta instancia. Un worktree nuevo
+partiría de un checkout vacío/desactualizado de esas carpetas, generando confusión (formularios que
+"no existen" cuando sí existen en la instancia real) sin ningún beneficio, porque la fuente de verdad
+de todos modos es la BD vía MCP, no el archivo en el worktree.
+
 ## Documentación
 
 Toda documentación (notas de tickets, resúmenes, guías, etc.) que no sea un `AGENTS.md`/`README_IA.md`
