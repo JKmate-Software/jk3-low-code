@@ -100,17 +100,97 @@ Code:
 ```
 
 Ver el [README de Jk3PluginClaude](https://github.com/JKmate-Software/Jk3-plugin-claude) para más
-detalle sobre qué trae el plugin y cómo actualizarlo cuando cambian las skills.
+detalle sobre qué trae el plugin.
+
+**Actualizar el plugin** cuando el marketplace tiene skills nuevas o cambiadas:
+
+```
+/plugin install convenciones-jkmate@Jk3PluginClaude
+```
+
+Al usar la notación `<plugin>@<marketplace>`, este comando refresca primero el marketplace
+(`Jk3PluginClaude`) y reinstala el plugin con la última versión. Si hace falta refrescar el listado
+de marketplaces sin reinstalar nada, `/plugin marketplace update Jk3PluginClaude` (o sin argumento,
+para refrescar todos). El auto-update está deshabilitado por defecto para marketplaces custom como
+este (se puede activar con `/plugin` → Marketplaces, o `"autoUpdate": true` en
+`extraKnownMarketplaces` de `.claude/settings.json`). Los cambios aplican en la próxima sesión, o de
+inmediato con `/reload-plugins`.
+
+### Iniciales del desarrollador (`.env`)
+
+`jkmate-propose` prefija el nombre de cada change nuevo con tus iniciales (ej. `ap-nombre-del-change`)
+si encuentra la variable `DEV_INITIALS` en un `.env` en la raíz del repo. Setup una sola vez:
+
+```
+cp .env.example .env
+```
+
+Y completar `DEV_INITIALS` con tus iniciales en minúscula, sin puntos (ej. `ap`). `.env` está
+gitignoreado — es config local por desarrollador, no se versiona. Si no existe el archivo o la
+variable está vacía, `jkmate-propose` sigue funcionando igual, sin prefijo.
 
 ### Testing (Playwright)
 
 El toolchain (Node + `@playwright/test` + Chromium) se instala una sola vez por máquina fuera del
 repo — **nunca correr `npm install` dentro de `playwright/`** (el disco está montado por WinFsp y
-corrompe los paquetes). Ver `docs/testing/instalador-playwright.md` y
-`docs/testing/playwright-config.md`.
+corrompe los paquetes). Ver `docs/testing/instalador-playwright.md`.
+
+**Configurar `playwright/local/`** (gitignoreado, config local por desarrollador — host/puerto y
+credenciales de cada instancia montada, no son fijos entre máquinas): crear un archivo
+`playwright/local/<Instancia>.json` (ej. `DESARROLLO.json` para la instancia `DESARROLLO/`) con:
+
+```json
+{
+  "baseUrl": "http://localhost:7000",
+  "credenciales": {
+    "default": { "usuario": "apelaez", "clave": "1" },
+    "porFormulario": {
+      "100841265-ver_movimientos_fondos": { "usuario": "apelaez", "clave": "1" }
+    }
+  }
+}
+```
+
+`baseUrl` es el host:puerto de esa instancia (lo sabe el developer, es quien la montó);
+`credenciales.default` se usa salvo que el formulario tenga un override en `porFormulario` (clave =
+nombre de carpeta del formulario en `Forms/`, con el prefijo numérico incluido). Un archivo por
+instancia si tenés más de una montada. Detalle completo en `docs/testing/playwright-config.md`.
 
 ## MCP servers
 
-- **`jk3-DESARROLLO`**: VFS/API de la plataforma Low-Code (formularios, browsers, reportes,
-  webservices) más acceso directo a Firebird.
-- **`mcp-tickets-jakemate`**: tickets de soporte JKmate, usado por la skill `jkmate-explore`.
+### `jk3-<Instancia>`
+
+VFS/API de la plataforma Low-Code (formularios, browsers, reportes, webservices) más acceso
+directo a Firebird. Cada entrada de [.mcp.json](.mcp.json) arranca un proceso
+`ADA-JK3-FS.exe --mcp --instance=<Alias>` — requiere tener `ADA-JK3-FS.exe` instalado localmente
+(por defecto `C:\jakemate\ADA_VFS\ADA-JK3-FS.exe`) y ese `<Alias>` dado de alta en el
+`JK3Instances` del `appsettings.json` de ADA (por defecto
+`C:\jakemate\ADA_VFS\appsettings.json`), con los datos de conexión a Firebird y las credenciales
+JK3 de esa instancia.
+
+Para agregar o habilitar una instancia:
+
+1. Confirmar que existe una entrada con ese `Alias` en `JK3Instances` de `appsettings.json` (si no
+   existe, agregarla ahí primero — es config de ADA, no de este repo).
+2. Declarar el server en `.mcp.json` (commiteado, compartido por todos los desarrolladores):
+   ```json
+   "jk3-<Alias>": {
+     "command": "C:\\jakemate\\ADA_VFS\\ADA-JK3-FS.exe",
+     "args": ["--mcp", "--instance=<Alias>"]
+   }
+   ```
+3. Habilitarlo en `.claude/settings.local.json` (gitignoreado, local a tu checkout): agregar
+   `"jk3-<Alias>"` al array `enabledMcpjsonServers`.
+4. Reiniciar la sesión de Claude Code para que cargue el server nuevo.
+
+Si este repo está montado en más de una ruta hermana bajo el mismo VFS de ADA (p.ej. `Z:\LOCAL` y
+`Z:\DESARROLLO`, una por instancia), esas rutas son el mismo checkout físico — `.mcp.json` y
+`.claude/settings.local.json` incluidos — así que ahí es intencional declarar y habilitar todos
+los `jk3-*` a la vez. Ver "Múltiples checkouts hermanos" en [CLAUDE.md](CLAUDE.md) para cómo se
+resuelve, vía `MCP_INSTANCE_MAP` en `.env`, cuál server le corresponde a cada sesión.
+
+### `mcp-tickets-jakemate`
+
+Tickets de soporte JKmate, usado por la skill `jkmate-explore`. No se configura en este repo —
+depende del setup global de Claude Code de cada desarrollador (`claude mcp` o `/mcp` en una
+sesión interactiva).

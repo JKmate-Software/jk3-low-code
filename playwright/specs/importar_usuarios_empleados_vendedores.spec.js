@@ -14,6 +14,8 @@ const ALIAS_FECHA_NATIVA = `PWTEST_FECHANAT_${SUFIJO}`;
 const ALIAS_USUARIO_CAJA_LITERAL = `PWTEST_UCAJA_${SUFIJO}`;
 const ALIAS_VENDEDOR_DEFECTO_LITERAL = `PWTEST_VDEF_${SUFIJO}`;
 const ALIAS_AUTORREF_CERO = `PWTEST_CERO_${SUFIJO}`;
+const ALIAS_TIPO_CUENTA_VALIDO = `PWTEST_TCTA_${SUFIJO}`;
+const ALIAS_TIPO_CUENTA_INVALIDO = `PWTEST_TCTAERR_${SUFIJO}`;
 // VENDEDOR.NRO_DOCUMENTO es INTEGER (max ~2.1e9) -- el timestamp completo (13 digitos)
 // desborda el CAST en PROC_INS_USR_EMP_VEND. Se acota a 8 digitos + 1 digito de fila.
 const BASE_NRO_DOCUMENTO = Date.now() % 90000000;
@@ -78,19 +80,30 @@ function buildFixture() {
   filaAutorreferenciaCero[ENCABEZADOS.indexOf('COD_USUARIO_CAJA')] = '0';
   filaAutorreferenciaCero[ENCABEZADOS.indexOf('COD_VENDEDOR_POR_DEFECTO')] = '0';
 
+  // Change importar-usuarios-cod-tipo-cuenta: TIPO_CUENTA con uno de los dos valores
+  // nuevos agregados al dominio T_TIPO_CUENTA_BANCO -- debe validar y guardar sin error.
+  const filaTipoCuentaValido = filaBase(ALIAS_TIPO_CUENTA_VALIDO, `${BASE_NRO_DOCUMENTO}8`);
+  filaTipoCuentaValido[ENCABEZADOS.indexOf('TIPO_CUENTA')] = 'Cuenta Vista';
+
+  // TIPO_CUENTA con un valor fuera del dominio -- Validar debe marcar error en la grilla.
+  const filaTipoCuentaInvalido = filaBase(ALIAS_TIPO_CUENTA_INVALIDO, `${BASE_NRO_DOCUMENTO}9`);
+  filaTipoCuentaInvalido[ENCABEZADOS.indexOf('TIPO_CUENTA')] = 'Billetera Virtual';
+
   return buildXlsxBuffer([
     {
       name: 'Planilla imp',
       rows: [
         ['Plantilla de prueba generada por Playwright'], // fila 1: se ignora
         ENCABEZADOS, // fila 2: encabezado
-        filaValida, // fila 3
+        filaValida, // fila 3 -- TIPO_CUENTA vacio: se importa igual, sin error (queda NULL)
         filaCatalogoInexistente,
         filaCampoFaltante,
         filaFechaNativa,
         filaUsuarioCajaLiteral,
         filaVendedorDefectoLiteral,
         filaAutorreferenciaCero,
+        filaTipoCuentaValido,
+        filaTipoCuentaInvalido,
       ],
     },
     // Hoja de catalogo adicional: no debe leerse ni afectar la cantidad de filas cargadas.
@@ -126,9 +139,9 @@ async function filtrarGrillaPorLote(page, idGrilla) {
 }
 
 test('carga, valida y guarda un lote de importacion de usuarios/empleados/vendedores', async ({ page }) => {
-  // 5 filas validas dan de alta (antes de 9.3/9.6 eran 2) -- cada una llama ademas a
+  // 6 filas validas dan de alta (antes de 9.3/9.6 eran 2) -- cada una llama ademas a
   // PROC_ALTA_PROVEEDOR_VENDEDOR (Decision 11). El timeout default (30s) alcanzaba para 2.
-  test.setTimeout(90_000);
+  test.setTimeout(100_000);
 
   await abrirFormulario({
     page,
@@ -154,6 +167,8 @@ test('carga, valida y guarda un lote de importacion de usuarios/empleados/vended
     const filaUsuarioCajaLiteral = filaGrilla(page, 'grillaDatosImportacion', ALIAS_USUARIO_CAJA_LITERAL);
     const filaVendedorDefectoLiteral = filaGrilla(page, 'grillaDatosImportacion', ALIAS_VENDEDOR_DEFECTO_LITERAL);
     const filaAutorreferenciaCero = filaGrilla(page, 'grillaDatosImportacion', ALIAS_AUTORREF_CERO);
+    const filaTipoCuentaValido = filaGrilla(page, 'grillaDatosImportacion', ALIAS_TIPO_CUENTA_VALIDO);
+    const filaTipoCuentaInvalido = filaGrilla(page, 'grillaDatosImportacion', ALIAS_TIPO_CUENTA_INVALIDO);
 
     await expect(filaValida).toBeVisible();
     await expect(filaCatalogo).toBeVisible();
@@ -162,11 +177,13 @@ test('carga, valida y guarda un lote de importacion de usuarios/empleados/vended
     await expect(filaUsuarioCajaLiteral).toBeVisible();
     await expect(filaVendedorDefectoLiteral).toBeVisible();
     await expect(filaAutorreferenciaCero).toBeVisible();
+    await expect(filaTipoCuentaValido).toBeVisible();
+    await expect(filaTipoCuentaInvalido).toBeVisible();
 
-    // 7 filas de "Planilla imp" para este lote -- "Perfiles Seg" (hoja de catalogo) no
+    // 9 filas de "Planilla imp" para este lote -- "Perfiles Seg" (hoja de catalogo) no
     // se cuenta. Se filtra por SUFIJO (no por el total de la grilla) porque SEMI_USR_EMP_VEND
     // acumula filas de corridas anteriores sin deduplicar (decision de diseno explicita).
-    await expect(page.locator('#grillaDatosImportacion tbody tr', { hasText: SUFIJO })).toHaveCount(7);
+    await expect(page.locator('#grillaDatosImportacion tbody tr', { hasText: SUFIJO })).toHaveCount(9);
 
     // MENSAJE_ERROR viene vacio recien cargado (todavia no se corrio Validar).
     await expect(filaValida).not.toContainText('Falta el campo obligatorio');
@@ -210,6 +227,15 @@ test('carga, valida y guarda un lote de importacion de usuarios/empleados/vended
     await expect(filaGrilla(page, 'grillaDatosImportacion', ALIAS_AUTORREF_CERO)).not.toContainText('Falta el campo obligatorio');
   });
 
+  await test.step('Validar: TIPO_CUENTA con uno de los valores nuevos del dominio valida sin error', async () => {
+    await expect(filaGrilla(page, 'grillaDatosImportacion', ALIAS_TIPO_CUENTA_VALIDO)).not.toContainText('no es válido');
+  });
+
+  await test.step('Validar: TIPO_CUENTA con un valor fuera del dominio muestra MENSAJE_ERROR', async () => {
+    await expect(filaGrilla(page, 'grillaDatosImportacion', ALIAS_TIPO_CUENTA_INVALIDO))
+      .toContainText("El TIPO_CUENTA 'Billetera Virtual' no es válido");
+  });
+
   await test.step('Guardar: alta exitosa para las filas sin error, mensaje de error para las salteadas (5.5, 8.1, 9.3, 9.6)', async () => {
     // Las filas sin error no deben mostrar ningun mensaje de error tras Validar.
     await expect(filaGrilla(page, 'grillaDatosImportacion', ALIAS_VALIDO)).not.toContainText('Falta el campo obligatorio');
@@ -235,5 +261,11 @@ test('carga, valida y guarda un lote de importacion de usuarios/empleados/vended
     // 9.6: la fila con 0/0 tambien se da de alta con normalidad (autorreferencia al propio
     // Usuario/Vendedor recien creado, ver design.md Decision 12).
     await expect(filaGrilla(page, 'grillaResultados', ALIAS_AUTORREF_CERO)).toContainText('Alta exitosa');
+    // TIPO_CUENTA con valor nuevo del dominio se persiste sin error; el valor invalido
+    // queda excluido del alta con su mensaje de Validar. La verificacion de que
+    // EMPLEADOS.TIPO_CUENTA quedo grabado con el valor correcto es manual (tasks.md 3.2).
+    await expect(filaGrilla(page, 'grillaResultados', ALIAS_TIPO_CUENTA_VALIDO)).toContainText('Alta exitosa');
+    await expect(filaGrilla(page, 'grillaResultados', ALIAS_TIPO_CUENTA_INVALIDO))
+      .toContainText("El TIPO_CUENTA 'Billetera Virtual' no es válido");
   });
 });

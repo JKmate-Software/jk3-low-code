@@ -1,4 +1,7 @@
 $RECYCLE.BIN/
-/JK3-ADA
+JK3-ADA/
 node_modules/
+settings.local.json
 .mcp.json
+.env
+.claude/scheduled_tasks.lock
