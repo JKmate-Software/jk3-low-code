@@ -112,9 +112,32 @@ puntual de un formulario va dentro de la carpeta `docs/` en la raíz del repo, n
 
 ## MCP servers
 
-- **`jk3-DESARROLLO`** (`.mcp.json`, habilitado en `.claude/settings.local.json`): el VFS/API de la
-  plataforma Low-Code — todas las tools `crear_*`/`modificar_*`/`listar_*`/`consultar_*` mencionadas
-  arriba, más acceso directo a Firebird (`query_database`, `extract_ddl`, `get_dependencies`,
-  `get_constraints`, `get_indices`, `search_objects`).
+- **`jk3-<Instancia>`** (uno por cada `JK3Instance` declarada en `appsettings.json` de
+  `ADA-JK3-FS.exe`, p.ej. `jk3-DESARROLLO`, `jk3-LOCAL`; ambos declarados en `.mcp.json` y
+  habilitados en `.claude/settings.local.json`): el VFS/API de la plataforma Low-Code — todas las
+  tools `crear_*`/`modificar_*`/`listar_*`/`consultar_*` mencionadas arriba, más acceso directo a
+  Firebird (`query_database`, `extract_ddl`, `get_dependencies`, `get_constraints`, `get_indices`,
+  `search_objects`).
 - **`mcp-tickets-jakemate`**: tickets de soporte JKmate (`detalle_ticket`, `historial_ticket`,
   `listar_tickets*`), usado por el skill `jkmate-explore`.
+
+### Múltiples checkouts hermanos (p.ej. `Z:\LOCAL` y `Z:\DESARROLLO`)
+
+Si este repo está montado en más de una ruta hermana bajo el mismo VFS de ADA (por ejemplo
+`Z:\LOCAL` y `Z:\DESARROLLO`), esas rutas son **el mismo checkout físico** — `.git`, `CLAUDE.md`,
+`.mcp.json`, `.claude/settings.local.json`, `.env`, etc. son literalmente el mismo archivo visto
+desde dos puntos de montaje distintos; solo difiere el contenido proyectado bajo
+`JK3-ADA/Forms|Reportes|Plantillas` (eso sí depende de la instancia). Por eso `.mcp.json` declara y
+`settings.local.json` habilita **todos** los servers `jk3-*` a la vez — no se puede aislar por
+archivo cuál usar en cada ruta, porque el archivo es uno solo.
+
+Para saber qué server `jk3-*` corresponde a la sesión actual, resolverlo así:
+1. Leer `MCP_INSTANCE_MAP` de `.env` (gitignorado, específico de cada desarrollador — ver
+   `.env.example`): mapea prefijo de ruta → nombre de server MCP.
+2. Buscar la entrada cuyo prefijo matchea el working directory de la sesión (el que informa el
+   entorno, no lo que diga el usuario en el chat).
+3. Usar **exclusivamente** las tools de ese server (`mcp__<nombre>__*`) durante toda la sesión;
+   ignorar los demás servers `jk3-*` aunque estén habilitados y visibles.
+
+Si `.env` no existe o `MCP_INSTANCE_MAP` no tiene una entrada para el working directory actual,
+preguntarle al desarrollador qué server corresponde antes de usar cualquier tool `jk3-*`.
