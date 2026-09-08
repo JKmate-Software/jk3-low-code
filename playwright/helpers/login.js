@@ -28,6 +28,22 @@ async function abrirFormulario({ page, instancia, formulario }) {
   await page.getByPlaceholder('Usuario').fill(usuario);
   await page.locator('#tbPassword').fill(clave);
   await page.getByRole('button', { name: 'Ingresar' }).click();
+
+  // Algunos usuarios (según su configuración de punto de venta) disparan tras el login un
+  // modal obligatorio "Seleccione una Caja" antes de dejar continuar, con una caja ya
+  // preseleccionada por defecto. No todos los usuarios lo disparan, y puede tardar un poco
+  // en aparecer (isVisible() no espera, por eso se usa waitFor con timeout explícito) — si
+  // no aparece en ese lapso, se sigue de largo sin bloquear el resto de los usuarios.
+  const dialogCajas = page.getByRole('heading', { name: 'Cajas' });
+  const aparecioDialogCajas = await dialogCajas
+    .waitFor({ state: 'visible', timeout: 8000 })
+    .then(() => true)
+    .catch(() => false);
+  if (aparecioDialogCajas) {
+    await page.getByRole('button', { name: 'Continuar' }).click();
+    await dialogCajas.waitFor({ state: 'hidden', timeout: 8000 });
+  }
+
   // Tras el click, la app dispara su propio redirect cliente (fuera de /account/login).
   // Hay que esperarlo ANTES de navegar nosotros, si no el goto siguiente puede
   // competir con ese redirect y Chromium lo aborta (net::ERR_ABORTED).
