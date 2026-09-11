@@ -7,6 +7,14 @@ const FORMULARIO = '1125813947-helpDesk';
 // Fixtures creados por db-scripts/helpDesk/aplicados/20260907-fixtures-testing-versionado.sql:
 // - 'test-articulo-multiples-versiones': v1 y v2 Publicado, v3 Borrador (AUDIENCIA=2, ambas).
 // - 'test-articulo-version-unica': 1 sola version Publicado.
+// Fixture agregado por db-scripts/helpDesk/aplicados/20260909-actualizar-fixture-warning-caso-real.sql:
+// - 'test-articulo-multiples-versiones' v4 Publicado: advertencia "[!WARNING]" aplanada sin
+//   <blockquote> (marcador ">" guardado como entidad "&gt;"), caso real confirmado en produccion.
+// Fixture agregado por db-scripts/helpDesk/aplicados/20260910-agregar-fixture-version-sin-nota.sql:
+// - 'test-articulo-multiples-versiones' v5 Publicado, NOTAS_VERSION nula: al ser la version con
+//   NRO_VERSION mas alto en estado Publicado, pasa a ser la version "por defecto" (sin ?version=
+//   en la URL) -- ver HD_GET_ARTICULO_xSLUG. Usada para validar que #versionNotaWrapper queda
+//   oculto cuando la version seleccionada no tiene nota.
 const SLUG_MULTIPLES_VERSIONES = 'test-articulo-multiples-versiones';
 const SLUG_VERSION_UNICA = 'test-articulo-version-unica';
 
@@ -33,20 +41,19 @@ test.describe('helpDesk - selector de version', () => {
 
     const selector = page.locator('#versionSelector');
     await expect(selector).toBeVisible();
-    await expect(page.locator('#versionSelector option')).toHaveCount(2); // audiencia Cliente: solo v1 y v2 (Publicado)
+    await expect(page.locator('#versionSelector option')).toHaveCount(4); // audiencia Cliente: v1, v2, v4 y v5 (Publicado)
 
-    // Sin parametro de version, se muestra la ultima Publicado (v2).
-    await expect(page.locator('#articulo-container')).toContainText('segunda version publicada');
-    await expect(page.locator('.edjs-warning')).toBeVisible();
+    // Sin parametro de version, se muestra la ultima Publicado (v5).
+    await expect(page.locator('#articulo-container')).toContainText('Version sin nota');
 
     await selector.selectOption('1');
     await expect(page).toHaveURL(/version=1/);
     await expect(page.locator('#articulo-container')).toContainText('articulo de prueba para validar el selector');
-    await expect(page.locator('#articulo-container')).not.toContainText('segunda version publicada');
+    await expect(page.locator('#articulo-container')).not.toContainText('Version sin nota');
 
     await page.goBack();
     await expect(page).not.toHaveURL(/version=1/);
-    await expect(page.locator('#articulo-container')).toContainText('segunda version publicada');
+    await expect(page.locator('#articulo-container')).toContainText('Version sin nota');
   });
 
   test('con una sola version publicada, el selector no aparece', async ({ page }) => {
@@ -61,7 +68,7 @@ test.describe('helpDesk - selector de version', () => {
     await abrirArticulo(page, SLUG_MULTIPLES_VERSIONES);
 
     const selector = page.locator('#versionSelector');
-    await expect(page.locator('#versionSelector option')).toHaveCount(3);
+    await expect(page.locator('#versionSelector option')).toHaveCount(5); // v1, v2, v3 (Borrador), v4 y v5
     await expect(page.locator('#versionSelector option[value="3"]')).toContainText('Borrador');
 
     await selector.selectOption('3');
@@ -76,11 +83,48 @@ test.describe('helpDesk - selector de version', () => {
   });
 });
 
+test.describe('helpDesk - nota de la version seleccionada', () => {
+  test('version seleccionada con NOTAS_VERSION: #versionNotaWrapper se muestra con el texto completo de la nota', async ({ page }) => {
+    await abrirArticulo(page, SLUG_MULTIPLES_VERSIONES, { version: 1 });
+
+    const notaWrapper = page.locator('#versionNotaWrapper');
+    await expect(notaWrapper).toBeVisible();
+    await expect(notaWrapper).toContainText('Nota de esta versión');
+    await expect(notaWrapper).toContainText('Version inicial de prueba');
+  });
+
+  test('version seleccionada sin NOTAS_VERSION: #versionNotaWrapper no se muestra', async ({ page }) => {
+    await abrirArticulo(page, SLUG_MULTIPLES_VERSIONES, { version: 5 });
+
+    await expect(page.locator('#articulo-container')).toContainText('Version sin nota');
+    await expect(page.locator('#versionNotaWrapper')).toBeHidden();
+  });
+
+  test('cambiar de version desde el selector actualiza la nota mostrada', async ({ page }) => {
+    await abrirArticulo(page, SLUG_MULTIPLES_VERSIONES, { version: 5 });
+
+    const selector = page.locator('#versionSelector');
+    const notaWrapper = page.locator('#versionNotaWrapper');
+
+    // v5 (version inicial de esta prueba) no tiene NOTAS_VERSION.
+    await expect(notaWrapper).toBeHidden();
+
+    // Cambiar a v2, que si tiene NOTAS_VERSION, muestra el recuadro con su texto.
+    await selector.selectOption('2');
+    await expect(notaWrapper).toBeVisible();
+    await expect(notaWrapper).toContainText('Agrega ejemplos y advertencia');
+
+    // Volver a v5 oculta el recuadro de nuevo.
+    await selector.selectOption('5');
+    await expect(notaWrapper).toBeHidden();
+  });
+});
+
 test.describe('helpDesk - render de Markdown', () => {
-  test('una advertencia ">[!WARNING]" se renderiza con la clase edjs-warning, y el TOC lista los headings h2/h3', async ({ page }) => {
+  test('una advertencia ">[!WARNING]" dentro de un blockquote se renderiza con la clase articulo-warning, y el TOC lista los headings h2/h3', async ({ page }) => {
     await abrirArticulo(page, SLUG_MULTIPLES_VERSIONES, { version: 2 });
 
-    const warning = page.locator('.edjs-warning');
+    const warning = page.locator('.articulo-warning');
     await expect(warning).toBeVisible();
     await expect(warning).toContainText('validar el mapeo a la clase edjs-warning');
     // La sintaxis del admonition no debe quedar como texto sin procesar.
@@ -91,5 +135,20 @@ test.describe('helpDesk - render de Markdown', () => {
     await expect(toc.nth(0)).toHaveText('Que es este articulo (v2)');
     await expect(toc.nth(1)).toHaveText('Paso 1: Login');
     await expect(toc.nth(2)).toHaveText('Paso 2: Navegacion');
+  });
+
+  test('una advertencia "[!WARNING]" aplanada sin blockquote (marcador ">" ya guardado como entidad "&gt;", caso real de produccion) tambien se renderiza con la clase articulo-warning', async ({ page }) => {
+    await abrirArticulo(page, SLUG_MULTIPLES_VERSIONES, { version: 4 });
+
+    const warning = page.locator('.articulo-warning');
+    await expect(warning).toBeVisible();
+    await expect(warning).toContainText('Atención');
+    await expect(warning).toContainText('El usuario debe tener los permisos necesarios.');
+    // No debe quedar ni la sintaxis del admonition ni el marcador ">" suelto (literal o "&gt;").
+    await expect(warning).not.toContainText('[!WARNING]');
+    await expect(warning).not.toContainText('>');
+
+    // El parrafo posterior al bloque de advertencia sigue renderizando sin regresiones.
+    await expect(page.locator('#articulo-container')).toContainText('Este párrafo debería seguir renderizando con normalidad');
   });
 });

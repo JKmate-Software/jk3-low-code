@@ -10,7 +10,15 @@ en Markdown y deje elegir, para artículos con más de una versión, cuál versi
 ### Requirement: Render de contenido en Markdown
 El sistema SHALL renderizar el `CONTENIDO` devuelto por `HD_GET_ARTICULO_xSLUG` como Markdown
 (ya no como JSON de bloques de Editor.js) dentro de `#articulo-container`, incluyendo el mapeo de la
-convención de admonition `> [!WARNING]` a la clase visual `.edjs-warning` ya existente.
+convención de admonition `> [!WARNING]` a un bloque de advertencia visualmente distinguido con la
+clase `.articulo-warning` (ícono + título "Advertencia" + texto), reemplazando el estilo heredado
+`.edjs-warning` del viejo renderer de Editor.js. Ese mapeo SHALL aplicarse aunque el bloque
+`> [!WARNING]` tenga una línea `>` vacía entre el marcador y el resto del contenido de la
+advertencia, y aunque ese contenido combine énfasis Markdown con etiquetas HTML embebidas (por
+ejemplo `**<b>Atención</b>**`). Ese mapeo SHALL aplicarse también cuando el bloque `> [!WARNING]` no
+llega a convertirse en un `<blockquote>` (por ejemplo porque el renderer de Markdown lo trata como
+texto plano) y los marcadores `>` de cada línea sobreviven como texto literal o como entidad HTML
+`&gt;`, separados por saltos de línea o `<br>`.
 
 #### Scenario: Artículo con contenido Markdown simple
 - **WHEN** se abre `?view=articulo&slug=<slug>` de un artículo cuyo `CONTENIDO` es Markdown plano sin
@@ -20,14 +28,38 @@ convención de admonition `> [!WARNING]` a la clase visual `.edjs-warning` ya ex
 
 #### Scenario: Admonition de advertencia
 - **WHEN** el Markdown del artículo contiene un bloque `> [!WARNING]` al inicio de una blockquote
-- **THEN** ese bloque se renderiza envuelto en la clase `.edjs-warning` (mismo estilo visual que
-  usaba el bloque `warning` de Editor.js)
+- **THEN** ese bloque se renderiza envuelto en la clase `.articulo-warning`, con un ícono de
+  advertencia y el título "Advertencia" distinguibles visualmente del resto del contenido
+
+#### Scenario: Admonition de advertencia con línea vacía y HTML embebido
+- **WHEN** el Markdown del artículo contiene un bloque como
+  `> [!WARNING]\n> **<b>Atención</b>**\n>\n> El usuario debe tener los permisos necesarios.` (línea
+  `>` vacía entre el marcador y el resto del texto, con negrita combinada con una etiqueta HTML
+  embebida) — caso real presente en el artículo publicado `egreso-de-stock-funeraria`
+- **THEN** el bloque completo se renderiza envuelto en la clase `.articulo-warning`, sin dejar el
+  texto literal `[!WARNING]` visible en pantalla
+
+#### Scenario: Admonition de advertencia sin blockquote (bloque aplanado)
+- **WHEN** el renderizado del bloque `> [!WARNING]` no produce un `<blockquote>` — el markdown queda
+  aplanado dentro de un único `<p>`, con los marcadores `>` de cada línea presentes como texto
+  literal o como entidad `&gt;`, separados por `<br>` (caso confirmado en el entorno productivo del
+  desarrollador para contenido equivalente al de `egreso-de-stock-funeraria`)
+- **THEN** el bloque completo se renderiza igual envuelto en la clase `.articulo-warning`, sin dejar
+  visible el texto `[!WARNING]` ni los marcadores `>`/`&gt;` de inicio de línea
 
 ### Requirement: Selector de versión del artículo
 El sistema SHALL mostrar un selector de versión (`#versionSelector`) en `#articuloView` cuando
 `HD_GET_VERSIONES_xART(I_SLUG, I_AUDIENCIA)` devuelve más de una fila, y SHALL ocultarlo por
 completo cuando devuelve una sola fila. Cada opción del selector SHALL mostrar al menos el número de
 versión y la fecha, y la nota de versión (`NOTAS_VERSION`) cuando esté presente.
+
+Además, el sistema SHALL mostrar, en un recuadro informativo separado (`#versionNotaWrapper`, con
+ícono, visualmente distinguible del resto del contenido — mismo patrón visual que el callout de
+advertencia ya usado en el contenido del artículo) debajo de `#versionSelectorWrapper`, la
+`NOTAS_VERSION` completa de la versión actualmente seleccionada, sin truncarla ni depender del wrap
+de un `<option>`. Ese recuadro SHALL actualizarse cada vez que cambia la versión seleccionada
+(incluida la carga inicial del artículo) y SHALL ocultarse por completo cuando la versión
+seleccionada no tiene `NOTAS_VERSION`.
 
 #### Scenario: Artículo con una sola versión
 - **WHEN** se abre un artículo cuyo `HD_GET_VERSIONES_xART` devuelve exactamente una fila
@@ -37,6 +69,20 @@ versión y la fecha, y la nota de versión (`NOTAS_VERSION`) cuando esté presen
 - **WHEN** se abre un artículo cuyo `HD_GET_VERSIONES_xART` devuelve más de una fila
 - **THEN** `#versionSelector` se muestra con una opción por cada versión devuelta, incluyendo número
   de versión, fecha y `NOTAS_VERSION` si no es null
+
+#### Scenario: Versión seleccionada con nota de versión
+- **WHEN** la versión actualmente seleccionada en `#versionSelector` tiene `NOTAS_VERSION` no nula
+- **THEN** `#versionNotaWrapper` se muestra como recuadro informativo con ícono y contiene el texto
+  completo de esa `NOTAS_VERSION`, legible sin truncarse sin importar su longitud
+
+#### Scenario: Versión seleccionada sin nota de versión
+- **WHEN** la versión actualmente seleccionada en `#versionSelector` tiene `NOTAS_VERSION` nula
+- **THEN** `#versionNotaWrapper` no se muestra (queda oculto, sin placeholder ni área vacía visible)
+
+#### Scenario: Cambio de versión desde el selector
+- **WHEN** el usuario elige una versión distinta en `#versionSelector`
+- **THEN** `#versionNotaWrapper` se actualiza para reflejar la `NOTAS_VERSION` (o la ausencia de
+  ella) de la nueva versión seleccionada
 
 ### Requirement: Visibilidad de versiones según audiencia
 El sistema SHALL resolver `I_AUDIENCIA` según `usuarioAudiencia` (0 = Cliente, 1 = Dev) al llamar
