@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "jk3-ALIAS": {
+      "command": "C:\\jakemate\\ADA_VFS\\ADA-JK3-FS.exe",
+      "args": [
+        "--mcp",
+        "--instance=ALIAS"
+      ]
+    }
+  }
+}

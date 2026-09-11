@@ -1,0 +1,6 @@
+{
+  "enabledMcpjsonServers": [
+    "jk3-ALIAS"
+  ],
+  "outputStyle": "Concise"
+}
