@@ -53,6 +53,58 @@ function interceptarFiltrar(page) {
   };
 }
 
+// La instancia DESARROLLO no tiene ninguna fila de COMPROBANTES_PROVEEDORES con PDF/XML
+// cargado (columnas siempre NULL), asi que estos tests de la task 4.1 fulfillan una
+// respuesta sintetica de getComprobanteProveedorXFiltrado en vez de depender de datos
+// reales -- lo que se prueba es que FILTRAR_CLICK arma VER_PDF/VER_XML a partir de
+// TIENE_PDF/TIENE_XML sin llamar a getPDFXMLCompProv, no el contenido real de un archivo.
+function filaComprobanteTest(overrides = {}) {
+  return {
+    COD_TALONARIO: 1,
+    NRO_COMPROBANTE: '0001-00000001',
+    RAZON_SOCIAL: 'PROVEEDOR TEST GRILLA PDF XML',
+    COD_TIPO_COMPROBANTE: 1,
+    MODALIDAD_PAGO: 'CONTADO',
+    FECHA: '2024-01-15',
+    TOTAL: 1000,
+    DESCP_TIPO_COMPROBANTE: 'FACTURA',
+    DESCP_TALONARIO: 'TALONARIO TEST',
+    COD_COMPROBANTE_PROVEEDOR: 900001,
+    CONCEPTO: 'Concepto de prueba',
+    COD_PROVEEDOR: COD_PROVEEDOR_CUIT_UNICO,
+    TIPO_COMPROBANTE: 'FC',
+    TIENE_PDF: 0,
+    TIENE_XML: 0,
+    ...overrides,
+  };
+}
+
+async function mockearFiltrarConFilas(page, filas) {
+  await page.route('**/webservice/wsmetodo', async (route) => {
+    const post = route.request().postData() || '';
+    if (post.includes('_nombreMetodo_=getComprobanteProveedorXFiltrado')) {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ resultado: { Table: filas }, codError: 0, error: '', tipo: 'dataset' }),
+      });
+      return;
+    }
+    await route.continue();
+  });
+}
+
+function contarLlamadasGetPDFXMLCompProv(page) {
+  let llamadas = 0;
+  page.on('request', (req) => {
+    const data = req.postData();
+    if (data && data.includes('_nombreMetodo_=getPDFXMLCompProv')) {
+      llamadas += 1;
+    }
+  });
+  return () => llamadas;
+}
+
 test('tildar CHECK_CUIT deshabilita CHECK_PROVEEDOR/PROVEEDOR y viceversa', async ({ page }) => {
   await abrirForm(page);
 
@@ -214,4 +266,83 @@ test('click en el boton de limpiar del control CUIT deja CUIT y PROVEEDOR vacios
 
   await expect(page.locator('#CUIT')).toHaveValue('');
   await expect(page.locator('#PROVEEDOR')).toHaveValue('');
+});
+
+test('fila con TIENE_PDF=1 y TIENE_XML=1 muestra los botones Ver PDF/Ver XML sin llamar a getPDFXMLCompProv durante el filtrado', async ({ page }) => {
+  const contarLlamadas = contarLlamadasGetPDFXMLCompProv(page);
+  await abrirForm(page);
+
+  await page.locator('label[for="CHECK_CUIT"]').click();
+  await resolverPorCuit(page, CUIT_UNICO);
+
+  await mockearFiltrarConFilas(page, [
+    filaComprobanteTest({ COD_COMPROBANTE_PROVEEDOR: 900001, TIENE_PDF: 1, TIENE_XML: 1 }),
+  ]);
+
+  await page.locator('#FILTRAR').click();
+
+  await expect(page.locator('#btnVerArchivoPDF_900001')).toBeVisible();
+  await expect(page.locator('#btnVerArchivoXML_900001')).toBeVisible();
+  expect(contarLlamadas()).toBe(0);
+});
+
+test('fila con TIENE_PDF=0 y TIENE_XML=0 no muestra los botones Ver PDF/Ver XML', async ({ page }) => {
+  await abrirForm(page);
+
+  await page.locator('label[for="CHECK_CUIT"]').click();
+  await resolverPorCuit(page, CUIT_UNICO);
+
+  await mockearFiltrarConFilas(page, [
+    filaComprobanteTest({ COD_COMPROBANTE_PROVEEDOR: 900002, TIENE_PDF: 0, TIENE_XML: 0 }),
+  ]);
+
+  await page.locator('#FILTRAR').click();
+
+  await expect(page.locator('#GRILLA_COMP_PROV')).toContainText('PROVEEDOR TEST GRILLA PDF XML');
+  await expect(page.locator('#btnVerArchivoPDF_900002')).toHaveCount(0);
+  await expect(page.locator('#btnVerArchivoXML_900002')).toHaveCount(0);
+});
+
+test('click en Ver PDF/Ver XML de una fila ya cargada sigue llamando a getPDFXMLCompProv solo para esa fila puntual', async ({ page }) => {
+  await abrirForm(page);
+
+  await page.locator('label[for="CHECK_CUIT"]').click();
+  await resolverPorCuit(page, CUIT_UNICO);
+
+  await mockearFiltrarConFilas(page, [
+    filaComprobanteTest({ COD_COMPROBANTE_PROVEEDOR: 900003, TIENE_PDF: 1, TIENE_XML: 1 }),
+  ]);
+
+  await page.locator('#FILTRAR').click();
+  await expect(page.locator('#btnVerArchivoPDF_900003')).toBeVisible();
+
+  await page.route('**/webservice/wsmetodo', async (route) => {
+    const post = route.request().postData() || '';
+    if (post.includes('_nombreMetodo_=getPDFXMLCompProv') && post.includes('PCOD_COMPROBANTE_PROVEEDOR=900003')) {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          resultado: { Table: [{ PDF: 'archivos/comprobante-900003.pdf', XML: 'archivos/comprobante-900003.xml' }] },
+          codError: 0,
+          error: '',
+          tipo: 'dataset',
+        }),
+      });
+      return;
+    }
+    await route.continue();
+  });
+
+  const popupPDF = page.waitForEvent('popup');
+  await page.locator('#btnVerArchivoPDF_900003').click();
+  const paginaPDF = await popupPDF;
+  expect(paginaPDF.url()).toContain('archivos/comprobante-900003.pdf');
+  await paginaPDF.close();
+
+  const popupXML = page.waitForEvent('popup');
+  await page.locator('#btnVerArchivoXML_900003').click();
+  const paginaXML = await popupXML;
+  expect(paginaXML.url()).toContain('archivos/comprobante-900003.xml');
+  await paginaXML.close();
 });
