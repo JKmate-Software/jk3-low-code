@@ -27,6 +27,9 @@ Schema:
     "default": { "usuario": "apelaez", "clave": "1" },
     "porFormulario": {
       "100841265-ver_movimientos_fondos": { "usuario": "apelaez", "clave": "1" }
+    },
+    "porEscenario": {
+      "1111210224-ConsultaCaja:sinPermiso": { "usuario": "TESTER", "clave": "1" }
     }
   }
 }
@@ -38,14 +41,22 @@ Schema:
 - `credenciales.porFormulario`: override por formulario (clave = nombre de carpeta
   del formulario en `Forms/`, con el prefijo numérico incluido), para cuando el
   formulario requiere un usuario con permisos específicos.
+- `credenciales.porEscenario`: override por formulario **y** escenario, para cuando
+  un mismo formulario necesita más de un usuario con distinto nivel de permisos
+  dentro de la misma suite (ej. un test que verifica el comportamiento con permiso y
+  otro sin él). Clave = `"<formulario>:<escenario>"`. Si el spec pasa `escenario` y
+  no existe la entrada correspondiente, `abrirFormulario` tira error explícito en vez
+  de caer silenciosamente al usuario default.
 
 ## Cómo se usa
 
 `playwright/helpers/login.js` (función `abrirFormulario`) lee este archivo, resuelve
-credenciales (override por formulario si existe, si no el default), hace login
-contra `<baseUrl>/account/login`, y navega a `<baseUrl>/abm/<nombre-sin-prefijo-numerico>`.
-Los specs no necesitan saber nada de esto — solo llaman a
-`abrirFormulario({ page, instancia, formulario })`.
+credenciales (por escenario si se pasó `escenario` y existe esa entrada; si no,
+override por formulario; si no, el default), hace login contra
+`<baseUrl>/account/login`, y navega a `<baseUrl>/abm/<nombre-sin-prefijo-numerico>`.
+Los specs no necesitan saber nada de esto más allá de pasar `escenario` cuando
+necesitan un usuario puntual — solo llaman a
+`abrirFormulario({ page, instancia, formulario, escenario? })`.
 
 ## Si tenés más de una instancia
 
