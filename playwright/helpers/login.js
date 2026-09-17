@@ -1,7 +1,18 @@
 const fs = require('fs');
 const path = require('path');
 
-function resolveCredenciales(config, formulario) {
+function resolveCredenciales(config, formulario, escenario) {
+  const porEscenario = config.credenciales && config.credenciales.porEscenario;
+  if (escenario && formulario && porEscenario) {
+    const clave = `${formulario}:${escenario}`;
+    if (porEscenario[clave]) {
+      return porEscenario[clave];
+    }
+    throw new Error(
+      `No hay credenciales para el escenario '${escenario}' del formulario '${formulario}'. ` +
+      `Agregá credenciales.porEscenario["${clave}"] = { usuario, clave } en tu playwright/local/<Instancia>.json.`
+    );
+  }
   const porFormulario = config.credenciales && config.credenciales.porFormulario;
   if (formulario && porFormulario && porFormulario[formulario]) {
     return porFormulario[formulario];
@@ -20,9 +31,9 @@ function loadConfig(instancia) {
   return JSON.parse(fs.readFileSync(configPath, 'utf-8'));
 }
 
-async function abrirFormulario({ page, instancia, formulario }) {
+async function abrirFormulario({ page, instancia, formulario, escenario }) {
   const config = loadConfig(instancia);
-  const { usuario, clave } = resolveCredenciales(config, formulario);
+  const { usuario, clave } = resolveCredenciales(config, formulario, escenario);
 
   await page.goto(`${config.baseUrl}/account/login`, { waitUntil: 'networkidle' });
   await page.getByPlaceholder('Usuario').fill(usuario);
