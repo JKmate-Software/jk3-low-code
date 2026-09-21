@@ -161,3 +161,192 @@ test.describe('consultageneralcliente - Ver Parcela', () => {
     );
   });
 });
+
+// Tab "Servicios Utilizados" -- change amo-consultageneralcliente-tab-servicios-utilizados.
+// PROC_GET_SERV_ADQ_DISP_X_CLI / PROC_GET_SERV_UTIL_X_CLI_PROP leen HIST_ARTICULOS_ADQUIRIDOS,
+// que en esta instancia (DESARROLLO) esta vacia (0 filas, verificado con query_database) -- por
+// eso los escenarios con datos poblados mockean la respuesta del webservice en vez de depender de
+// un COD_CLIENTE real con filas, con el mismo patron de page.route que ya usa
+// crm_facturacion.spec.js. El escenario "sin servicios adquiridos" si pega contra la instancia
+// real (cualquier cliente sirve, ya que la tabla esta vacia para todos hoy).
+
+function bodyIncluyeMetodo(postData, nombreMetodo) {
+  return !!postData && postData.includes(`_nombreMetodo_=${nombreMetodo}`);
+}
+
+function respuestaWsVacia() {
+  return { resultado: { Table: [] }, codError: 0, error: '', tipo: 'dataset' };
+}
+
+function respuestaWsConFilas(filas) {
+  return { resultado: { Table: filas }, codError: 0, error: '', tipo: 'dataset' };
+}
+
+const TAB_SERVICIOS_UTILIZADOS = '#TAB_CONTROL_FORM_1117412261';
+const COD_CLIENTE_SIN_SERVICIOS = '3903566';
+
+async function abrirTabServiciosUtilizados(page) {
+  await page.locator(TAB_SERVICIOS_UTILIZADOS).click();
+}
+
+async function abrirFormDesarrolloConCliente(page, codCliente) {
+  await abrirFormulario({
+    page,
+    instancia: 'DESARROLLO',
+    formulario: `${FORMULARIO}?codCliente=${codCliente}`,
+  });
+}
+
+async function celdaPorCampoEnGrilla(page, idGrilla, filaLocator, campo) {
+  const headers = page.locator(`#${idGrilla} thead tr`).first().locator('th');
+  const total = await headers.count();
+  for (let i = 0; i < total; i++) {
+    if ((await headers.nth(i).getAttribute('data-campo')) === campo) {
+      return filaLocator.locator('td').nth(i);
+    }
+  }
+  throw new Error(`No se encontro columna con data-campo="${campo}" en #${idGrilla}`);
+}
+
+test.describe('consultageneralcliente - Servicios Utilizados', () => {
+  test('ambas grillas quedan vacias para un cliente sin servicios adquiridos, sin error visible', async ({ page }) => {
+    await abrirFormDesarrolloConCliente(page, COD_CLIENTE_SIN_SERVICIOS);
+    await abrirTabServiciosUtilizados(page);
+
+    // "tbody tr" no sirve para "vacia": DataTables renderiza una fila placeholder ("Ningun dato
+    // disponible en esta tabla") cuando no hay datos, que cuenta como 1 tr. Una fila de datos
+    // real siempre trae su celda de seleccion (td.select-checkbox, ver DataTables Select) -- la
+    // placeholder no. Contar esa celda es lo que efectivamente distingue "vacia" de "con datos".
+    await expect(page.locator('#GrillaServDisponibles tbody tr td.select-checkbox')).toHaveCount(0);
+    await expect(page.locator('#GrillaServUtilizados tbody tr td.select-checkbox')).toHaveCount(0);
+    await expect(page.locator('#bsmsg-alert')).not.toBeVisible();
+  });
+
+  test('GrillaServDisponibles muestra una fila por articulo cuando el cliente tiene servicios disponibles', async ({ page }) => {
+    await page.route('**/webservice/wsmetodo', async (route) => {
+      const postData = route.request().postData();
+      if (bodyIncluyeMetodo(postData, 'PROC_GET_SERV_ADQ_DISP_X_CLI')) {
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify(respuestaWsConFilas([
+            { RESERVADO_A: 'CLI: Juan Perez', DESCRIPCION: 'Nicho Doble', CANTIDAD: 2 },
+          ])),
+        });
+        return;
+      }
+      await route.continue();
+    });
+
+    await abrirFormDesarrolloConCliente(page, COD_CLIENTE_SIN_SERVICIOS);
+    await abrirTabServiciosUtilizados(page);
+
+    const fila = page.locator('#GrillaServDisponibles tbody tr').first();
+    await expect(page.locator('#GrillaServDisponibles tbody tr')).toHaveCount(1);
+    await expect(await celdaPorCampoEnGrilla(page, 'GrillaServDisponibles', fila, 'RESERVADO_A')).toHaveText('CLI: Juan Perez');
+    await expect(await celdaPorCampoEnGrilla(page, 'GrillaServDisponibles', fila, 'DESCRIPCION')).toHaveText('Nicho Doble');
+    await expect(await celdaPorCampoEnGrilla(page, 'GrillaServDisponibles', fila, 'CANTIDAD')).toHaveText('2');
+  });
+
+  test('GrillaServUtilizados muestra el detalle de bajas cuando el cliente tiene consumos propios', async ({ page }) => {
+    await page.route('**/webservice/wsmetodo', async (route) => {
+      const postData = route.request().postData();
+      if (bodyIncluyeMetodo(postData, 'PROC_GET_SERV_UTIL_X_CLI_PROP')) {
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify(respuestaWsConFilas([
+            { FECHA: '2026-01-15', NRO_COMPROBANTE: '0001-00012345', CANTIDAD: 1, DESCRIPCION: 'Nicho Doble', RESERVADO_A: 'CLI: Juan Perez' },
+          ])),
+        });
+        return;
+      }
+      await route.continue();
+    });
+
+    await abrirFormDesarrolloConCliente(page, COD_CLIENTE_SIN_SERVICIOS);
+    await abrirTabServiciosUtilizados(page);
+
+    const fila = page.locator('#GrillaServUtilizados tbody tr').first();
+    await expect(page.locator('#GrillaServUtilizados tbody tr')).toHaveCount(1);
+    await expect(await celdaPorCampoEnGrilla(page, 'GrillaServUtilizados', fila, 'FECHA')).toHaveText('15-01-2026');
+    await expect(await celdaPorCampoEnGrilla(page, 'GrillaServUtilizados', fila, 'NRO_COMPROBANTE')).toHaveText('0001-00012345');
+    await expect(await celdaPorCampoEnGrilla(page, 'GrillaServUtilizados', fila, 'RESERVADO_A')).toHaveText('CLI: Juan Perez');
+  });
+
+  test('la columna Reservado a nunca queda vacia en GrillaServUtilizados', async ({ page }) => {
+    // El COALESCE(HA.OBSERVACION, '') que garantiza esto vive en PROC_GET_SERV_UTIL_X_CLI_PROP
+    // (ver db-scripts/consultageneralcliente/aplicados/), no en JS -- lo unico que puede probar
+    // este test a nivel frontend es que la grilla no "vacia" ese valor al renderizarlo.
+    await page.route('**/webservice/wsmetodo', async (route) => {
+      const postData = route.request().postData();
+      if (bodyIncluyeMetodo(postData, 'PROC_GET_SERV_UTIL_X_CLI_PROP')) {
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify(respuestaWsConFilas([
+            { FECHA: '2026-02-01', NRO_COMPROBANTE: '0001-00099999', CANTIDAD: 1, DESCRIPCION: 'Cripta', RESERVADO_A: 'CLI: Maria Gomez' },
+          ])),
+        });
+        return;
+      }
+      await route.continue();
+    });
+
+    await abrirFormDesarrolloConCliente(page, COD_CLIENTE_SIN_SERVICIOS);
+    await abrirTabServiciosUtilizados(page);
+
+    const fila = page.locator('#GrillaServUtilizados tbody tr').first();
+    const celda = await celdaPorCampoEnGrilla(page, 'GrillaServUtilizados', fila, 'RESERVADO_A');
+    await expect(celda).not.toHaveText('');
+    await expect(celda).toHaveText('CLI: Maria Gomez');
+  });
+
+  test('al cambiar de cliente consultado, ambas grillas se limpian antes de que lleguen los datos del cliente nuevo', async ({ page }) => {
+    let clienteConsultado = null;
+
+    await page.route('**/webservice/wsmetodo', async (route) => {
+      const postData = route.request().postData();
+
+      if (bodyIncluyeMetodo(postData, 'PROC_GET_SERV_ADQ_DISP_X_CLI')) {
+        if (clienteConsultado === 'A') {
+          await route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify(respuestaWsConFilas([
+              { RESERVADO_A: 'CLI: Cliente A', DESCRIPCION: 'Nicho Doble', CANTIDAD: 1 },
+            ])),
+          });
+        } else {
+          // Demoramos la respuesta del segundo cliente para poder afirmar, en el medio, que la
+          // grilla ya esta vacia (limpiarGrillas() corre sincronico antes de las llamadas WS).
+          await new Promise((resolve) => setTimeout(resolve, 800));
+          await route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify(respuestaWsVacia()),
+          });
+        }
+        return;
+      }
+      await route.continue();
+    });
+
+    clienteConsultado = 'A';
+    await abrirFormDesarrolloConCliente(page, COD_CLIENTE_SIN_SERVICIOS);
+    await abrirTabServiciosUtilizados(page);
+    await expect(page.locator('#GrillaServDisponibles tbody tr td.select-checkbox')).toHaveCount(1);
+
+    // Cambio de cliente disparado llamando directo a MostrarTablas() (la misma funcion que
+    // invoca cualquiera de los flujos de busqueda reales, ver FORM_SCRIPTS.js) en vez de pasar
+    // por el modal interactivo de busqueda -- evita acoplar este test a un flujo de UI que no es
+    // lo que esta bajo prueba acá (el contrato bajo prueba es "limpiarGrillas() corre antes que
+    // la respuesta del webservice", no el buscador de clientes en si, ya cubierto en otros specs).
+    clienteConsultado = 'B';
+    await page.evaluate(() => MostrarTablas('28785'));
+
+    // Justo despues de disparar el cambio (y antes de que la respuesta demorada del cliente B
+    // resuelva), la fila del cliente A ya no deberia estar.
+    await expect(page.locator('#GrillaServDisponibles tbody tr td.select-checkbox')).toHaveCount(0);
+  });
+});
