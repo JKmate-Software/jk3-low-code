@@ -47,7 +47,28 @@ mecanismo oficial (no un workaround temporal):
 **Setup, una sola vez por máquina:**
 ```
 gh repo clone JKmate-Software/jk3-low-code
+git config --global windows.appendAtomically false
 ```
+
+La segunda línea es obligatoria, y hay que correrla aunque nunca pienses usar git sobre `Z:` —
+alcanza con que algo lo haga sin que le pidas: la extensión de Git de VS Code con la carpeta abierta
+en la unidad virtual (autofetch, refresh en background), un `git status` de una sesión de Claude
+Code, cualquier GUI. WinFsp no implementa la apertura append-only (`FILE_APPEND_DATA` sin
+`FILE_WRITE_DATA`) que Git for Windows usa desde 2.42 para que los appends a los reflogs sean
+atómicos: sobre el VFS la escritura **falla en el flush y pierde los datos en silencio**, y de ahí
+salen los índices corruptos. Con el flag en `false` Git vuelve al append clásico (abrir, seek al
+final, escribir), que es lo que hizo en Windows durante quince años. Lo único que se resigna es la
+atomicidad cuando dos procesos Git appendean el mismo archivo en el mismo instante: en el peor caso
+queda una línea entreverada en `.git/logs/`, que es metadata de recuperación — nunca objetos, refs
+ni el índice.
+
+**Si el índice se corrompe igual**, desde el clon físico:
+```
+rm -f .git/index.lock .git/index && git reset
+```
+Reconstruye el índice desde HEAD sin tocar el working tree (se pierde solo el staging pendiente, no
+los cambios). Después `git fsck` para descartar objetos truncados; si aparecen objetos corruptos eso
+ya es re-clonar, no reparar.
 
 **Por cada change**, alternando entre el clon físico y el VFS:
 ```
