@@ -253,3 +253,49 @@ test.describe('Mapa de Manzanas - modos de coloreado por mantenimiento y tipo de
     await expect(parcelaLocator(page, parcela.COD_PARCELA)).toHaveCSS('fill', 'rgb(255, 255, 0)');
   });
 });
+
+test.describe('Mapa de Manzanas - fondo blanco y ancho de parcela para el LEGAJO', () => {
+
+  test('el poligono de fondo de la manzana (class Manzana) es blanco, no negro', async ({ page }) => {
+    await abrirMapa(page);
+    await dibujarManzanaHabilitada(page);
+
+    const fill = await page
+      .locator('#SvgManzana polygon.Manzana')
+      .evaluate((el) => getComputedStyle(el).fill);
+    expect(fill).toBe('rgb(255, 255, 255)');
+  });
+
+  test('el rectangulo de cada parcela es igual o mas ancho que su LEGAJO renderizado', async ({ page }) => {
+    await abrirMapa(page);
+    await dibujarManzanaHabilitada(page);
+
+    // Compara el ancho real del <polygon class='Parcela'> (getBBox) contra el ancho real del
+    // <text> de LEGAJO que le sigue (getComputedTextLength) para cada parcela dibujada, en vez
+    // de armar un fixture con un LEGAJO largo a mano: ensancharParcelasParaLegajo() debe dejar
+    // esta relacion valida para cualquier parcela real de la instancia, no solo para un caso
+    // sintetico puntual.
+    const anchos = await page.evaluate(() => {
+      const resultado = [];
+      document.querySelectorAll('#SvgManzana polygon.Parcela').forEach((poligono) => {
+        const texto = poligono.nextElementSibling;
+        if (!texto || texto.tagName.toLowerCase() !== 'text') {
+          return;
+        }
+        resultado.push({
+          cod: poligono.id,
+          anchoPoligono: poligono.getBBox().width,
+          anchoTexto: texto.getComputedTextLength(),
+        });
+      });
+      return resultado;
+    });
+
+    expect(anchos.length).toBeGreaterThan(0);
+    for (const { cod, anchoPoligono, anchoTexto } of anchos) {
+      expect(anchoPoligono, `parcela ${cod}: ancho de poligono vs. ancho de LEGAJO`).toBeGreaterThanOrEqual(
+        anchoTexto
+      );
+    }
+  });
+});
