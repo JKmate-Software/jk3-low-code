@@ -1,6 +1,6 @@
 ---
 name: jkmate-archive
-description: Archiva un change de OpenSpec ya implementado en este repo de JKmate agregándole tres capas específicas por encima de los skills del plugin "openspec-sync-specs" y "openspec-archive-change": los ejecuta juntos en un solo flujo (sincroniza los delta specs a openspec/specs/ y recién después archiva, en vez de dejar la sincronización librada a que el usuario elija bien la opción dentro del prompt de archive), avisa si quedan scripts .sql en db-scripts/<Formulario>/pendientes/ relacionados al change que todavía no pasaron a aplicados/, y si el change tiene una tarea de desarrollador y/o un ticket de soporte JKmate asociado (lo que jkmate-propose deja como "**Tarea JKmate:** #<numero>" y/o "**Ticket JKmate:** #<numero>" al principio de proposal.md) ofrece marcar/comentar la tarea y/o comentar/cerrar el ticket vía el MCP mcp-tickets-jakemate, siempre con confirmación explícita del usuario. Usar siempre que el usuario pida archivar, cerrar o dar por terminado un change de OpenSpec en este repo -- incluso si no menciona "jkmate-archive" ni "openspec-archive-change" explícitamente, porque el objetivo de este skill es justamente que /openspec-archive-change nunca corra "pelado" en este repo: sin sincronizar los specs, sin avisar de SQL pendiente, y sin cerrar el loop con el ticket que originó el change.
+description: Archiva un change de OpenSpec ya implementado en este repo de JKmate agregándole tres capas específicas por encima de los skills del plugin "openspec-sync-specs" y "openspec-archive-change": los ejecuta juntos en un solo flujo (sincroniza los delta specs a openspec/specs/ y recién después archiva, en vez de dejar la sincronización librada a que el usuario elija bien la opción dentro del prompt de archive), avisa si quedan scripts .sql en db-scripts/<Formulario>/pendientes/ relacionados al change que todavía no pasaron a aplicados/ y si algún script destructivo ya aplicado (ALTER/DROP de un objeto preexistente, UPDATE/DELETE de datos) quedó sin su respaldo en db-scripts/<Formulario>/rollback/, y si el change tiene una tarea de desarrollador y/o un ticket de soporte JKmate asociado (lo que jkmate-propose deja como "**Tarea JKmate:** #<numero>" y/o "**Ticket JKmate:** #<numero>" al principio de proposal.md) ofrece marcar/comentar la tarea y/o comentar/cerrar el ticket vía el MCP mcp-tickets-jakemate, siempre con confirmación explícita del usuario. Usar siempre que el usuario pida archivar, cerrar o dar por terminado un change de OpenSpec en este repo -- incluso si no menciona "jkmate-archive" ni "openspec-archive-change" explícitamente, porque el objetivo de este skill es justamente que /openspec-archive-change nunca corra "pelado" en este repo: sin sincronizar los specs, sin avisar de SQL pendiente, y sin cerrar el loop con el ticket que originó el change.
 ---
 
 Este skill es una capa fina sobre los skills del plugin `openspec-sync-specs` y `openspec-archive-change`:
@@ -48,6 +48,16 @@ o si ya es historia de un change cerrado.
   ahí -- en particular si su nombre coincide con uno mencionado en `tasks.md` -- mostraselo al usuario
   como aviso antes de seguir: qué archivo(s), en qué carpeta, y que `jkmate-apply` es quien mueve estos
   scripts a `aplicados/` una vez ejecutados.
+- **`datos-prueba/` nunca genera aviso.** Esos scripts (fixtures de Playwright, seeds de desarrollo)
+  no están pendientes de nada: esa carpeta es su destino definitivo, no una sala de espera. Listala
+  solo si ves un archivo que evidentemente debería estar en otro lado.
+- **Segundo chequeo: rollback faltante.** Para cada `.sql` que el change dejó en
+  `db-scripts/<Formulario>/aplicados/` y que sea destructivo sobre algo preexistente (`ALTER`/`DROP`
+  de un objeto que ya existía, `UPDATE`/`DELETE` de datos), fijate si tiene su par en
+  `rollback/`. Si no lo tiene, avisalo igual que el punto anterior -- el change se archiva y queda un
+  cambio en producción sin forma documentada de volver atrás, que es justo lo que nadie va a notar
+  hasta que haga falta. Los `CREATE`/`INSERT` nuevos no cuentan: su reversión va en el encabezado del
+  propio script (ver `db-scripts/README.md`).
 - Esto es **una alerta, no un bloqueo**: no le impidas archivar por esto, no muevas ni edites el
   script vos, y no lo interpretes como tasks incompletas de `tasks.md` (`openspec-archive-change` ya
   chequea eso por su cuenta en su propio paso 3). Si no hay ningún `.sql` pendiente relacionado, no
@@ -113,7 +123,8 @@ archive del paso 5 haya terminado con éxito.
 Mostrá el resumen que ya da `openspec-archive-change` (ubicación del archive, si sincronizó, warnings
 de artifacts/tasks) tal cual, sin recortarlo, y agregale al final:
 
-- El aviso de SQL pendiente del paso 3, si hubo alguno (qué formulario, qué archivo).
+- El aviso de SQL pendiente del paso 3, si hubo alguno (qué formulario, qué archivo), y el aviso de
+  rollback faltante, si hubo alguno (qué aplicado destructivo quedó sin respaldo en `rollback/`).
 - Si había tarea: qué se hizo con ella (marcada, comentada, o "sin acción"/"MCP no disponible").
 - Si había ticket: qué se hizo con él (comentado, cerrado, ambas, o "sin acción" si el usuario no
   quiso tocarlo, o "MCP no disponible" si no se pudo).
@@ -125,8 +136,9 @@ de artifacts/tasks) tal cual, sin recortarlo, y agregale al final:
   no dejes que cada uno le vuelva a preguntar al usuario por separado.
 - El sync (paso 4) va siempre antes del archive (paso 5), nunca al revés ni salteado, aunque
   `openspec-archive-change` también sepa ofrecerlo por su cuenta.
-- El aviso de `db-scripts/*/pendientes/` (paso 3) es informativo -- nunca bloquees el archive por
-  esto, ni muevas o edites un script vos mismo desde este skill.
+- Los dos avisos del paso 3 (`db-scripts/*/pendientes/` y rollback faltante) son informativos --
+  nunca bloquees el archive por esto, ni muevas o edites un script vos mismo desde este skill, ni te
+  pongas a extraer el rollback que falta: eso es trabajo de `jkmate-apply`, acá solo se señala.
 - Nunca marques/comentes una tarea ni comentes/cierres un ticket sin confirmación explícita del
   usuario para esa acción puntual, ni asumas el nombre o la firma de la tool sin verificarla primero.
 - Si no hay tarea ni ticket asociado, no lo conviertas en una pregunta para el usuario -- simplemente

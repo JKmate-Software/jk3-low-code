@@ -300,3 +300,129 @@ test.describe('LibroBanco - combo de cuentas, impresiones y formato de importes'
     await expect(page.locator('#chkcomprobante')).toBeVisible();
   });
 });
+
+// ---------------------------------------------------------------------------
+// change: ap-libro-banco-performance-consulta
+// ---------------------------------------------------------------------------
+
+// Presupuesto de punta a punta para una consulta acotada. El objetivo del change
+// es que PROC_GET_LIBROBANCOS responda por debajo de 1 s; esto ademas atraviesa
+// el webservice, la red y el navegador, asi que se le deja margen. Lo que importa
+// es que sea holgadamente menor que los ~26 s que tardaba antes del change, y que
+// el timeout falle en vez de tolerarlos.
+const PRESUPUESTO_CONSULTA_MS = 5000;
+
+function esPedidoLibroBancos(req) {
+  return (
+    req.method() === 'POST' &&
+    req.url().includes('webservice/wsmetodo') &&
+    (req.postData() || '').includes('PROC_GET_LIBROBANCOS')
+  );
+}
+
+// Los importes llegan al campo ya formateados por la clase jk_Moneda de la
+// plataforma, con separador de miles. Se normaliza para poder compararlos contra
+// el valor crudo del webservice: si hay dos separadores distintos, el ultimo es el
+// decimal; si hay uno solo, es decimal cuando deja 1 o 2 digitos detras.
+function numeroDesdeCampo(texto) {
+  const limpio = String(texto).replace(/[^\d.,-]/g, '');
+  if (!limpio) return NaN;
+
+  const ultimoPunto = limpio.lastIndexOf('.');
+  const ultimaComa = limpio.lastIndexOf(',');
+  const corte = Math.max(ultimoPunto, ultimaComa);
+
+  let separadorDecimal = '';
+  if (ultimoPunto >= 0 && ultimaComa >= 0) {
+    separadorDecimal = corte === ultimoPunto ? '.' : ',';
+  } else if (corte >= 0 && limpio.length - corte - 1 <= 2) {
+    separadorDecimal = limpio[corte];
+  }
+
+  if (!separadorDecimal) return Number(limpio.replace(/[.,]/g, ''));
+
+  const entera = limpio.slice(0, corte).replace(/[.,]/g, '');
+  const decimal = limpio.slice(corte + 1);
+  return Number(entera + '.' + decimal);
+}
+
+// Consulta acotada a un rango real de la instancia: primero se consulta ancho para
+// descubrir que fechas tienen movimientos, y despues se vuelve a consultar solo
+// sobre esas. Asi el caso no depende de fechas hardcodeadas que en otra instancia
+// no devolverian nada, que es justamente lo que este test necesita medir.
+async function consultarRangoAcotado(page) {
+  const filas = await consultarConDatos(page);
+
+  const fechas = [...new Set(filas.map((f) => f.FECHA).filter(Boolean))].sort((a, b) => {
+    const aIso = a.split('/').reverse().join('');
+    const bIso = b.split('/').reverse().join('');
+    return aIso < bIso ? -1 : aIso > bIso ? 1 : 0;
+  });
+  test.skip(fechas.length === 0, 'Las filas consultadas no traen FECHA.');
+
+  const hasta = fechas[fechas.length - 1];
+  const desde = fechas[Math.max(0, fechas.length - 30)];
+
+  await completarFechas(page, desde, hasta);
+
+  const respuesta = page.waitForResponse((res) => esPedidoLibroBancos(res.request()), {
+    timeout: PRESUPUESTO_CONSULTA_MS,
+  });
+
+  const arranque = Date.now();
+  await page.locator(BTN_ACTUALIZAR).click();
+  const res = await respuesta;
+  const demoraMs = Date.now() - arranque;
+
+  return { res, demoraMs, desde, hasta };
+}
+
+test.describe('LibroBanco - rendimiento de la consulta y saldo inicial', () => {
+
+  test('una consulta acotada llena la grilla dentro del presupuesto de tiempo', async ({ page }) => {
+    await abrirLibroBanco(page);
+
+    const { res, demoraMs, desde, hasta } = await consultarRangoAcotado(page);
+
+    expect(res.ok(), 'el webservice PROC_GET_LIBROBANCOS respondio con error').toBeTruthy();
+
+    // La regresion que cubre este caso: antes del change la consulta tardaba ~26 s
+    // sin importar el rango, porque PROC_LIBRO_BANCOS se ejecutaba entero dos veces
+    // y el filtro de fechas se aplicaba recien afuera.
+    expect(
+      demoraMs,
+      `la consulta de ${desde} a ${hasta} tardo ${demoraMs} ms`
+    ).toBeLessThan(PRESUPUESTO_CONSULTA_MS);
+
+    await page.waitForLoadState('networkidle');
+    const filas = await filasCrudas(page);
+    expect(filas.length, 'la grilla quedo vacia despues de consultar el rango acotado').toBeGreaterThan(0);
+  });
+
+  test('txtsaldoinicial queda con el SALDOINICIAL del webservice y no en 0', async ({ page }) => {
+    await abrirLibroBanco(page);
+
+    const { res } = await consultarRangoAcotado(page);
+    await page.waitForLoadState('networkidle');
+
+    const cuerpo = await res.json();
+    const dataset = Array.isArray(cuerpo) ? cuerpo : cuerpo.data || cuerpo.Data || cuerpo.datos;
+    test.skip(!Array.isArray(dataset) || dataset.length === 0, 'El webservice no devolvio filas.');
+
+    const saldoInicial = Number(dataset[0].SALDOINICIAL);
+    test.skip(
+      !Number.isFinite(saldoInicial),
+      'El webservice devolvio SALDOINICIAL nulo: no hay movimientos anteriores al rango.'
+    );
+
+    const enPantalla = numeroDesdeCampo(await page.locator('#txtsaldoinicial').inputValue());
+
+    // ActualizarDatos() arranca poniendo el campo en '0' y recien despues lo pisa con
+    // dsLibroBanco[0].SALDOINICIAL. Si quedo en 0 teniendo el webservice otro valor,
+    // es que no llego a pisarlo.
+    expect(Math.abs(enPantalla - saldoInicial), 'txtsaldoinicial no coincide con SALDOINICIAL').toBeLessThan(0.01);
+    if (saldoInicial !== 0) {
+      expect(enPantalla, 'txtsaldoinicial quedo en 0 con un saldo inicial distinto de 0').not.toBe(0);
+    }
+  });
+});

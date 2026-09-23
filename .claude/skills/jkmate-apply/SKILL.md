@@ -1,6 +1,6 @@
 ---
 name: jkmate-apply
-description: Implementa las tasks de un change de OpenSpec en este repo de JKmate agregándole dos capas específicas por encima del skill del plugin "openspec-apply-change": hacer cumplir el protocolo obligatorio de compilación de JK3 (llamar compilar_y_previsualizar después de cada tanda de tools MCP estructurales -- crear_control, crear_evento_*, *_columna_grilla, etc. -- antes de dar una task de estructura por verificada, y antes de releer form.json/form.html) y forzar el flujo seguro de scripts SQL de db-scripts/ (nunca ejecutar DDL/INSERT de un .sql en pendientes/ sin confirmación explícita del desarrollador, y moverlo a aplicados/ con prefijo de fecha recién después). Usar siempre que el usuario pida implementar, aplicar o seguir con las tasks de un change de OpenSpec en este repo -- incluso si no menciona "jkmate-apply" ni "openspec-apply-change" explícitamente, porque el objetivo de este skill es justamente que /openspec-apply-change nunca corra "pelado" en este repo, sin estas dos capas encima, y termine escribiendo DDL a lo loco o dando una task de formulario por hecha contra un form.html desactualizado.
+description: Implementa las tasks de un change de OpenSpec en este repo de JKmate agregándole dos capas específicas por encima del skill del plugin "openspec-apply-change": hacer cumplir el protocolo obligatorio de compilación de JK3 (llamar compilar_y_previsualizar después de cada tanda de tools MCP estructurales -- crear_control, crear_evento_*, *_columna_grilla, etc. -- antes de dar una task de estructura por verificada, y antes de releer form.json/form.html) y forzar el flujo seguro de scripts SQL de db-scripts/ (nunca ejecutar DDL/INSERT de un .sql en pendientes/ sin confirmación explícita del desarrollador, y moverlo a aplicados/ con prefijo de fecha recién después; extraer el respaldo del estado actual a db-scripts/<Formulario>/rollback/ ANTES de correr cualquier ALTER/DROP sobre un objeto existente o UPDATE/DELETE sobre datos, porque después ya no se puede recuperar; y no arrastrar al flujo de confirmación los scripts de datos-prueba/, que son fixtures descartables y nunca llegan a aplicados/). Usar siempre que el usuario pida implementar, aplicar o seguir con las tasks de un change de OpenSpec en este repo -- incluso si no menciona "jkmate-apply" ni "openspec-apply-change" explícitamente, porque el objetivo de este skill es justamente que /openspec-apply-change nunca corra "pelado" en este repo, sin estas dos capas encima, y termine escribiendo DDL a lo loco o dando una task de formulario por hecha contra un form.html desactualizado.
 ---
 
 Este skill es una capa fina sobre el skill del plugin `openspec-apply-change`: no reimplementa su
@@ -78,6 +78,17 @@ repo (`CLAUDE.md`, sección "Seguridad de datos"): ningún DDL (crear/alterar ta
 trigger, índice) ni INSERT directo corre contra la base sin que el desarrollador humano lo confirme
 explícitamente para ese script puntual.
 
+- **Gate de rollback, antes de pedir la confirmación.** Si el script es destructivo sobre algo
+  preexistente (`ALTER`/`DROP`/`CREATE OR ALTER` sobre un objeto que ya existe, o `UPDATE`/`DELETE`
+  sobre datos) y todavía no existe su `db-scripts/<Formulario>/rollback/<nombre>-rollback.sql`,
+  extraelo **primero** -- el cuerpo actual con `isql -ch <charset> -x` (byte-exacto), o el `UPDATE`
+  inverso / respaldo de las filas afectadas según el caso -- y mostráselo al desarrollador junto con
+  el script. El respaldo es parte de lo que se confirma, no un trámite posterior: una vez que el
+  `ALTER` corrió, el cuerpo viejo ya no se puede recuperar de ningún lado. Si la base es `ISO8859_1`
+  y el objeto tiene literales acentuados que se comparan contra datos, guardá el archivo en latin-1 y
+  dejá la advertencia de encoding en su encabezado (ver `db-scripts/README.md`). Un `CREATE` de objeto
+  nuevo o un `INSERT` de catálogo no necesitan archivo aparte: alcanza con el `DROP`/`DELETE` inverso
+  documentado en el encabezado del propio script.
 - Antes de ejecutar nada, mostrale al desarrollador el contenido **tal cual quedó escrito en ese
   momento** en `pendientes/<nombre>.sql` (o al menos qué objetos crea/altera) y pedile confirmación
   explícita para correr *ese* script. Una aprobación anterior no vale como confirmación válida en
@@ -97,7 +108,17 @@ explícitamente para ese script puntual.
   - Si no podés ejecutarlo vos, pedile al desarrollador que lo corra manualmente. Recién cuando
     confirme que ya lo aplicó, movés el archivo a `aplicados/` con el mismo prefijo de fecha -- no lo
     muevas por anticipado asumiendo que lo va a correr.
+  - Si el script tenía respaldo en `rollback/`, renombralo con **el mismo prefijo de fecha y el mismo
+    nombre base** que el aplicado (`AAAAMMDD-<nombre>-rollback.sql`) para que se lea de un vistazo cuál
+    deshace a cuál -- pero **dejalo en `rollback/`**: ese archivo no se mueve nunca.
 - Marcá la task de BD como completada solo después de que el script terminó en `aplicados/`, no antes.
+- **Dos scripts que no siguen este flujo**, y conviene no forzarlos dentro:
+  - Los de `datos-prueba/` (fixtures de Playwright, seeds de desarrollo) no piden confirmación ni se
+    mueven a ningún lado: `datos-prueba/` es su destino definitivo. Si encontrás uno en `pendientes/`,
+    está mal ubicado -- movelo a `datos-prueba/`, sacale el prefijo de fecha si lo tiene, y avisá.
+  - Ejecutar un rollback **no** consiste en mover su archivo a `aplicados/` (ahí perderías el
+    respaldo): copialo como `aplicados/AAAAMMDD-revertir-<nombre>.sql`, porque cambió la base y eso
+    debe quedar en el historial, y dejá el original donde está.
 - Esto es exactamente el flujo que ya describe `db-scripts/README.md` -- esta regla no inventa nada
   nuevo, solo se asegura de que se cumpla en el momento de implementar, ya que `openspec-apply-change`
   genérico no conoce esta carpeta ni esta convención.
@@ -116,6 +137,8 @@ Sumale al resumen que ya da `openspec-apply-change` (sin recortarlo) una menció
 - Cuántas tandas de estructura se compilaron y verificaron con éxito durante la sesión.
 - Qué scripts de `db-scripts/` se movieron a `aplicados/` (con su fecha) y cuáles quedaron todavía en
   `pendientes/` esperando confirmación o ejecución manual del desarrollador.
+- Qué respaldos quedaron en `rollback/` por los scripts destructivos que se aplicaron, nombrándolos --
+  es lo que el desarrollador necesita a mano si algo sale mal después de cerrar la sesión.
 
 **Guardrails**
 - No dupliques la lógica de `openspec-apply-change`: selección de change, `contextFiles`, progreso y
@@ -127,5 +150,8 @@ Sumale al resumen que ya da `openspec-apply-change` (sin recortarlo) una menció
   el desarrollador ya aprobó el change en general.
 - Un script solo pasa a `aplicados/` después de haberse ejecutado (por vos) o de que el desarrollador
   confirmó que lo aplicó manualmente -- nunca antes, y siempre con el prefijo de fecha `AAAAMMDD-`.
+- Nunca ejecutes un script destructivo sobre algo preexistente (`ALTER`/`DROP` de un objeto que ya
+  existe, `UPDATE`/`DELETE` de datos) sin que su respaldo esté escrito en `rollback/` **antes** --
+  después del `ALTER` ya no hay de dónde sacarlo.
 - Si compilar falla o el desarrollador no confirma un script, tratalo como el resto de los bloqueos de
   `openspec-apply-change`: reportar y esperar guía, no forzar el avance.

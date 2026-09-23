@@ -75,6 +75,16 @@ pero no deberían sorprenderte):
   archivo a `aplicados/` con prefijo de fecha (`AAAAMMDD-nombre.sql`). Si no puede, le pide al
   desarrollador que lo corra manualmente y recién cuando este confirma que lo aplicó, mueve el archivo
   a `aplicados/` con el mismo prefijo.
+- **Dónde va cada script de BD**: `db-scripts/<Formulario>/` tiene cuatro subcarpetas y la línea
+  divisoria no es DDL vs DML, es **persiste vs descartable** (detalle completo en
+  `db-scripts/README.md`). `pendientes/` es efímero (sin confirmar); `aplicados/` es el historial
+  inmutable de lo que cambió la base y debe persistir — incluye seeds de catálogo y migraciones de
+  datos reales; `rollback/` guarda el estado previo **antes** de cualquier `ALTER`/`DROP` sobre un
+  objeto existente o `UPDATE`/`DELETE` sobre datos (extraído con `isql -ch <charset> -x`, byte-exacto,
+  escrito junto al pendiente y no después — una vez que el `ALTER` corrió, el cuerpo viejo no se
+  recupera); `datos-prueba/` es el destino definitivo de fixtures y seeds de desarrollo, que nunca
+  pasan por confirmación ni llegan a `aplicados/`. Un rollback que se ejecuta de verdad no se mueve:
+  se copia a `aplicados/AAAAMMDD-revertir-<nombre>.sql` y el original se queda en `rollback/`.
 - **Exploración acotada**: `listar_webservices`/`listar_browsers`/`listar_reportes` exigen `filtro`
   obligatorio (máx. 20 resultados); no existe forma de listar el catálogo completo. Ante algo sin
   pista clara: máximo 1-2 búsquedas puntuales con la mejor hipótesis (o revisar

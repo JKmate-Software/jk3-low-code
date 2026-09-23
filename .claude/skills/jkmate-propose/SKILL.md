@@ -1,6 +1,6 @@
 ---
 name: jkmate-propose
-description: Arranca (o continúa) el flujo de propuesta de OpenSpec agregándole cinco capas específicas de este repo de JKmate por encima del skill del plugin "openspec-propose": prefijar el nombre del change con las iniciales del desarrollador (variable DEV_INITIALS de un .env gitignorado en la raíz del repo, ver .env.example) cuando esa variable está definida, trazabilidad con la tarea de desarrollador y/o el ticket de soporte que originaron el pedido (leyendo la tarea vía listar_tareas_desarrollador si el usuario da un número de tarea, o rescatando el ticket si la propuesta viene de una exploración con jkmate-explore/openspec-explore), forzar que cualquier tarea de tasks.md que implique DDL o INSERT directo quede redactada como "escribir script en db-scripts/<Formulario>/pendientes/" en vez de asumir ejecución directa contra la base, correr el procedure JKMT_DONDE_SE_USA para dimensionar y clasificar por riesgo el impacto real en otros formularios/webservices/browsers/reportes cuando el change modifica (no crea) un SP/webservice/browser/reporte existente, y usar los skills del plugin convenciones-jkmate (firebird-conventions, jk3-javascript-conventions, netcore-conventions, flutter-conventions, agent-safety-conventions) como referencia real al redactar design.md/tasks.md en vez de inventar convenciones a mano. Usar siempre que el usuario pida "proponer un change", "armame la propuesta", "generá los artifacts de OpenSpec", pase un número de tarea de desarrollador para partir de ahí, o quiera pasar de una exploración ya hecha a una propuesta formal -- incluso si no menciona "jkmate-propose" ni "openspec-propose" explícitamente, porque el objetivo de este skill es justamente que /openspec-propose nunca se invoque "pelado" en este repo sin estas cinco capas encima.
+description: Arranca (o continúa) el flujo de propuesta de OpenSpec agregándole cinco capas específicas de este repo de JKmate por encima del skill del plugin "openspec-propose": prefijar el nombre del change con las iniciales del desarrollador (variable DEV_INITIALS de un .env gitignorado en la raíz del repo, ver .env.example) cuando esa variable está definida, trazabilidad con la tarea de desarrollador y/o el ticket de soporte que originaron el pedido (leyendo la tarea vía listar_tareas_desarrollador si el usuario da un número de tarea, o rescatando el ticket si la propuesta viene de una exploración con jkmate-explore/openspec-explore), forzar que cualquier tarea de tasks.md que implique DDL o INSERT directo quede redactada como "escribir script en db-scripts/<Formulario>/pendientes/" en vez de asumir ejecución directa contra la base -- clasificando además cada script de BD en una de tres ramas: DDL/DML destructivo sobre algo preexistente (ALTER/DROP/UPDATE/DELETE), que suma una task previa de respaldo del estado actual en db-scripts/<Formulario>/rollback/; datos de prueba o fixtures, que van a db-scripts/<Formulario>/datos-prueba/ y nunca pasan por confirmación ni llegan a aplicados/; y el resto (CREATE nuevo, INSERT de catálogo), que sigue yendo a pendientes/, correr el procedure JKMT_DONDE_SE_USA para dimensionar y clasificar por riesgo el impacto real en otros formularios/webservices/browsers/reportes cuando el change modifica (no crea) un SP/webservice/browser/reporte existente, y usar los skills del plugin convenciones-jkmate (firebird-conventions, jk3-javascript-conventions, netcore-conventions, flutter-conventions, agent-safety-conventions) como referencia real al redactar design.md/tasks.md en vez de inventar convenciones a mano. Usar siempre que el usuario pida "proponer un change", "armame la propuesta", "generá los artifacts de OpenSpec", pase un número de tarea de desarrollador para partir de ahí, o quiera pasar de una exploración ya hecha a una propuesta formal -- incluso si no menciona "jkmate-propose" ni "openspec-propose" explícitamente, porque el objetivo de este skill es justamente que /openspec-propose nunca se invoque "pelado" en este repo sin estas cinco capas encima.
 ---
 
 Este skill es una capa fina sobre el skill del plugin `openspec-propose`: no reimplementa nada del
@@ -97,6 +97,30 @@ que encuentres:
 - Reescribí su redacción para que diga explícitamente "escribir el script en
   `db-scripts/<NombreFormulario>/pendientes/<nombre>.sql`" en vez de dar por sentado que se ejecuta
   directo.
+- **Antes de escribirla, clasificá el script en una de tres ramas.** `db-scripts/<Formulario>/` tiene
+  cuatro subcarpetas y no todas son etapas del mismo camino: la línea divisoria es *persiste vs
+  descartable* (tabla completa en `db-scripts/README.md`). Esta clasificación se hace acá, al
+  planificar — es mucho más barato que descubrirla cuando el `ALTER` ya corrió:
+
+  1. **DDL destructivo** (`ALTER`/`DROP`/`CREATE OR ALTER` sobre un objeto que **ya existe**) o DML
+     destructivo (`UPDATE`/`DELETE` sobre datos existentes) → además de la task del script, agregá
+     **una task previa** de extraer el estado actual a
+     `db-scripts/<Formulario>/rollback/<nombre>-rollback.sql`. Redactala con el método explícito
+     (`isql -ch <charset> -x`, extracción byte-exacta) y con el "antes de tocar nada", porque el orden
+     es lo único que hace que sirva. Si la base es `ISO8859_1` y el objeto tiene literales acentuados
+     que se comparan contra datos, la task tiene que decir que el archivo se guarda en latin-1.
+  2. **Datos de prueba** (fixtures para specs de Playwright, datos de humo, seeds de entorno de
+     desarrollo) → la task apunta a `db-scripts/<Formulario>/datos-prueba/<nombre>.sql`, sin prefijo
+     de fecha, idempotente, con el banner "NO EJECUTAR EN PRODUCCIÓN". Aclarale en la redacción que
+     **no** entra en el flujo de confirmación-y-mover: nunca llega a `aplicados/`. No mandes estos
+     scripts a `pendientes/` "por ahora" — ahí quedan colgados esperando una confirmación que no
+     corresponde pedir.
+  3. **Todo lo demás** (`CREATE` de un objeto nuevo, `INSERT` de catálogo) → `pendientes/` como
+     siempre, con el `DROP`/`DELETE` inverso documentado en el encabezado del propio script, sin
+     archivo aparte.
+
+  Un `INSERT`/`UPDATE` de catálogo que el sistema necesita para funcionar (estados, tipos, colores)
+  es rama 3 y termina en `aplicados/`, no rama 2 — que sea DML no lo vuelve descartable.
 - `<NombreFormulario>` es el identificador del formulario tal cual, sin el prefijo del módulo (de
   `abm/consulta_de_comprobantes` es `consulta_de_comprobantes`, no `abm-consulta_de_comprobantes` ni
   `abm_consulta_de_comprobantes`) -- es el mismo identificador que ya venís usando como primer tramo
@@ -203,8 +227,9 @@ tal cual, sin recortarlo, y agregale al final -- no en su reemplazo -- estos pun
 
 - Si se linkeó una tarea y/o un ticket: "Tarea JKmate #\<numero\> / Ticket JKmate #\<numero\>
   agregado(s) a proposal.md" (según cuál corresponda).
-- Si se reescribió alguna tarea de BD: cuál(es) y por qué quedaron apuntando a
-  `db-scripts/.../pendientes/`.
+- Si se reescribió alguna tarea de BD: cuál(es) y a qué subcarpeta quedaron apuntando
+  (`pendientes/` o `datos-prueba/`), y si el change generó alguna task de respaldo previo en
+  `rollback/` -- para que el desarrollador vea de entrada que hay un `ALTER` destructivo en juego.
 - Si se consultó alguna convención de `convenciones-jkmate`: mencionalo brevemente (ej. "tasks.md
   sigue la convención de naming de SP de firebird-conventions").
 - Si se corrió `JKMT_DONDE_SE_USA`: cuántos consumidores se agregaron a `Impact` y si alguno quedó
