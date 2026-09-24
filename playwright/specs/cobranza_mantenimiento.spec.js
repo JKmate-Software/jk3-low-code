@@ -144,3 +144,42 @@ test('filtrando por un Cobrador puntual, todas las filas devueltas son de ese Co
   const comprobantes = filas.map((f) => f.NRO_COMPROBANTE);
   expect(new Set(comprobantes).size).toBe(comprobantes.length);
 });
+
+// Importes formateados según el país (FORMATO_IMPORTES_CON_SEP): prefijo, separador de miles y
+// decimal variables, pero cantidad de decimales fija. Quedarse solo con los dígitos da el importe
+// en la unidad mínima (ej. centavos), comparable entre filas y total sin conocer los separadores.
+function importeEnUnidadMinima(fmt) {
+  return Number(String(fmt ?? '').replace(/\D/g, '') || 0);
+}
+
+test('filtrando por una Sucursal, ninguna fila se duplica y la suma de filas coincide con la totalización', async ({ page }) => {
+  await abrirForm(page);
+  await elegirPeriodoSeptiembre2026(page);
+
+  // Sucursal = donde se cobró (TIPOS_COMPROBANTES.COD_SUCURSAL). Tomamos la primera sucursal real
+  // del listado (PROC_GET_SUCURSALES) para no atar el test a los códigos de un cliente puntual.
+  const sucursal = ajaxSelect(page, 'FLTR_COBRANZA_MTTO_SUCURSAL');
+  await sucursal.caret.click();
+  const primerItem = sucursal.menu.locator('a').first();
+  await expect(primerItem).toBeVisible();
+  const nombreSucursal = (await primerItem.textContent()).trim();
+  await primerItem.click();
+  await expect(sucursal.hidden).not.toHaveValue('');
+
+  const filas = await generarReporte(page);
+
+  test.skip(filas.length === 0,
+    `La Sucursal "${nombreSucursal}" no tiene cobros en el período 01/09/2026-30/09/2026 en esta instancia - no hay datos para ejercitar el escenario.`);
+
+  for (const fila of filas) {
+    expect(fila.SUCURSAL).toBe(nombreSucursal);
+  }
+
+  // Un comprobante que paga cuotas de dos contratos sale en una fila por contrato: la clave única
+  // es comprobante + propuesta, no solo el comprobante.
+  const claves = filas.map((f) => `${f.NRO_COMPROBANTE}|${f.PROPUESTA}`);
+  expect(new Set(claves).size).toBe(claves.length);
+
+  const sumaFilas = filas.reduce((acc, f) => acc + importeEnUnidadMinima(f.TOTAL_FMT), 0);
+  expect(sumaFilas).toBe(importeEnUnidadMinima(filas[0].TOTALIZADO_TOTAL_FMT));
+});
