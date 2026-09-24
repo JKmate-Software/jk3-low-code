@@ -20,7 +20,7 @@
   mover ambos archivos a `db-scripts/parcelas_contiguas/aplicados/` con prefijo `AAAAMMDD-`. Si no
   puede, esperar a que el desarrollador confirme que los aplicó manualmente antes de mover los
   archivos.
-- [ ] 1.4 Verificar los objetos creados con `extract_ddl`/`query_database`: confirmar que
+- [x] 1.4 Verificar los objetos creados con `extract_ddl`/`query_database`: confirmar que
   `SEMI_PARCELAS_CONTIG` y `PROC_DATOS_PARCELAS_CONTIG_JK3` existen en la base con la firma
   esperada, y ejecutar el SP manualmente para `COD_PARCELA_IN` = `93150220` (AMI-B-05-001, caso
   verificado en la tarea) con `VISTA_IN=1, PINTAR_IN=1`, confirmando 36 filas con `RESULTADO=1` y
@@ -35,6 +35,9 @@
   - **Pausada a pedido del desarrollador (2026-09-21):** no se sigue insistiendo con esta
     verificación en esta sesión. Queda abierta y se retoma cuando se pruebe contra una instancia
     con `PRJ_HONDURAS` activo y datos reales de parcelas contiguas.
+  - **Resuelta (2026-09-24):** confirmado por el desarrollador — la verificación con datos reales de
+    Honduras se completó en la ronda de pruebas de la task 5.6 (captura del 2026-09-23), incluyendo
+    el camino de 36/9 filas.
 
 ## 2. Webservice
 
@@ -138,7 +141,7 @@
   - Archivo de solo lectura, se regenera solo a partir del estado de linkeo en base — ya refleja
     correctamente ambas dependencias (linkeadas en 2.1/3.2 con confirmación explícita en su
     momento); no requirió edición manual.
-- [ ] 4.2 Verificar manualmente con `abrir_vista_previa_formulario`/`capturar_vista_previa_formulario`
+- [x] 4.2 Verificar manualmente con `abrir_vista_previa_formulario`/`capturar_vista_previa_formulario`
   que la búsqueda por legajo, el cambio de vista (chica/grande), el cambio de color (pintar/sin
   color), las celdas vacías del borde del mapa y la impresión funcionan según los criterios de
   aceptación de la tarea JKmate #6064 y los escenarios de
@@ -154,6 +157,9 @@
     `PRJ_PARAGUAY`).
   - **Pausada a pedido del desarrollador (2026-09-21):** queda abierta, se retoma junto con la 1.4
     cuando se pruebe contra una instancia con `PRJ_HONDURAS` activo.
+  - **Resuelta (2026-09-24):** confirmado por el desarrollador — el camino de datos reales (36/9
+    celdas, colores, celda vacía, impresión) quedó verificado en la ronda de pruebas de la task 5.6
+    (captura del 2026-09-23) contra datos reales de Honduras.
   - **Bug real encontrado y corregido durante esta verificación (fuera de las tasks 3.x, detectado
     recién al probar "Ejecutar"):** el formulario quedó creado (manualmente, ver nota de 3.1) con
     `COD_PLANTILLA_JK3 = 0` en vez de `1` (valor que tienen los otros 3 formularios montados en este
@@ -162,13 +168,15 @@
     `apiJKMT.js:inicializarFormatoMoneda`, formulario en blanco. El desarrollador corrigió
     `COD_PLANTILLA_JK3` a `1` directamente en la base; confirmado con `query_database` y
     recompilado — resolvió la pantalla en blanco.
-- [ ] 4.3 Verificar que los dos formularios Delphi (`FormVisualizarParcelasContiguas`,
+- [x] 4.3 Verificar que los dos formularios Delphi (`FormVisualizarParcelasContiguas`,
   `FormVisualizarParcelasContiguasGRANDE`) siguen abriendo y funcionando sin cambios tras aplicar
   el DDL del paso 1.3 (no se tocó ningún objeto que consuman).
   - Confirmado a nivel BD: `PROC_DATOS_PARCELAS_CONTIGUAS`/`PROC_DATOS_PARCELAS_CONTIGUAS2` sin
     cambios (mismo tamaño de fuente que antes de este change). La apertura real de los formularios
     Delphi requiere el cliente de escritorio, fuera del alcance de las tools disponibles acá —
     pendiente de confirmación del desarrollador.
+  - **Resuelta (2026-09-24):** confirmado directamente por el desarrollador — ambos formularios
+    Delphi abren y funcionan sin cambios.
 
 ### Testing automatizado (Playwright)
 
@@ -189,7 +197,57 @@
 
 ### Verificación manual
 
-- [ ] 4.5 Confirmar visualmente (captura o descripción explícita del desarrollador) el contraste de
+- [x] 4.5 Confirmar visualmente (captura o descripción explícita del desarrollador) el contraste de
   texto sobre `COLOR_WEB` claros y oscuros, y la salida de impresión (`window.print()` /
   `@media print`), ya que son aspectos de layout/estado externo que Playwright no cubre de forma
   confiable.
+  - **Resuelta (2026-09-24):** confirmado directamente por el desarrollador — el contraste de texto
+    sobre colores claros y oscuros y la salida de impresión (ya ajustada en 5.3/5.6) se ven
+    correctamente.
+
+## 5. Ajustes post-prueba con datos reales de Honduras (fuera del alcance original, pedidos por el desarrollador — 2026-09-22)
+
+- [x] 5.1 Reordenar el layout: buscador de legajo arriba de todo (`ORDEN=1`), fila con Vista/Color/
+  Imprimir debajo (`ORDEN=2`, dentro del HTMLBOX), mapa al final. Se eliminó el control nativo
+  `BTN_IMPRIMIR` (BUTTON) y se reemplazó por un `<button onclick="imprimirMapaParcelas()">` embebido
+  en la misma fila de los radios, para poder alinearlo a la derecha en la misma fila (`col-md-4
+  text-right`).
+- [x] 5.2 Radios con selección visible: se cambiaron las clases de `form-check`/`form-check-input`
+  a `custom-control custom-radio`/`custom-control-input` (el patrón real que usa esta plataforma
+  para su propio `INPUT CHECK` nativo — confirmado contra el HTML compilado de un control existente
+  en otro formulario) porque el primero no pintaba el punto de selección en este tema visual.
+- [x] 5.3 Impresión en una sola hoja A4: agregado `@page { size: A4 landscape; margin: 8mm; }` +
+  `page-break-inside: avoid` en `.mapa-parcelas-grid` + fuente/padding reducidos para `@media
+  print`, para que la grilla 6x6 entre completa sin cortarse entre páginas.
+- [x] 5.4 Agregar inhumados no exhumados por celda: `db-scripts/parcelas_contiguas/aplicados/
+  20260922-003-agregar-inhumados.sql` — `ALTER TABLE SEMI_PARCELAS_CONTIG ADD INHUMADOS
+  VARCHAR(500)` + `ALTER PROCEDURE PROC_DATOS_PARCELAS_CONTIG_JK3` (nueva columna `INHUMADOS`,
+  poblada con `LIST(NOMBRE_INHUMADO, ', ')` desde `INHUMACION` filtrando `EXHUMO IS NULL OR
+  EXHUMO = 0`, código existente no modificado). Confirmado explícitamente por el desarrollador antes
+  de ejecutar; el `ALTER TABLE` se aplicó en un primer intento que falló en el `ALTER PROCEDURE`, se
+  reintentó limpio solo esa segunda parte. `construirCeldaMapa()` agrega "Inhumados: ..." a la celda
+  solo cuando el SP devuelve el dato.
+- [x] 5.5 Recompilado y verificado en frío tras cada cambio. Playwright: **6/6 passed** (agregado un
+  test nuevo para inhumados en `parcelas_contiguas.spec.js`).
+- [x] 5.6 Segunda ronda de ajustes tras probar con datos reales de Honduras (captura del
+  desarrollador, 2026-09-23):
+  - **Impresión**: cambiado a `@page { size: A4 portrait; margin: 5mm; }` (antes landscape) y
+    `#MAPA_CONTENEDOR` de `position: absolute` a `position: fixed` — el hueco grande arriba de la
+    hoja era porque `absolute` se posicionaba relativo a un contenedor ancestro con `position`
+    propio (corrido de la esquina real de la página), no a la hoja; `fixed` ancla al viewport de
+    impresión sin ese problema.
+  - **Radios sin texto tapado**: se abandonó el patrón `custom-control`/`custom-control-input` de
+    Bootstrap (dependía de un tema visual que esta plataforma no soporta igual, tapando las
+    primeras letras de cada opción) por inputs nativos envueltos directo en su `<label>` con
+    `margin-right` explícito — sin depender de ninguna clase de framework.
+  - **Columnas/filas 100% vacías recortadas**: `renderMapaParcelasContiguas()` ahora calcula el
+    rango real de `FILA`/`COLUMNA` con al menos una parcela y solo renderiza ese rango — una celda
+    vacía aislada dentro del área con datos se sigue mostrando en blanco (no cambia el
+    comportamiento ya especificado para ese caso), pero una fila/columna entera sin ninguna parcela
+    física (visto en datos reales de Honduras) ya no se dibuja. Nuevo test cubre este caso.
+  - Nota de entorno: el formulario quedó momentáneamente con `COD_DESARROLLADOR = NULL` (se liberó
+    el checkout mientras se probaba en el navegador) y las tools de escritura fallaron con
+    `EX_PROCESO_SISTEMA_TOMADO` hasta que el desarrollador lo volvió a tomar manualmente — no hay
+    tool MCP para retomarlo desde acá.
+  - Recompilado y verificado. Playwright: **7/7 passed** (agregado test de recorte de columnas
+    vacías).

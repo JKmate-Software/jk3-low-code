@@ -27,7 +27,7 @@ const LEGAJO_REAL = 'A-13-2027';
 // El escenario de integracion real (mas abajo) SI pega contra el webservice real, sin mockear
 // nada, y verifica exactamente el camino de error que ya confirmo el desarrollador a mano.
 
-function celdaMock({ fila, columna, codParcela, legajo, esOrigen = 0, esMismaManzana = 0, colorWeb = null }) {
+function celdaMock({ fila, columna, codParcela, legajo, esOrigen = 0, esMismaManzana = 0, colorWeb = null, inhumados = null }) {
   return {
     RESULTADO: 1,
     MENSAJE_ERROR: '',
@@ -41,6 +41,7 @@ function celdaMock({ fila, columna, codParcela, legajo, esOrigen = 0, esMismaMan
     NIVELES_OCUP: '0',
     PROPUESTAS: '',
     COLOR_WEB: colorWeb,
+    INHUMADOS: inhumados,
     ES_ORIGEN: esOrigen,
     ES_MISMA_MANZANA: esMismaManzana,
   };
@@ -88,6 +89,28 @@ function gridChica({ conColor }) {
         codParcela: 900000 + fila * 10 + columna,
         legajo: 'LEG-' + fila + '-' + columna,
         colorWeb: conColor ? '#a4a0a0' : null,
+      }));
+    }
+  }
+  return celdas;
+}
+
+// Grilla 6x6 donde las columnas 0 y 1 no tienen NINGUNA parcela real (caso real observado con
+// datos de Honduras: parques donde el mapa 6x6 queda con columnas/filas enteras fuera del
+// terreno físico) -- deben recortarse del render, a diferencia de una celda vacía aislada.
+function gridConColumnasVacias() {
+  const celdas = [];
+  for (let fila = 0; fila < 6; fila++) {
+    for (let columna = 0; columna < 6; columna++) {
+      if (columna < 2) {
+        celdas.push(celdaVaciaMock({ fila, columna }));
+        continue;
+      }
+      const esOrigen = fila === 3 && columna === 2 ? 1 : 0;
+      celdas.push(celdaMock({
+        fila, columna, esOrigen,
+        codParcela: 900000 + fila * 10 + columna,
+        legajo: 'LEG-' + fila + '-' + columna,
       }));
     }
   }
@@ -156,6 +179,36 @@ test.describe('parcelas_contiguas - render del mapa (via renderMapaParcelasConti
     await expect(page.locator('#MAPA_GRID .celda-parcela')).toHaveCount(0);
     await expect(page.locator('#bsmsg-alert')).toBeVisible();
     await expect(page.locator('#bsmsg-alert .bsmsg-mensaje')).toContainText('No se encontró la parcela consultada.');
+  });
+
+  test('celda con inhumados muestra la lista; celda sin inhumados no agrega esa línea', async ({ page }) => {
+    await abrirForm(page);
+    const datos = gridChica({ conColor: false });
+    // El origen (3,2) tiene inhumados; el resto de las celdas no trae la propiedad.
+    datos.find((c) => c.ES_ORIGEN === 1).INHUMADOS = 'Juan Pérez, María Gómez';
+
+    await page.evaluate((d) => renderMapaParcelasContiguas(d), datos);
+
+    const origen = page.locator('#MAPA_GRID .celda-origen');
+    await expect(origen).toContainText('Inhumados: Juan Pérez, María Gómez');
+
+    const otras = page.locator('#MAPA_GRID .celda-parcela:not(.celda-origen)');
+    const total = await otras.count();
+    for (let i = 0; i < total; i++) {
+      await expect(otras.nth(i)).not.toContainText('Inhumados');
+    }
+  });
+
+  test('columnas sin ninguna parcela real se recortan del mapa (no se muestran como celdas vacías)', async ({ page }) => {
+    await abrirForm(page);
+    await page.evaluate((datos) => renderMapaParcelasContiguas(datos), gridConColumnasVacias());
+
+    // 6 filas x 4 columnas reales (se recortaron las 2 columnas totalmente vacías).
+    await expect(page.locator('#MAPA_GRID .celda-parcela')).toHaveCount(24);
+    await expect(page.locator('#MAPA_GRID .celda-vacia')).toHaveCount(0);
+
+    const gridTemplateColumns = await page.locator('#MAPA_GRID').evaluate((el) => el.style.gridTemplateColumns);
+    expect(gridTemplateColumns).toBe('repeat(4, 1fr)');
   });
 });
 
