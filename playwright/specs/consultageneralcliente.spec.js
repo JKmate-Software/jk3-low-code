@@ -350,3 +350,226 @@ test.describe('consultageneralcliente - Servicios Utilizados', () => {
     await expect(page.locator('#GrillaServDisponibles tbody tr td.select-checkbox')).toHaveCount(0);
   });
 });
+
+// Formato de moneda -- change rg-consultageneralcliente-formato-moneda-honduras (tarea JKmate #6098).
+// Datos reales de DESARROLLO (relevados con query_database de solo lectura):
+// - 187797: una fila en SALDOS_A_FAVOR con SALDO 12000 (getSaldosXcodcliente2 -> SUM 12000),
+//   6 filas en PROC_CONS_CRED_CUOPER_PAR (GRILLA4, SALDO en 0 e IMPORTE > 0) y ~196 cobros en
+//   PROC_GET_COBROS_CLI (GRILLA_PAGOS_CLI).
+// - 187030: sin filas en SALDOS_A_FAVOR (PROC_GET_SALDOS_A_FAVOR_PARAM vacio).
+// El formato lo resuelve el framework (clase jk_Moneda + variables globales D_* que carga
+// PROC_GET_FORMATO__MONEDA): el test lee esas D_* del runtime y arma el valor esperado con ellas,
+// asi el spec no depende del simbolo de moneda de la instancia. Criterio acordado con el
+// desarrollador: un importe entero en grilla se muestra sin decimales ("$ 60.500", "$ 0"), que es
+// el comportamiento estandar de jk_Moneda; el alert y #SALDO si fuerzan D_CANT_DECIMALES.
+const COD_CLIENTE_CON_SALDO_FAVOR = '187797';
+const SALDO_FAVOR_ESPERADO = 12000;
+const COD_CLIENTE_SIN_SALDO_FAVOR = '187030';
+
+async function abrirConCliente(page, codCliente) {
+  await abrirFormulario({ page, instancia: 'DESARROLLO', formulario: `${FORMULARIO}?codCliente=${codCliente}` });
+}
+
+async function formatoInstalacion(page) {
+  return page.evaluate(() => ({
+    prefijo: D_PREFIJO, sufijo: D_SUFIJO, miles: D_SEPARADOR_MILES,
+    decimal: D_SEPARADOR_DECIMAL, decimales: D_CANT_DECIMALES,
+  }));
+}
+
+// Formateo independiente del framework, solo a partir de las D_* (para no validar el framework
+// contra si mismo).
+function formatear(numero, f, conDecimales) {
+  const neg = numero < 0;
+  const [ent, dec] = (conDecimales ? Math.abs(numero).toFixed(f.decimales) : String(Math.abs(numero))).split('.');
+  let r = ent.replace(/\B(?=(\d{3})+(?!\d))/g, f.miles) + (dec !== undefined ? f.decimal + dec : '');
+  r = f.prefijo + r + f.sufijo;
+  return neg ? '-' + r : r;
+}
+
+function aNumero(texto, f) {
+  let n = texto.trim().replace(f.prefijo.trim(), '').replace(f.sufijo, '').trim();
+  n = n.split(f.miles).join('').replace(f.decimal, '.');
+  return Number(n);
+}
+
+// Celdas visibles (texto + alineacion) de una columna, ubicada por el data-campo del <th> real
+// (thead clonado por DataTables -> .first()), mas los datos crudos de FuncionesGrillas.data.
+async function columna(page, idGrilla, campo) {
+  return page.evaluate(({ idGrilla, campo }) => {
+    const ths = $('#' + idGrilla + ' thead tr').first().find('th');
+    const idx = ths.toArray().findIndex((th) => $(th).attr('data-campo') === campo);
+    if (idx < 0) throw new Error('No hay columna ' + campo + ' en ' + idGrilla);
+    const filas = (FuncionesGrillas.data(idGrilla) || {}).filas || [];
+    const celdas = $('#' + idGrilla + ' tbody tr').toArray()
+      .filter((tr) => $(tr).find('td').length > 1)
+      .map((tr) => {
+        const td = $(tr).find('td').get(idx);
+        return { texto: td.textContent.trim(), align: getComputedStyle(td).textAlign };
+      });
+    return {
+      thClass: ths.get(idx).className,
+      tablaDataTables: $(ths.get(idx)).attr('aria-controls'),
+      celdas,
+      crudos: filas.map((f) => f[campo]),
+    };
+  }, { idGrilla, campo });
+}
+
+// GRILLA_PAGOS_CLI vive en la pestana "Pagos Clientes", oculta al abrir el formulario.
+const TAB_PAGOS_CLIENTES = '#TAB_CONTROL_FORM_1117411082';
+
+// El BSAlert de saldo a favor es modal: hay que cerrarlo antes de clickear otra cosa.
+async function cerrarAlertaSaldoFavor(page) {
+  const alerta = page.locator('#bsmsg-alert');
+  const aparecio = await alerta.waitFor({ state: 'visible', timeout: 8000 }).then(() => true).catch(() => false);
+  if (aparecio) {
+    await alerta.locator('button').first().click();
+    await alerta.waitFor({ state: 'hidden', timeout: 5000 });
+  }
+}
+
+async function esperarGrilla(page, idGrilla) {
+  if (idGrilla === 'GRILLA_PAGOS_CLI') {
+    await cerrarAlertaSaldoFavor(page);
+    await page.locator(TAB_PAGOS_CLIENTES).click();
+  }
+  await expect(page.locator(`#${idGrilla} tbody tr td.select-checkbox, #${idGrilla} tbody tr td:nth-child(2)`).first())
+    .toBeAttached({ timeout: 20000 });
+  await page.waitForLoadState('networkidle');
+}
+
+test.describe('consultageneralcliente - formato de moneda (#6098)', () => {
+  test('AC-01: cliente con saldo a favor muestra el alert formateado segun la instalacion, sin "$" hardcodeado', async ({ page }) => {
+    await abrirConCliente(page, COD_CLIENTE_CON_SALDO_FAVOR);
+    const f = await formatoInstalacion(page);
+
+    const mensaje = page.locator('#bsmsg-alert .bsmsg-mensaje');
+    await expect(mensaje).toBeVisible({ timeout: 15000 });
+    await expect(mensaje).toHaveText(`El cliente tiene un saldo a favor de: ${formatear(SALDO_FAVOR_ESPERADO, f, true)}`);
+    // El codigo viejo armaba "$" + formatearNumeroinicio(...) -> "$12.000" pegado.
+    await expect(mensaje).not.toHaveText(/: \$\d/);
+  });
+
+  test('AC-01 (rama BSNotify): con Bootstrap 5 el aviso sale por BSNotify con el mismo formato', async ({ page }) => {
+    await abrirConCliente(page, COD_CLIENTE_CON_SALDO_FAVOR);
+    const f = await formatoInstalacion(page);
+    await cerrarAlertaSaldoFavor(page);
+
+    // DESARROLLO corre Bootstrap 4 (rama BSAlert): se fuerza la deteccion a 5 y se captura el
+    // mensaje de BSNotify sin mostrarlo, para cubrir la otra rama de validarSaldoFavorCliente().
+    await page.evaluate((cod) => {
+      window.__notify = [];
+      window.detectarBootstrapVersion = () => 5;
+      window.BSNotify = (mensaje, tipo) => { window.__notify.push({ mensaje, tipo }); };
+      validarSaldoFavorCliente(cod);
+    }, COD_CLIENTE_CON_SALDO_FAVOR);
+
+    await expect.poll(() => page.evaluate(() => window.__notify), { timeout: 15000 }).toEqual([
+      { mensaje: `El cliente tiene un saldo a favor de: ${formatear(SALDO_FAVOR_ESPERADO, f, true)}`, tipo: 'info' },
+    ]);
+  });
+
+  test('AC-02: cliente sin filas en PROC_GET_SALDOS_A_FAVOR_PARAM no muestra el aviso ni tira error', async ({ page }) => {
+    const errores = [];
+    page.on('pageerror', (e) => errores.push(e));
+    await abrirConCliente(page, COD_CLIENTE_SIN_SALDO_FAVOR);
+    await page.waitForLoadState('networkidle');
+    await page.waitForTimeout(1500);
+
+    await expect(page.locator('#bsmsg-alert .bsmsg-mensaje', { hasText: 'saldo a favor' })).toHaveCount(0);
+    const deSaldoFavor = errores.filter((e) => /validarSaldoFavorCliente/.test(e.stack || ''));
+    expect(deSaldoFavor.map(String)).toEqual([]);
+  });
+
+  test('AC-04: #SALDO es texto de solo lectura y muestra el importe formateado', async ({ page }) => {
+    await abrirConCliente(page, COD_CLIENTE_CON_SALDO_FAVOR);
+    const f = await formatoInstalacion(page);
+    const saldo = page.locator('#SALDO');
+
+    await expect(saldo).toHaveAttribute('type', 'text');
+    await expect(saldo).toHaveClass(/jk_Moneda/);
+    await expect(saldo).toHaveJSProperty('readOnly', true);
+    await expect(saldo).toHaveValue(formatear(SALDO_FAVOR_ESPERADO, f, true), { timeout: 15000 });
+  });
+
+  test('AC-05: columnas monetarias de GRILLA_PAGOS_CLI y GRILLA4 formateadas y alineadas a la derecha', async ({ page }) => {
+    await abrirConCliente(page, COD_CLIENTE_CON_SALDO_FAVOR);
+    const f = await formatoInstalacion(page);
+
+    for (const [grilla, campo] of [['GRILLA_PAGOS_CLI', 'TOTAL'], ['GRILLA4', 'IMPORTE']]) {
+      await esperarGrilla(page, grilla);
+      const col = await columna(page, grilla, campo);
+      expect(col.thClass, `${grilla}.${campo} sin jk_Moneda`).toContain('jk_Moneda');
+      expect(col.celdas.length, `${grilla} sin filas`).toBeGreaterThan(0);
+      // DataTables pagina/reordena las filas, asi que cada celda se compara contra el conjunto de
+      // importes crudos del webservice ya formateados con las D_*.
+      const esperados = new Set(col.crudos.map((v) => formatear(Number(v), f, false)));
+      for (const c of col.celdas) {
+        expect(esperados.has(c.texto), `${grilla}.${campo}: "${c.texto}" no es un importe crudo formateado`).toBe(true);
+        expect(c.align, `${grilla}.${campo} alineacion`).toBe('right');
+      }
+    }
+  });
+
+  test('AC-06: importe en cero se muestra formateado, no como celda vacia', async ({ page }) => {
+    await abrirConCliente(page, COD_CLIENTE_CON_SALDO_FAVOR);
+    const f = await formatoInstalacion(page);
+    await esperarGrilla(page, 'GRILLA4');
+
+    const col = await columna(page, 'GRILLA4', 'SALDO');
+    test.skip(!col.crudos.some((v) => Number(v) === 0), 'El cliente ya no tiene filas con SALDO 0 en GRILLA4.');
+    const cero = formatear(0, f, false);
+    expect(col.celdas.filter((c) => c.texto === cero).length).toBe(col.crudos.filter((v) => Number(v) === 0).length);
+    for (const c of col.celdas) expect(c.texto).not.toBe('');
+  });
+
+  test('AC-08: la columna CANTIDAD de GrillaContado no lleva formato de moneda', async ({ page }) => {
+    await abrirConCliente(page, COD_CLIENTE_CON_SALDO_FAVOR);
+    const f = await formatoInstalacion(page);
+    await esperarGrilla(page, 'GrillaContado');
+
+    const col = await columna(page, 'GrillaContado', 'CANTIDAD');
+    expect(col.thClass).not.toContain('jk_Moneda');
+    for (const c of col.celdas) {
+      if (c.texto) expect(c.texto.startsWith(f.prefijo.trim())).toBe(false);
+    }
+  });
+
+  test('AC-09: ordenar GRILLA_PAGOS_CLI por Importe es numerico', async ({ page }) => {
+    // FALLA CONOCIDA (framework, no el formulario): cFuncionesGrillas.js convierte un importe 0 en
+    // "&nbsp;" (`if (valortd == "")`, y 0 == "" es true en JS); esa celda hace que DataTables no
+    // detecte la columna como num-fmt y ordene como texto ("$ 97.100" antes que "$ 426.000").
+    // test.fail() mantiene la asercion del requerimiento: cuando se corrija el framework este test
+    // va a "fallar por pasar" y hay que quitar esta linea.
+    test.fail(true, 'Bug de framework: 0 -> &nbsp; en cFuncionesGrillas.js rompe el orden num-fmt de DataTables');
+    await abrirConCliente(page, COD_CLIENTE_CON_SALDO_FAVOR);
+    const f = await formatoInstalacion(page);
+    await esperarGrilla(page, 'GRILLA_PAGOS_CLI');
+
+    const th = page.locator('#GRILLA_PAGOS_CLI thead tr').first().locator('th[data-campo="TOTAL"]');
+    for (const sentido of ['asc', 'desc']) {
+      await th.click();
+      await expect(th).toHaveClass(new RegExp(`sorting_${sentido}`));
+      const valores = (await columna(page, 'GRILLA_PAGOS_CLI', 'TOTAL')).celdas.map((c) => aNumero(c.texto, f));
+      const esperado = [...valores].sort((a, b) => (sentido === 'asc' ? a - b : b - a));
+      expect(valores, `orden ${sentido}`).toEqual(esperado);
+    }
+  });
+
+  test('AC-10: el buscador de GRILLA_PAGOS_CLI sigue filtrando', async ({ page }) => {
+    await abrirConCliente(page, COD_CLIENTE_CON_SALDO_FAVOR);
+    await esperarGrilla(page, 'GRILLA_PAGOS_CLI');
+
+    const antes = await columna(page, 'GRILLA_PAGOS_CLI', 'NRO_COMPROBANTE');
+    const nro = antes.celdas[0].texto;
+    // activarBuscador usa el filtro de DataTables: su input queda atado (aria-controls) a la tabla
+    // real DataTables_Table_N, no al id de la grilla.
+    const buscador = page.locator(`input[type=search][aria-controls="${antes.tablaDataTables}"]`);
+    await buscador.fill(nro);
+
+    const filas = await columna(page, 'GRILLA_PAGOS_CLI', 'NRO_COMPROBANTE');
+    expect(filas.celdas.length).toBeGreaterThan(0);
+    for (const c of filas.celdas) expect(c.texto).toContain(nro);
+  });
+});
