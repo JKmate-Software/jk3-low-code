@@ -266,36 +266,180 @@ test.describe('Mapa de Manzanas - fondo blanco y ancho de parcela para el LEGAJO
     expect(fill).toBe('rgb(255, 255, 255)');
   });
 
-  test('el rectangulo de cada parcela es igual o mas ancho que su LEGAJO renderizado', async ({ page }) => {
+});
+
+// Reemplaza al test del 22/09 "el rectangulo de cada parcela es igual o mas ancho que su LEGAJO
+// renderizado": ensanchar el poligono invadia a las parcelas contiguas (change
+// rg-mapamanzanas-fuente-legajo-ajustada). Ahora el poligono no se toca y se reduce la fuente.
+test.describe('Mapa de Manzanas - fuente del LEGAJO ajustada y capa de textos', () => {
+
+  test('los puntos de cada parcela son los de datosMapaPacXMan (no se ensancha)', async ({ page }) => {
     await abrirMapa(page);
     await dibujarManzanaHabilitada(page);
 
-    // Compara el ancho real del <polygon class='Parcela'> (getBBox) contra el ancho real del
-    // <text> de LEGAJO que le sigue (getComputedTextLength) para cada parcela dibujada, en vez
-    // de armar un fixture con un LEGAJO largo a mano: ensancharParcelasParaLegajo() debe dejar
-    // esta relacion valida para cualquier parcela real de la instancia, no solo para un caso
-    // sintetico puntual.
-    const anchos = await page.evaluate(() => {
+    // Los puntos dibujados son X/Y del SP menos el minimo de getPuntosManzana (menorX/menorY), que
+    // el test no conoce. Se compara entonces el ancho: max(X) - min(X) del poligono dibujado debe
+    // ser igual al de los puntos crudos, que no depende de ese desplazamiento.
+    const diferencias = await page.evaluate(() => {
       const resultado = [];
-      document.querySelectorAll('#SvgManzana polygon.Parcela').forEach((poligono) => {
-        const texto = poligono.nextElementSibling;
-        if (!texto || texto.tagName.toLowerCase() !== 'text') {
+      (window.datosParcelasManzanaActual || []).forEach((p) => {
+        const poligono = document.querySelector(`#SvgManzana polygon.Parcela[id="${p.COD_PARCELA}"]`);
+        if (!poligono) {
           return;
         }
+        const xs = poligono.getAttribute('points').trim().split(/\s+/).map((par) => parseFloat(par.split(',')[0]));
+        const xsDatos = [p.X_PUNTO_UNO, p.X_PUNTO_DOS, p.X_PUNTO_TRES, p.X_PUNTO_CUATRO];
         resultado.push({
-          cod: poligono.id,
-          anchoPoligono: poligono.getBBox().width,
-          anchoTexto: texto.getComputedTextLength(),
+          cod: p.COD_PARCELA,
+          anchoDibujado: Math.max(...xs) - Math.min(...xs),
+          anchoDatos: Math.max(...xsDatos) - Math.min(...xsDatos),
         });
       });
       return resultado;
     });
 
-    expect(anchos.length).toBeGreaterThan(0);
-    for (const { cod, anchoPoligono, anchoTexto } of anchos) {
-      expect(anchoPoligono, `parcela ${cod}: ancho de poligono vs. ancho de LEGAJO`).toBeGreaterThanOrEqual(
-        anchoTexto
+    expect(diferencias.length).toBeGreaterThan(0);
+    for (const { cod, anchoDibujado, anchoDatos } of diferencias) {
+      expect(anchoDibujado, `parcela ${cod}: ancho dibujado vs. ancho de los datos`).toBeCloseTo(anchoDatos, 3);
+    }
+  });
+
+  test('el LEGAJO de cada parcela entra en el ancho real de su poligono', async ({ page }) => {
+    await abrirMapa(page);
+    await dibujarManzanaHabilitada(page);
+
+    // Mismo padding y fuente minima que ajustarFuenteLegajos() en FORM_SCRIPTS.js: las que
+    // quedaron en la fuente minima pueden no entrar y se excluyen del chequeo de ancho.
+    const medidas = await page.evaluate(() => {
+      const resultado = [];
+      document.querySelectorAll('#SvgManzana .CapaTextos text.LegajoParcela').forEach((texto) => {
+        const cod = texto.getAttribute('data-cod-parcela');
+        const poligono = document.querySelector(`#SvgManzana polygon.Parcela[id="${cod}"]`);
+        if (!poligono) {
+          return;
+        }
+        resultado.push({
+          cod,
+          anchoPoligono: poligono.getBBox().width,
+          anchoTexto: texto.getComputedTextLength(),
+          fuente: parseFloat(texto.getAttribute('font-size')),
+        });
+      });
+      return resultado;
+    });
+
+    expect(medidas.length).toBeGreaterThan(0);
+    for (const { cod, anchoPoligono, anchoTexto, fuente } of medidas) {
+      if (fuente <= 6) {
+        continue;
+      }
+      expect(anchoTexto + 8, `parcela ${cod}: ancho de LEGAJO + padding vs. ancho de poligono`).toBeLessThanOrEqual(
+        anchoPoligono + 0.5
       );
     }
+  });
+
+  test('los nombres de inhumado largos quedan dentro de su parcela y debajo del LEGAJO', async ({ page }) => {
+    await abrirMapa(page);
+
+    // La manzana de prueba no tiene inhumados: se inyectan nombres largos (con apellidos largos, como
+    // los de las manzanas CPC-x de JARDINES DE PAZ CEIBEÑOS) en la respuesta de datosMapaPacXMan, solo
+    // en el navegador del test, para ejercitar ajustarNombresParcela() sin tocar la base.
+    const nombres = [
+      'DAVILA MARROQUIN LETICIA GUADALUPE',
+      'RAMIREZ MARTINEZ BEXY YOLIBETH',
+      'VELASQUEZ JULIO EDUARDO',
+      'CARCAMO CARDENAS JESUS',
+    ];
+    await page.route('**/webservice/wsmetodo**', async (route) => {
+      if (!(route.request().postData() || '').includes('datosMapaPacXMan')) {
+        return route.continue();
+      }
+      const res = await route.fetch();
+      let json;
+      try {
+        json = JSON.parse(await res.text());
+      } catch (e) {
+        return route.fulfill({ response: res });
+      }
+      let i = 0;
+      const recorrer = (o) => {
+        if (Array.isArray(o)) {
+          o.forEach(recorrer);
+          return;
+        }
+        if (o && typeof o === 'object') {
+          if ('COD_PARCELA' in o) {
+            o.NOMBRE_INHUMADO = nombres[i % nombres.length];
+            i++;
+          }
+          Object.values(o).forEach(recorrer);
+        }
+      };
+      recorrer(json);
+      return route.fulfill({ response: res, body: JSON.stringify(json) });
+    });
+
+    await dibujarManzanaHabilitada(page);
+
+    const resultado = await page.evaluate(() => {
+      const fuera = [];
+      let total = 0;
+      document.querySelectorAll('#SvgManzana .CapaTextos text.NombreInhumado').forEach((t) => {
+        const cod = t.getAttribute('data-cod-parcela');
+        const pol = document.querySelector(`#SvgManzana polygon.Parcela[id="${cod}"]`);
+        const legajo = document.querySelector(`#SvgManzana .CapaTextos text.LegajoParcela[data-cod-parcela="${cod}"]`);
+        const bp = pol.getBBox();
+        const bl = legajo.getBBox();
+        const fuenteNombre = parseFloat(t.getAttribute('font-size'));
+        const fuenteLegajo = parseFloat(legajo.getAttribute('font-size'));
+        total++;
+        if (fuenteNombre > fuenteLegajo) {
+          fuera.push({ cod, motivo: `fuente nombre ${fuenteNombre} > legajo ${fuenteLegajo}` });
+        }
+        t.querySelectorAll('tspan').forEach((ts) => {
+          const b = ts.getBBox();
+          const tol = 0.5;
+          if (b.x < bp.x - tol || b.x + b.width > bp.x + bp.width + tol) {
+            fuera.push({ cod, motivo: `ancho: "${ts.textContent}"` });
+          }
+          if (b.y < bl.y + bl.height - tol || b.y + b.height > bp.y + bp.height + tol) {
+            fuera.push({ cod, motivo: `alto: "${ts.textContent}"` });
+          }
+        });
+      });
+      return { total, fuera };
+    });
+
+    expect(resultado.total).toBeGreaterThan(0);
+    expect(resultado.fuera).toEqual([]);
+  });
+
+  test('los textos estan en la capa CapaTextos, despues de todas las parcelas', async ({ page }) => {
+    await abrirMapa(page);
+    await dibujarManzanaHabilitada(page);
+
+    const estructura = await page.evaluate(() => {
+      const svg = document.querySelector('#SvgManzana');
+      const capa = svg.querySelector('g.CapaTextos');
+      const poligonos = Array.from(svg.querySelectorAll('polygon.Parcela'));
+      const ultimoPoligono = poligonos[poligonos.length - 1];
+      return {
+        textosDentroDeParcela: svg.querySelectorAll('a[id^="P_"] text').length,
+        hayCapa: !!capa,
+        legajosEnCapa: capa ? capa.querySelectorAll('text.LegajoParcela').length : 0,
+        cantidadParcelas: poligonos.length,
+        capaDespuesDeParcelas: !!(capa && ultimoPoligono &&
+          (ultimoPoligono.compareDocumentPosition(capa) & Node.DOCUMENT_POSITION_FOLLOWING)),
+        pointerEventsTexto: capa && capa.querySelector('text')
+          ? getComputedStyle(capa.querySelector('text')).pointerEvents : null,
+      };
+    });
+
+    expect(estructura.textosDentroDeParcela).toBe(0);
+    expect(estructura.hayCapa).toBe(true);
+    expect(estructura.legajosEnCapa).toBe(estructura.cantidadParcelas);
+    expect(estructura.capaDespuesDeParcelas).toBe(true);
+    expect(estructura.pointerEventsTexto).toBe('none');
   });
 });
