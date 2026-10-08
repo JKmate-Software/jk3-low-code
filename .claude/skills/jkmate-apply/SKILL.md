@@ -1,131 +1,136 @@
 ---
 name: jkmate-apply
-description: Implementa las tasks de un change de OpenSpec en este repo de JKmate agregándole dos capas específicas por encima del skill del plugin "openspec-apply-change": hacer cumplir el protocolo obligatorio de compilación de JK3 (llamar compilar_y_previsualizar después de cada tanda de tools MCP estructurales -- crear_control, crear_evento_*, *_columna_grilla, etc. -- antes de dar una task de estructura por verificada, y antes de releer form.json/form.html) y forzar el flujo seguro de scripts SQL de db-scripts/ (nunca ejecutar DDL/INSERT de un .sql en pendientes/ sin confirmación explícita del desarrollador, y moverlo a aplicados/ con prefijo de fecha recién después). Usar siempre que el usuario pida implementar, aplicar o seguir con las tasks de un change de OpenSpec en este repo -- incluso si no menciona "jkmate-apply" ni "openspec-apply-change" explícitamente, porque el objetivo de este skill es justamente que /openspec-apply-change nunca corra "pelado" en este repo, sin estas dos capas encima, y termine escribiendo DDL a lo loco o dando una task de formulario por hecha contra un form.html desactualizado.
+description: >-
+  Implementa las tasks de un change de OpenSpec en este repo JKmate sobre openspec-apply-change,
+  con dos reglas activas durante todo el loop: compilar_y_previsualizar y verificar form.json/form.html
+  antes de dar por hecha una tanda de tasks de estructura, y el flujo seguro de scripts de BD de
+  db-scripts/<Formulario>/pendientes/ (confirmación explícita del programador, ejecución por el agente
+  con firebird-escritura o manual, registro en aplicados/). Usar siempre que se pida implementar,
+  aplicar o seguir con las tasks de un change, aunque no se nombre este skill.
 ---
 
-Este skill es una capa fina sobre el skill del plugin `openspec-apply-change`: no reimplementa su
-loop de selección de change, lectura de `contextFiles` ni el ciclo de implementar-tasks-y-marcar-
-checkbox. Es el mismo patrón que `jkmate-explore` aplica sobre `openspec-explore` y `jkmate-propose`
-sobre `openspec-propose` -- pero acá la diferencia es que las dos capas de abajo no van antes/después
-de invocar al skill del plugin, sino que quedan **activas todo el tiempo mientras ese loop corre**,
-porque son reglas que hay que cumplir en medio de la implementación, no al principio o al final.
+Capa sobre `openspec-apply-change`: su loop (selección del change, `contextFiles`, progreso, marcar
+`- [x]`, pausas ante ambigüedad o error) se usa tal cual. Las dos reglas de abajo no van antes ni
+después: son condiciones extra para dar una task por completada, activas mientras el loop corre.
 
-## 1. Arrancar el flujo real
+## 1. Arrancar
 
-Invocá el skill `openspec-apply-change` (Skill tool) tal cual el usuario lo hubiera pedido con
-`/openspec-apply-change`. Dejá que resuelva la selección del change, lea el estado y los
-`contextFiles`, y entre en su loop de implementar tasks. A partir de ahí seguís ese loop -- mostrar
-progreso, marcar `- [ ]` → `- [x]`, pausar ante ambigüedad -- tal cual lo define, pero con las dos
-reglas de abajo activas en todo momento mientras vas resolviendo tasks.
+Invocá `openspec-apply-change` (Skill tool) como si el usuario hubiera escrito `/openspec-apply-change`
+y seguí su loop con las reglas 2 y 3 activas.
 
-## 2. Regla activa: protocolo de compilación antes de dar una task de estructura por hecha
+## 2. Regla: compilar y verificar antes de dar por hecha una tanda de estructura
 
-Las tools MCP de estructura de JK3 (`crear_control`, `modificar_control`, `mover_control`,
-`eliminar_control`, `agregar_columna_grilla`/`modificar_columna_grilla`/`eliminar_columna_grilla`,
-`crear_evento_formulario`/`crear_evento_control`/`crear_evento_columna_grilla`, etc.) escriben a la
-base al instante, pero **no regeneran `form.html`**. Si releés el archivo antes de compilar vas a ver
-el estado viejo del formulario y podés convencerte -- vos o el usuario -- de que un cambio no se
-aplicó cuando en realidad solo falta compilar. `openspec-apply-change` no sabe nada de esto: para él,
-una task está resuelta en cuanto hizo el cambio, sin ese paso intermedio.
+Las tools de estructura (`crear_control`, `modificar_control`, `mover_control`, `eliminar_control`,
+`*_columna_grilla`, `crear_evento_*`) escriben en la base al instante pero no regeneran `form.html`:
+releerlo sin compilar muestra el estado viejo.
 
-Esto también aplica a tools que crean/linkean webservices, browsers y reportes (`crear_webservice_
-desde_procedure`, `modificar_webservice`, `linkear_webservice_formulario`, `crear_browser`,
-`linkear_browser_formulario`, `crear_reporte`, `linkear_reporte_formulario`, etc.): no tocan
-`form.html` así que no disparan por sí solas la necesidad de compilar, pero si una task de evento
-(`crear_evento_control`) va a consumir uno de estos objetos, verificá que quedó bien creado y linkeado
-(`listar_webservices_del_formulario`/`listar_browsers_del_formulario`/`listar_reportes_del_formulario`)
-antes de escribir el evento que depende de él -- si el evento referencia un webservice que en realidad
-no llegó a linkearse, vas a arrastrar el error sin notarlo hasta que se pruebe el formulario.
+- **Tanda** = tasks consecutivas que usan tools estructurales. Suele coincidir con un grupo de
+  `tasks.md`, pero si en el medio hay una task de otra naturaleza (p. ej. Playwright), la tanda
+  termina antes. No compiles después de cada tool ni recién al final del change.
+- Si `tasks.md` trae un grupo explícito de "Compilación y verificación", ese es el checkpoint de la
+  tanda anterior: no compiles dos veces; resolvé ambos grupos seguidos y marcalos juntos.
+- Webservices, browsers y reportes (`crear_webservice_desde_procedure`, `modificar_webservice`,
+  `crear_browser`, `crear_reporte`, `linkear_*`) no requieren compilar, pero antes de escribir un
+  evento que los consume verificá que quedaron creados y linkeados (`listar_*_del_formulario`).
+- Al cerrar la tanda, llamá a `compilar_y_previsualizar` y esperá la respuesta:
+  - Si la tool falla o no responde (conexión, VFS no montado): es un problema de entorno; reportalo
+    sin reintentar en loop.
+  - Si responde sin `exitoso: true`: revisá las causas típicas (un `ID` duplicado que quedó de una
+    prueba, un `contenedorPadreId` que ya no existe, un error de sintaxis en un evento recién creado).
+    Si se corrige con las mismas tools, corregí y recompilá. Si no, reportalo como bloqueo indicando
+    qué quedó a medio escribir en la base; no deshagas nada por tu cuenta.
+- Con la compilación OK, releé `form.json`/`form.html` buscando el `ID` puntual (no uses
+  `obtener_estado_formulario` salvo sin VFS). Si no coincide con lo esperado, es un bloqueo aunque la
+  compilación haya sido exitosa.
+- Recién ahí marcá `- [x]` las tasks de la tanda.
 
-Mientras vas resolviendo tasks de estructura de un formulario:
+## 3. Regla: scripts de BD
 
-- El corte de una tanda lo define la secuencia de tasks *consecutivas* que usan tools estructurales,
-  no el encabezado de `tasks.md` que las agrupa. La mayoría de las veces coincide con el agrupamiento
-  que ya trae el archivo (por ejemplo, todas las tasks bajo "Formulario: controles"), pero si un mismo
-  grupo mezcla, por ejemplo, `crear_control` con una task de Playwright en el medio, la tanda estructural
-  termina en la última task de estructura antes de esa interrupción, no al final del encabezado. No
-  llames a `compilar_y_previsualizar` después de cada tool individual (es ruido innecesario), pero
-  tampoco esperes a haber terminado el change entero si hay varias tandas de naturaleza distinta.
-- Si `tasks.md` ya trae su propio grupo explícito de "Compilación y verificación" (algunos changes lo
-  arman así, en vez de dejarlo implícito), esas tasks *son* el checkpoint de la tanda estructural que
-  las precede -- no compiles dos veces por el mismo cambio. Resolvé esa tanda estructural, encadená sin
-  pausa las tasks explícitas de compilación/verificación, y marcá ambos grupos juntos una vez confirmado.
-- Al terminar una tanda, llamá a `compilar_y_previsualizar` y esperá su respuesta.
-  - Si la llamada a la tool falla o no responde (error de conexión, VFS no montado), es un problema de
-    entorno, no de negocio -- reportalo como tal y no reintentes en loop.
-  - Si la tool responde pero sin `exitoso: true`, es un fallo de negocio: revisá primero las causas
-    típicas antes de escalar -- un `ID` de control duplicado (por ejemplo un control de una prueba
-    anterior que quedó sin borrar), un `contenedorPadreId` que ya no existe, o un error de sintaxis en
-    el JS de un evento recién creado. Si identificás la causa y es corregible con las mismas tools
-    (`eliminar_control` del duplicado, corregir el JS del evento), corregila y recompilá antes de
-    escalar. Si no es evidente, no lo bloquees "en el aire" ni lo deshagas por tu cuenta -- reportalo
-    como el bloqueo que ya contempla `openspec-apply-change` ("Error o bloqueo encontrado → reportar y
-    esperar guía") y dejá explícito qué quedó a medio escribir en la base durante esa tanda.
-- Recién con la compilación confirmada, releé `form.json`/`form.html` en frío buscando el `ID`
-  puntual de lo que cambiaste (no listes el árbol completo con `obtener_estado_formulario` salvo que
-  no tengas el VFS montado) y confirmá que quedó como esperabas. Si `exitoso: true` pero lo que leés no
-  coincide con lo que esperabas (falta el control, quedó con una propiedad distinta), tratalo igual
-  como un bloqueo -- una compilación "exitosa" no es por sí sola evidencia de que la task quedó bien.
-- Solo entonces marcá como `- [x]` las tasks de esa tanda. Una task de estructura que hiciste pero
-  todavía no compilaste/verificaste sigue siendo una task en curso, no completada.
+Ningún DDL ni INSERT directo corre contra la base fuera de este flujo (`CLAUDE.md`, "Seguridad de
+datos"; `db-scripts/README.md`). `jkmate-propose` deja cada script en
+`db-scripts/<Formulario>/pendientes/<nombre>.sql`. La aprobación del change no autoriza nada: el gate
+es la confirmación del programador (3.2); el entorno solo define quién ejecuta después.
 
-## 3. Regla activa: ningún script de `db-scripts/` se ejecuta sin confirmación explícita
+### 3.1 ¿Puede ejecutar el agente? (fail-closed, una vez por sesión)
 
-Cuando una task diga que hay que ejecutar un script que ya quedó escrito en
-`db-scripts/<Formulario>/pendientes/<nombre>.sql` (normalmente porque `jkmate-propose` ya redactó la
-task así), la redacción de la task **no es** la autorización para correrlo -- es una regla dura del
-repo (`CLAUDE.md`, sección "Seguridad de datos"): ningún DDL (crear/alterar tabla, procedure, vista,
-trigger, índice) ni INSERT directo corre contra la base sin que el desarrollador humano lo confirme
-explícitamente para ese script puntual.
+Al llegar a la primera task de BD, verificá que el server `firebird-escritura` esté conectado en la
+sesión (`mcp__firebird-escritura__execute-query` disponible, vía ToolSearch si está diferida). Solo
+se declara en el `.mcp.json` local de los checkouts con escritura habilitada (hoy, DESARROLLO); ver
+`.claude/skills/_shared/firebird-mcp.md`.
 
-- Antes de ejecutar nada, mostrale al desarrollador el contenido **tal cual quedó escrito en ese
-  momento** en `pendientes/<nombre>.sql` (o al menos qué objetos crea/altera) y pedile confirmación
-  explícita para correr *ese* script. Una aprobación anterior no vale como confirmación válida en
-  ninguno de estos casos: un "dale, seguí con las tasks" genérico sobre el change entero; una
-  aprobación dada antes de que la task de escritura terminara el archivo (pudo haber cambiado desde
-  entonces); o una aprobación en bloque de varios scripts pendientes a la vez ("ejecutá los dos") --
-  tratá cada script como su propia confirmación aunque el desarrollador los apruebe en el mismo mensaje.
-- Si el desarrollador rechaza el script o pide cambios en vez de confirmarlo: editá el archivo en
-  `pendientes/` con lo que pidió, y la próxima vez que lo muestres para confirmar es una confirmación
-  nueva sobre la versión corregida -- no arrastres la aprobación vieja. Dejá la task de BD sin marcar,
-  y si otra task más adelante depende del objeto que ese script crea (por ejemplo, un webservice sobre
-  el stored procedure), esa task downstream queda bloqueada también hasta que el script se confirme y
-  se aplique -- no la resuelvas asumiendo que el objeto ya existe.
-- Con la confirmación en mano:
-  - Si tenés forma de ejecutarlo (por ejemplo `query_database`), corré el script y después movelo a
-    `aplicados/` con prefijo de fecha: `AAAAMMDD-<nombre>.sql`.
-  - Si no podés ejecutarlo vos, pedile al desarrollador que lo corra manualmente. Recién cuando
-    confirme que ya lo aplicó, movés el archivo a `aplicados/` con el mismo prefijo de fecha -- no lo
-    muevas por anticipado asumiendo que lo va a correr.
-- Marcá la task de BD como completada solo después de que el script terminó en `aplicados/`, no antes.
-- Esto es exactamente el flujo que ya describe `db-scripts/README.md` -- esta regla no inventa nada
-  nuevo, solo se asegura de que se cumpla en el momento de implementar, ya que `openspec-apply-change`
-  genérico no conoce esta carpeta ni esta convención.
+Si está, ejecuta el agente (3.3). Si no, ejecución manual (3.5), informando que el server no está
+conectado. No se "prueba a ver si anda", y nunca se usa `firebird-lectura` ni `query_database` para
+escribir.
 
-## 4. Resto del flujo: delegado entero a openspec-apply-change
+### 3.2 Confirmación explícita, una por grupo
 
-Selección del change, progreso, pausas por ambigüedad o error, y el resto de las tasks que no sean de
-estructura de formulario ni de BD siguen el loop tal cual lo define `openspec-apply-change`. No
-dupliques esa lógica -- las dos reglas de arriba son condiciones adicionales para marcar una task como
-completada, no un flujo paralelo.
+- Mostrá todos los `.sql` del change en `pendientes/`, releídos del disco (no de memoria), completos y
+  en el orden de las tasks, e indicá el modo (agente contra `firebird-escritura` o manual).
+- Un ok autoriza el grupo mostrado y se ejecuta exactamente ese contenido.
+- No valen como ok: la aprobación del change, un "seguí" anterior a ver los scripts, ni un ok sobre un
+  grupo que después cambió.
+- Cualquier cambio en el grupo (corrección, archivo agregado o quitado) o un script que aparece más
+  adelante en la sesión exige un ok nuevo, mostrando el grupo actualizado.
+- Si el programador pide cambios, editá el script en `pendientes/` y volvé a pedir confirmación.
 
-## 5. Al mostrar el resumen final
+### 3.3 Ejecución por el agente
 
-Sumale al resumen que ya da `openspec-apply-change` (sin recortarlo) una mención breve de:
+- Scripts en el orden de las tasks y, dentro de cada uno, sentencias en orden. `SET TERM` y el
+  terminador final (`^` o `;`) no se envían: solo marcan dónde termina cada sentencia. Es el único
+  tratamiento permitido del texto.
+- Una sentencia por llamada a `execute-query`, esperando cada resultado. Nunca `execute-batch-queries`
+  para DDL: en el fork corre en paralelo, con commit por sentencia y sin cortar ante un error.
+- Ante el primer error: detenete (ni sentencias ni scripts restantes), no reintentes, y reportá qué
+  quedó aplicado, qué sentencia falló y el error textual. No hay rollback: decí explícitamente que la
+  base puede haber quedado aplicada en parte. Corregir el script vuelve a 3.2.
+- **`SECURITY_ERROR`** (el filtro `validateSql` da falsos positivos con `DELETE`, `UNION`, `;` seguido
+  de `INSERT`/`UPDATE`...): nunca reescribas el SQL para esquivarlo (partir palabras, envolver en
+  `BEGIN`/`END`, sacar comentarios...) ni actives `MCP_FIREBIRD_SKIP_SAFETY_CHECK`. Detenete como ante
+  cualquier error, dejá el script intacto y pasá a manual (3.5); ese contenido ya está confirmado.
+- Cada script terminado sin errores se registra (3.4) antes de seguir con el siguiente.
 
-- Cuántas tandas de estructura se compilaron y verificaron con éxito durante la sesión.
-- Qué scripts de `db-scripts/` se movieron a `aplicados/` (con su fecha) y cuáles quedaron todavía en
-  `pendientes/` esperando confirmación o ejecución manual del desarrollador.
+### 3.4 Registro en `aplicados/`
+
+Una vez aplicado el script (por vos, o confirmado por el desarrollador que lo corrió), movelo a
+`db-scripts/<Formulario>/aplicados/<AAAAMMDD>-<nombre>.sql` (misma carpeta de formulario, fecha de
+aplicación), con esta primera línea y el resto sin cambios:
+
+```sql
+-- Change: <nombre-change> | Task: <n.m> | Server: <firebird-escritura o manual> | Aplicado: AAAA-MM-DD
+```
+
+La task se marca `- [x]` recién después del movimiento.
+
+### 3.5 Ejecución manual
+
+Aplica si falló 3.1, ante un `SECURITY_ERROR`, o para scripts de changes anteriores que ya estaban en
+`pendientes/`. Con la confirmación de 3.2 hecha, indicale al desarrollador qué scripts correr y en qué
+orden (y qué sentencias ya estaban aplicadas, si venís de un fallo). `query_database` de `jk3-*`
+bloquea DDL: no sirve para esto. Movelos a `aplicados/` (`Server: manual`) recién cuando confirme
+que los corrió.
+
+### 3.6 Tasks que dependen de un objeto de BD
+
+Una task que depende de un objeto creado por una task de BD (p. ej. un webservice sobre el SP) queda
+bloqueada hasta que ese script esté en `aplicados/`.
+
+## 4. Resumen final
+
+Al resumen de `openspec-apply-change` (sin recortarlo) sumale:
+
+- Tandas de estructura compiladas y verificadas.
+- Modo de BD: agente contra `firebird-escritura`, o manual y por qué.
+- Scripts aplicados por el agente (con su archivo en `aplicados/`), scripts para ejecución manual (y
+  por qué; cuáles ya se movieron a `aplicados/`) y scripts que siguen esperando confirmación.
+- Si un script falló a mitad de camino: qué sentencias quedaron aplicadas en la base.
 
 **Guardrails**
-- No dupliques la lógica de `openspec-apply-change`: selección de change, `contextFiles`, progreso y
-  manejo de bloqueos siguen siendo su responsabilidad.
-- Nunca marques una task de estructura como `- [x]` sin haber confirmado `compilar_y_previsualizar`
-  primero y releído el archivo resultante en frío.
-- Nunca ejecutes DDL/INSERT de `db-scripts/*/pendientes/` sin una confirmación explícita del
-  desarrollador para ese script puntual -- ni por costumbre, ni porque la task lo describa, ni porque
-  el desarrollador ya aprobó el change en general.
-- Un script solo pasa a `aplicados/` después de haberse ejecutado (por vos) o de que el desarrollador
-  confirmó que lo aplicó manualmente -- nunca antes, y siempre con el prefijo de fecha `AAAAMMDD-`.
-- Si compilar falla o el desarrollador no confirma un script, tratalo como el resto de los bloqueos de
-  `openspec-apply-change`: reportar y esperar guía, no forzar el avance.
+- Ninguna task de estructura pasa a `- [x]` sin `compilar_y_previsualizar` exitoso y relectura en frío.
+- Ningún script se ejecuta (ni se pide ejecutar) sin el ok explícito sobre el grupo mostrado con su
+  contenido actual.
+- El agente ejecuta solo con `firebird-escritura` conectado (3.1); ante la duda, manual.
+- Solo el contenido confirmado, una sentencia por `execute-query`, en orden y parando al primer
+  error. Nunca un workaround ante `SECURITY_ERROR`.
+- Un script pasa a `aplicados/` solo después de aplicado, y su task se marca solo después de ese
+  movimiento.
+- Si la compilación falla o un script no se confirma, es un bloqueo: reportar y esperar guía.

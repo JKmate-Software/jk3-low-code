@@ -28,7 +28,7 @@ Crear una tarea es una acción visible para otra persona (le aparece asignada a 
 
 ### 2. Verificar objetos JK3 mencionados
 
-Cuando el pedido nombra formularios, browsers, reportes, webservices o procedures, no confiar en el nombre tal cual lo dice el usuario (puede estar mal escrito, desactualizado, o ser una descripción aproximada). Usar el MCP `jk3-localhost7011` para confirmarlo antes de escribirlo en la tarea:
+Cuando el pedido nombra formularios, browsers, reportes, webservices o procedures, no confiar en el nombre tal cual lo dice el usuario (puede estar mal escrito, desactualizado, o ser una descripción aproximada). Usar el MCP `jk3-*` de este checkout (el único que declara el `.mcp.json`, p. ej. `jk3-DESARROLLO`) para confirmarlo antes de escribirlo en la tarea (si hace falta un `SELECT` puntual, va por `firebird-lectura` según `.claude/skills/_shared/firebird-mcp.md`):
 
 - `search_objects` para ubicar el objeto por nombre aproximado.
 - `consultar_browser_por_nombre` / `consultar_reporte_por_nombre` / `consultar_webservice_por_nombre` para confirmar que existe y traer su nombre/código exacto.
