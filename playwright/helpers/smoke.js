@@ -24,8 +24,11 @@ const { expect } = require('@playwright/test');
 const { abrirFormulario } = require('./login');
 
 // Valor de prueba para los campos de fecha. No significa nada de negocio: solo
-// tiene que ser una fecha válida en el formato que usa JK3 (dd/mm/aaaa).
+// tiene que ser una fecha válida en el formato que usa JK3 (dd/mm/aaaa). El input
+// de fecha nativo (`type="date"`) no acepta ese formato (Chromium rechaza el fill
+// con "Malformed value"), así que lleva el suyo en ISO.
 const FECHA_DE_PRUEBA = '01/01/2025';
+const FECHA_DE_PRUEBA_NATIVA = '2025-01-01';
 
 // Valores de prueba para los campos de texto. Tampoco significan nada: se escriben
 // y se restaura el valor original en el acto. Un input[type=number] no acepta texto
@@ -41,7 +44,8 @@ const TIMEOUT_INTERACCION_MS = 10000;
 // Selectores de los tipos de control que genera JK3:
 //   - combo:  input de búsqueda `#<ID>_JKSEARCH` con su menú `#<ID>_JKMENU`
 //   - check:  checkbox nativo, casi siempre con un label Bootstrap encima
-//   - fecha:  input de texto con el datepicker enganchado por clase
+//   - fecha:  input de texto con el datepicker enganchado por clase, o input de
+//             fecha nativo (`type="DATE"`, en mayúsculas en el HTML de JK3)
 //   - texto:  input de texto/número común del formulario
 //   - grilla: tabla de DataTables
 const SEL_COMBO = 'input[id$="_JKSEARCH"]';
@@ -218,7 +222,8 @@ async function ejercitarFechas(page) {
     if (!(await fecha.isEditable().catch(() => false))) {
       continue;
     }
-    await escribirYRestaurar(fecha, FECHA_DE_PRUEBA);
+    const tipo = ((await fecha.getAttribute('type')) || '').toLowerCase();
+    await escribirYRestaurar(fecha, tipo === 'date' ? FECHA_DE_PRUEBA_NATIVA : FECHA_DE_PRUEBA);
     ejercitados += 1;
   }
 
