@@ -26,6 +26,11 @@ se archivan en `openspec/changes/archive/<fecha>-<nombre>/`, sincronizando el sp
 `openspec/specs/<capability>/spec.md`.
 
 Skills relevantes (usar el Skill tool, no reinventar el flujo a mano):
+- **`jkmate-ticket-validate`**: solo a pedido del desarrollador. Separa la solución que pide el
+  cliente ("habilitá el botón X") de su necesidad real, detecta reglas que cita y señales de alerta, y
+  entrega un análisis (`docs/explorations/<ticket>-*-validacion.md`) más un mensaje para confirmar la
+  necesidad con el cliente. `jkmate-explore`, `jkmate-client-validate` y `jkmate-propose` usan ese
+  análisis si existe, pero nunca invocan este skill.
 - **`jkmate-explore`**: dado un número de ticket de soporte JKmate (o una descripción libre de un
   problema, si no hay ticket), lo trae completo (detalle + historial) vía el MCP
   `mcp-tickets-jakemate` y arranca `openspec-explore` con ese contexto ya cargado. Punto de entrada
@@ -38,7 +43,7 @@ Skills relevantes (usar el Skill tool, no reinventar el flujo a mano):
 - **`openspec-apply-change`**: ejecuta las tasks de un change (implementación real).
 - **`openspec-archive-change`**: archiva un change ya implementado.
 
-El flujo esperado es secuencial: explorar (opcionalmente desde un ticket) → proponer → aplicar →
+El flujo esperado es secuencial: (validar la necesidad, opcional) → explorar → proponer → aplicar →
 archivar. No saltar a `openspec-apply-change`/editar código de un formulario si el change todavía no
 tiene sus artefactos de planificación.
 
@@ -67,14 +72,26 @@ pero no deberían sorprenderte):
   lectura fresca (buscar el `ID` puntual en el archivo en vez de listar el árbol completo con
   `obtener_estado_formulario`, salvo que no tengas el VFS montado).
 - **Seguridad de datos**: ningún DDL (crear/alterar tabla, procedure, vista, trigger, índice) ni
-  `INSERT` se ejecuta directo contra la base. Cuando un change de OpenSpec implica crear/modificar un
-  objeto de BD, el script se escribe en `db-scripts/<NombreFormulario>/pendientes/<nombre>.sql` (ver
-  `db-scripts/README.md`; si el change toca más de un formulario, algo raro, preguntar al desarrollador
-  dónde ubicarlo) y se espera confirmación explícita del desarrollador antes de ejecutarlo. Si el
-  agente puede ejecutarlo (p.ej. vía `query_database`), lo hace tras la confirmación y mueve el
-  archivo a `aplicados/` con prefijo de fecha (`AAAAMMDD-nombre.sql`). Si no puede, le pide al
-  desarrollador que lo corra manualmente y recién cuando este confirma que lo aplicó, mueve el archivo
-  a `aplicados/` con el mismo prefijo.
+  `INSERT` se ejecuta contra la base fuera de este flujo (detalle en `db-scripts/README.md` y
+  `docs/automatizacion-modificaciones-bd.md`):
+  - Cuando un change de OpenSpec implica crear/modificar un objeto de BD, `jkmate-propose` escribe el
+    SQL completo en `db-scripts/<NombreFormulario>/pendientes/<nombre>.sql` y la task lo referencia (si
+    el change toca más de un formulario, algo raro, preguntar al desarrollador dónde ubicarlo).
+  - **La confirmación explícita del programador es obligatoria** antes de ejecutar: `jkmate-apply`
+    muestra todos los `.sql` del change en `pendientes/` (lista y contenido actual) y un solo ok
+    autoriza el grupo. No valen la aprobación del change ni un "seguí" genérico; cualquier cambio en el
+    grupo después del ok exige un ok nuevo.
+  - **Después del ok, lo aplica el agente** solo si el server `firebird-escritura` está conectado en
+    la sesión: una sentencia por `execute-query`, en orden, parando al primer error. Ese server solo
+    se declara en el `.mcp.json` local de los checkouts con escritura habilitada (hoy, DESARROLLO);
+    **la escritura en producción no está habilitada**.
+  - **Si no, lo corre el desarrollador a mano** (sin escritura, server no conectado, o `SECURITY_ERROR`
+    del filtro). `query_database` de `jk3-*` bloquea DDL: no sirve para aplicarlo.
+  - En ambos casos, el script pasa a `aplicados/AAAAMMDD-nombre.sql` (con encabezado de trazabilidad)
+    solo tras ejecutarse o tras confirmar el desarrollador que lo aplicó a mano.
+  - Nunca se reescribe SQL para esquivar el filtro `validateSql` ni se activa
+    `MCP_FIREBIRD_SKIP_SAFETY_CHECK`. Las passwords de base van solo en el `.mcp.json` local
+    (gitignorado), nunca en archivos versionados.
 - **Exploración acotada**: `listar_webservices`/`listar_browsers`/`listar_reportes` exigen `filtro`
   obligatorio (máx. 20 resultados); no existe forma de listar el catálogo completo. Ante algo sin
   pista clara: máximo 1-2 búsquedas puntuales con la mejor hipótesis (o revisar
@@ -120,5 +137,10 @@ puntual de un formulario va dentro de la carpeta `docs/` en la raíz del repo, n
   independiente, con su propio `.git`, `.mcp.json`, `.claude/settings.local.json` y `.env`), así
   que cada `.mcp.json` declara un único server `jk3-*` — no hace falta resolver ambigüedad entre
   instancias.
+- **`firebird-lectura`** / **`firebird-escritura`** (fork mcpFirebird, declarados en el `.mcp.json`
+  local contra la base de este checkout): todo `SELECT` va por `firebird-lectura` (fallback:
+  `query_database` de `jk3-*`); toda modificación va solo por `firebird-escritura`, dentro del flujo
+  de "Seguridad de datos". Las tools de metadatos de `jk3-*` (`get_dependencies`, `search_objects`,
+  `extract_ddl`...) se siguen usando ahí. Detalle en `.claude/skills/_shared/firebird-mcp.md`.
 - **`mcp-tickets-jakemate`**: tickets de soporte JKmate (`detalle_ticket`, `historial_ticket`,
   `listar_tickets*`), usado por el skill `jkmate-explore`.

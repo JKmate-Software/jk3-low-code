@@ -6,6 +6,35 @@
         "--mcp",
         "--instance=ALIAS"
       ]
+    },
+    "firebird-lectura": {
+      "command": "node",
+      "args": [
+        "D:\\Desarrollo\\_Repos\\mcpFirebird\\dist\\cli.js",
+        "--host", "10.0.0.32",
+        "--port", "3050",
+        "--database", "C:\\JAKEMATE\\BASE\\FUTURO64NUEVO.FDB",
+        "--user", "SYSDBA",
+        "--charset", "ISO8859_1"
+      ],
+      "env": {
+        "FIREBIRD_PASSWORD": "masterkey"
+      }
+    },
+    "firebird-escritura": {
+      "command": "node",
+      "args": [
+        "D:\\Desarrollo\\_Repos\\mcpFirebird\\dist\\cli.js",
+        "--host", "10.0.0.32",
+        "--port", "3050",
+        "--database", "C:\\JAKEMATE\\BASE\\FUTURO64NUEVO.FDB",
+        "--user", "SYSDBA",
+        "--charset", "ISO8859_1"
+      ],
+      "env": {
+        "FIREBIRD_PASSWORD": "masterkey",
+        "ALLOW_RAW_SQL": "true"
+      }
     }
   }
 }

@@ -12510,6 +12510,17 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 111741704,
+      "proceso": "mantenimiento_criptas",
+      "nombre": "mantenimiento de criptas",
+      "modulos": [
+        "VENTAS"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 111741575,
       "proceso": "manuales",
       "nombre": "Manuales",

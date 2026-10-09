@@ -24,7 +24,9 @@ const { expect } = require('@playwright/test');
 const { abrirFormulario } = require('./login');
 
 // Valor de prueba para los campos de fecha. No significa nada de negocio: solo
-// tiene que ser una fecha válida en el formato que usa JK3 (dd/mm/aaaa).
+// tiene que ser una fecha válida en el formato que usa JK3 (dd/mm/aaaa). El input
+// de fecha nativo (`type="date"`) no acepta ese formato (Chromium rechaza el fill
+// con "Malformed value"), así que lleva el suyo en ISO.
 const FECHA_DE_PRUEBA = '01/01/2025';
 // Un <input type="date"> nativo (control INPUT DATE de JK3) solo acepta el formato ISO;
 // con dd/mm/aaaa Chromium rechaza el fill ("Malformed value").
