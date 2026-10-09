@@ -5895,8 +5895,8 @@
       "proceso": "crm_inicio",
       "nombre": "CRM Inicio",
       "modulos": [],
-      "excluirDelRitualGenerico": false,
-      "motivoExclusion": null,
+      "excluirDelRitualGenerico": true,
+      "motivoExclusion": "Panel de inicio armado con HTMLBOX: no expone combos, checks, fechas, textos ni grillas que el ritual generico pueda ejercitar",
       "specPuntual": null
     },
     {
@@ -6158,7 +6158,7 @@
       "modulos": [],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
-      "specPuntual": null
+      "specPuntual": "crm_ventas.spec.js"
     },
     {
       "codProcesoSistema": 100395036,
@@ -12867,8 +12867,8 @@
       "modulos": [
         "CENTRAL"
       ],
-      "excluirDelRitualGenerico": false,
-      "motivoExclusion": null,
+      "excluirDelRitualGenerico": true,
+      "motivoExclusion": "Indice de links armado con un unico HTMLBOX: no expone combos, checks, fechas, textos ni grillas que el ritual generico pueda ejercitar",
       "specPuntual": null
     },
     {
@@ -13278,8 +13278,8 @@
       "proceso": "mostrardatosfactura",
       "nombre": "detalle de facturacion",
       "modulos": [],
-      "excluirDelRitualGenerico": false,
-      "motivoExclusion": null,
+      "excluirDelRitualGenerico": true,
+      "motivoExclusion": "portal de cliente: la grilla solo se arma si el DNI del usuario logueado (_usuario.ALIAS) corresponde a un cliente; el usuario de smoke no lo es y el ritual no encuentra controles",
       "specPuntual": null
     },
     {
