@@ -21,8 +21,16 @@ const CUENTAS = {
   soloProveedor: { cod: 1073742835, desc: 'CUENTA 1073742835' },
   // ASIGNA_CENTRO_COSTO = 1, cliente/proveedor/empleado habilitados
   todosLosTerceros: { cod: 1073742796, desc: 'CUENTA 1073742796' },
-  // Sin cuenta contable: ninguna regla aplica
-  sinExigencias: { cod: 1073742119, desc: 'CUENTA 1073742119' },
+  // Con cuenta contable, ASIGNA_CENTRO_COSTO = 0 y los tres ASIGNA_CUENTA_* = 0: ninguna regla aplica.
+  // Reemplaza a 1073742119 (sin cuenta contable), que con la regla 0 de la Tarea #6256 pasa a rechazarse.
+  sinExigencias: { cod: 1073742490, desc: 'OTROS INTERESES PAGADOS' },
+  // Tarea JKmate #6256 (relevadas con query_database el 2026-10-08):
+  // COD_CUENTA_CONTABLE nula -> regla 0
+  sinCuentaContable: { cod: 1073742911, desc: 'PRUEBA' },
+  // ES_FONDOS = 0, ASIGNA_CENTRO_COSTO = 1, los tres ASIGNA_CUENTA_* nulos (se toman como 0)
+  flagsNulos: { cod: 1095, desc: 'PROVEEDORES' },
+  // ES_FONDOS = 1 sin caja abierta del usuario 370, ASIGNA_CENTRO_COSTO = 0, ASIGNA_CUENTA_* = 0
+  fondosSinCaja: { cod: 1073742930, desc: 'CUENTA FONDO PRUEBA JKM' },
 };
 const SUCURSAL = { cod: 14, desc: 'SUCURSAL 14' };
 const CENTRO_COSTO = { cod: 3, desc: 'SERVICIOS' }; // COD_SUCURSAL 14, asignado a 1093 y 1073742835
@@ -325,4 +333,161 @@ test.describe('UI del haber', () => {
     expect(await page.evaluate(() => $('#selSucursalHaber').val() || '')).toBe('');
     expect(await page.evaluate(() => $('#selCentroCostoHaber').val() || '')).toBe('');
   });
+});
+
+// ---------- Tarea JKmate #6256: configuracion de la cuenta y regla 0 ----------
+// Change: amo-pagos-pasivos-validacion-cuenta-contable. La UI del debe y del haber consulta
+// PROC_GET_CUENTA_FONDO_X_CODIGO (sin depender de caja ni usuario) y los SPs rechazan cuentas sin cuenta contable.
+
+const MSJ_SIN_CUENTA_CONTABLE = 'La cuenta no tiene cuenta contable asociada';
+
+// Invoca un webservice desde la pagina y devuelve la primera fila de su respuesta.
+async function ejecutarWebservice(page, nombre, params) {
+  return page.evaluate(({ nombre, params }) => new Promise((resolve, reject) => {
+    WebserviceJKMT.Ejecutar(nombre, params, (r) => resolve(r[0]), (e) => reject(new Error(String(e))), true);
+  }), { nombre, params });
+}
+
+// PANEL_CUENTAS_DEBE arranca colapsado (FORM_ONLOAD): todo su contenido es "no visible" para Playwright.
+// Se verifica el display del .form-group, que es lo que cambian show()/hide()/toggle() del evento.
+async function ocultoEnDebe(page, id) {
+  return page.evaluate((id) => $('#' + id).closest('.form-group').css('display') === 'none', id);
+}
+
+test.describe('Configuracion de la cuenta - UI (#6256)', () => {
+  test('debe: cuenta sin cuenta contable muestra el error y limpia selCuentasFondos', async ({ page }) => {
+    await abrir(page);
+    await seleccionar(page, 'selCuentasFondos', CUENTAS.sinCuentaContable);
+    expect(await leerAlerta(page)).toBe(MSJ_SIN_CUENTA_CONTABLE);
+    expect(await page.evaluate(() => $('#selCuentasFondos').val() || '')).toBe('');
+  });
+
+  test('haber: cuenta sin cuenta contable muestra el error y limpia selCuenta', async ({ page }) => {
+    await abrir(page);
+    await seleccionar(page, 'selTipoComprobante', TIPO_COMPROBANTE);
+    await seleccionar(page, 'selCuenta', CUENTAS.sinCuentaContable);
+    expect(await leerAlerta(page)).toBe(MSJ_SIN_CUENTA_CONTABLE);
+    expect(await page.evaluate(() => $('#selCuenta').val() || '')).toBe('');
+  });
+
+  test('debe: sin centro de costo oculta y limpia sucursal y centro de costo', async ({ page }) => {
+    await abrir(page);
+    await seleccionar(page, 'selCuentasFondos', CUENTAS.soloProveedor);
+    expect(await ocultoEnDebe(page, 'selCentroCosto')).toBe(false);
+    await seleccionar(page, 'selSucursal', SUCURSAL);
+
+    await seleccionar(page, 'selCuentasFondos', CUENTAS.sinExigencias);
+    expect(await hayAlerta(page)).toBe(false);
+    expect(await ocultoEnDebe(page, 'selSucursal')).toBe(true);
+    expect(await ocultoEnDebe(page, 'selCentroCosto')).toBe(true);
+    expect(await page.evaluate(() => $('#selSucursal').val() || '')).toBe('');
+    expect(await ocultoEnDebe(page, 'CLIENTE_ENT')).toBe(true);
+    expect(await ocultoEnDebe(page, 'COD_PROVEEDOR_ENT')).toBe(true);
+    expect(await ocultoEnDebe(page, 'COD_EMPLEADO_ENT')).toBe(true);
+  });
+
+  test('debe: flags ASIGNA_CUENTA_* nulos ocultan los terceros', async ({ page }) => {
+    await abrir(page);
+    await seleccionar(page, 'selCuentasFondos', CUENTAS.flagsNulos);
+    expect(await hayAlerta(page)).toBe(false);
+    expect(await ocultoEnDebe(page, 'CLIENTE_ENT')).toBe(true);
+    expect(await ocultoEnDebe(page, 'COD_PROVEEDOR_ENT')).toBe(true);
+    expect(await ocultoEnDebe(page, 'COD_EMPLEADO_ENT')).toBe(true);
+    expect(await ocultoEnDebe(page, 'selSucursal')).toBe(false);
+    expect(await ocultoEnDebe(page, 'selCentroCosto')).toBe(false);
+  });
+
+  test('haber: cuenta de fondos sin caja abierta aplica igual la configuracion', async ({ page }) => {
+    await abrir(page);
+    await seleccionar(page, 'selTipoComprobante', TIPO_COMPROBANTE);
+    await seleccionar(page, 'selCuenta', CUENTAS.fondosSinCaja);
+    expect(await hayAlerta(page)).toBe(false);
+    await expect(grupoDe(page, 'selSucursalHaber')).toBeHidden();
+    await expect(grupoDe(page, 'selCentroCostoHaber')).toBeHidden();
+    await expect(grupoDe(page, 'CLIENTE_HABER_ENT')).toBeHidden();
+    await expect(grupoDe(page, 'COD_PROVEEDOR_HABER_ENT')).toBeHidden();
+    await expect(grupoDe(page, 'COD_EMPLEADO_HABER_ENT')).toBeHidden();
+
+    // Limpiar la cuenta vuelve al estado inicial: todo visible.
+    await page.evaluate(() => JKSelectInstances['selCuenta'].clean());
+    await page.waitForLoadState('networkidle');
+    await expect(grupoDe(page, 'selSucursalHaber')).toBeVisible();
+    await expect(grupoDe(page, 'selCentroCostoHaber')).toBeVisible();
+    await expect(grupoDe(page, 'CLIENTE_HABER_ENT')).toBeVisible();
+  });
+});
+
+test.describe('Regla 0 en los SPs (#6256)', () => {
+  test('PROC_ADD_SEMI_PAGOS_CTAPAS_DEBE rechaza una cuenta sin cuenta contable', async ({ page }) => {
+    await abrir(page);
+    const filtro = await page.evaluate(() => $('#FILTRO').val());
+    const r = await ejecutarWebservice(page, 'PROC_ADD_SEMI_PAGOS_CTAPAS_DEBE', {
+      FILTRO: filtro, COD_CUENTA: CUENTAS.sinCuentaContable.cod, IMPORTE: 1,
+    });
+    expect(String(r.RESULTADO)).toBe('0');
+    expect(r.MENSAJE_ERROR).toBe(MSJ_SIN_CUENTA_CONTABLE);
+  });
+
+  test('PROC_UPD_SEMI_PAGOS_PASI_JK3 rechaza un haber sin cuenta contable sin generar movimiento', async ({ page }) => {
+    await abrir(page);
+    const { filtro, usuario, usuarioCaja, hoy } = await page.evaluate(() => ({
+      filtro: $('#FILTRO').val(), usuario: _usuario.COD_USUARIO, usuarioCaja: _usuario.COD_USUARIO_CAJA,
+      hoy: moment().format('YYYY-MM-DD'),
+    }));
+    const r = await ejecutarWebservice(page, 'PROC_UPD_SEMI_PAGOS_PASI_JK3', {
+      FILTRO: filtro,
+      COD_TIPO_COMPROBANTE: TIPO_COMPROBANTE.cod,
+      COD_USUARIO: usuario,
+      COD_USUARIO_CAJA: usuarioCaja,
+      COD_CUENTA_HABER: CUENTAS.sinCuentaContable.cod,
+      FECHA_EMISION: hoy,
+    });
+    expect(String(r.RESULTADO)).toBe('0');
+    expect(r.MENSAJE_ERROR).toBe(MSJ_SIN_CUENTA_CONTABLE);
+    expect(r.COD_MOVIMIENTO_FONDO ?? null).toBeNull();
+  });
+});
+
+// Revalidacion de los renglones del debe al pagar (task 6.1). Usa semis de SEMI_PAGOS_CUENTAS_PASIVOS_DEBE que
+// quedaron en DESARROLLO cargados antes de las reglas (relevados con query_database el 2026-10-08). El pago se
+// rechaza, asi que el test no los modifica. Si alguien los borra, hay que buscar otros FILTRO inconsistentes.
+const SEMIS_DEBE_INCONSISTENTES = [
+  {
+    nombre: 'renglon sin centro de costo requerido (despues de un renglon valido)',
+    // ITEM 2 DEUDORES POR VENTA con centro de costo (valido); ITEM 3 CHEQUES DE TERCEROS sin centro de costo
+    filtro: 2786785,
+    mensaje: 'CHEQUES DE TERCEROS: La cuenta requiere centro de costo',
+  },
+  {
+    nombre: 'renglon con cuenta sin cuenta contable',
+    // ITEM 1 RETENCIONES IVA (1073742119), sin COD_CUENTA_CONTABLE
+    filtro: 2795254,
+    mensaje: 'RETENCIONES IVA: La cuenta no tiene cuenta contable asociada',
+  },
+];
+// Haber valido: no es de fondos (no pide caja), con cuenta contable, sin centro de costo ni terceros.
+const HABER_SIN_EXIGENCIAS = { cod: 1073742641, desc: '642 - RETENCIONES A PAGAR IRP' };
+
+test.describe('Revalidacion del debe al pagar (#6256)', () => {
+  for (const caso of SEMIS_DEBE_INCONSISTENTES) {
+    test(`PROC_UPD_SEMI_PAGOS_PASI_JK3 rechaza: ${caso.nombre}`, async ({ page }) => {
+      await abrir(page);
+      const { usuario, usuarioCaja, hoy } = await page.evaluate(() => ({
+        usuario: _usuario.COD_USUARIO, usuarioCaja: _usuario.COD_USUARIO_CAJA,
+        hoy: moment().format('YYYY-MM-DD'),
+      }));
+      const r = await ejecutarWebservice(page, 'PROC_UPD_SEMI_PAGOS_PASI_JK3', {
+        FILTRO: caso.filtro,
+        COD_TIPO_COMPROBANTE: TIPO_COMPROBANTE.cod,
+        COD_TALONARIO: TALONARIO.cod,
+        COD_USUARIO: usuario,
+        COD_USUARIO_CAJA: usuarioCaja,
+        COD_CUENTA_HABER: HABER_SIN_EXIGENCIAS.cod,
+        FECHA_EMISION: hoy,
+      });
+      expect(String(r.RESULTADO)).toBe('0');
+      expect(r.MENSAJE_ERROR).toBe(caso.mensaje);
+      expect(r.COD_MOVIMIENTO_FONDO ?? null).toBeNull();
+    });
+  }
 });
