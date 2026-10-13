@@ -147,6 +147,24 @@ partiría de un checkout vacío/desactualizado de esas carpetas, generando confu
 "no existen" cuando sí existen en la instancia real) sin ningún beneficio, porque la fuente de verdad
 de todos modos es la BD vía MCP, no el archivo en el worktree.
 
+## Git — nunca a través de la unidad virtual
+
+La unidad virtual (`Z:\<Instancia>`, montada con WinFsp) proyecta en vivo la carpeta real del repo
+(p. ej. `D:\Desarrollo\_Repos\Jk3OpenSpec`; la ruta exacta depende de cada desarrollador). **Todo
+comando git va contra la carpeta real, nunca a través de `Z:`**: la capa de escritura de WinFsp
+corrompe archivos (el mismo bug que rompe `npm install`, ver `playwright/README.md`), y `git status`
+reescribe `.git/index` aunque solo se quiera leer. Así quedó corrupto el índice el 2026-10-13
+(`fatal: index file corrupt` / `unknown index entry format` vistos desde `Z:`, mientras desde `D:`
+estaba sano).
+
+- Lecturas desde un agente: `GIT_OPTIONAL_LOCKS=0 git -C "<carpeta real>" status --short` (igual
+  para `diff`/`log`), así git no reescribe el índice.
+- Escrituras (`add`, `commit`, `reset`, `stash`, `pull`...): solo con la carpeta real como directorio
+  de trabajo. Si no sabés cuál es, preguntale al desarrollador; no la adivines ni caigas en `Z:`.
+- Si git falla con un índice corrupto: no lo repares por tu cuenta. Pedile al desarrollador que, en la
+  carpeta real, respalde y borre `.git\index` y corra `git reset` (no toca los archivos de trabajo), y
+  que confirme con `git ls-files` que la cantidad coincide con `git ls-tree -r HEAD --name-only`.
+
 ## Documentación
 
 Toda documentación (notas de tickets, resúmenes, guías, etc.) que no sea un `AGENTS.md`/`README_IA.md`
