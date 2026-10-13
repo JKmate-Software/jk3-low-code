@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { abrirFormulario, loadConfig } = require('../helpers/login');
+const { abrirFormulario, entornoActivo } = require('../helpers/login');
 
 // Change dm-cotizacion-adicionales-eliminar-plan-individual.
 // Datos de DESARROLLO relevados antes de escribir el spec (CONFIG_CLIENTE_SERV_ADIC_TEMP):
@@ -8,15 +8,14 @@ const { abrirFormulario, loadConfig } = require('../helpers/login');
 //   - 651904: un integrante (ORDEN 1 -> COD_CLIENTE 425226) con 3 planes: 46, 50 y 68
 //     (ORDEN_DET_CFG 1, 2, 3).
 // Cada test quita un plan y lo vuelve a agregar al final, para dejar la configuración como estaba.
-const INSTANCIA = 'DESARROLLO';
 const FORMULARIO = '111741664-crm_cotizacion_adicionales';
 
 // Los tests modifican y restauran las mismas configuraciones: no pueden correr en paralelo.
 test.describe.configure({ mode: 'serial' });
 
 async function abrirCotizacion(page, codConfiguracion) {
-  await abrirFormulario({ page, instancia: INSTANCIA, formulario: FORMULARIO });
-  const { baseUrl } = loadConfig(INSTANCIA);
+  await abrirFormulario({ page, formulario: FORMULARIO });
+  const { baseUrl } = entornoActivo();
   await page.goto(`${baseUrl}/abm/crm_cotizacion_adicionales?cod_configuracion=${codConfiguracion}`,
     { waitUntil: 'networkidle' });
 }

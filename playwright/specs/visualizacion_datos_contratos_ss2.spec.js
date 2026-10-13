@@ -1,32 +1,29 @@
 const { test, expect } = require('@playwright/test');
-const { abrirFormulario, loadConfig } = require('../helpers/login');
+const { abrirFormulario, entornoActivo } = require('../helpers/login');
 
-const INSTANCIA = 'DESARROLLO';
 const FORMULARIO = '100841134-visualizacion_datos_contratos_ss2';
 
 // Contrato de prueba: sus integrantes principales deben tener TIPO_DOCUMENTO y NRO_DOCUMENTO
 // cargados en PRE_CONFIG_CLIENTE. Por defecto 652207 (DESARROLLO, titular "Jacinto Garcia",
 // "D.N.I. 663333444"). Override: credenciales.porFormulario["100841134-visualizacion_datos_contratos_ss2"]
-// .COD_CONFIGURACION en playwright/local/DESARROLLO.json, o la env var COD_CONFIGURACION_TEST
+// .COD_CONFIGURACION en playwright/local/<Entorno>.json, o la env var COD_CONFIGURACION_TEST
 // (si se usa otro contrato, ajustar tambien DOCUMENTO_TITULAR_ESPERADO).
 const COD_CONFIGURACION_DEFAULT = '652207';
 const DOCUMENTO_TITULAR_ESPERADO = process.env.DOCUMENTO_TITULAR_TEST ?? 'D.N.I. 663333444';
 
+// Se resuelve dentro del test: el entorno sale del project activo (entornoActivo), que no
+// existe al cargar el módulo.
 function obtenerCodConfiguracionTest() {
   if (process.env.COD_CONFIGURACION_TEST) return process.env.COD_CONFIGURACION_TEST;
 
-  const config = loadConfig(INSTANCIA);
-  const override = config.credenciales?.porFormulario?.[FORMULARIO];
+  const override = entornoActivo().credenciales?.porFormulario?.[FORMULARIO];
   return override?.COD_CONFIGURACION || COD_CONFIGURACION_DEFAULT;
 }
-
-const COD_CONFIGURACION_TEST = obtenerCodConfiguracionTest();
 
 test.beforeEach(async ({ page }) => {
   await abrirFormulario({
     page,
-    instancia: INSTANCIA,
-    formulario: `${FORMULARIO}?COD_CONFIGURACION=${COD_CONFIGURACION_TEST}`,
+    formulario: `${FORMULARIO}?COD_CONFIGURACION=${obtenerCodConfiguracionTest()}`,
   });
   await expect(page.locator('#tabla_planes_principales tbody tr').first()).toBeVisible();
 });
@@ -74,8 +71,7 @@ const COD_CONFIGURACION_DUP_TEST = process.env.COD_CONFIGURACION_DUP_TEST || '64
 test.describe('adicionales individuales', () => {
   test.beforeEach(async ({ page }) => {
     await abrirFormulario({
-      page,
-      instancia: INSTANCIA,
+      page,
       formulario: `${FORMULARIO}?COD_CONFIGURACION=${COD_CONFIGURACION_DUP_TEST}`,
     });
     await expect(page.locator('#tabla_planes_individuales tbody tr').first()).toBeVisible();
@@ -106,8 +102,7 @@ const COD_CONFIGURACION_SIN_BENEF_TEST = process.env.COD_CONFIGURACION_SIN_BENEF
 
 async function abrirContrato(page, codConfiguracion) {
   await abrirFormulario({
-    page,
-    instancia: INSTANCIA,
+    page,
     formulario: `${FORMULARIO}?COD_CONFIGURACION=${codConfiguracion}`,
   });
   await expect(page.locator('#tabla_planes_individuales tbody tr').first()).toBeVisible();
