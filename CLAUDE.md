@@ -65,7 +65,25 @@ pero no deberían sorprenderte):
 - **Eventos**: para un evento nuevo, usar `crear_evento_formulario`/`crear_evento_control`/
   `crear_evento_columna_grilla` (el JS se persiste en la misma llamada). Para modificar el código de
   un evento **ya existente**, sí se puede editar directamente el `.js` en `eventos/` — el nombre de
-  archivo codifica el ámbito (formulario/control/columna) y los IDs.
+  archivo codifica el ámbito (formulario/control/columna) y los IDs. Cómo escribirlo sin perder código
+  y qué evento admite cada tipo de control: ver "Escritura sobre el VFS".
+- **Escritura sobre el VFS**:
+  - **Nunca append por shell** (`>>`, `Add-Content`, `Out-File -Append`, `tee -a`) sobre archivos de
+    `JK3-ADA/` o de la unidad virtual `Z:`: el VFS no respeta el modo append y reemplaza el archivo
+    entero con solo lo escrito, sin error. Así se perdieron `cargarGrid()` y las variables
+    `sucursal_sep`/`empresa_sep` de `eventos/100385023-FORM_SCRIPTS.js` en
+    `100385023-reasignar_articulos` (2026-10-01). El hook `PreToolUse`
+    `.claude/hooks/bloquear-append-vfs.js` lo bloquea en `Bash`/`PowerShell` (requiere `node` en el
+    PATH; sin `node` el hook no corre y solo queda esta regla).
+  - Un evento existente se modifica **escribiendo el código completo** y **releyéndolo en frío**
+    contra el original: la compilación sale OK aunque falte código. Vale Edit/Write sobre el `.js` o
+    volver a llamar `crear_evento_*` con el código entero (`PROC_SET_EVENTO_PROC_SIST_CTRL` no
+    duplica: inserta una nueva versión, `COD_MODIFICACION + 1`, del mismo control y tipo de evento).
+  - El VFS recorta el salto de línea final: una diferencia de 1 byte que avisa Write es normal.
+  - Antes de `crear_evento_control`/`crear_evento_columna_grilla`, confirmar que el tipo de evento
+    figura en `relaciones_controles` de `skills/esquema-eventos.json` para ese tipo de control (en
+    SELECTDATASET, `COD_TIPO_CONTROL` 17, se usa `onSelectItem`, no `change`): la tool no lo valida
+    y no existe tool para borrar un evento.
 - **Protocolo obligatorio de compilación**: las tools de estructura actualizan la BD al instante pero
   no regeneran `form.html`. Después de cualquier tanda de cambios: llamar `compilar_y_previsualizar`,
   esperar su respuesta (`exitoso: true`), y solo entonces revisar `form.json`/`form.html` con una
@@ -107,6 +125,13 @@ pero no deberían sorprenderte):
   de forma automática, y siempre mostrando una tabla + pidiendo confirmación explícita antes de
   linkear.
 
+`databases/<base>/` (gitignorado) es una copia **de solo lectura** de formularios de *otras* bases
+(clientes como Plenitud u Honduras), bajada a mano por el desarrollador con el complemento de VS Code
+Jk3App (conexiones en `.vscode/settings.json`). Sirve para leer/comparar HTML, JS y `schema.md` contra
+DESARROLLO; **nunca se edita** (el complemento puede escribir de vuelta en esa base) y puede estar
+desactualizada: ante la duda sobre el estado actual, consultar con el MCP `firebird-<base>` (solo
+lectura). La fuente de verdad de DESARROLLO sigue siendo `JK3-ADA/Forms/` vía `jk3-*`.
+
 `JK3-ADA/Reportes/` y `JK3-ADA/Plantillas/` siguen el mismo esquema de checkout por
 desarrollador que los formularios: solo aparecen montadas las carpetas que ya se tomaron en esta
 instancia — no asumir que un reporte/plantilla existe en disco solo porque el formulario lo usa.
@@ -142,5 +167,8 @@ puntual de un formulario va dentro de la carpeta `docs/` en la raíz del repo, n
   `query_database` de `jk3-*`); toda modificación va solo por `firebird-escritura`, dentro del flujo
   de "Seguridad de datos". Las tools de metadatos de `jk3-*` (`get_dependencies`, `search_objects`,
   `extract_ddl`...) se siguen usando ahí. Detalle en `.claude/skills/_shared/firebird-mcp.md`.
+- **`firebird-<base>`** (p.ej. `firebird-plenitud`, `firebird-honduras`; declarados en el
+  `.mcp.json` local, sin `ALLOW_RAW_SQL`): solo lectura contra bases de otros clientes, para
+  consultar datos/SPs fuera de DESARROLLO. Nunca se usan para modificar nada.
 - **`mcp-tickets-jakemate`**: tickets de soporte JKmate (`detalle_ticket`, `historial_ticket`,
   `listar_tickets*`), usado por el skill `jkmate-explore`.
