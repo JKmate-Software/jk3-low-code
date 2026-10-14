@@ -17,6 +17,7 @@ después: son condiciones extra para dar una task por completada, activas mientr
 
 Invocá `openspec-apply-change` (Skill tool) como si el usuario hubiera escrito `/openspec-apply-change`
 y seguí su loop con las reglas 2 y 3 activas.
+Antes de crear controles o eventos, leé `docs/convenciones/preferencias-formularios.md`.
 
 ## 2. Regla: compilar y verificar antes de dar por hecha una tanda de estructura
 

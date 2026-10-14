@@ -84,6 +84,7 @@ correspondiente. Volvé a consultarlo solo si surge una decisión que la primera
 - C#/.NET → `convenciones-jkmate:netcore-conventions`
 - Dart/Flutter → `convenciones-jkmate:flutter-conventions`
 - Confirmación humana, secretos, operaciones con efecto real → `convenciones-jkmate:agent-safety-conventions`
+- Qué control usar, validaciones, patrones de formulario de este repo → `docs/convenciones/preferencias-formularios.md` (leer, no es skill)
 
 ## 7. Ambigüedad de alcance
 

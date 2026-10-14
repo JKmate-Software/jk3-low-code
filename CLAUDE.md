@@ -124,6 +124,8 @@ pero no deberían sorprenderte):
   `dependencias/dependencias.json`): solo se detectan/linkean a pedido o ante indicio concreto, nunca
   de forma automática, y siempre mostrando una tabla + pidiendo confirmación explícita antes de
   linkear.
+- **Preferencias de diseño del proyecto** (qué control usar, validaciones, patrones de eventos,
+  grillas, SPs y mensajes): `docs/convenciones/preferencias-formularios.md`.
 
 `databases/<base>/` (gitignorado) es una copia **de solo lectura** de formularios de *otras* bases
 (clientes como Plenitud u Honduras), bajada a mano por el desarrollador con el complemento de VS Code
