@@ -56,6 +56,13 @@ base o inserte datos:
   falta) en `db-scripts/<NombreFormulario>/pendientes/<nombre>.sql`, y que la task referencie ese
   archivo. Nada de "crear el procedure que haga X" sin script: lo que no está escrito no se puede
   validar.
+- Clasificá cada script (criterio en `db-scripts/README.md`):
+  - **Destructivo sobre algo existente** (`ALTER`/`DROP`/`CREATE OR ALTER` de un objeto existente,
+    `UPDATE`/`DELETE`): sumá una task **previa** que extraiga el estado actual a
+    `rollback/<nombre>-rollback.sql`.
+  - **Datos de prueba**: la task apunta a `datos-prueba/<nombre>.sql`, no a `pendientes/`.
+  - **Resto** (`CREATE` nuevo, `INSERT` de catálogo): `pendientes/`, con el `DROP`/`DELETE` inverso en
+    el encabezado.
 - `<NombreFormulario>` es el identificador del formulario sin prefijo de módulo
   (`abm/consulta_de_comprobantes` → `consulta_de_comprobantes`), el mismo que el primer tramo de
   `specs/<capability-path>/`. Si `proposal.md` y `tasks.md` usan formas distintas, unificalas.
@@ -100,7 +107,7 @@ después".
 Al resumen de `openspec-propose` (sin recortarlo) sumale:
 
 - Tarea y/o ticket agregados a `proposal.md`.
-- Scripts dejados en `pendientes/`, aclarando que `jkmate-apply` va a pedir confirmación antes de
+- Scripts dejados en `pendientes/`, `rollback/` y `datos-prueba/`, aclarando que `jkmate-apply` va a pedir confirmación antes de
   aplicarlos.
 - Convenciones consultadas.
 - Consumidores agregados a `Impact` por `JKMT_DONDE_SE_USA`, destacando los de riesgo ALTO.

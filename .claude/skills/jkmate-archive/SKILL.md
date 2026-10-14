@@ -29,6 +29,9 @@ Los formularios del change son los primeros tramos de `specs/<capability-path>/`
 `pendientes/` hay `.sql` (sobre todo los citados en `tasks.md`), avisá cuáles: archivado así, nadie
 sabrá después si siguen esperando ejecución. `jkmate-apply` es quien los pasa a `aplicados/`.
 
+Avisá también si un script destructivo del change que ya está en `aplicados/` no tiene su par en
+`rollback/`. `datos-prueba/` nunca genera aviso.
+
 Es una alerta, no un bloqueo: no muevas ni edites scripts, y si no hay nada pendiente, no digas nada.
 
 ## 4. Sincronizar
@@ -55,6 +58,6 @@ Si el usuario no quiere tocarlos, no insistas.
 
 ## 7. Resultado
 
-Al resumen de `openspec-archive-change` (sin recortarlo) sumale el aviso de SQL pendiente, si hubo, y
+Al resumen de `openspec-archive-change` (sin recortarlo) sumale el aviso de SQL pendiente o de rollback faltante, si hubo, y
 qué se hizo con la tarea y el ticket (comentado / editado / estado cambiado / sin acción / MCP no
 disponible).

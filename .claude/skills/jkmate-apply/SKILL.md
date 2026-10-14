@@ -67,6 +67,11 @@ escribir.
 
 - Mostrá todos los `.sql` del change en `pendientes/`, releídos del disco (no de memoria), completos y
   en el orden de las tasks, e indicá el modo (agente contra `firebird-escritura` o manual).
+- Un script destructivo sobre algo existente se muestra junto con su `rollback/<nombre>-rollback.sql`.
+  Si falta, extraelo antes (ver `db-scripts/README.md`), o pedíselo al desarrollador si no podés. El
+  respaldo forma parte de lo que se confirma.
+- Los scripts de `datos-prueba/` no entran en el grupo. Si hay uno en `pendientes/`, movelo a
+  `datos-prueba/` y avisá.
 - Un ok autoriza el grupo mostrado y se ejecuta exactamente ese contenido.
 - No valen como ok: la aprobación del change, un "seguí" anterior a ver los scripts, ni un ok sobre un
   grupo que después cambió.
@@ -100,7 +105,8 @@ aplicación), con esta primera línea y el resto sin cambios:
 -- Change: <nombre-change> | Task: <n.m> | Server: <firebird-escritura o manual> | Aplicado: AAAA-MM-DD
 ```
 
-La task se marca `- [x]` recién después del movimiento.
+Si tiene respaldo, renombralo a `rollback/<AAAAMMDD>-<nombre>-rollback.sql` (misma fecha) sin sacarlo
+de `rollback/`. La task se marca `- [x]` recién después del movimiento.
 
 ### 3.5 Ejecución manual
 
@@ -124,6 +130,7 @@ Al resumen de `openspec-apply-change` (sin recortarlo) sumale:
 - Scripts aplicados por el agente (con su archivo en `aplicados/`), scripts para ejecución manual (y
   por qué; cuáles ya se movieron a `aplicados/`) y scripts que siguen esperando confirmación.
 - Si un script falló a mitad de camino: qué sentencias quedaron aplicadas en la base.
+- Respaldos que quedaron en `rollback/` de los scripts destructivos aplicados.
 
 **Guardrails**
 - Ninguna task de estructura pasa a `- [x]` sin `compilar_y_previsualizar` exitoso y relectura en frío.
@@ -132,6 +139,7 @@ Al resumen de `openspec-apply-change` (sin recortarlo) sumale:
 - El agente ejecuta solo con `firebird-escritura` conectado (3.1); ante la duda, manual.
 - Solo el contenido confirmado, una sentencia por `execute-query`, en orden y parando al primer
   error. Nunca un workaround ante `SECURITY_ERROR`.
+- Ningún script destructivo sobre algo existente se ejecuta sin su respaldo en `rollback/`.
 - Un script pasa a `aplicados/` solo después de aplicado, y su task se marca solo después de ese
   movimiento.
 - Si la compilación falla o un script no se confirma, es un bloqueo: reportar y esperar guía.
