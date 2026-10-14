@@ -26,6 +26,11 @@ se archivan en `openspec/changes/archive/<fecha>-<nombre>/`, sincronizando el sp
 `openspec/specs/<capability>/spec.md`.
 
 Skills relevantes (usar el Skill tool, no reinventar el flujo a mano):
+- **`jkmate-ticket-validate`**: solo a pedido del desarrollador. Separa la solución que pide el
+  cliente ("habilitá el botón X") de su necesidad real, detecta reglas que cita y señales de alerta, y
+  entrega un análisis (`docs/explorations/<ticket>-*-validacion.md`) más un mensaje para confirmar la
+  necesidad con el cliente. `jkmate-explore`, `jkmate-client-validate` y `jkmate-propose` usan ese
+  análisis si existe, pero nunca invocan este skill.
 - **`jkmate-explore`**: dado un número de ticket de soporte JKmate (o una descripción libre de un
   problema, si no hay ticket), lo trae completo (detalle + historial) vía el MCP
   `mcp-tickets-jakemate` y arranca `openspec-explore` con ese contexto ya cargado. Punto de entrada
@@ -38,7 +43,7 @@ Skills relevantes (usar el Skill tool, no reinventar el flujo a mano):
 - **`openspec-apply-change`**: ejecuta las tasks de un change (implementación real).
 - **`openspec-archive-change`**: archiva un change ya implementado.
 
-El flujo esperado es secuencial: explorar (opcionalmente desde un ticket) → proponer → aplicar →
+El flujo esperado es secuencial: (validar la necesidad, opcional) → explorar → proponer → aplicar →
 archivar. No saltar a `openspec-apply-change`/editar código de un formulario si el change todavía no
 tiene sus artefactos de planificación.
 
@@ -60,31 +65,51 @@ pero no deberían sorprenderte):
 - **Eventos**: para un evento nuevo, usar `crear_evento_formulario`/`crear_evento_control`/
   `crear_evento_columna_grilla` (el JS se persiste en la misma llamada). Para modificar el código de
   un evento **ya existente**, sí se puede editar directamente el `.js` en `eventos/` — el nombre de
-  archivo codifica el ámbito (formulario/control/columna) y los IDs.
+  archivo codifica el ámbito (formulario/control/columna) y los IDs. Cómo escribirlo sin perder código
+  y qué evento admite cada tipo de control: ver "Escritura sobre el VFS".
+- **Escritura sobre el VFS**:
+  - **Nunca append por shell** (`>>`, `Add-Content`, `Out-File -Append`, `tee -a`) sobre archivos de
+    `JK3-ADA/` o de la unidad virtual `Z:`: el VFS no respeta el modo append y reemplaza el archivo
+    entero con solo lo escrito, sin error. Así se perdieron `cargarGrid()` y las variables
+    `sucursal_sep`/`empresa_sep` de `eventos/100385023-FORM_SCRIPTS.js` en
+    `100385023-reasignar_articulos` (2026-10-01). El hook `PreToolUse`
+    `.claude/hooks/bloquear-append-vfs.js` lo bloquea en `Bash`/`PowerShell` (requiere `node` en el
+    PATH; sin `node` el hook no corre y solo queda esta regla).
+  - Un evento existente se modifica **escribiendo el código completo** y **releyéndolo en frío**
+    contra el original: la compilación sale OK aunque falte código. Vale Edit/Write sobre el `.js` o
+    volver a llamar `crear_evento_*` con el código entero (`PROC_SET_EVENTO_PROC_SIST_CTRL` no
+    duplica: inserta una nueva versión, `COD_MODIFICACION + 1`, del mismo control y tipo de evento).
+  - El VFS recorta el salto de línea final: una diferencia de 1 byte que avisa Write es normal.
+  - Antes de `crear_evento_control`/`crear_evento_columna_grilla`, confirmar que el tipo de evento
+    figura en `relaciones_controles` de `skills/esquema-eventos.json` para ese tipo de control (en
+    SELECTDATASET, `COD_TIPO_CONTROL` 17, se usa `onSelectItem`, no `change`): la tool no lo valida
+    y no existe tool para borrar un evento.
 - **Protocolo obligatorio de compilación**: las tools de estructura actualizan la BD al instante pero
   no regeneran `form.html`. Después de cualquier tanda de cambios: llamar `compilar_y_previsualizar`,
   esperar su respuesta (`exitoso: true`), y solo entonces revisar `form.json`/`form.html` con una
   lectura fresca (buscar el `ID` puntual en el archivo en vez de listar el árbol completo con
   `obtener_estado_formulario`, salvo que no tengas el VFS montado).
 - **Seguridad de datos**: ningún DDL (crear/alterar tabla, procedure, vista, trigger, índice) ni
-  `INSERT` se ejecuta directo contra la base. Cuando un change de OpenSpec implica crear/modificar un
-  objeto de BD, el script se escribe en `db-scripts/<NombreFormulario>/pendientes/<nombre>.sql` (ver
-  `db-scripts/README.md`; si el change toca más de un formulario, algo raro, preguntar al desarrollador
-  dónde ubicarlo) y se espera confirmación explícita del desarrollador antes de ejecutarlo. Si el
-  agente puede ejecutarlo (p.ej. vía `query_database`), lo hace tras la confirmación y mueve el
-  archivo a `aplicados/` con prefijo de fecha (`AAAAMMDD-nombre.sql`). Si no puede, le pide al
-  desarrollador que lo corra manualmente y recién cuando este confirma que lo aplicó, mueve el archivo
-  a `aplicados/` con el mismo prefijo.
-- **Dónde va cada script de BD**: `db-scripts/<Formulario>/` tiene cuatro subcarpetas y la línea
-  divisoria no es DDL vs DML, es **persiste vs descartable** (detalle completo en
-  `db-scripts/README.md`). `pendientes/` es efímero (sin confirmar); `aplicados/` es el historial
-  inmutable de lo que cambió la base y debe persistir — incluye seeds de catálogo y migraciones de
-  datos reales; `rollback/` guarda el estado previo **antes** de cualquier `ALTER`/`DROP` sobre un
-  objeto existente o `UPDATE`/`DELETE` sobre datos (extraído con `isql -ch <charset> -x`, byte-exacto,
-  escrito junto al pendiente y no después — una vez que el `ALTER` corrió, el cuerpo viejo no se
-  recupera); `datos-prueba/` es el destino definitivo de fixtures y seeds de desarrollo, que nunca
-  pasan por confirmación ni llegan a `aplicados/`. Un rollback que se ejecuta de verdad no se mueve:
-  se copia a `aplicados/AAAAMMDD-revertir-<nombre>.sql` y el original se queda en `rollback/`.
+  `INSERT` se ejecuta contra la base fuera de este flujo (detalle en `db-scripts/README.md` y
+  `docs/automatizacion-modificaciones-bd.md`):
+  - Cuando un change de OpenSpec implica crear/modificar un objeto de BD, `jkmate-propose` escribe el
+    SQL completo en `db-scripts/<NombreFormulario>/pendientes/<nombre>.sql` y la task lo referencia (si
+    el change toca más de un formulario, algo raro, preguntar al desarrollador dónde ubicarlo).
+  - **La confirmación explícita del programador es obligatoria** antes de ejecutar: `jkmate-apply`
+    muestra todos los `.sql` del change en `pendientes/` (lista y contenido actual) y un solo ok
+    autoriza el grupo. No valen la aprobación del change ni un "seguí" genérico; cualquier cambio en el
+    grupo después del ok exige un ok nuevo.
+  - **Después del ok, lo aplica el agente** solo si el server `firebird-escritura` está conectado en
+    la sesión: una sentencia por `execute-query`, en orden, parando al primer error. Ese server solo
+    se declara en el `.mcp.json` local de los checkouts con escritura habilitada (hoy, DESARROLLO);
+    **la escritura en producción no está habilitada**.
+  - **Si no, lo corre el desarrollador a mano** (sin escritura, server no conectado, o `SECURITY_ERROR`
+    del filtro). `query_database` de `jk3-*` bloquea DDL: no sirve para aplicarlo.
+  - En ambos casos, el script pasa a `aplicados/AAAAMMDD-nombre.sql` (con encabezado de trazabilidad)
+    solo tras ejecutarse o tras confirmar el desarrollador que lo aplicó a mano.
+  - Nunca se reescribe SQL para esquivar el filtro `validateSql` ni se activa
+    `MCP_FIREBIRD_SKIP_SAFETY_CHECK`. Las passwords de base van solo en el `.mcp.json` local
+    (gitignorado), nunca en archivos versionados.
 - **Exploración acotada**: `listar_webservices`/`listar_browsers`/`listar_reportes` exigen `filtro`
   obligatorio (máx. 20 resultados); no existe forma de listar el catálogo completo. Ante algo sin
   pista clara: máximo 1-2 búsquedas puntuales con la mejor hipótesis (o revisar
@@ -99,6 +124,15 @@ pero no deberían sorprenderte):
   `dependencias/dependencias.json`): solo se detectan/linkean a pedido o ante indicio concreto, nunca
   de forma automática, y siempre mostrando una tabla + pidiendo confirmación explícita antes de
   linkear.
+- **Preferencias de diseño del proyecto** (qué control usar, validaciones, patrones de eventos,
+  grillas, SPs y mensajes): `docs/convenciones/preferencias-formularios.md`.
+
+`databases/<base>/` (gitignorado) es una copia **de solo lectura** de formularios de *otras* bases
+(clientes como Plenitud u Honduras), bajada a mano por el desarrollador con el complemento de VS Code
+Jk3App (conexiones en `.vscode/settings.json`). Sirve para leer/comparar HTML, JS y `schema.md` contra
+DESARROLLO; **nunca se edita** (el complemento puede escribir de vuelta en esa base) y puede estar
+desactualizada: ante la duda sobre el estado actual, consultar con el MCP `firebird-<base>` (solo
+lectura). La fuente de verdad de DESARROLLO sigue siendo `JK3-ADA/Forms/` vía `jk3-*`.
 
 `JK3-ADA/Reportes/` y `JK3-ADA/Plantillas/` siguen el mismo esquema de checkout por
 desarrollador que los formularios: solo aparecen montadas las carpetas que ya se tomaron en esta
@@ -115,6 +149,24 @@ partiría de un checkout vacío/desactualizado de esas carpetas, generando confu
 "no existen" cuando sí existen en la instancia real) sin ningún beneficio, porque la fuente de verdad
 de todos modos es la BD vía MCP, no el archivo en el worktree.
 
+## Git — nunca a través de la unidad virtual
+
+La unidad virtual (`Z:\<Instancia>`, montada con WinFsp) proyecta en vivo la carpeta real del repo
+(p. ej. `D:\Desarrollo\_Repos\Jk3OpenSpec`; la ruta exacta depende de cada desarrollador). **Todo
+comando git va contra la carpeta real, nunca a través de `Z:`**: la capa de escritura de WinFsp
+corrompe archivos (el mismo bug que rompe `npm install`, ver `playwright/README.md`), y `git status`
+reescribe `.git/index` aunque solo se quiera leer. Así quedó corrupto el índice el 2026-10-13
+(`fatal: index file corrupt` / `unknown index entry format` vistos desde `Z:`, mientras desde `D:`
+estaba sano).
+
+- Lecturas desde un agente: `GIT_OPTIONAL_LOCKS=0 git -C "<carpeta real>" status --short` (igual
+  para `diff`/`log`), así git no reescribe el índice.
+- Escrituras (`add`, `commit`, `reset`, `stash`, `pull`...): solo con la carpeta real como directorio
+  de trabajo. Si no sabés cuál es, preguntale al desarrollador; no la adivines ni caigas en `Z:`.
+- Si git falla con un índice corrupto: no lo repares por tu cuenta. Pedile al desarrollador que, en la
+  carpeta real, respalde y borre `.git\index` y corra `git reset` (no toca los archivos de trabajo), y
+  que confirme con `git ls-files` que la cantidad coincide con `git ls-tree -r HEAD --name-only`.
+
 ## Documentación
 
 Toda documentación (notas de tickets, resúmenes, guías, etc.) que no sea un `AGENTS.md`/`README_IA.md`
@@ -130,5 +182,13 @@ puntual de un formulario va dentro de la carpeta `docs/` en la raíz del repo, n
   independiente, con su propio `.git`, `.mcp.json`, `.claude/settings.local.json` y `.env`), así
   que cada `.mcp.json` declara un único server `jk3-*` — no hace falta resolver ambigüedad entre
   instancias.
+- **`firebird-lectura`** / **`firebird-escritura`** (fork mcpFirebird, declarados en el `.mcp.json`
+  local contra la base de este checkout): todo `SELECT` va por `firebird-lectura` (fallback:
+  `query_database` de `jk3-*`); toda modificación va solo por `firebird-escritura`, dentro del flujo
+  de "Seguridad de datos". Las tools de metadatos de `jk3-*` (`get_dependencies`, `search_objects`,
+  `extract_ddl`...) se siguen usando ahí. Detalle en `.claude/skills/_shared/firebird-mcp.md`.
+- **`firebird-<base>`** (p.ej. `firebird-plenitud`, `firebird-honduras`; declarados en el
+  `.mcp.json` local, sin `ALLOW_RAW_SQL`): solo lectura contra bases de otros clientes, para
+  consultar datos/SPs fuera de DESARROLLO. Nunca se usan para modificar nada.
 - **`mcp-tickets-jakemate`**: tickets de soporte JKmate (`detalle_ticket`, `historial_ticket`,
   `listar_tickets*`), usado por el skill `jkmate-explore`.

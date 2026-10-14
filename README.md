@@ -135,5 +135,53 @@ ya es re-clonar, no reparar.
   3. Habilitar en `.claude/settings.local.json`, array `enabledMcpjsonServers`.
   4. Reiniciar la sesión de Claude Code.
 
+- **`firebird-lectura`** / **`firebird-escritura`**: acceso SQL directo a la base Firebird de este
+  checkout, con el fork [mcpFirebird](https://github.com/JKmate-Software/mcpFirebird). Todo `SELECT`
+  va por `firebird-lectura`; `firebird-escritura` solo se usa para aplicar scripts de
+  `db-scripts/` con ok explícito del programador (ver [db-scripts/README.md](db-scripts/README.md)
+  y [.claude/skills/_shared/firebird-mcp.md](.claude/skills/_shared/firebird-mcp.md)).
+
+  Setup, una sola vez por máquina — clonar y compilar **en disco real, fuera del repo y de la
+  unidad virtual** (igual que Playwright, `npm install` sobre WinFsp corrompe los paquetes):
+  ```
+  cd D:\RutaRepos
+  gh repo clone JKmate-Software/mcpFirebird
+  cd mcpFirebird
+  npm install
+  npm run build
+  ```
+  Genera `dist/cli.js`, que es lo que invoca `.mcp.json`. Para actualizarlo: `git pull`,
+  `npm install` y `npm run build` de nuevo, y reiniciar la sesión de Claude Code.
+
+  Declarar los dos servers en `.mcp.json` (copiar de [.mcp.json.example](.mcp.json.example) y
+  ajustar ruta, host, base y password):
+  ```json
+  "firebird-lectura": {
+    "command": "node",
+    "args": [
+      "D:\\RutaRepos\\mcpFirebird\\dist\\cli.js",
+      "--host", "10.0.0.32",
+      "--port", "3050",
+      "--database", "C:\\JAKEMATE\\BASE\\FUTURO64NUEVO.FDB",
+      "--user", "SYSDBA",
+      "--charset", "ISO8859_1"
+    ],
+    "env": { "FIREBIRD_PASSWORD": "<password>" }
+  },
+  "firebird-escritura": {
+    "command": "node",
+    "args": [ "...mismos args que firebird-lectura..." ],
+    "env": { "FIREBIRD_PASSWORD": "<password>", "ALLOW_RAW_SQL": "true" }
+  }
+  ```
+  - Los nombres `firebird-lectura` / `firebird-escritura` son fijos: los skills `jkmate-*` los
+    buscan así.
+  - `firebird-escritura` (con `ALLOW_RAW_SQL=true`) se declara **solo** en checkouts con escritura
+    habilitada (hoy, DESARROLLO). En el resto, declarar únicamente `firebird-lectura`; la escritura
+    en producción no está habilitada.
+  - La password va solo en `.mcp.json` (gitignoreado), nunca en archivos versionados. Nunca activar
+    `MCP_FIREBIRD_SKIP_SAFETY_CHECK`.
+  - Habilitar ambos en `.claude/settings.local.json` (`enabledMcpjsonServers`) y reiniciar la sesión.
+
 - **`mcp-tickets-jakemate`**: tickets de soporte JKmate, usado por `jkmate-explore`. No se
   configura en este repo — depende del setup global de Claude Code (`claude mcp` o `/mcp`).

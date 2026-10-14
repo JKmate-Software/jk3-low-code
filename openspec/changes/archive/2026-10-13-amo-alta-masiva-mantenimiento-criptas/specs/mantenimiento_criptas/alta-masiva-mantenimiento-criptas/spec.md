@@ -1,0 +1,179 @@
+## Purpose
+
+Permite dar de alta en forma masiva el inicio del mantenimiento de las criptas construidas. Por cada
+cripta crea su configuración de cuota periódica de mantenimiento y un primer cargo proporcional al
+resto del año calendario, calculado automáticamente y editable por el operador.
+
+## ADDED Requirements
+
+### Requirement: Búsqueda de criptas candidatas
+El formulario `abm/mantenimiento_criptas` SHALL listar en `GRILLA_CRIPTAS`, al pulsar `BTN_BUSCAR`,
+las criptas devueltas por `PROC_LIST_CRIPTAS_INI_MANT` que cumplan todas estas condiciones:
+- tienen un registro en `COSTOS_PARCELAS` con `OBRA_FINALIZADA = 1`;
+- están asociadas, por `CONTRATOS_PARCELAS`, a un contrato de venta (`CONTRATOS`) activo: su
+  `COD_ESTADO_CONTRATO` tiene `ESTADOS_CONTRATOS.ACTIVO = 1`. No se usan precontratos;
+- no tienen el mantenimiento iniciado: la propuesta del contrato no tiene ninguna configuración
+  activa en `CONFIG_CUOTAS_PERIODICAS` de la categoría de la plantilla elegida.
+
+Los filtros son opcionales y se combinan entre sí:
+- manzana (`FILTRO_MANZANA`, sobre `PARCELA.COD_MANZANA`);
+- ubicación desde y hasta (`FILTRO_UBIC_LETRA_DESDE` + `FILTRO_UBIC_NRO_DESDE`,
+  `FILTRO_UBIC_LETRA_HASTA` + `FILTRO_UBIC_NRO_HASTA`, sobre `PARCELA.UBICACION_LETRA` +
+  `PARCELA.UBICACION_NUMERO`, con el orden letra y después número). El número se compara como
+  número: si `UBICACION_NUMERO` no es numérico o está vacío, cuenta como 0, y lo cargado en los
+  filtros de número también se toma como número (0 si no lo es). Con números y sin letras, se filtra
+  solo por el rango numérico;
+- fecha de construcción desde y hasta (`FILTRO_FECHA_CONS_DESDE` / `FILTRO_FECHA_CONS_HASTA`, sobre
+  `COSTOS_PARCELAS.FECHA_DESDE` del registro finalizado).
+
+Cada fila SHALL mostrar el contrato, el cliente titular, la ubicación, la manzana
+(`MANZANA.NOMBRE`), la parcela (`PARCELA.LEGAJO`), la fecha de construcción, el precio anual y el
+primer cargo sugerido.
+
+#### Scenario: Solo criptas construidas de contratos activos
+- **WHEN** el operador pulsa `BTN_BUSCAR` y en la manzana filtrada hay una cripta con obra finalizada
+  y contrato en un estado con `ACTIVO = 1`, otra con contrato en un estado con `ACTIVO = 0` (por
+  ejemplo BAJA) y otra sin `OBRA_FINALIZADA = 1`
+- **THEN** `GRILLA_CRIPTAS` muestra solo la primera, con su `COSTOS_PARCELAS.FECHA_DESDE` como fecha
+  de construcción
+
+#### Scenario: Cripta con mantenimiento ya iniciado
+- **WHEN** una cripta cumple los filtros pero la propuesta de su contrato ya tiene una configuración
+  activa de la categoría de la plantilla elegida
+- **THEN** esa cripta no aparece en `GRILLA_CRIPTAS`
+
+#### Scenario: Rango solo por número
+- **WHEN** el operador filtra con ubicación desde (número) 10 y hasta (número) 20, sin letras
+- **THEN** `GRILLA_CRIPTAS` incluye las criptas con número de ubicación entre 10 y 20 de cualquier
+  letra, y excluye las de número 9 y 21
+
+#### Scenario: Rango de ubicación
+- **WHEN** el operador filtra con ubicación desde A-10 hasta B-5
+- **THEN** `GRILLA_CRIPTAS` incluye A-10, A-25 y B-5, y excluye A-9 y B-6
+
+#### Scenario: Búsqueda sin plantilla elegida
+- **WHEN** el operador pulsa `BTN_BUSCAR` sin haber elegido una opción en `PLANTILLA`
+- **THEN** el formulario avisa con `BSAlert` que tiene que elegir la plantilla y no invoca
+  `PROC_LIST_CRIPTAS_INI_MANT`
+
+### Requirement: Cabecera de la tanda
+El formulario SHALL pedir, una sola vez para toda la tanda:
+- la plantilla de cuota periódica (`PLANTILLA`, con el mismo origen que el alta individual:
+  `PROC_GET_PLANTILLAS_CAT_CUO_MAN`), que SHALL ofrecer solo plantillas anuales (`PERIODO_CUOTA = 1`
+  y `TIEMPO_PERIODO_CUOTA = 'Año'`);
+- la fecha de inicio (`FECHA_INICIO`), que se normaliza siempre al día 1 de su mes;
+- la casilla `CHK_INICIAR_ANIO_SIGUIENTE`.
+
+#### Scenario: Normalización de la fecha de inicio
+- **WHEN** el operador carga 20/09/2026 en `FECHA_INICIO`
+- **THEN** la fecha que se usa para el cálculo y el alta es 01/09/2026
+
+#### Scenario: Plantilla no anual
+- **WHEN** `PROC_LIST_CRIPTAS_INI_MANT` o `PROC_INS_MANT_CRIPTAS_MASIVO` reciben una plantilla con
+  periodicidad mensual o semestral
+- **THEN** devuelven una sola fila con `RESULTADO = 0` y un mensaje que indica que la plantilla tiene
+  que ser anual, sin procesar ninguna línea
+
+### Requirement: Primer cargo proporcional sugerido y editable
+Para cada fila, el precio anual SHALL ser la suma de `DET_LISTAS_PRECIOS_ARTICULOS.PRECIO_VENTA` de
+la lista de precios de la plantilla (`PLANTILLAS_CUOTAS_PERIODICAS.COD_LISTA_PRECIO_ARTICULO`), para
+los artículos de mantenimiento de su categoría (`CAT_CUOTAS_SERVICIOS.COD_SERVICIO` vigentes a la
+fecha de inicio).
+
+El primer cargo sugerido SHALL ser el precio anual / 12 × la cantidad de meses que van desde el mes
+de la fecha de inicio (inclusive) hasta diciembre, redondeado a 2 decimales. La columna
+`PRIMER_CARGO` de `GRILLA_CRIPTAS` SHALL ser editable en cada fila.
+
+Con `CHK_INICIAR_ANIO_SIGUIENTE` marcada, el primer cargo SHALL ser 0 y no se puede editar.
+
+#### Scenario: Cálculo del proporcional
+- **WHEN** la fecha de inicio es 20/09/2026 y el precio anual es 12.000,00
+- **THEN** el primer cargo sugerido es 4.000,00 (septiembre a diciembre) y el operador puede
+  cambiarlo en la fila
+
+#### Scenario: Iniciar el año siguiente
+- **WHEN** el operador marca `CHK_INICIAR_ANIO_SIGUIENTE`
+- **THEN** `PRIMER_CARGO` pasa a 0 en todas las filas y deja de ser editable
+
+#### Scenario: Artículo sin precio en la lista
+- **WHEN** la lista de precios de la plantilla no tiene precio para el artículo de mantenimiento de
+  la categoría
+- **THEN** la fila muestra precio anual y primer cargo en 0, y al generar queda excluida con el
+  motivo "sin precio en la lista de precios"
+
+### Requirement: Selección múltiple de líneas
+`GRILLA_CRIPTAS` SHALL permitir seleccionar varias filas. `BTN_TODAS` selecciona todas y
+`BTN_NINGUNA` quita la selección de todas.
+
+#### Scenario: Seleccionar todas
+- **WHEN** el operador pulsa `BTN_TODAS` con 15 filas en la grilla
+- **THEN** las 15 filas quedan seleccionadas
+
+#### Scenario: Generar sin selección
+- **WHEN** el operador pulsa `BTN_GENERAR` sin ninguna fila seleccionada
+- **THEN** el formulario avisa con `BSAlert` y no invoca `PROC_INS_MANT_CRIPTAS_MASIVO`
+
+### Requirement: Alta masiva del mantenimiento
+Al pulsar `BTN_GENERAR`, el formulario SHALL enviar todas las filas seleccionadas en una sola
+invocación de `PROC_INS_MANT_CRIPTAS_MASIVO`, con las líneas en un parámetro BLOB. Por cada línea que
+se procesa bien, el SP SHALL:
+- crear una configuración en `CONFIG_CUOTAS_PERIODICAS` con los datos de la plantilla, a nombre del
+  titular del contrato (`CONTRATOS_CLIENTES` con carácter Titular), con `COD_PROPUESTA` de la cripta, `FECHA_INICIO` = 01/01 del año
+  siguiente al de la fecha de inicio, `COD_MEDIO_COBRO` nulo, `IMPORTE` = precio anual de lista y
+  `USAR_PRECIOS_CATEGORIA` = 0, con una fila en `CONFIG_CUOTAS_PER_FECHAIMPORTE`
+  por el precio anual de lista desde esa `FECHA_INICIO`;
+- si el primer cargo es mayor a 0, crear en `CUOTAS_PERIODICAS` la cuota 1 de esa configuración por
+  el monto del primer cargo, desde el primer día del mes de inicio hasta el 31/12 de ese año,
+  pendiente de pago y sin comprobante asociado.
+
+Con `CHK_INICIAR_ANIO_SIGUIENTE` marcada no se crea ninguna cuota. Una línea que falla no deshace
+las líneas que ya se procesaron bien.
+
+#### Scenario: Alta con primer cargo
+- **WHEN** se genera una línea con fecha de inicio 01/09/2026 y primer cargo 4.000,00
+- **THEN** su configuración tiene `FECHA_INICIO` = 01/01/2027 y `COD_MEDIO_COBRO` nulo, y existe una sola fila en
+  `CUOTAS_PERIODICAS` (cuota 1, monto 4.000,00, del 01/09/2026 al 31/12/2026) sin comprobante
+
+#### Scenario: Alta iniciando el año siguiente
+- **WHEN** se genera una línea con `CHK_INICIAR_ANIO_SIGUIENTE` marcada y fecha de inicio 01/09/2026
+- **THEN** la configuración tiene `FECHA_INICIO` = 01/01/2027 y no se crea ninguna fila en
+  `CUOTAS_PERIODICAS`
+
+#### Scenario: Primer cargo en 0 sin iniciar el año siguiente
+- **WHEN** una línea llega con primer cargo 0 y `CHK_INICIAR_ANIO_SIGUIENTE` sin marcar
+- **THEN** esa línea queda excluida con su motivo y no se escribe nada para esa cripta
+
+### Requirement: Control de duplicados
+`PROC_INS_MANT_CRIPTAS_MASIVO` SHALL volver a validar cada línea antes de escribir. Una cripta que
+ya tiene el mantenimiento iniciado (según la misma regla de la búsqueda) o cuyo contrato dejó de
+estar activo (`ESTADOS_CONTRATOS.ACTIVO = 1`) SHALL quedar excluida con su motivo, sin escribir nada.
+
+#### Scenario: Cripta procesada dos veces
+- **WHEN** se envía una cripta que otra tanda ya procesó después de la búsqueda
+- **THEN** esa línea queda excluida con el motivo "la cripta ya tiene el mantenimiento iniciado" y
+  no se crea una segunda configuración
+
+#### Scenario: Cripta ya procesada no vuelve a aparecer
+- **WHEN** el operador repite la misma búsqueda después de generar una tanda
+- **THEN** las criptas procesadas ya no aparecen en `GRILLA_CRIPTAS`
+
+### Requirement: Resumen del resultado
+Al terminar `PROC_INS_MANT_CRIPTAS_MASIVO`, el formulario SHALL mostrar la cantidad de líneas
+procesadas y de excluidas, y para cada excluida la ubicación, el contrato y el motivo. Después SHALL
+volver a ejecutar la búsqueda con los mismos filtros.
+
+#### Scenario: Tanda con exclusiones
+- **WHEN** se generan 10 líneas y 2 ya tenían el mantenimiento iniciado
+- **THEN** el resumen muestra 8 procesadas y 2 excluidas con su ubicación, su contrato y el motivo,
+  y la grilla se refresca sin las 8 procesadas
+
+### Requirement: Compatibilidad con el proceso anual de cuotas
+Las configuraciones creadas por este formulario SHALL poder ser tomadas por el proceso anual de
+generación de cuotas de mantenimiento aunque tengan `COD_MEDIO_COBRO` nulo, sin error.
+
+#### Scenario: Proceso anual sobre una configuración sin medio de cobro
+- **WHEN** el proceso anual de generación de cuotas corre sobre una configuración creada por
+  `PROC_INS_MANT_CRIPTAS_MASIVO`
+- **THEN** genera las cuotas del año que empieza en su `FECHA_INICIO` sin error, con el medio de
+  cobro vacío y con el precio de lista grabado en `CONFIG_CUOTAS_PER_FECHAIMPORTE` (no el de
+  `CAT_CUOTAS_SERVICIOS`)
