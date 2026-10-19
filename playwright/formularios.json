@@ -5500,6 +5500,17 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 111741709,
+      "proceso": "consulta_reasignaciones_saldos",
+      "nombre": "Consulta de reasignaciones de saldos a favor",
+      "modulos": [
+        "FONDOS"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 111741561,
       "proceso": "consulta_renovacion_empresas",
       "nombre": "Consulta renovación de empresas",

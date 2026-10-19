@@ -1,0 +1,30 @@
+-- Change: amo-historial-reasignacion-saldos-favor | Task: 1.1 | Server: manual | Aplicado: 2026-10-14
+-- Change: amo-historial-reasignacion-saldos-favor | Task: 1.1
+-- Tabla de historial de reasignaciones de saldos a favor entre clientes (ticket 71787).
+-- Sin FKs a CLIENTES / MOVIMIENTOS_FONDOS a propósito: el historial no debe borrarse en cascada
+-- ni bloquear bajas o unificaciones de clientes (ver design.md D1).
+-- No es idempotente: falla si la tabla ya existe (en ese caso, no reejecutar).
+
+CREATE TABLE HIST_REASIG_SALDOS_A_FAVOR (
+    COD_HIST_REASIG_SALDOS_A_FAVOR INTEGER NOT NULL,
+    FECHA_HORA TIMESTAMP NOT NULL,
+    COD_USUARIO INTEGER,
+    COD_MOVIMIENTO_FONDO INTEGER NOT NULL,
+    COD_TALONARIO INTEGER,
+    NRO_COMPROBANTE VARCHAR(15),
+    COD_CLIENTE_ORIGEN INTEGER,
+    COD_CLIENTE_DESTINO INTEGER NOT NULL,
+    MONTO NUMERIC(18, 2),
+    SALDO NUMERIC(18, 2)
+);
+
+ALTER TABLE HIST_REASIG_SALDOS_A_FAVOR
+  ADD CONSTRAINT PK_HIST_REASIG_SALDOS_A_FAVOR PRIMARY KEY (COD_HIST_REASIG_SALDOS_A_FAVOR);
+
+CREATE SEQUENCE GEN_HIST_REASIG_SALDOS_A_FAVOR;
+
+CREATE INDEX IX_HIST_REASIG_SALDOS_FECHA ON HIST_REASIG_SALDOS_A_FAVOR (FECHA_HORA);
+
+CREATE INDEX IX_HIST_REASIG_SALDOS_ORIGEN ON HIST_REASIG_SALDOS_A_FAVOR (COD_CLIENTE_ORIGEN);
+
+CREATE INDEX IX_HIST_REASIG_SALDOS_DESTINO ON HIST_REASIG_SALDOS_A_FAVOR (COD_CLIENTE_DESTINO);
