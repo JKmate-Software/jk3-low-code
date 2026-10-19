@@ -20,6 +20,9 @@ context: |
 
   Objetos de negocio (control, webservice/procedure, tabla, evento): citar por
   ID/nombre real (`CHKTOD`, `PROC_SEL_MOV_TRASL_CLI`), nunca descripción genérica.
+
+  Preferencias de diseño de formularios (controles, validaciones, eventos, grillas,
+  SPs, mensajes): docs/convenciones/preferencias-formularios.md.
   Capabilities: nombrar por concepto de negocio en kebab-case (`traslado-anticipo-cliente`),
   no por nombre técnico del formulario (`generar_traslado_anticipo_cl`).
 

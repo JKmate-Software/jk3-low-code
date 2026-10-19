@@ -1,7 +1,18 @@
 {
   "generadoDesde": "DESARROLLO",
-  "generadoEl": "2026-09-20",
+  "generadoEl": "2026-10-13",
   "formularios": [
+    {
+      "codProcesoSistema": 100841229,
+      "proceso": "05a1",
+      "nombre": "05a1",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
     {
       "codProcesoSistema": 1000010334,
       "proceso": "5a2b066fe80146062aeee3b38b3e8c9b",
@@ -215,6 +226,17 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 111741662,
+      "proceso": "actualizacion_importe_solicitudes_precio_fijo",
+      "nombre": "Actualización de Importe de Solicitudes de Precio Fijo",
+      "modulos": [
+        "SERVICIOS_SOCIALES"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 100841220,
       "proceso": "actualizacion_nros_comp",
       "nombre": "Actualizacion de numeros de Comprobantes",
@@ -273,6 +295,17 @@
       "nombre": "Actualizar Categoría de Vendedores",
       "modulos": [
         "CENTRAL",
+        "VENTAS"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 112335161,
+      "proceso": "actualizar_cliente_admin",
+      "nombre": "Actualizar Cliente ADMIN",
+      "modulos": [
         "VENTAS"
       ],
       "excluirDelRitualGenerico": false,
@@ -466,6 +499,26 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 111741638,
+      "proceso": "administracion_cajas",
+      "nombre": "Administracion de cajas",
+      "modulos": [
+        "CONTABILIDAD"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 170421181,
+      "proceso": "administracionhoras",
+      "nombre": "Administracion de Hora",
+      "modulos": [],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 1116010236,
       "proceso": "administrador_de_siniestros",
       "nombre": "Administrador de Siniestros",
@@ -517,6 +570,15 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 112335151,
+      "proceso": "agenda_emergencia",
+      "nombre": "Agenda Emergencia",
+      "modulos": [],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 100841372,
       "proceso": "agenda_eventos",
       "nombre": "Agenda Eventos",
@@ -552,6 +614,26 @@
       "codProcesoSistema": 1000010145,
       "proceso": "agenda_turnos",
       "nombre": "Agenda",
+      "modulos": [],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 1123910234,
+      "proceso": "agendaEvento",
+      "nombre": "Agenda de Eventos",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 170421186,
+      "proceso": "agendaEventoTickets",
+      "nombre": "Agenda Evento Tickets",
       "modulos": [],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
@@ -819,6 +901,15 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 1125411574,
+      "proceso": "alta_debito_norte_beneficios",
+      "nombre": "Alta de Débito Automático",
+      "modulos": [],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 100841172,
       "proceso": "alta_debitos",
       "nombre": "Alta de Débitos",
@@ -828,9 +919,29 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 1125411575,
+      "proceso": "alta_debitos_norte_beneficios",
+      "nombre": "Alta de Débito Automático",
+      "modulos": [],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 100841232,
       "proceso": "Alta_Iterativa_Novedades",
       "nombre": "Alta Iterativa de Novedades",
+      "modulos": [
+        "PERSONAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 112335170,
+      "proceso": "alta_masiva_novedades",
+      "nombre": "Alta Masiva de Novedades",
       "modulos": [
         "PERSONAL"
       ],
@@ -868,6 +979,26 @@
       "modulos": [
         "VENTAS"
       ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 100841035,
+      "proceso": "AltaAdjuntoCuotaPer",
+      "nombre": "Alta Archivos Cuotas Periodicas",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 1123530005,
+      "proceso": "altaDesarrolladores",
+      "nombre": "Alta de Desarrollador",
+      "modulos": [],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
       "specPuntual": null
@@ -1063,6 +1194,15 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 100841240,
+      "proceso": "anulacionformulariosjk3",
+      "nombre": "Anulacion de Formularios JK3",
+      "modulos": [],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 111741476,
       "proceso": "anulacionreembolsovisacion",
       "nombre": "Anulacion de Reembolsos",
@@ -1160,6 +1300,18 @@
       "nombre": "Aplicaciones JK3",
       "modulos": [
         "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 100841143,
+      "proceso": "aplicaciones_menus",
+      "nombre": "Aplicaciones Menus",
+      "modulos": [
+        "CENTRAL",
+        "VENTAS"
       ],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
@@ -1305,9 +1457,53 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 100841131,
+      "proceso": "arevalo_clientes_touch_autogestion",
+      "nombre": "Arévalo Clientes Touch - Terminal Autogestión",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 100841132,
+      "proceso": "arevalo_clientes_touch_especialidad",
+      "nombre": "Arévalo Clientes Touch - Especialidad",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 1000110371,
       "proceso": "arevalo_clientes_touch_fecha",
       "nombre": "Arevalo Clientes Touch - Fecha",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 100841133,
+      "proceso": "arevalo_clientes_touch_profesional",
+      "nombre": "Arévalo Clientes Touch - Profesional",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 100841130,
+      "proceso": "arevalo_clientes_touch_teclado",
+      "nombre": "Arévalo Clientes Touch - Teclado",
       "modulos": [
         "CENTRAL"
       ],
@@ -1352,6 +1548,17 @@
       "codProcesoSistema": 100841117,
       "proceso": "arevalo_medicos_login",
       "nombre": "Login de Médicos Arévalo",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 100841114,
+      "proceso": "arevalo_orientacion",
+      "nombre": "Orientación Arévalo",
       "modulos": [
         "CENTRAL"
       ],
@@ -1409,6 +1616,17 @@
       "nombre": "Arevalo Clientes Touch - Datos del paciente",
       "modulos": [
         "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 1121910287,
+      "proceso": "arevalo_touch_efectuarpagos",
+      "nombre": "Efectuar Pagos por MercadoPago QR",
+      "modulos": [
+        "SERVICIOS_SOCIALES"
       ],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
@@ -1496,6 +1714,15 @@
         "SERVICIOS_SOCIALES",
         "ESTADISTICA"
       ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 1125813945,
+      "proceso": "articulosHelpdesk",
+      "nombre": "Articulos Helpdesk",
+      "modulos": [],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
       "specPuntual": null
@@ -1774,6 +2001,18 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 111741647,
+      "proceso": "asignacion_vendedores_categoria",
+      "nombre": "Asignacion de vendedores a categorias de productos",
+      "modulos": [
+        "CENTRAL",
+        "VENTAS"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 1002011639,
       "proceso": "asignacioncuentas",
       "nombre": "Asignacion de Cuentas a tipos de comprobantes",
@@ -1833,20 +2072,9 @@
     {
       "codProcesoSistema": 1118515003,
       "proceso": "asignar_modelos_articulos",
-      "nombre": "Asignar modelos a articulos",
+      "nombre": "Asignar modelos a articulos Jk3",
       "modulos": [
         "COMPRAS"
-      ],
-      "excluirDelRitualGenerico": false,
-      "motivoExclusion": null,
-      "specPuntual": null
-    },
-    {
-      "codProcesoSistema": 100841317,
-      "proceso": "asignar_montos_presupuestos",
-      "nombre": "Asignar Montos a los Presupuestos",
-      "modulos": [
-        "CONTABILIDAD"
       ],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
@@ -1891,6 +2119,17 @@
       "nombre": "Asignación de trámites a gestores",
       "modulos": [
         "FUNERARIA"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 100841147,
+      "proceso": "asignar_zonas_parcelas",
+      "nombre": "Asignar Zonas a Parcelas",
+      "modulos": [
+        "PARQUE"
       ],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
@@ -2039,6 +2278,39 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 1123910245,
+      "proceso": "auditoriaplansspro",
+      "nombre": "Auditoria Plan Serv. Soci. Proveedor",
+      "modulos": [
+        "SERVICIOS_SOCIALES"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 1123910244,
+      "proceso": "auditoriaplanssprov",
+      "nombre": "Auditoria Plan SS Proveedor",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 112335100,
+      "proceso": "auditorias_abiertas",
+      "nombre": "Auditorias Abiertas Jk3",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 111741464,
       "proceso": "aumentar_planes",
       "nombre": "Aumentar Planes",
@@ -2106,7 +2378,7 @@
     {
       "codProcesoSistema": 1002011559,
       "proceso": "autorizacion_nota_pedido",
-      "nombre": "Autorizacion de Nota Pedido",
+      "nombre": "Autorizacion de Nota Pedido Jk3",
       "modulos": [
         "COMPRAS"
       ],
@@ -2435,6 +2707,17 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 111741622,
+      "proceso": "balance_prueba_tercero_contabilidad",
+      "nombre": "Balance Prueba Tercero Contabilidad",
+      "modulos": [
+        "CONTABILIDAD"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 1002011578,
       "proceso": "balancehistorico",
       "nombre": "Balance Historico",
@@ -2544,6 +2827,28 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 112335153,
+      "proceso": "bitacoras",
+      "nombre": "Bitacoras",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 1123530003,
+      "proceso": "borrarBasesCampania",
+      "nombre": "Borrar base de campaña",
+      "modulos": [
+        "VENTAS"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 100841313,
       "proceso": "borrarprocesosistema",
       "nombre": "Borrar Proceso Sistema",
@@ -2592,6 +2897,17 @@
       "modulos": [
         "CENTRAL",
         "PERSONAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 100841135,
+      "proceso": "buscar_datos_contratos_ss",
+      "nombre": "Buscar datos Contratos Servicios Sociales",
+      "modulos": [
+        "CENTRAL"
       ],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
@@ -2653,6 +2969,17 @@
       "proceso": "calendarios_desarrolladores",
       "nombre": "calendarios desarrolladores",
       "modulos": [],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 112335149,
+      "proceso": "calificacion_ser_sep",
+      "nombre": "Calificación de Servicio de Sepelio",
+      "modulos": [
+        "FUNERARIA"
+      ],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
       "specPuntual": null
@@ -2721,6 +3048,17 @@
       ],
       "excluirDelRitualGenerico": true,
       "motivoExclusion": "formulario de prueba",
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 111741458,
+      "proceso": "cambiar_lugar_receptaculo",
+      "nombre": "Cambio Receptaculo y Lugar de Inhumacion",
+      "modulos": [
+        "PARQUE"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
       "specPuntual": null
     },
     {
@@ -2913,17 +3251,6 @@
       "specPuntual": null
     },
     {
-      "codProcesoSistema": 1008010188,
-      "proceso": "Campanias",
-      "nombre": "Campaña JK3",
-      "modulos": [
-        "VENTAS"
-      ],
-      "excluirDelRitualGenerico": false,
-      "motivoExclusion": null,
-      "specPuntual": null
-    },
-    {
       "codProcesoSistema": 1120810215,
       "proceso": "campanias_ventas",
       "nombre": "Campanias Ventas",
@@ -3024,6 +3351,39 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 100841066,
+      "proceso": "capacitacionmariano",
+      "nombre": "Capacitacion Mariano",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 100841071,
+      "proceso": "capacitacionmariano_practica1",
+      "nombre": "Capacitacion Mariano Practica 1",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 111741690,
+      "proceso": "capacitador_asignado",
+      "nombre": "Capacitador Asignado",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 100385136,
       "proceso": "capilla_sepelio",
       "nombre": "Capilla Sepelio",
@@ -3116,6 +3476,17 @@
       "codProcesoSistema": 111741506,
       "proceso": "cargar_autorizaciones_reemplazos",
       "nombre": "Cargar Autorizaciones Reemplazos",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 1123910240,
+      "proceso": "carnetdigital",
+      "nombre": "Carnet Digital",
       "modulos": [
         "CENTRAL"
       ],
@@ -3765,6 +4136,15 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 1125813944,
+      "proceso": "catArticulosHelpdesk",
+      "nombre": "Cat. Artículos Helpdesk",
+      "modulos": [],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 100841073,
       "proceso": "categoria_anticipos",
       "nombre": "Categoría Anticipos",
@@ -3881,10 +4261,30 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 111741697,
+      "proceso": "chavito",
+      "nombre": "abm de chavito",
+      "modulos": [],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 1119813965,
       "proceso": "checkInGeneral",
       "nombre": "checkInGeneral",
       "modulos": [],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 112335177,
+      "proceso": "checklist_doc_contratos",
+      "nombre": "Checklist Documentos de Contratos",
+      "modulos": [
+        "VENTAS"
+      ],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
       "specPuntual": null
@@ -3961,6 +4361,17 @@
       "nombre": "Impresion de Cheques Propios",
       "modulos": [
         "FONDOS"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 112335160,
+      "proceso": "cientes_actualizar_qr",
+      "nombre": "Actualización de Datos Clientes",
+      "modulos": [
+        "VENTAS"
       ],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
@@ -4118,6 +4529,17 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 112335162,
+      "proceso": "clientes_actualizar_qr_reporte",
+      "nombre": "QR Reporte Clientes",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 111741551,
       "proceso": "clientes_externos_innfin",
       "nombre": "exportacion de clientes externos de innfin",
@@ -4209,6 +4631,17 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 111741702,
+      "proceso": "cobranza_mantenimiento",
+      "nombre": "Cobranza de Mantenimiento",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 100841339,
       "proceso": "cobranza_ultima_cuota",
       "nombre": "Cobranza de última cuota",
@@ -4226,6 +4659,17 @@
       "modulos": [
         "VENTAS",
         "SERVICIOS_SOCIALES"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 1125015066,
+      "proceso": "cobros_entidades",
+      "nombre": "Cobros Entidades",
+      "modulos": [
+        "CENTRAL"
       ],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
@@ -4259,6 +4703,17 @@
       "nombre": "Comanda de Pedidos",
       "modulos": [
         "CENTRAL",
+        "VENTAS"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 100841225,
+      "proceso": "comercializadoras",
+      "nombre": "Comercializadoras",
+      "modulos": [
         "VENTAS"
       ],
       "excluirDelRitualGenerico": false,
@@ -4493,6 +4948,17 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 111741657,
+      "proceso": "conceptos_contables",
+      "nombre": "Conceptos Contables",
+      "modulos": [
+        "CONTABILIDAD"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 100385165,
       "proceso": "conceptos_puntos",
       "nombre": "Conceptos Puntos JK3",
@@ -4522,6 +4988,17 @@
         "PERSONAL",
         "VENTAS",
         "SERVICIOS_SOCIALES"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 111741671,
+      "proceso": "conciertos",
+      "nombre": "Gestion de conciertos",
+      "modulos": [
+        "COMPRAS"
       ],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
@@ -4859,6 +5336,17 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 111741634,
+      "proceso": "consulta_comision_vendedores_tepic",
+      "nombre": "Comisiones Ventas Prevision",
+      "modulos": [
+        "VENTAS"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 111741471,
       "proceso": "consulta_comisiones_cobradores_tepic",
       "nombre": "Consulta de comisiones de cobradores",
@@ -5036,7 +5524,7 @@
     {
       "codProcesoSistema": 1000110352,
       "proceso": "consulta_serv_sepelio",
-      "nombre": "Consulta de servicio de sepelio",
+      "nombre": "Consulta de servicio de sepelio Jk3",
       "modulos": [
         "FUNERARIA"
       ],
@@ -5135,7 +5623,7 @@
     {
       "codProcesoSistema": 100395072,
       "proceso": "consultar_contratos_vendedor",
-      "nombre": "Consulta Contratos del Vendedor",
+      "nombre": "Consulta Contratos del Vendedor Jk3",
       "modulos": [
         "VENTAS"
       ],
@@ -5149,6 +5637,17 @@
       "nombre": "Consulta Reembolso Simple",
       "modulos": [
         "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 111741693,
+      "proceso": "consultas_reversiones",
+      "nombre": "consultas de reversiones",
+      "modulos": [
+        "FONDOS"
       ],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
@@ -5254,6 +5753,15 @@
       "modulos": [
         "CENTRAL"
       ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 1703613920,
+      "proceso": "contrato_ventas_b",
+      "nombre": "contrato_ventas_b",
+      "modulos": [],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
       "specPuntual": null
@@ -5399,6 +5907,17 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 100841359,
+      "proceso": "control_emision",
+      "nombre": "Control de Emision",
+      "modulos": [
+        "VENTAS"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 1600113926,
       "proceso": "control_horarios_desarrolladores",
       "nombre": "Control de Horarios",
@@ -5408,11 +5927,11 @@
       "specPuntual": null
     },
     {
-      "codProcesoSistema": 1000810192,
-      "proceso": "convenioprestadores",
-      "nombre": "Convenio Prestadores",
+      "codProcesoSistema": 111741629,
+      "proceso": "control_informes_contable",
+      "nombre": "Control de Informes Contables",
       "modulos": [
-        "FUNERARIA"
+        "CONTABILIDAD"
       ],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
@@ -5452,6 +5971,17 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 111741708,
+      "proceso": "correos_remitentes",
+      "nombre": "Correos remitentes",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 1111111556,
       "proceso": "cortejo",
       "nombre": "Cortejo",
@@ -5481,6 +6011,69 @@
       "modulos": [
         "CENTRAL"
       ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 1125411572,
+      "proceso": "cotizador_derivacion",
+      "nombre": "Cotizador derivacion",
+      "modulos": [],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 1125411566,
+      "proceso": "cotizador_paso_1",
+      "nombre": "Cotizador paso 1",
+      "modulos": [],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 1125411567,
+      "proceso": "cotizador_paso_2",
+      "nombre": "Cotizador paso 2",
+      "modulos": [],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 1125411568,
+      "proceso": "cotizador_paso_3",
+      "nombre": "Cotizador paso 3",
+      "modulos": [],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 1125411569,
+      "proceso": "cotizador_paso_3-1",
+      "nombre": "Cotizador paso 3",
+      "modulos": [],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 1125411570,
+      "proceso": "cotizador_paso_4",
+      "nombre": "Cotizador paso 4",
+      "modulos": [],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 1125411571,
+      "proceso": "cotizador_paso_5",
+      "nombre": "Cotizador paso 5",
+      "modulos": [],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
       "specPuntual": null
@@ -5687,6 +6280,15 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 111741664,
+      "proceso": "crm_cotizacion_adicionales",
+      "nombre": "CRM COTIZACION DE PLANES ADICIONALES",
+      "modulos": [],
+      "excluirDelRitualGenerico": true,
+      "motivoExclusion": "sin cod_configuracion no muestra controles; lo cubre specs/crm_cotizacion_adicionales.spec.js",
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 111741626,
       "proceso": "crm_cotizacion_productos",
       "nombre": "Cotizador de productos crm",
@@ -5707,7 +6309,7 @@
     {
       "codProcesoSistema": 1002011644,
       "proceso": "crm_cotizado",
-      "nombre": "crm_cotizado",
+      "nombre": "crm_cotizado Jk3",
       "modulos": [],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
@@ -5817,7 +6419,7 @@
     {
       "codProcesoSistema": 112335126,
       "proceso": "crm_galeria",
-      "nombre": "CRM Galeria",
+      "nombre": "CRM Galeria Jk3",
       "modulos": [],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
@@ -5920,7 +6522,7 @@
     {
       "codProcesoSistema": 112335120,
       "proceso": "crm_noticias",
-      "nombre": "CRM Noticias Todas",
+      "nombre": "CRM Noticias Todas Jk3",
       "modulos": [],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
@@ -6073,7 +6675,7 @@
     {
       "codProcesoSistema": 112335122,
       "proceso": "crm_promociones",
-      "nombre": "Promociones CRM",
+      "nombre": "Promociones CRM Jk3",
       "modulos": [],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
@@ -6118,7 +6720,7 @@
     {
       "codProcesoSistema": 112335113,
       "proceso": "crm_recursos",
-      "nombre": "CRM Recursos",
+      "nombre": "CRM Recursos Jk3",
       "modulos": [],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
@@ -6347,6 +6949,15 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 1125813948,
+      "proceso": "cuponPagoZunda",
+      "nombre": "Cupón",
+      "modulos": [],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 1111111429,
       "proceso": "DAÑADO",
       "nombre": "Categoría Plan Venta Modelo",
@@ -6356,6 +6967,24 @@
         "FUNERARIA",
         "SERVICIOS_SOCIALES"
       ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 170421167,
+      "proceso": "dashboardTicketsCliente",
+      "nombre": "Dashboard Portal Tickets Cliente",
+      "modulos": [],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 170421174,
+      "proceso": "dashboardTicketsInterno",
+      "nombre": "Dashboard Portal Tickets Interno",
+      "modulos": [],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
       "specPuntual": null
@@ -6393,11 +7022,9 @@
     },
     {
       "codProcesoSistema": 1111111560,
-      "proceso": "datos_ejercicios2_eliminarvcs",
-      "nombre": "Datos ejercicios",
-      "modulos": [
-        "CONTABILIDAD"
-      ],
+      "proceso": "datos_ejercicios_NO",
+      "nombre": "No Usar Datos ejercicios",
+      "modulos": [],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
       "specPuntual": null
@@ -6408,6 +7035,18 @@
       "nombre": "DB Conexiones",
       "modulos": [
         "ESTADISTICA"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 111741666,
+      "proceso": "debitosPagotic",
+      "nombre": "Debitos pagotic",
+      "modulos": [
+        "CENTRAL",
+        "VENTAS"
       ],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
@@ -6447,11 +7086,69 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 100841166,
+      "proceso": "demobdalejandro",
+      "nombre": "demo bd alejandro",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 111741425,
+      "proceso": "demochileformulario",
+      "nombre": "Formulario",
+      "modulos": [
+        "CENTRAL",
+        "LEGAJOS",
+        "PARQUE",
+        "VENTAS"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 100841041,
+      "proceso": "demolucas",
+      "nombre": "Demo Lucas",
+      "modulos": [],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 111741383,
+      "proceso": "demomexico",
+      "nombre": "Demo Mexico",
+      "modulos": [
+        "CENTRAL",
+        "VENTAS"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 100841010,
       "proceso": "demoreportescostarica",
       "nombre": "Demo Reportes Costa Rica",
       "modulos": [
         "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 111741457,
+      "proceso": "demosistemapyg",
+      "nombre": "Demo sistemas",
+      "modulos": [
+        "CENTRAL",
+        "CONTABILIDAD"
       ],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
@@ -6640,6 +7337,33 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 170421168,
+      "proceso": "detalleTicket",
+      "nombre": "Detalle Ticket Cliente",
+      "modulos": [],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 170421175,
+      "proceso": "detalleTicketInterno",
+      "nombre": "Detalle Ticket Interno",
+      "modulos": [],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 170421176,
+      "proceso": "detalleTicketInternoA",
+      "nombre": "Detalle Ticket Interno",
+      "modulos": [],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 1008010205,
       "proceso": "DetConceptosGralesDW",
       "nombre": "Detalle Conceptos Generales DW",
@@ -6664,6 +7388,7 @@
       "proceso": "devolucion_saldos_favor",
       "nombre": "Devolución de saldos a favor",
       "modulos": [
+        "FONDOS",
         "VENTAS"
       ],
       "excluirDelRitualGenerico": false,
@@ -7124,6 +7849,42 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 1125015057,
+      "proceso": "egreso_insumo_salas_adminFut",
+      "nombre": "Egreso de Insumos Salas Administrador",
+      "modulos": [
+        "STOCK",
+        "FUNERARIA"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 1125015055,
+      "proceso": "egresos_insumos_salas_futuro",
+      "nombre": "Egresos de Insumos Salas",
+      "modulos": [
+        "STOCK",
+        "FUNERARIA"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 1125015056,
+      "proceso": "egresos_insumos_salas_futuro",
+      "nombre": "Egresos de Insumos Salas",
+      "modulos": [
+        "STOCK",
+        "FUNERARIA"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 1111210270,
       "proceso": "EgresoStock",
       "nombre": "Egreso de Stock",
@@ -7171,6 +7932,15 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 111741426,
+      "proceso": "EjemploBa",
+      "nombre": "EjemploBa",
+      "modulos": [],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 1600113915,
       "proceso": "EjemploBorrar",
       "nombre": "borrar",
@@ -7201,6 +7971,15 @@
       "codProcesoSistema": 1115613916,
       "proceso": "EjemploGrillaCabeDeta",
       "nombre": "EjemploGrillaCabeDeta",
+      "modulos": [],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 111741641,
+      "proceso": "EjemploGrillaCabeDeta2",
+      "nombre": "EjemploGrillaCabeDeta2",
       "modulos": [],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
@@ -7245,6 +8024,15 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 1125813941,
+      "proceso": "EjemploZws",
+      "nombre": "EjemploZws",
+      "modulos": [],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 100841337,
       "proceso": "ejercicios_del_usuario",
       "nombre": "Ejercicios del usuario",
@@ -7273,6 +8061,28 @@
       "nombre": "Eliminar Inhumación",
       "modulos": [
         "PARQUE"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 1125015064,
+      "proceso": "eliminar_liquidaciones",
+      "nombre": "Eliminar Liquiaciones",
+      "modulos": [
+        "PERSONAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 112335173,
+      "proceso": "emision_facutras_masivo",
+      "nombre": "Emisión de Facturas Masivo",
+      "modulos": [
+        "VENTAS"
       ],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
@@ -7401,6 +8211,17 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 170421171,
+      "proceso": "emisionreclamo",
+      "nombre": "Emisión Ticket",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 111741467,
       "proceso": "emisor_cartas_propuestas",
       "nombre": "Emisor de Cartas de Propuestas",
@@ -7440,6 +8261,30 @@
       "codProcesoSistema": 100841100,
       "proceso": "empresa_rec_campos_formatos",
       "nombre": "Empresa Rec Campos Formatos",
+      "modulos": [
+        "VENTAS",
+        "SERVICIOS_SOCIALES"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 100841101,
+      "proceso": "empresa_rec_formato_envio",
+      "nombre": "Empresa Rec Formato Envio",
+      "modulos": [
+        "VENTAS",
+        "SERVICIOS_SOCIALES"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 100841102,
+      "proceso": "empresa_rec_formato_recepcion",
+      "nombre": "Empresa Rec Formato Recepcion",
       "modulos": [
         "VENTAS",
         "SERVICIOS_SOCIALES"
@@ -7505,6 +8350,17 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 1123910238,
+      "proceso": "encuestasOdontos",
+      "nombre": "Encuestas Odontos",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 1111111503,
       "proceso": "ENTIDADES",
       "nombre": "Entidades",
@@ -7527,6 +8383,24 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 112335081,
+      "proceso": "entrega_insumos_empleados",
+      "nombre": "ENTREGA_INSUMOS_EMPLEADOS JK3",
+      "modulos": [],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 111741670,
+      "proceso": "EnviarNotifRechazosDebito",
+      "nombre": "Enviar mensajes de rechazos de debitos",
+      "modulos": [],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 100841064,
       "proceso": "envio_emails_vendedor",
       "nombre": "Envio emails vendedor",
@@ -7538,9 +8412,20 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 100841173,
+      "proceso": "envioLinksConfirmaJardines",
+      "nombre": "Envio links de Confirmación Jardines",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 100841241,
       "proceso": "EnvioLinksRenovacionInd",
-      "nombre": "Envio de Links de Renovacion Idividual",
+      "nombre": "Generacion de Links de Renovacion Individual",
       "modulos": [
         "VENTAS",
         "SERVICIOS_SOCIALES"
@@ -7588,6 +8473,7 @@
       "proceso": "equipos_funciones_serv_sep",
       "nombre": "Equipos de funciones de servicio sepelio",
       "modulos": [
+        "VENTAS",
         "FUNERARIA"
       ],
       "excluirDelRitualGenerico": false,
@@ -7640,8 +8526,19 @@
     {
       "codProcesoSistema": 1002011554,
       "proceso": "escaneodocumentos",
-      "nombre": "escaneo de documentos serv sep",
+      "nombre": "escaneo de documentos serv sep Jk3",
       "modulos": [],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 112335150,
+      "proceso": "estadisticas_pacientes",
+      "nombre": "Estadística Pacientes",
+      "modulos": [
+        "ESTADISTICA"
+      ],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
       "specPuntual": null
@@ -7790,11 +8687,9 @@
     },
     {
       "codProcesoSistema": 1111111480,
-      "proceso": "estados_parcela",
+      "proceso": "estados_parcela_no_usar",
       "nombre": "Estados de parcela",
-      "modulos": [
-        "PARQUE"
-      ],
+      "modulos": [],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
       "specPuntual": null
@@ -8096,6 +8991,17 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 111741631,
+      "proceso": "exportador_sap",
+      "nombre": "Exportador a SAP",
+      "modulos": [
+        "CONTABILIDAD"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 1008010164,
       "proceso": "ExportadorFacturasElectronicas",
       "nombre": "Exportador de facturas electrónicas",
@@ -8138,6 +9044,17 @@
         "PERSONAL",
         "VENTAS",
         "ESTADISTICA"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 111741674,
+      "proceso": "expresionesjk3",
+      "nombre": "Expresiones Web",
+      "modulos": [
+        "CENTRAL"
       ],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
@@ -8214,7 +9131,7 @@
     {
       "codProcesoSistema": 111161005,
       "proceso": "facturacion_convenio_fact_individual",
-      "nombre": "Facturación de convenios - Fact. Individual",
+      "nombre": "Facturación de convenios - General",
       "modulos": [
         "SERVICIOS_SOCIALES"
       ],
@@ -8224,11 +9141,9 @@
     },
     {
       "codProcesoSistema": 111161006,
-      "proceso": "facturacion_convenios",
-      "nombre": "Facturación de convenios",
-      "modulos": [
-        "SERVICIOS_SOCIALES"
-      ],
+      "proceso": "facturacion_convenios_NoUsar",
+      "nombre": "Facturación de convenios NO USAR",
+      "modulos": [],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
       "specPuntual": null
@@ -8328,6 +9243,24 @@
       "nombre": "Familiares de Empleados",
       "modulos": [
         "PERSONAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 100841129,
+      "proceso": "familias_articulos",
+      "nombre": "Familias de Articulos",
+      "modulos": [
+        "COMPRAS",
+        "CONTABILIDAD",
+        "FONDOS",
+        "PERSONAL",
+        "VENTAS",
+        "FUNERARIA",
+        "SERVICIOS_SOCIALES",
+        "ESTADISTICA"
       ],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
@@ -8497,6 +9430,17 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 1123910232,
+      "proceso": "FichaDePresupuestoDeCoberturaInt",
+      "nombre": "Ficha de Presupuestos de Cobertura",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 1000810166,
       "proceso": "FichaExportaDatosBanco",
       "nombre": "Transferencia Bancaria Para Pago de Proveedores",
@@ -8531,12 +9475,32 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 100841301,
+      "proceso": "fjksdjflksd",
+      "nombre": "Alta Tramites",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 111741568,
       "proceso": "flujos",
       "nombre": "Flujos",
       "modulos": [
         "CENTRAL"
       ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 111741640,
+      "proceso": "flujosworkflow",
+      "nombre": "flujosworkflow",
+      "modulos": [],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
       "specPuntual": null
@@ -8577,6 +9541,15 @@
       "modulos": [
         "CENTRAL"
       ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 111741441,
+      "proceso": "form_prueba_temas_todos",
+      "nombre": "form_prueba_temas_todos",
+      "modulos": [],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
       "specPuntual": null
@@ -8677,6 +9650,17 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 111741658,
+      "proceso": "formatos_contables",
+      "nombre": "Formatos Contables",
+      "modulos": [
+        "CONTABILIDAD"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 1000010239,
       "proceso": "formatos_correos",
       "nombre": "Formatos Correos",
@@ -8703,6 +9687,28 @@
       "codProcesoSistema": 1000010266,
       "proceso": "formatoscorreos",
       "nombre": "formato_correos",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 111741652,
+      "proceso": "formbauti",
+      "nombre": "form prueba buscar clientes",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 111741653,
+      "proceso": "formbauti",
+      "nombre": "form prueba buscar clientes",
       "modulos": [
         "CENTRAL"
       ],
@@ -8862,6 +9868,17 @@
       "nombre": "frame asientos modulos",
       "modulos": [
         "COMPRAS"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 1112514043,
+      "proceso": "frame_autorizacion",
+      "nombre": "Autorizaciones",
+      "modulos": [
+        "CENTRAL"
       ],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
@@ -9039,6 +10056,18 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 111741689,
+      "proceso": "fuentes_vendedores",
+      "nombre": "Fuentes Vendedores",
+      "modulos": [
+        "CENTRAL",
+        "VENTAS"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 1000010202,
       "proceso": "funciones",
       "nombre": "Prueba de funciones",
@@ -9138,9 +10167,20 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 1125813940,
+      "proceso": "funeraria_calendario_cierre",
+      "nombre": "Calendario Cierre Servicios Sepelio",
+      "modulos": [
+        "FUNERARIA"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 100384963,
       "proceso": "funeraria_cob_paq",
-      "nombre": "Cobertura y Paquetes",
+      "nombre": "Cobertura y Paquetes Jk3",
       "modulos": [
         "FUNERARIA"
       ],
@@ -9173,7 +10213,7 @@
     {
       "codProcesoSistema": 100384962,
       "proceso": "funeraria_dat_per",
-      "nombre": "Datos Personales",
+      "nombre": "Datos Personales Jk3",
       "modulos": [
         "FUNERARIA"
       ],
@@ -9197,6 +10237,15 @@
       "modulos": [
         "FUNERARIA"
       ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 1125015058,
+      "proceso": "funeraria_detalles_cobertura",
+      "nombre": "Detalles de la cobertura",
+      "modulos": [],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
       "specPuntual": null
@@ -9420,6 +10469,18 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 111741463,
+      "proceso": "gen_cuotas_per_mantenimiento",
+      "nombre": "Generación Cuotas Periódicas Mantenimiento",
+      "modulos": [
+        "VENTAS",
+        "SERVICIOS_SOCIALES"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 100394999,
       "proceso": "gen_dat_comp_balance",
       "nombre": "Generar Datos Temporales para Comparativo Balance",
@@ -9448,6 +10509,17 @@
       "modulos": [],
       "excluirDelRitualGenerico": true,
       "motivoExclusion": "formulario de prueba",
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 100841338,
+      "proceso": "generacion_asientos_ventas_int_presunto",
+      "nombre": "Generación de Asientos de Ventas de Interes Presunto",
+      "modulos": [
+        "VENTAS"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
       "specPuntual": null
     },
     {
@@ -9502,6 +10574,17 @@
       "modulos": [
         "VENTAS",
         "SERVICIOS_SOCIALES"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 1125015053,
+      "proceso": "generacion_reenvio_contratos",
+      "nombre": "Generación y reenvío de contratos",
+      "modulos": [
+        "CENTRAL"
       ],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
@@ -9619,6 +10702,26 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 1123910239,
+      "proceso": "generadorformularioodontos",
+      "nombre": "Generador de Formulario Odontos",
+      "modulos": [],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 100841136,
+      "proceso": "generadorMariano",
+      "nombre": "generado MaRIANO",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 1120810221,
       "proceso": "GeneradorTicket",
       "nombre": "Generador de Tickets",
@@ -9720,6 +10823,17 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 111741701,
+      "proceso": "generar_nc_cambio_plan",
+      "nombre": "Generar NC por cambio de plan",
+      "modulos": [
+        "VENTAS"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 1002011641,
       "proceso": "generar_orden_compra",
       "nombre": "Generar Orden De Compra",
@@ -9809,6 +10923,17 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 100841029,
+      "proceso": "GenPresupuesto",
+      "nombre": "Generar Presupuesto",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 1111210174,
       "proceso": "GenPresupuesto",
       "nombre": "Asociar Periodo Presupuesto",
@@ -9832,11 +10957,9 @@
     },
     {
       "codProcesoSistema": 100385039,
-      "proceso": "gerencias_ventas",
+      "proceso": "gerencias_ventas_no_usar",
       "nombre": "Gerencias Ventas JK3",
-      "modulos": [
-        "VENTAS"
-      ],
+      "modulos": [],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
       "specPuntual": null
@@ -9864,6 +10987,18 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 100841243,
+      "proceso": "gestion_de_vendedores",
+      "nombre": "Gestión de Vendedores",
+      "modulos": [
+        "CENTRAL",
+        "VENTAS"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 1115810222,
       "proceso": "gestion_precredito",
       "nombre": "Gestión de Precrédito",
@@ -9880,6 +11015,26 @@
       "nombre": "Gestionar órdenes de pagos de proveedores",
       "modulos": [
         "SERVICIOS_SOCIALES"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 111741685,
+      "proceso": "gestionpreventa",
+      "nombre": "Gestion Pre-Venta",
+      "modulos": [],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 100841063,
+      "proceso": "gestor_compras",
+      "nombre": "Gestor de compras",
+      "modulos": [
+        "COMPRAS"
       ],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
@@ -9986,6 +11141,30 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 1123910243,
+      "proceso": "gestorencuestacarnet",
+      "nombre": "Gestor encuesta carnet",
+      "modulos": [
+        "CENTRAL",
+        "ESTADISTICA"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 1123910242,
+      "proceso": "gestorencuestaturno",
+      "nombre": "Gestor Encuesta Turno",
+      "modulos": [
+        "CENTRAL",
+        "ESTADISTICA"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 100385040,
       "proceso": "gestores_cobranzas",
       "nombre": "Gestores Cobranza",
@@ -10020,12 +11199,32 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 111741686,
+      "proceso": "gestorfirmaasesor",
+      "nombre": "Gestor de Firma Asesor",
+      "modulos": [],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 1111210275,
       "proceso": "GestorPagosTrans",
       "nombre": "Gestor de Pagos Transferencias",
       "modulos": [
         "CENTRAL",
         "FONDOS"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 1123910237,
+      "proceso": "GestorPresupuesto",
+      "nombre": "Gestor de Presupuesto",
+      "modulos": [
+        "CENTRAL"
       ],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
@@ -10143,11 +11342,31 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 1125813947,
+      "proceso": "helpDesk",
+      "nombre": "Portal Ayuda JK3",
+      "modulos": [],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 1007714004,
       "proceso": "HisGenServSocComp",
       "nombre": "Historial de generación de servicios sociales completo",
       "modulos": [
         "SERVICIOS_SOCIALES"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 111741417,
+      "proceso": "hist_articulos_adquiridos",
+      "nombre": "Historial de Artículos Adquiridos",
+      "modulos": [
+        "PARQUE"
       ],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
@@ -10425,6 +11644,17 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 111741698,
+      "proceso": "importar_usuarios_empleados_vendedores",
+      "nombre": "Importar usuarios empleados y vendedores",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 1111210215,
       "proceso": "ImportarCartola",
       "nombre": "Importar Txt Cartola",
@@ -10461,7 +11691,7 @@
     {
       "codProcesoSistema": 1002011553,
       "proceso": "impresion_formularios",
-      "nombre": "Impresion  de Formularios",
+      "nombre": "Impresion  de Formularios Jk3",
       "modulos": [
         "CENTRAL",
         "FUNERARIA"
@@ -10559,6 +11789,17 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 111741655,
+      "proceso": "imprimir_pagos_comisiones_vendedores",
+      "nombre": "Imprimir pagos de comisiones de vendedores",
+      "modulos": [
+        "VENTAS"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 100385172,
       "proceso": "imprimir_ticket_sorteo",
       "nombre": "Imprimir Tickets Sorteo",
@@ -10598,6 +11839,17 @@
       "nombre": "Imputación de comprobantes compras",
       "modulos": [
         "COMPRAS"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 112335175,
+      "proceso": "imputacion_masivo",
+      "nombre": "Imputación Masivo",
+      "modulos": [
+        "VENTAS"
       ],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
@@ -10713,6 +11965,17 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 1123910235,
+      "proceso": "IndicacionesEnfermediaMod",
+      "nombre": "Modifcar Indicaciones Enfermeria",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 1120810225,
       "proceso": "IndicacionesMedica",
       "nombre": "Indicaciones Medicas",
@@ -10752,6 +12015,17 @@
       "nombre": "Indumentarias",
       "modulos": [
         "FUNERARIA"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 111741436,
+      "proceso": "info_propuesta_vendedor",
+      "nombre": "Informe Propuesta Vendedor",
+      "modulos": [
+        "VENTAS"
       ],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
@@ -10818,6 +12092,17 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 111741435,
+      "proceso": "informe_auditoria_usuarios",
+      "nombre": "Informe Auditoría Usuarios",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 111741620,
       "proceso": "informe_control_contable",
       "nombre": "Informe Control Contable",
@@ -10845,6 +12130,17 @@
       "nombre": "Informe Horarios Empleados",
       "modulos": [
         "PERSONAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 100841191,
+      "proceso": "informeauditoriausuarios",
+      "nombre": "Informe auditoria usuarios",
+      "modulos": [
+        "CENTRAL"
       ],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
@@ -10890,6 +12186,17 @@
       "modulos": [
         "CENTRAL",
         "VENTAS"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 100841141,
+      "proceso": "informespaciente",
+      "nombre": "Informes del Paciente",
+      "modulos": [
+        "CENTRAL"
       ],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
@@ -10989,6 +12296,17 @@
       "nombre": "Ingresos Diferidos Cuotas Per",
       "modulos": [
         "VENTAS"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 100841139,
+      "proceso": "ingresos_informes_medicos",
+      "nombre": "Ingresos de Informes Médicos",
+      "modulos": [
+        "CENTRAL"
       ],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
@@ -11262,6 +12580,17 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 111741673,
+      "proceso": "inventario_jardines",
+      "nombre": "Inventario de Criptas por Jardines",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 100385134,
       "proceso": "inversiones_jk3",
       "nombre": "Crear Inversiones JK3",
@@ -11453,6 +12782,17 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 1125813949,
+      "proceso": "linksCuponesPagoZunda",
+      "nombre": "Links cupones de pago Zunda",
+      "modulos": [
+        "SERVICIOS_SOCIALES"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 100394968,
       "proceso": "liqui_bonos_contratos",
       "nombre": "Liquidación de Bonos de Contratos",
@@ -11491,6 +12831,17 @@
       "nombre": "Liquidación de Comisiones de Vendedores Por Contrato",
       "modulos": [
         "VENTAS"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 1125015063,
+      "proceso": "liquidacion_grupal_haberes",
+      "nombre": "Liquidación Grupal de Haberes",
+      "modulos": [
+        "PERSONAL"
       ],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
@@ -11628,6 +12979,15 @@
       "modulos": [
         "CENTRAL"
       ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 111741681,
+      "proceso": "lista_creditos",
+      "nombre": "Ficha de listado de credito auogestion",
+      "modulos": [],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
       "specPuntual": null
@@ -11843,6 +13203,17 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 100841186,
+      "proceso": "listado_de_movimientos_de_cheques",
+      "nombre": "Listado de movimientos de cheques",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 111741516,
       "proceso": "listado_deuda_afiliaciones",
       "nombre": "Listado de Deuda de Afiliaciones",
@@ -11887,6 +13258,17 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 1125015062,
+      "proceso": "listado_pedidos_placas",
+      "nombre": "Listado de servicios de sepelio - Pedidos Placas",
+      "modulos": [
+        "PARQUE"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 100841214,
       "proceso": "Listado_Precio_Promedio_Ponderado",
       "nombre": "Listado de Precio Promedio Ponderado por articulo",
@@ -11923,6 +13305,17 @@
       "codProcesoSistema": 100841175,
       "proceso": "listado_servicios",
       "nombre": "Listado de servicios",
+      "modulos": [
+        "FUNERARIA"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 111741437,
+      "proceso": "listado_tanatopraxia",
+      "nombre": "Listado de Tanatopraxia",
       "modulos": [
         "FUNERARIA"
       ],
@@ -11987,6 +13380,17 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 100841190,
+      "proceso": "listadoEventos",
+      "nombre": "listado de eventos",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 1002011602,
       "proceso": "listadoformulariosVCS",
       "nombre": "listado formularios vcs",
@@ -12014,6 +13418,17 @@
       "nombre": "Listado Liquidaciones Autorizadas",
       "modulos": [
         "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 100841357,
+      "proceso": "listados_cuentas_fondos",
+      "nombre": "Listados Cuentas Fondos",
+      "modulos": [
+        "FONDOS"
       ],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
@@ -12512,7 +13927,7 @@
     {
       "codProcesoSistema": 111741704,
       "proceso": "mantenimiento_criptas",
-      "nombre": "mantenimiento de criptas",
+      "nombre": "mantenimiento de criptas x",
       "modulos": [
         "VENTAS"
       ],
@@ -12537,6 +13952,17 @@
       "nombre": "Manzana JK3",
       "modulos": [
         "PARQUE"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 100841167,
+      "proceso": "manzana_prueba",
+      "nombre": "Manzana Prueba",
+      "modulos": [
+        "CENTRAL"
       ],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
@@ -12637,6 +14063,26 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 111741668,
+      "proceso": "mascotas",
+      "nombre": "Gestion de mascotas",
+      "modulos": [
+        "PERSONAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 111741672,
+      "proceso": "maspets",
+      "nombre": "Mis mascotas",
+      "modulos": [],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 100385085,
       "proceso": "matematico_preguntas",
       "nombre": "Matemático Preguntas JK3",
@@ -12699,6 +14145,24 @@
       "modulos": [
         "CONTABILIDAD"
       ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 1123530011,
+      "proceso": "mcp-prenecesidad",
+      "nombre": "MCP Prenecesidad - Dependencias Webservices",
+      "modulos": [],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 1123530012,
+      "proceso": "mcp-prevision",
+      "nombre": "MCP Prevision - Dependencias Webservices",
+      "modulos": [],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
       "specPuntual": null
@@ -12828,6 +14292,17 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 100841018,
+      "proceso": "MENU_MODULOS",
+      "nombre": "Menú  de modulos",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 1002011583,
       "proceso": "menu_noticias",
       "nombre": "Menu Noticias",
@@ -12937,6 +14412,127 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 100841158,
+      "proceso": "mfar_accionfar",
+      "nombre": "MF Ar Accionfar",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 100841159,
+      "proceso": "mfar_formas",
+      "nombre": "MF Ar Formas",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 100841164,
+      "proceso": "mfar_importacion",
+      "nombre": "MF Ar Importación",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 100841156,
+      "proceso": "mfar_manual",
+      "nombre": "MF Ar Manual",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 100841160,
+      "proceso": "mfar_manualextra",
+      "nombre": "MF Ar Manual Extra",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 100841161,
+      "proceso": "mfar_monodroga",
+      "nombre": "MF Ar Monodroga",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 100841162,
+      "proceso": "mfar_nuevadroga",
+      "nombre": "MF Ar Nueva Droga",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 100841163,
+      "proceso": "mfar_subsidio",
+      "nombre": "MF Ar Subsidio",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 100841157,
+      "proceso": "mfar_tamanio",
+      "nombre": "MF Ar Tamaño",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 100841155,
+      "proceso": "mfar_tipo_unidad",
+      "nombre": "MF Ar Tipo Unidad",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 100841154,
+      "proceso": "mfar_unidad_potencia",
+      "nombre": "MF Ar Unidad Potencia",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 1000110380,
       "proceso": "mfarvias",
       "nombre": "MF Ar Vías",
@@ -12970,6 +14566,17 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 1118820002,
+      "proceso": "MigracionMensajeCliente",
+      "nombre": "Migracion Mensaje Cliente",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 1002011571,
       "proceso": "mis_facturas",
       "nombre": "Mis Facturas",
@@ -12993,6 +14600,42 @@
       "codProcesoSistema": 1000110183,
       "proceso": "misdocumentos",
       "nombre": "MIS DOCUMENTOS",
+      "modulos": [],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 170421173,
+      "proceso": "misFacturas",
+      "nombre": "Mis Facturas",
+      "modulos": [],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 170421183,
+      "proceso": "misTareas",
+      "nombre": "Mis Tareas",
+      "modulos": [],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 170421172,
+      "proceso": "misTickets",
+      "nombre": "Mis Tickets",
+      "modulos": [],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 170421179,
+      "proceso": "misTicketsInterno",
+      "nombre": "Mis Tickets Interno",
       "modulos": [],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
@@ -13182,6 +14825,17 @@
       "proceso": "modificarDatos_loteria",
       "nombre": "Modificar mis datos",
       "modulos": [],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 1119011553,
+      "proceso": "modificarDatosPrestadores",
+      "nombre": "Modificar Datos Prestadores",
+      "modulos": [
+        "SERVICIOS_SOCIALES"
+      ],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
       "specPuntual": null
@@ -13504,6 +15158,28 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 112335169,
+      "proceso": "mov_fondo_masivo",
+      "nombre": "Movimiento de Fondos Masivo",
+      "modulos": [
+        "FONDOS"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 111741687,
+      "proceso": "movimientos_fondos_modelos",
+      "nombre": "movimientos_fondos_modelos",
+      "modulos": [
+        "FONDOS"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 1002011621,
       "proceso": "movimientosfondos",
       "nombre": "Movimientos de Fondos",
@@ -13698,6 +15374,15 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 100841231,
+      "proceso": "no_usar_ajustes_monetarios",
+      "nombre": "Ajustes Monetarios",
+      "modulos": [],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 100841168,
       "proceso": "No_Usar_Apert_Caja",
       "nombre": "No_Usar_Apert_Caja",
@@ -13733,6 +15418,15 @@
       "modulos": [],
       "excluirDelRitualGenerico": true,
       "motivoExclusion": "marcado NO USAR en el catálogo",
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 100841317,
+      "proceso": "No_Usar_asignar_montos_presupuestos",
+      "nombre": "No Usar Asignar Montos a los Presupuestos",
+      "modulos": [],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
       "specPuntual": null
     },
     {
@@ -13841,6 +15535,15 @@
       "modulos": [],
       "excluirDelRitualGenerico": true,
       "motivoExclusion": "marcado NO USAR en el catálogo",
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 1000810192,
+      "proceso": "no_usar_convenioprestadores",
+      "nombre": "No usar Convenio Prestadores",
+      "modulos": [],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
       "specPuntual": null
     },
     {
@@ -14114,6 +15817,17 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 100841250,
+      "proceso": "no_usar_revertir_movimientos_fondos",
+      "nombre": "No Usar - Revertir Movimientos Fondos",
+      "modulos": [
+        "FONDOS"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 1111111663,
       "proceso": "No_Usar_salas_sepelio",
       "nombre": "No Usar Salas Velatorias",
@@ -14363,6 +16077,7 @@
       "proceso": "novedades_auditorias",
       "nombre": "NOVEDADES AUDITORIAS JK3",
       "modulos": [
+        "CENTRAL",
         "CONTABILIDAD"
       ],
       "excluirDelRitualGenerico": false,
@@ -14393,6 +16108,17 @@
       "codProcesoSistema": 1111111489,
       "proceso": "nuevo_siniestro",
       "nombre": "Registrar siniestro x",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 100841151,
+      "proceso": "nuevoformp",
+      "nombre": "Nuevo Form de Prueba",
       "modulos": [
         "CENTRAL"
       ],
@@ -14505,6 +16231,17 @@
       "proceso": "orientacion_chat",
       "nombre": "ORIENTACIÓN CHAT",
       "modulos": [],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 1000110164,
+      "proceso": "orientacion_malo",
+      "nombre": "ORIENTACIÓN",
+      "modulos": [
+        "CENTRAL"
+      ],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
       "specPuntual": null
@@ -14664,7 +16401,7 @@
     {
       "codProcesoSistema": 100394967,
       "proceso": "pagos_gastos_ser_sep",
-      "nombre": "Pago de Gastos de Servicios de Sepelio",
+      "nombre": "Pago de Gastos de Servicios de Sepelio Jk3",
       "modulos": [
         "VENTAS",
         "FUNERARIA"
@@ -14752,10 +16489,34 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 111741429,
+      "proceso": "panel_control_notif",
+      "nombre": "Panel de control de notificaciones",
+      "modulos": [
+        "CENTRAL",
+        "VENTAS"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 1600113927,
       "proceso": "panel_desarrolladores",
       "nombre": "Panel Desarrolladores",
       "modulos": [],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 111741660,
+      "proceso": "PanelContratosJardines",
+      "nombre": "Panel de control Contratos Ind/Renov Jardines",
+      "modulos": [
+        "VENTAS",
+        "SERVICIOS_SOCIALES"
+      ],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
       "specPuntual": null
@@ -14804,6 +16565,17 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 100841293,
+      "proceso": "pantalla_futuro",
+      "nombre": "Pantalla Futuro",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 100385015,
       "proceso": "pantallas",
       "nombre": "Pantallas",
@@ -14837,12 +16609,32 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 100841170,
+      "proceso": "paramquerygrid_prueba",
+      "nombre": "ParamQuery Grid Prueba",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 1111111626,
       "proceso": "parcela",
       "nombre": "Parcelas",
       "modulos": [
         "PARQUE"
       ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 111741703,
+      "proceso": "parcelas_contiguas",
+      "nombre": "Parcelas Contiguas",
+      "modulos": [],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
       "specPuntual": null
@@ -14907,7 +16699,7 @@
     {
       "codProcesoSistema": 100395009,
       "proceso": "pedido_placas_pendientes",
-      "nombre": "Pedidos de Placas Pendientes",
+      "nombre": "Pedidos de Placas Pendientes Jk3",
       "modulos": [
         "PARQUE"
       ],
@@ -15016,6 +16808,17 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 111741630,
+      "proceso": "periodos_alta_convenio",
+      "nombre": "Periodos Alta Convenio",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 100841116,
       "proceso": "periodos_comisiones",
       "nombre": "Periodos de Comisiones",
@@ -15057,6 +16860,17 @@
       "nombre": "Períodos de Liquidaciones",
       "modulos": [
         "PERSONAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 111741635,
+      "proceso": "periodos_pagos_comisiones",
+      "nombre": "Periodos Pagos Comisiones",
+      "modulos": [
+        "VENTAS"
       ],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
@@ -15266,6 +17080,17 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 111741663,
+      "proceso": "planilla_entidades",
+      "nombre": "Planilla Entidades",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 1002011600,
       "proceso": "planillaDiariaServicios",
       "nombre": "Planilla diaria de servicios",
@@ -15285,6 +17110,17 @@
       "nombre": "Plantilla Liquidacion de Haberes",
       "modulos": [
         "PERSONAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 112335159,
+      "proceso": "plantillas_actividades",
+      "nombre": "Plantillas Actividades JK3",
+      "modulos": [
+        "CENTRAL"
       ],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
@@ -15393,7 +17229,7 @@
     {
       "codProcesoSistema": 1002011650,
       "proceso": "poliza",
-      "nombre": "poliza",
+      "nombre": "poliza Jk3",
       "modulos": [],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
@@ -15405,6 +17241,18 @@
       "nombre": "Portal Prestadores",
       "modulos": [
         "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 100841285,
+      "proceso": "pre_conciliaciones",
+      "nombre": "Pre Conciliaciones",
+      "modulos": [
+        "CENTRAL",
+        "STOCK"
       ],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
@@ -15641,6 +17489,15 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 100841237,
+      "proceso": "procesoejemplo",
+      "nombre": "Proceso Ejemplo",
+      "modulos": [],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 1111210181,
       "proceso": "procesos",
       "nombre": "Procesos Modelos",
@@ -15775,6 +17632,18 @@
       "codProcesoSistema": 100394961,
       "proceso": "productos",
       "nombre": "Productos JK3",
+      "modulos": [
+        "VENTAS",
+        "VISITAS"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 100841127,
+      "proceso": "productos",
+      "nombre": "Productos",
       "modulos": [
         "VENTAS",
         "VISITAS"
@@ -15981,12 +17850,34 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 100841183,
+      "proceso": "proyectos",
+      "nombre": "Proyectos",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 1000010121,
       "proceso": "prueba",
       "nombre": "pruebaXYZ",
       "modulos": [],
       "excluirDelRitualGenerico": true,
       "motivoExclusion": "formulario de prueba",
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 100841037,
+      "proceso": "Prueba",
+      "nombre": "Test",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
       "specPuntual": null
     },
     {
@@ -16019,6 +17910,37 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 100841315,
+      "proceso": "prueba_agustin",
+      "nombre": "Prueba de Capacitacion Agustin",
+      "modulos": [
+        "ESTADISTICA"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 100841316,
+      "proceso": "prueba_agustin_palavecino",
+      "nombre": "Prueba de formulario",
+      "modulos": [
+        "FUNERARIA"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 100841165,
+      "proceso": "prueba_alejandro",
+      "nombre": "Prueba Alejandro",
+      "modulos": [],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 1112514013,
       "proceso": "prueba_alejandro3",
       "nombre": "Prueba Alejandro 3",
@@ -16036,6 +17958,29 @@
       ],
       "excluirDelRitualGenerico": true,
       "motivoExclusion": "formulario de prueba",
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 100841327,
+      "proceso": "prueba_andres_123",
+      "nombre": "Prueba Andres 123",
+      "modulos": [
+        "CENTRAL",
+        "VENTAS"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 100841331,
+      "proceso": "prueba_arbol",
+      "nombre": "Prueba arbol",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
       "specPuntual": null
     },
     {
@@ -16066,6 +18011,17 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 100841364,
+      "proceso": "prueba_colorPicker",
+      "nombre": "Prueba Colorpicker",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 111741492,
       "proceso": "prueba_coma",
       "nombre": "Prueba coma",
@@ -16085,6 +18041,18 @@
       ],
       "excluirDelRitualGenerico": true,
       "motivoExclusion": "formulario de prueba",
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 100841342,
+      "proceso": "prueba_duplicado",
+      "nombre": "Prueba duplicado",
+      "modulos": [
+        "CENTRAL",
+        "VENTAS"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
       "specPuntual": null
     },
     {
@@ -16112,6 +18080,28 @@
       "modulos": [],
       "excluirDelRitualGenerico": true,
       "motivoExclusion": "formulario de prueba",
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 100841282,
+      "proceso": "prueba_grillas",
+      "nombre": "Prueba grillas",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 111741661,
+      "proceso": "prueba_hap",
+      "nombre": "Prueba",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
       "specPuntual": null
     },
     {
@@ -16155,6 +18145,28 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 100841072,
+      "proceso": "prueba_manzanas",
+      "nombre": "prueba manzanas abm",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 100841242,
+      "proceso": "prueba_marian",
+      "nombre": "Pruebas Marian Capacitacion",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 111741684,
       "proceso": "prueba_migracion_crud",
       "nombre": "Prueba migracion CRUD",
@@ -16193,12 +18205,92 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 100841358,
+      "proceso": "prueba_parques_chile",
+      "nombre": "prueba parques chile",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 100841043,
+      "proceso": "prueba_plantilla_ventas",
+      "nombre": "prueba plantilla ventas",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 1000010129,
       "proceso": "prueba_plantillas",
       "nombre": "prueba plantillas",
       "modulos": [],
       "excluirDelRitualGenerico": true,
       "motivoExclusion": "formulario de prueba",
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 100841060,
+      "proceso": "prueba_reporte_credito",
+      "nombre": "prueba_reporte_credito",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 111741695,
+      "proceso": "prueba-ada-abc1",
+      "nombre": "Prueba ADA ABC 1",
+      "modulos": [],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 1123530001,
+      "proceso": "prueba-ada-vfs2",
+      "nombre": "Prueba ADA VFS 2",
+      "modulos": [],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 1123530002,
+      "proceso": "prueba-ada-vfs3",
+      "nombre": "Prueba VFS ADA 3",
+      "modulos": [],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 1123530004,
+      "proceso": "prueba-ada-vfs4",
+      "nombre": "Prueba ADA VFS4",
+      "modulos": [],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 100841036,
+      "proceso": "prueba001",
+      "nombre": "Prueba 001",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
       "specPuntual": null
     },
     {
@@ -16220,6 +18312,33 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 100841251,
+      "proceso": "prueba456",
+      "nombre": "prueba456",
+      "modulos": [],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 100841235,
+      "proceso": "prueba6",
+      "nombre": "prueba 6",
+      "modulos": [],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 170421180,
+      "proceso": "pruebaAdjuntos",
+      "nombre": "prueba carga adjuntos",
+      "modulos": [],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 1112514012,
       "proceso": "pruebaalejandro2",
       "nombre": "Prueba Alejandro 2",
@@ -16228,6 +18347,28 @@
       ],
       "excluirDelRitualGenerico": true,
       "motivoExclusion": "formulario de prueba",
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 100841270,
+      "proceso": "pruebaandres2023",
+      "nombre": "Prueba Andres 2023",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 100841203,
+      "proceso": "pruebaAquiles",
+      "nombre": "PruebaAquiles",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
       "specPuntual": null
     },
     {
@@ -16240,12 +18381,32 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 111741654,
+      "proceso": "pruebabauti",
+      "nombre": "form prueba buscar clientes",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 1002011605,
       "proceso": "pruebablas",
       "nombre": "sdfsfsdf",
       "modulos": [],
       "excluirDelRitualGenerico": true,
       "motivoExclusion": "formulario de prueba",
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 111741637,
+      "proceso": "pruebabs4jonna123",
+      "nombre": "pruebas",
+      "modulos": [],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
       "specPuntual": null
     },
     {
@@ -16328,6 +18489,28 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 100841363,
+      "proceso": "pruebaColorPicker",
+      "nombre": "Prueba Color Picker",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 1123910233,
+      "proceso": "pruebacontrol",
+      "nombre": "Prueba Control",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 1000010172,
       "proceso": "pruebacorreo",
       "nombre": "Prueba Correo",
@@ -16348,12 +18531,45 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 100841208,
+      "proceso": "pruebaDeAbm",
+      "nombre": "Prueba de ABM",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 100841202,
+      "proceso": "pruebademojk3vie",
+      "nombre": "prueba demo viernes",
+      "modulos": [
+        "CENTRAL",
+        "VENTAS",
+        "FUNERARIA"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 1000010333,
       "proceso": "pruebadependencias",
       "nombre": "prueba de dependencias",
       "modulos": [],
       "excluirDelRitualGenerico": true,
       "motivoExclusion": "formulario de prueba",
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 111741404,
+      "proceso": "pruebadesarrolladoresmarcelo",
+      "nombre": "abm desarrolladores",
+      "modulos": [],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
       "specPuntual": null
     },
     {
@@ -16411,6 +18627,28 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 100841354,
+      "proceso": "pruebaFranco",
+      "nombre": "Prueba",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 100841124,
+      "proceso": "pruebafranco2",
+      "nombre": "Prueba de formulario demo Franco",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 111741491,
       "proceso": "pruebaFranco3",
       "nombre": "Prueba Franco proceso",
@@ -16429,12 +18667,43 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 1115613919,
+      "proceso": "pruebagridck",
+      "nombre": "pruebagridck",
+      "modulos": [],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 1111111380,
       "proceso": "pruebagrillas",
       "nombre": "Pruebas de grillas",
       "modulos": [],
       "excluirDelRitualGenerico": true,
       "motivoExclusion": "formulario de prueba",
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 100841304,
+      "proceso": "pruebaGrillas2",
+      "nombre": "Prueba Grillas 2",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 111741386,
+      "proceso": "pruebagrillas2023",
+      "nombre": "Prueba Grillas",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
       "specPuntual": null
     },
     {
@@ -16501,6 +18770,17 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 1000810171,
+      "proceso": "pruebajonjon",
+      "nombre": "prueba browsers jon",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 100841201,
       "proceso": "pruebajuancarloscol",
       "nombre": "Prueba Juan Carlos",
@@ -16525,6 +18805,15 @@
       "modulos": [],
       "excluirDelRitualGenerico": true,
       "motivoExclusion": "formulario de prueba",
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 111741403,
+      "proceso": "pruebamarcelo",
+      "nombre": "prueba marcelo",
+      "modulos": [],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
       "specPuntual": null
     },
     {
@@ -16555,12 +18844,39 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 1125813942,
+      "proceso": "pruebamodalbauti",
+      "nombre": "pruebamodalbauti",
+      "modulos": [],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 1125315002,
       "proceso": "pruebamodalesbs5",
       "nombre": "https://serviciosfunerarias.jakemate.net:7020/abm/llamada_art",
       "modulos": [],
       "excluirDelRitualGenerico": true,
       "motivoExclusion": "formulario de prueba",
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 111741633,
+      "proceso": "pruebamodalesbs5jonn",
+      "nombre": "Prueba Modales BS5",
+      "modulos": [],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 111741378,
+      "proceso": "pruebanuevo",
+      "nombre": "prueba nuevo",
+      "modulos": [],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
       "specPuntual": null
     },
     {
@@ -16618,6 +18934,17 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 1000110355,
+      "proceso": "pruebareportepdf",
+      "nombre": "prueba de reporte pdf",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 111741553,
       "proceso": "pruebaRonnyhe",
       "nombre": "Prueba Ronnyhe",
@@ -16626,6 +18953,37 @@
       ],
       "excluirDelRitualGenerico": true,
       "motivoExclusion": "formulario de prueba",
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 111741382,
+      "proceso": "pruebartf",
+      "nombre": "prueba rtf",
+      "modulos": [],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 1002010209,
+      "proceso": "pruebas",
+      "nombre": "pruebas",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 1703413919,
+      "proceso": "pruebas_b",
+      "nombre": "prueba",
+      "modulos": [
+        "COMPRAS"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
       "specPuntual": null
     },
     {
@@ -16646,6 +19004,26 @@
       "modulos": [],
       "excluirDelRitualGenerico": true,
       "motivoExclusion": "formulario de prueba",
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 111741676,
+      "proceso": "pruebas-ada-vfs",
+      "nombre": "Pruebas ADA VFS",
+      "modulos": [],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 100841049,
+      "proceso": "pruebas10",
+      "nombre": "pruebas",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
       "specPuntual": null
     },
     {
@@ -16785,6 +19163,15 @@
       "modulos": [],
       "excluirDelRitualGenerico": true,
       "motivoExclusion": "formulario de prueba",
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 100841369,
+      "proceso": "pruebawerwer",
+      "nombre": "rwerwerwr",
+      "modulos": [],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
       "specPuntual": null
     },
     {
@@ -17118,11 +19505,31 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 111741669,
+      "proceso": "recetariocontrolprueba",
+      "nombre": "recetariocontrolprueba",
+      "modulos": [],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 100395044,
       "proceso": "recibir_cotizacion",
       "nombre": "Recibir Cotización",
       "modulos": [
         "COMPRAS"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 1125015065,
+      "proceso": "recibo_haberes",
+      "nombre": "Recibo de Haberes",
+      "modulos": [
+        "PERSONAL"
       ],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
@@ -17157,6 +19564,18 @@
       "modulos": [
         "CENTRAL",
         "ESTADISTICA"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 111741688,
+      "proceso": "reclutadores_vendedores",
+      "nombre": "Reclutadores Vendedores",
+      "modulos": [
+        "CENTRAL",
+        "VENTAS"
       ],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
@@ -17205,6 +19624,17 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 111741646,
+      "proceso": "recupero_saldos_favor_proveedor",
+      "nombre": "Recupero de saldos a favor Proveedor",
+      "modulos": [
+        "FONDOS"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 1002011701,
       "proceso": "reenvio_email_afiliaciones",
       "nombre": "Reenvio Masivo de Emails de Afiliaciones",
@@ -17223,6 +19653,17 @@
         "CENTRAL",
         "VENTAS",
         "SERVICIOS_SOCIALES"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 111741450,
+      "proceso": "refacturacion_comprobantes",
+      "nombre": "Refacturación de Comprobantes",
+      "modulos": [
+        "VENTAS"
       ],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
@@ -17311,6 +19752,15 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 1111111488,
+      "proceso": "registrarsiniestro",
+      "nombre": "-",
+      "modulos": [],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 100385159,
       "proceso": "registro_actividades_isla",
       "nombre": "Registro Actividades Isla",
@@ -17324,7 +19774,7 @@
     {
       "codProcesoSistema": 100385173,
       "proceso": "registro_descuento_rol",
-      "nombre": "Registro Descuento ROL",
+      "nombre": "Registro Descuento ROL Jk3",
       "modulos": [
         "CENTRAL",
         "PERSONAL"
@@ -17413,6 +19863,15 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 170421182,
+      "proceso": "registrotrabajo",
+      "nombre": "Registro de Trabajo",
+      "modulos": [],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 1111111653,
       "proceso": "reglas_apropiaciones",
       "nombre": "Reglas de apropiaciones",
@@ -17486,6 +19945,17 @@
         "CENTRAL",
         "VENTAS",
         "SERVICIOS_SOCIALES"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 100841065,
+      "proceso": "relacionar_planes_venta_modelos",
+      "nombre": "Relacionar Planes de Venta Modelo",
+      "modulos": [
+        "VENTAS"
       ],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
@@ -17582,6 +20052,17 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 112335176,
+      "proceso": "rep_analisis_cbrz",
+      "nombre": "ANALISIS DE COBRANZA POR FECHA DE COBRO",
+      "modulos": [
+        "ESTADISTICA"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 100395006,
       "proceso": "rep_anulacion_titulos",
       "nombre": "Reporte Anulación de Títulos",
@@ -17593,11 +20074,53 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 112335152,
+      "proceso": "rep_atenciones_medicas",
+      "nombre": "Reporte de Atenciones Médicas",
+      "modulos": [],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 112335179,
+      "proceso": "rep_auditoria_est_deuda",
+      "nombre": "Reporte de Auditoria Estado Deuda",
+      "modulos": [
+        "VENTAS"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 100395002,
       "proceso": "rep_cambio_estado_cred",
       "nombre": "Reporte Cambios de Estado Crédito",
       "modulos": [
         "VENTAS"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 112335164,
+      "proceso": "rep_cartera_cobros_haber",
+      "nombre": "Reporte Carteras - Cobros Haber",
+      "modulos": [
+        "FONDOS"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 112335163,
+      "proceso": "rep_generacion_ats",
+      "nombre": "Reporte Generación ATS",
+      "modulos": [
+        "COMPRAS"
       ],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
@@ -17620,6 +20143,28 @@
       "nombre": "Reporte Inhumación Cambio de Propuestas",
       "modulos": [
         "FUNERARIA"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 112335174,
+      "proceso": "rep_mascotas_pagados",
+      "nombre": "Reporte Mascotas Pagado",
+      "modulos": [
+        "CONTABILIDAD"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 112335168,
+      "proceso": "rep_mayor_contable_claude",
+      "nombre": "Reporte Mayor Contable CLAUDE",
+      "modulos": [
+        "ESTADISTICA"
       ],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
@@ -17718,6 +20263,17 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 112335172,
+      "proceso": "reporte_mayor_ia",
+      "nombre": "reporte mayor",
+      "modulos": [
+        "ESTADISTICA"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 111741526,
       "proceso": "reporte_medicos",
       "nombre": "Reporte de Médicos",
@@ -17734,6 +20290,17 @@
       "nombre": "Reporte Presupuesto x Año",
       "modulos": [
         "CONTABILIDAD"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 111741696,
+      "proceso": "reporte_proveedores",
+      "nombre": "Reporte Proveedores",
+      "modulos": [
+        "CENTRAL"
       ],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
@@ -17813,6 +20380,15 @@
       "codProcesoSistema": 1002011599,
       "proceso": "reporterendimientodesarrolladores",
       "nombre": "Reporte de Rendimiento de Desarrolladores",
+      "modulos": [],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 1125813939,
+      "proceso": "reportes_funeraria",
+      "nombre": "Reportes Funeraria",
       "modulos": [],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
@@ -18122,6 +20698,17 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 111741627,
+      "proceso": "retenciones_tem",
+      "nombre": "Retenciones TEM",
+      "modulos": [
+        "COMPRAS"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 100841234,
       "proceso": "Retiro_de_Contratos",
       "nombre": "Retiro de Contratos",
@@ -18282,11 +20869,33 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 111741628,
+      "proceso": "saldos_favor_clientes",
+      "nombre": "Saldos a Favor Clientes",
+      "modulos": [
+        "VENTAS"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 111741538,
       "proceso": "saldos_favor_proveedores",
       "nombre": "Saldos a Favor Proveedores",
       "modulos": [
-        "CENTRAL"
+        "COMPRAS"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 1125813951,
+      "proceso": "salidasFuneraria",
+      "nombre": "Salidas Funeraria",
+      "modulos": [
+        "FUNERARIA"
       ],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
@@ -18392,6 +21001,15 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 111741678,
+      "proceso": "seleccion_prospectos",
+      "nombre": "Seleccion de prospectos crm",
+      "modulos": [],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 111741396,
       "proceso": "seleccion_reporte_cremaciones",
       "nombre": "Seleccion de Reporte Cremaciones",
@@ -18473,6 +21091,17 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 112335178,
+      "proceso": "serv_pend_x_descargar",
+      "nombre": "Servicios Pendientes por Descargar",
+      "modulos": [
+        "PARQUE"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 1111111667,
       "proceso": "servicios",
       "nombre": "Servicios",
@@ -18509,6 +21138,26 @@
       "nombre": "Servicios para Firmas Futuro",
       "modulos": [
         "FUNERARIA"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 111741659,
+      "proceso": "servidor_jk3",
+      "nombre": "Servidores de JK3",
+      "modulos": [],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 100841125,
+      "proceso": "sesion",
+      "nombre": "Sesion jk3",
+      "modulos": [
+        "CENTRAL"
       ],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
@@ -18670,6 +21319,17 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 100841095,
+      "proceso": "sf_resumen",
+      "nombre": "sf_resumen",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 1120810217,
       "proceso": "signos_vitales",
       "nombre": "Signos Vitales",
@@ -18812,6 +21472,18 @@
       "nombre": "Solicitudes de polizas",
       "modulos": [
         "VENTAS"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 111741667,
+      "proceso": "solicitudes_posibles_editar",
+      "nombre": "solicitudes disponibles para editar",
+      "modulos": [
+        "VENTAS",
+        "SERVICIOS_SOCIALES"
       ],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
@@ -19228,6 +21900,15 @@
       "modulos": [],
       "excluirDelRitualGenerico": true,
       "motivoExclusion": "formulario de prueba",
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 100841361,
+      "proceso": "TestBrowFranco",
+      "nombre": "Prueba Franco Browser",
+      "modulos": [],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
       "specPuntual": null
     },
     {
@@ -19747,6 +22428,37 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 111741644,
+      "proceso": "tipos_vendedores",
+      "nombre": "Tipos Vendedores",
+      "modulos": [
+        "COMPRAS",
+        "CONTABILIDAD",
+        "FONDOS",
+        "PARQUE",
+        "PERSONAL",
+        "STOCK",
+        "VENTAS",
+        "FUNERARIA",
+        "SERVICIOS_SOCIALES",
+        "ESTADISTICA"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 111741649,
+      "proceso": "tipos_vendedoresb",
+      "nombre": "prueba bauti",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 1008010167,
       "proceso": "TiposColaciones",
       "nombre": "Tipos Colaciones",
@@ -20082,6 +22794,28 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 1000010143,
+      "proceso": "turnosmalo1",
+      "nombre": "Turnos",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 1000010144,
+      "proceso": "turnosmalo2",
+      "nombre": "Turnos",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 1000010255,
       "proceso": "turnosmedico",
       "nombre": "Turnos Medico",
@@ -20199,6 +22933,17 @@
       "nombre": "Unir Cobradores Repetidos",
       "modulos": [
         "VENTAS"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 111741645,
+      "proceso": "unir_empleados_repetidos",
+      "nombre": "Unir Empleados Repetidos",
+      "modulos": [
+        "PERSONAL"
       ],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
@@ -20331,6 +23076,19 @@
       "proceso": "unir_zonas_cobranza_repetidos",
       "nombre": "Unir Zonas Cobranza Repetidas",
       "modulos": [
+        "VENTAS"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 1123910236,
+      "proceso": "updatecatvendedor",
+      "nombre": "Gestión de Categorías de Vendedores",
+      "modulos": [
+        "CENTRAL",
+        "PERSONAL",
         "VENTAS"
       ],
       "excluirDelRitualGenerico": false,
@@ -20670,6 +23428,17 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 111741679,
+      "proceso": "ver_grupo_afiliados",
+      "nombre": "ver grupo de afiliados",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 100841265,
       "proceso": "ver_movimientos_fondos",
       "nombre": "Ver Movimientos de Fondos",
@@ -20707,6 +23476,15 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 1123530007,
+      "proceso": "verCertificadosAutogestion",
+      "nombre": "Ver Certificados de Cliente",
+      "modulos": [],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 100841404,
       "proceso": "verDatosClientes",
       "nombre": "Ver Datos Clientes",
@@ -20724,6 +23502,17 @@
       "modulos": [
         "CENTRAL",
         "FONDOS",
+        "VENTAS"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 112335171,
+      "proceso": "verificaodr_contrato_cliente_ia",
+      "nombre": "Verificador Contraro IA",
+      "modulos": [
         "VENTAS"
       ],
       "excluirDelRitualGenerico": false,
@@ -20793,6 +23582,17 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 100841346,
+      "proceso": "viva_la_libertad",
+      "nombre": "Viva la libertad",
+      "modulos": [
+        "CENTRAL"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 100841024,
       "proceso": "vss_paso1",
       "nombre": "paso1",
@@ -20844,6 +23644,15 @@
       "modulos": [
         "VENTAS"
       ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 1123530006,
+      "proceso": "WebservicesADAVFS",
+      "nombre": "Webservices ADA VFS",
+      "modulos": [],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
       "specPuntual": null
@@ -20987,6 +23796,24 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 111741656,
+      "proceso": "workflow_flujos",
+      "nombre": "workflow_flujos",
+      "modulos": [],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 111741642,
+      "proceso": "workflowflujos",
+      "nombre": "workflowflujos",
+      "modulos": [],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 111741418,
       "proceso": "xml_contabilidad",
       "nombre": "xml_contabilidad",
@@ -21044,6 +23871,15 @@
       "modulos": [
         "SERVICIOS_SOCIALES"
       ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 1115613918,
+      "proceso": "zfromprueba",
+      "nombre": "zfromprueba",
+      "modulos": [],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
       "specPuntual": null

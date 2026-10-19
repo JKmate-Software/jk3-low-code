@@ -1,3 +1,9 @@
+-- DATOS DE PRUEBA -- NO EJECUTAR EN PRODUCCION
+-- Base destino: entorno de desarrollo   |   Change: openspec/changes/archive/2026-09-07-helpdesk-portal-markdown-versionado
+-- Limpieza: NO es idempotente (no chequea existencia) -- reejecutarlo duplica los articulos.
+--           Para volver atras: DELETE de ARTICULOS_HELPDESK_VERSIONES y ARTICULOS_HELPDESK
+--           WHERE SLUG IN (test-articulo-multiples-versiones, test-articulo-version-unica).
+--
 -- Fixtures de testing para el change helpdesk-portal-markdown-versionado.
 -- Crea 2 articulos de prueba en ARTICULOS_HELPDESK / ARTICULOS_HELPDESK_VERSIONES para que
 -- los specs de Playwright (playwright/specs/helpDesk.spec.js) tengan datos reales contra los

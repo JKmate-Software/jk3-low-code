@@ -1,3 +1,9 @@
+-- DATOS DE PRUEBA -- NO EJECUTAR EN PRODUCCION
+-- Base destino: entorno de desarrollo   |   Change: fix-helpdesk-warning-titulo-duplicado
+-- Limpieza: NO es idempotente (no chequea existencia) -- reejecutarlo duplica la version.
+--           Para volver atras: DELETE FROM ARTICULOS_HELPDESK_VERSIONES
+--           WHERE COD_ARTICULO_HELPDESK = 16 AND NRO_VERSION = 4.
+--
 -- Fixture para el change fix-helpdesk-warning-titulo-duplicado.
 -- Agrega una version nueva (v4, Publicada) al articulo de prueba existente
 -- test-articulo-multiples-versiones (COD_ARTICULO_HELPDESK = 16) para poder validar en esta
@@ -10,7 +16,7 @@
 -- test de audiencia Dev). Se agrega v4 como version nueva, no se pisa ninguna existente.
 --
 -- Usuario creador reutilizado: COD_USUARIO_CREADOR = 2231 (mismo usuario que las demas versiones
--- de este articulo de prueba, ver db-scripts/helpDesk/aplicados/20260907-fixtures-testing-versionado.sql).
+-- de este articulo de prueba, ver db-scripts/helpDesk/datos-prueba/fixtures-testing-versionado.sql).
 
 INSERT INTO ARTICULOS_HELPDESK_VERSIONES
   (COD_ARTICULO_HELPDESK, NRO_VERSION, CONTENIDO, ESTADO, ORIGEN_VERSION, NOTAS_VERSION,

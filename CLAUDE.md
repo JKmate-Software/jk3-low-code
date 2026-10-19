@@ -90,11 +90,13 @@ pero no deberían sorprenderte):
   lectura fresca (buscar el `ID` puntual en el archivo en vez de listar el árbol completo con
   `obtener_estado_formulario`, salvo que no tengas el VFS montado).
 - **Seguridad de datos**: ningún DDL (crear/alterar tabla, procedure, vista, trigger, índice) ni
-  `INSERT` se ejecuta contra la base fuera de este flujo (detalle en `db-scripts/README.md` y
-  `docs/automatizacion-modificaciones-bd.md`):
+  `INSERT` se ejecuta contra la base fuera de este flujo (detalle en `db-scripts/README.md`):
   - Cuando un change de OpenSpec implica crear/modificar un objeto de BD, `jkmate-propose` escribe el
     SQL completo en `db-scripts/<NombreFormulario>/pendientes/<nombre>.sql` y la task lo referencia (si
     el change toca más de un formulario, algo raro, preguntar al desarrollador dónde ubicarlo).
+  - `db-scripts/<Formulario>/` también tiene `rollback/` (estado previo, extraído antes de cualquier
+    cambio destructivo sobre algo existente) y `datos-prueba/` (fixtures descartables, fuera de este
+    flujo). Ver `db-scripts/README.md`.
   - **La confirmación explícita del programador es obligatoria** antes de ejecutar: `jkmate-apply`
     muestra todos los `.sql` del change en `pendientes/` (lista y contenido actual) y un solo ok
     autoriza el grupo. No valen la aprobación del change ni un "seguí" genérico; cualquier cambio en el
@@ -124,6 +126,8 @@ pero no deberían sorprenderte):
   `dependencias/dependencias.json`): solo se detectan/linkean a pedido o ante indicio concreto, nunca
   de forma automática, y siempre mostrando una tabla + pidiendo confirmación explícita antes de
   linkear.
+- **Preferencias de diseño del proyecto** (qué control usar, validaciones, patrones de eventos,
+  grillas, SPs y mensajes): `docs/convenciones/preferencias-formularios.md`.
 
 `databases/<base>/` (gitignorado) es una copia **de solo lectura** de formularios de *otras* bases
 (clientes como Plenitud u Honduras), bajada a mano por el desarrollador con el complemento de VS Code
