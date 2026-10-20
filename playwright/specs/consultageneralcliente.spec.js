@@ -51,6 +51,19 @@ async function celdaPorCampo(page, filaLocator, campo) {
   throw new Error(`No se encontro columna con data-campo="${campo}" en GRILLAHOJA2`);
 }
 
+// Version generica de celdaPorCampo para grillas sin clon de thead (GrillaServiciosContratos,
+// GRILLA_SERV_SEPELIO): el thead real vive en la misma tabla que el tbody.
+async function celdaPorCampoGrilla(page, grillaId, filaLocator, campo) {
+  const headers = page.locator(`#${grillaId} thead tr`).first().locator('th');
+  const total = await headers.count();
+  for (let i = 0; i < total; i++) {
+    if ((await headers.nth(i).getAttribute('data-campo')) === campo) {
+      return filaLocator.locator('td').nth(i);
+    }
+  }
+  throw new Error(`No se encontro columna con data-campo="${campo}" en #${grillaId}`);
+}
+
 test('columna Fallecimiento de GRILLAHOJA2 muestra la fecha para un titular con CLIENTES.FECHA_FALLECIMIENTO cargada', async ({ page }) => {
   await abrirFormPlenitest(page);
   await buscarClientePorCodigo(page, COD_CLIENTE_CON_FALLECIMIENTO);
@@ -77,6 +90,49 @@ test('columna Fallecimiento de GRILLAHOJA2 queda vacia para un titular sin falle
 
   const celda = await celdaPorCampo(page, fila, 'FECHA_FALLECIMIENTO');
   await expect(celda).toHaveText('');
+});
+
+// Mismo cliente COD_CLIENTE_CON_FALLECIMIENTO (6627231): su unico contrato (COD_CONTRATO=14927)
+// tiene un servicio de sepelio asociado con COD_TIPO_SERVICIO="ANCLAS" (verificado por query_database
+// contra LIST_SERVSEP_CONTRATO_X_CLI(6627231) al implementar el change
+// fl-consulta-general-cliente-tipo-servicio-inhumaciones). La fila se identifica por el nombre del
+// extinto en la columna Extintos, unico para este cliente en la instancia.
+test('pestaña Servicios Contratos: columna Tipo Servicio muestra el tipo de servicio otorgado cuando el contrato tiene servicio de sepelio asociado', async ({ page }) => {
+  await abrirFormPlenitest(page);
+  await buscarClientePorCodigo(page, COD_CLIENTE_CON_FALLECIMIENTO);
+
+  await page.locator('#TAB_CONTROL_FORM_10020268').click();
+
+  const grilla = page.locator('#GrillaServiciosContratos');
+  const headerTipoServicio = grilla.locator('th[data-campo="TIPO_SERVICIO_OTORGADO"]').first();
+  await expect(headerTipoServicio).toBeVisible();
+  await expect(headerTipoServicio).toContainText('Tipo Servicio');
+
+  const fila = grilla.locator('tbody tr', { hasText: 'GOMEZ CANO DEBORA DEL SOCORRO' });
+  await expect(fila).toHaveCount(1);
+
+  const celda = await celdaPorCampoGrilla(page, 'GrillaServiciosContratos', fila, 'TIPO_SERVICIO_OTORGADO');
+  await expect(celda).toHaveText('ANCLAS');
+});
+
+// Mismo cliente: ObtenerSerSepXCliente(6627231) devuelve un unico servicio de sepelio
+// (COD_SERVICIO_SEPELIO=166367) con TIPO_SERVICIO poblado tras el join agregado a
+// TIPO_SERVICIO. La fila se identifica por el nombre del fallecido, unico para este cliente.
+test('pestaña Serv. sepelio: columna Tipo servicio queda poblada en vez de vacia', async ({ page }) => {
+  await abrirFormPlenitest(page);
+  await buscarClientePorCodigo(page, COD_CLIENTE_CON_FALLECIMIENTO);
+
+  await page.locator('#TAB_CONTROL_FORM_11250502').click();
+
+  const grilla = page.locator('#GRILLA_SERV_SEPELIO');
+  const headerTipoServicio = grilla.locator('th[data-campo="TIPO_SERVICIO"]').first();
+  await expect(headerTipoServicio).toBeVisible();
+
+  const fila = grilla.locator('tbody tr', { hasText: 'GOMEZ CANO' });
+  await expect(fila).toHaveCount(1);
+
+  const celda = await celdaPorCampoGrilla(page, 'GRILLA_SERV_SEPELIO', fila, 'TIPO_SERVICIO');
+  await expect(celda).not.toHaveText('');
 });
 
 // Datos reales de DESARROLLO (relevados con una query de solo lectura contra CONTRATOS_CLIENTES /
