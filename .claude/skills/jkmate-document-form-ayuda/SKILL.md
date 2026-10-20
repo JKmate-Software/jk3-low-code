@@ -37,7 +37,10 @@ mezcladas con la vigente (visto en vivo: un proceso con 3 ediciones de su cabece
 texto corrupto "???????" que ya había sido corregido en la versión siguiente) -- por eso el paso 3 nunca
 arma esa resolución de versión a mano, siempre usa el procedure que ya la resuelve:
 
-1. **Descubrir qué linaje(s) de ayuda asistida existen para el proceso** (`query_database`, solo lectura,
+Todas las consultas de este paso y del paso 7 van por `firebird-lectura` según
+`.claude/skills/_shared/firebird-mcp.md`.
+
+1. **Descubrir qué linaje(s) de ayuda asistida existen para el proceso** (`firebird-lectura`,
    trae únicamente el código de linaje, sin contenido -- el contenido correcto se trae en el paso
    siguiente):
 
@@ -119,6 +122,11 @@ Igual que `jkmate-document-form` -- no reordenar, no agregar secciones nuevas, y
 sección inventando contenido que no surge de la fuente (pasos 3/4); si algo no aplica o no hay
 información, decilo explícito en el artículo en vez de dejarlo vacío o forzarlo.
 
+`P_CONTENIDO` **nunca** empieza con un título `# ...` -- el portal ya renderiza `P_TITULO` como
+encabezado del artículo, así que un `#` al inicio del Markdown duplica el título visualmente. El
+contenido arranca directo en la primera sección (`## ¿Para qué sirve este formulario?` o
+`## Reglas de negocio`, según audiencia).
+
 ### Guía de usuario/cliente (`P_AUDIENCIA=0`)
 
 Lenguaje llano, sin tecnicismos de JK3. Exactamente estas ocho secciones, en este orden:
@@ -132,6 +140,12 @@ Lenguaje llano, sin tecnicismos de JK3. Exactamente estas ocho secciones, en est
 7. Errores comunes y validaciones
 8. Recomendaciones / buenas prácticas
 
+Cuando una de estas secciones no tiene información en la fuente, decilo con una frase neutra
+orientada al cliente (ej. "No hay información disponible.") -- **nunca** nombrando "la ayuda
+asistida" ni ninguna otra tabla/mecanismo interno de JK3, porque el cliente que lee este documento
+no sabe qué es eso. Esa referencia interna sí es válida en la guía técnica (audiencia Devs), donde
+"la ayuda asistida no describe..." es una nota de fuente legítima para otro desarrollador.
+
 ### Guía técnica/dev (`P_AUDIENCIA=1`)
 
 Solo estas dos secciones, nada más:
@@ -142,7 +156,7 @@ Solo estas dos secciones, nada más:
 ## 7. Categoría del artículo (`P_SLUG_CATEGORIA`)
 
 La tool falla (`RESULTADO=0`) si la categoría no existe -- no la crea sola. Consultá las categorías
-existentes (por ejemplo `query_database` sobre `CAT_ARTICULOS_HELPDESK`) y elegí entre las que ya
+existentes (por ejemplo, un `SELECT` sobre `CAT_ARTICULOS_HELPDESK` con `firebird-lectura`) y elegí entre las que ya
 existen. Si ninguna encaja con claridad, preguntale al desarrollador cuál usar -- nunca asumas ni pidas
 crear una categoría nueva vos mismo.
 
@@ -182,6 +196,8 @@ parcial, cuántos se omitieron y por qué.
 - Nunca inventes un `P_SLUG_CATEGORIA` que no exista, ni pidas crear una categoría nueva por tu cuenta.
 - Nunca inventes contenido para una sección (de cualquiera de los dos documentos) que no surja de la
   ayuda asistida o de la fuente complementaria del paso 4 -- decilo explícito si falta.
+- Nunca empieces `P_CONTENIDO` con un título `# ...` -- el portal ya renderiza `P_TITULO`, duplicarlo
+  en el contenido lo muestra dos veces.
 - No proceses formularios en paralelo: cada uno completa su propio ciclo de confirmación antes de pasar
   al siguiente.
 - No asumas el nombre ni los parámetros de las tools del MCP de documentación de memoria si en algún
