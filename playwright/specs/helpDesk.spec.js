@@ -18,6 +18,14 @@ const FORMULARIO = '1125813947-helpDesk';
 const SLUG_MULTIPLES_VERSIONES = 'test-articulo-multiples-versiones';
 const SLUG_VERSION_UNICA = 'test-articulo-version-unica';
 
+// Fixtures creados por db-scripts/helpDesk/aplicados/20261015-fixtures-testing-articulos-xproceso.sql:
+// - COD_PROCESO_SISTEMA 1002011566 (ingreso_reclamo): 1 solo articulo publicado ('test-articulo-proceso-unico').
+// - COD_PROCESO_SISTEMA 170421171 (emisionreclamo): 2 articulos publicados ('test-articulo-proceso-multiple-a'/'-b').
+// - COD_PROCESO_SISTEMA 1125813947 (helpDesk, el propio formulario): sin articulos asociados a proposito.
+const COD_PROCESO_UN_ARTICULO = 1002011566;
+const COD_PROCESO_MULTIPLES_ARTICULOS = 170421171;
+const COD_PROCESO_SIN_ARTICULOS = 1125813947;
+
 // El portal resuelve la audiencia (Cliente=0/Dev=1) leyendo window.PORTAL_AUDIENCIA (o
 // document.body.dataset.audiencia) en resolverAudienciaSegura(), sin que este formulario
 // tenga ningun mecanismo propio de login/permiso para simularla de otra forma. Forzarla via
@@ -32,6 +40,13 @@ async function abrirArticulo(page, slug, { version } = {}) {
   const { baseUrl } = loadConfig(INSTANCIA);
   const params = new URLSearchParams({ view: 'articulo', slug });
   if (version !== undefined) params.set('version', String(version));
+  await page.goto(`${baseUrl}/abm/helpDesk?${params.toString()}`, { waitUntil: 'networkidle' });
+}
+
+async function abrirPorProceso(page, codProcesoSistema) {
+  await abrirFormulario({ page, instancia: INSTANCIA, formulario: FORMULARIO });
+  const { baseUrl } = loadConfig(INSTANCIA);
+  const params = new URLSearchParams({ codProcesoSistema: String(codProcesoSistema) });
   await page.goto(`${baseUrl}/abm/helpDesk?${params.toString()}`, { waitUntil: 'networkidle' });
 }
 
@@ -150,5 +165,42 @@ test.describe('helpDesk - render de Markdown', () => {
 
     // El parrafo posterior al bloque de advertencia sigue renderizando sin regresiones.
     await expect(page.locator('#articulo-container')).toContainText('Este párrafo debería seguir renderizando con normalidad');
+  });
+});
+
+test.describe('helpDesk - apertura de articulo(s) por codProcesoSistema', () => {
+  test('con un solo articulo asociado, redirige directo a la vista de articulo sin listado intermedio', async ({ page }) => {
+    await abrirPorProceso(page, COD_PROCESO_UN_ARTICULO);
+
+    await expect(page).toHaveURL(/view=articulo/);
+    await expect(page).toHaveURL(/slug=test-articulo-proceso-unico/);
+    await expect(page.locator('#articuloView')).toBeVisible();
+    await expect(page.locator('#categoriaView')).toBeHidden();
+    await expect(page.locator('#articulo-container')).toContainText('Articulo unico de proceso');
+  });
+
+  test('con multiples articulos asociados, muestra un listado con una tarjeta por articulo', async ({ page }) => {
+    await abrirPorProceso(page, COD_PROCESO_MULTIPLES_ARTICULOS);
+
+    await expect(page.locator('#categoriaView')).toBeVisible();
+    await expect(page.locator('#articuloView')).toBeHidden();
+    await expect(page.locator('#subcategoriasList')).toBeHidden();
+    await expect(page.locator('#catTitle')).toContainText('Artículos relacionados');
+
+    const items = page.locator('#articulosList .articulo-item');
+    await expect(items).toHaveCount(2);
+    await expect(items.nth(0)).toContainText('Articulo proceso multiple A');
+    await expect(items.nth(1)).toContainText('Articulo proceso multiple B');
+  });
+
+  test('sin articulos asociados al proceso, muestra un estado vacio sin error de consola ni vista en blanco', async ({ page }) => {
+    const erroresConsola = [];
+    page.on('pageerror', (err) => erroresConsola.push(err));
+
+    await abrirPorProceso(page, COD_PROCESO_SIN_ARTICULOS);
+
+    await expect(page.locator('#categoriaView')).toBeVisible();
+    await expect(page.locator('#articulosList')).toContainText('No hay artículos de ayuda para este proceso todavía');
+    expect(erroresConsola).toHaveLength(0);
   });
 });
