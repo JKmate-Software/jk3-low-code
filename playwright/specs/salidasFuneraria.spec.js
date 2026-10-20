@@ -174,6 +174,51 @@ test('la columna Vehículo / Empleado muestra únicamente los pares que vienen e
   await expect(pares.nth(0).locator('.sf-empleado')).toHaveText('GONZALEZ RODRIGUEZ MARIA ISABEL');
 });
 
+// NOTA (change fl-mostrar-funcion-empleado-salidas-destino-final): la función del operador
+// (FUNCIONES_OPERACIONES_SERV_SEP.DESCRIPCION) se compone 100% en PROC_GET_SALIDAS_FUN_DIA, como
+// sufijo "[<función>]" dentro del mismo segmento de empleado del VEHICULO_EMPLEADO -- el front-end
+// (sfPares/sfArmarFilaVehiculos) no cambia, sigue separando cada par por " | " sin conocer la
+// función. Este caso cubre que ese sufijo se muestra tal cual llega, con o sin función cargada.
+test('la columna Vehículo / Empleado muestra la función del operador cuando viene en el sufijo de VEHICULO_EMPLEADO', async ({ page }) => {
+  const filas = [
+    { HORA_SALIDA: '2026-01-10T09:00:00', TIPO_SALIDA: 'Cierre', NOMBRE_EXTINTO: 'Rojas Delgado Pedro Antonio', VEHICULO_EMPLEADO: 'CAMIONETA MERCEDES BENZ SPRINTER AB123CD | GONZALEZ RODRIGUEZ MARIA ISABEL [Chofer] ; BUSETA MERCEDES TJZ560 | HERRERA RUEDA MARIA ISABEL', ORIGEN: 'SALA VELATORIA CENTRAL', DESTINO: 'CEMENTERIO PARQUE MEMORIAL DEL NORTE' },
+  ];
+
+  await mockearSalidas(page, filas);
+  await abrirFormulario({ page, instancia: INSTANCIA, formulario: FORMULARIO });
+
+  const pares = page.locator('#sfFilas .sf-fila-grid.sf-fila').first().locator('.sf-vehiculo-par');
+  await expect(pares).toHaveCount(2);
+  await expect(pares.nth(0).locator('.sf-empleado')).toHaveText('GONZALEZ RODRIGUEZ MARIA ISABEL [Chofer]');
+  await expect(pares.nth(1).locator('.sf-empleado')).toHaveText('HERRERA RUEDA MARIA ISABEL');
+});
+
+// NOTA (change fl-truncar-nombre-empleado-salidas-funeraria): el truncamiento del nombre del
+// empleado (primera palabra de APELLIDO + primera palabra de NOMBRE) vive 100% en la subquery de
+// VEHICULO_EMPLEADO de PROC_GET_SALIDAS_FUN_DIA -- el front-end (sfPares/sfArmarFilaVehiculos)
+// no cambia, sigue separando por " | " y mostrando el segmento tal cual llega. Como esta suite
+// mockea la respuesta del webservice, este caso no ejercita el truncamiento en sí (eso ya se
+// verificó releyendo el DDL aplicado, extract_ddl, task 1.3 del change); lo que sí cubre es que la
+// grilla muestra sin alterar el nombre ya truncado que entrega el SP, incluyendo los casos límite
+// "Sin empleado" y apellido/nombre de una sola palabra (que el SP deja igual, sin truncar nada).
+test('la columna Vehículo / Empleado muestra el nombre del empleado ya truncado (o los casos límite) tal cual llega del SP', async ({ page }) => {
+  const filas = [
+    { HORA_SALIDA: '2026-01-10T09:00:00', TIPO_SALIDA: 'Cierre', NOMBRE_EXTINTO: 'Rojas Delgado Pedro Antonio', VEHICULO_EMPLEADO: 'CAMIONETA MERCEDES BENZ SPRINTER AB123CD | GONZALEZ MARIA [Chofer] ; BUSETA MERCEDES TJZ560 | Sin empleado ; AUTO TRES XYZ999 | PEREZ JUAN', ORIGEN: 'SALA VELATORIA CENTRAL', DESTINO: 'CEMENTERIO PARQUE MEMORIAL DEL NORTE' },
+  ];
+
+  await mockearSalidas(page, filas);
+  await abrirFormulario({ page, instancia: INSTANCIA, formulario: FORMULARIO });
+
+  const pares = page.locator('#sfFilas .sf-fila-grid.sf-fila').first().locator('.sf-vehiculo-par');
+  await expect(pares).toHaveCount(3);
+  // Apellido "GONZALEZ RODRIGUEZ" + nombre "MARIA ISABEL" truncado a "GONZALEZ MARIA" por el SP.
+  await expect(pares.nth(0).locator('.sf-empleado')).toHaveText('GONZALEZ MARIA [Chofer]');
+  // Operador sin empleado asociado: el SP deja el fallback 'Sin empleado'.
+  await expect(pares.nth(1).locator('.sf-empleado')).toHaveText('Sin empleado');
+  // Apellido y nombre de una sola palabra: el SP no trunca nada, queda igual.
+  await expect(pares.nth(2).locator('.sf-empleado')).toHaveText('PEREZ JUAN');
+});
+
 // NOTA (change fl-origen-dinamico-refresh-salidas-fun-dia): igual que el caso de
 // VEHICULO_EMPLEADO más arriba, la resolución de ORIGEN (SALAS_SEPELIO.NOMBRE vs
 // LOCALIDADES.NOMBRE cuando la sala es 'DOMICILIO PARTICULAR') vive 100% en el subquery de
@@ -196,6 +241,38 @@ test('la columna Origen muestra el nombre de sala o el nombre de localidad, seg�
 
   await expect(filasLocator.nth(0).locator('.sf-origen')).toHaveText('SALA VELATORIA CENTRAL');
   await expect(filasLocator.nth(1).locator('.sf-origen')).toHaveText('MEDELLIN');
+});
+
+// change fl-concatenar-lugar-inhumacion-destino-salidas-funeraria: el sufijo "[<lugar inhumación>]"
+// se compone 100% en PROC_GET_SALIDAS_FUN_DIA (LEFT JOIN LUGARES_INHUMACIONES) -- el front-end
+// (.sf-destino) solo pinta el string DESTINO que ya le llega armado (ver FORM_SCRIPTS.js). Como esta
+// suite mockea la respuesta del webservice, este caso no ejercita el JOIN/COALESCE del procedure; eso
+// ya se verificó releyendo el DDL aplicado (extract_ddl, task 1.1/1.2 del change). Lo que sí cubre es
+// que la columna Destino muestra tal cual el sufijo que llega, y que su ausencia no deja corchetes.
+test('la columna Destino muestra el sufijo de lugar de inhumación cuando el SP lo incluye', async ({ page }) => {
+  const filas = [
+    { HORA_SALIDA: '2026-01-10T08:00:00', TIPO_SALIDA: 'Cierre', NOMBRE_EXTINTO: 'Perez Fernandez Juan Ramon', VEHICULO_EMPLEADO: 'CAMIONETA MERCEDES BENZ SPRINTER AB123CD | GONZALEZ RODRIGUEZ MARIA ISABEL', ORIGEN: 'SALA VELATORIA CENTRAL', DESTINO: 'CEMENTERIO PARQUE MEMORIAL DEL NORTE [Panteón Familia Gonzalez, Lote 42]' },
+  ];
+
+  await mockearSalidas(page, filas);
+  await abrirFormulario({ page, instancia: INSTANCIA, formulario: FORMULARIO });
+
+  const filasLocator = page.locator('#sfFilas .sf-fila-grid.sf-fila');
+  await expect(filasLocator).toHaveCount(1);
+  await expect(filasLocator.nth(0).locator('.sf-destino')).toHaveText('CEMENTERIO PARQUE MEMORIAL DEL NORTE [Panteón Familia Gonzalez, Lote 42]');
+});
+
+test('la columna Destino no muestra sufijo cuando el servicio no tiene lugar de inhumación cargado', async ({ page }) => {
+  const filas = [
+    { HORA_SALIDA: '2026-01-10T08:00:00', TIPO_SALIDA: 'Cierre', NOMBRE_EXTINTO: 'Perez Fernandez Juan Ramon', VEHICULO_EMPLEADO: 'CAMIONETA MERCEDES BENZ SPRINTER AB123CD | GONZALEZ RODRIGUEZ MARIA ISABEL', ORIGEN: 'SALA VELATORIA CENTRAL', DESTINO: 'CEMENTERIO PARQUE MEMORIAL DEL NORTE' },
+  ];
+
+  await mockearSalidas(page, filas);
+  await abrirFormulario({ page, instancia: INSTANCIA, formulario: FORMULARIO });
+
+  const filasLocator = page.locator('#sfFilas .sf-fila-grid.sf-fila');
+  await expect(filasLocator).toHaveCount(1);
+  await expect(filasLocator.nth(0).locator('.sf-destino')).toHaveText('CEMENTERIO PARQUE MEMORIAL DEL NORTE');
 });
 
 test('resalta con parpadeo solo la fila Cierre próxima a partir (dentro de 30 minutos y no pasada)', async ({ page }) => {
@@ -224,11 +301,130 @@ test('resalta con parpadeo solo la fila Cierre próxima a partir (dentro de 30 m
   await expect(filasLocator.nth(0).locator('.sf-observaciones')).not.toHaveClass(/sf-fila--proxima/);
 });
 
-test('muestra la fila de observaciones de destino final solo para los servicios que la tienen cargada', async ({ page }) => {
+// COD_SERVICIO_SEPELIO viaja como data-attribute (invisible en UI, ver design.md del change
+// fl-salidas-funeraria-doble-clic-servicio-sepelio) y el doble clic reproduce la misma lógica que
+// el botón de funeraria_calendario_cierre: Get_Serv_Sep_Fecha -> guardar FILTRO_SS en sesión ->
+// recién ahí abrir /abm/consulta_serv_sepelio en una pestaña nueva.
+function mockearGetServSepFecha(page, { status = 200, body } = {}) {
+  return page.route('**/webservice/wsmetodo', async (route) => {
+    const postData = route.request().postData();
+    if (bodyIncluyeMetodo(postData, 'PROC_GET_SALIDAS_FUN_DIA')) {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ resultado: { Table: FILAS_CON_COD_SERVICIO }, codError: 0, error: '', tipo: 'dataset' }),
+      });
+      return;
+    }
+    if (bodyIncluyeMetodo(postData, 'Get_Serv_Sep_Fecha')) {
+      if (status !== 200) {
+        await route.fulfill({ status, body: 'error simulado' });
+        return;
+      }
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(body),
+      });
+      return;
+    }
+    await route.continue();
+  });
+}
+
+const FILAS_CON_COD_SERVICIO = [
+  { HORA_SALIDA: '2026-01-10T08:00:00', TIPO_SALIDA: 'Cierre', NOMBRE_EXTINTO: 'Perez Fernandez Juan Ramon', VEHICULO_EMPLEADO: 'CAMIONETA MERCEDES BENZ SPRINTER AB123CD | GONZALEZ RODRIGUEZ MARIA ISABEL', ORIGEN: 'SALA VELATORIA CENTRAL', DESTINO: 'CEMENTERIO PARQUE MEMORIAL DEL NORTE', COD_SERVICIO_SEPELIO: 60646 },
+];
+
+const FILAS_SIN_COD_SERVICIO = [
+  { HORA_SALIDA: '2026-01-10T08:00:00', TIPO_SALIDA: 'Cierre', NOMBRE_EXTINTO: 'Perez Fernandez Juan Ramon', VEHICULO_EMPLEADO: 'CAMIONETA MERCEDES BENZ SPRINTER AB123CD | GONZALEZ RODRIGUEZ MARIA ISABEL', ORIGEN: 'SALA VELATORIA CENTRAL', DESTINO: 'CEMENTERIO PARQUE MEMORIAL DEL NORTE', COD_SERVICIO_SEPELIO: null },
+];
+
+test('doble clic sobre una fila abre consulta_serv_sepelio filtrado por el servicio de esa fila', async ({ page }) => {
+  await mockearGetServSepFecha(page, {
+    body: {
+      resultado: {
+        Table: [{
+          FECHA_SERVICIO: '2026-01-10',
+          COD_SUCURSAL: 1,
+          SUCURSAL: 'SUCURSAL CENTRAL',
+          NOMBRE_EXTINTO: 'Juan Ramon',
+          APELLIDO_EXTINTO: 'Perez',
+          APELLIDO_MATERNO_EXTINTO: 'Fernandez',
+          COD_TIPO_SERVICIO: 1,
+          TIPO_SERVICIO: 'Sepelio',
+          CODIGO: 60646,
+        }],
+      },
+      codError: 0,
+      error: '',
+      tipo: 'dataset',
+    },
+  });
+
+  await abrirFormulario({ page, instancia: INSTANCIA, formulario: FORMULARIO });
+
+  const fila = page.locator('#sfFilas .sf-fila-grid.sf-fila').first();
+  await expect(fila).toHaveCount(1);
+
+  const [popup] = await Promise.all([
+    page.waitForEvent('popup'),
+    fila.dblclick(),
+  ]);
+  await popup.waitForLoadState();
+
+  expect(popup.url()).toContain('/abm/consulta_serv_sepelio');
+});
+
+test('doble clic sobre una fila sin COD_SERVICIO_SEPELIO no abre consulta_serv_sepelio', async ({ page }) => {
+  await page.route('**/webservice/wsmetodo', async (route) => {
+    const postData = route.request().postData();
+    if (bodyIncluyeMetodo(postData, 'PROC_GET_SALIDAS_FUN_DIA')) {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ resultado: { Table: FILAS_SIN_COD_SERVICIO }, codError: 0, error: '', tipo: 'dataset' }),
+      });
+      return;
+    }
+    await route.continue();
+  });
+
+  let seAbrioPestana = false;
+  page.on('popup', () => { seAbrioPestana = true; });
+
+  await abrirFormulario({ page, instancia: INSTANCIA, formulario: FORMULARIO });
+
+  const fila = page.locator('#sfFilas .sf-fila-grid.sf-fila').first();
+  await fila.dblclick();
+  await page.waitForTimeout(1000);
+
+  expect(seAbrioPestana).toBe(false);
+});
+
+test('doble clic sobre una fila con Get_Serv_Sep_Fecha fallido no abre consulta_serv_sepelio', async ({ page }) => {
+  await mockearGetServSepFecha(page, { status: 500 });
+
+  let seAbrioPestana = false;
+  page.on('popup', () => { seAbrioPestana = true; });
+
+  await abrirFormulario({ page, instancia: INSTANCIA, formulario: FORMULARIO });
+
+  const fila = page.locator('#sfFilas .sf-fila-grid.sf-fila').first();
+  await fila.dblclick();
+  await page.waitForTimeout(1000);
+
+  expect(seAbrioPestana).toBe(false);
+});
+
+// PROC_GET_SALIDAS_FUN_DIA ahora compone OBSERVACIONES_DEST_FINAL con coronas/minibus/obs (change
+// fl-salidas-funeraria-observaciones-compuestas), asi que ese campo nunca viene vacio y la fila
+// adicional se muestra siempre -- ya no hay caso "sin observacion" que oculte el renglon.
+test('muestra la fila de observaciones de destino final con el texto compuesto que devuelve el SP, siempre', async ({ page }) => {
   const filas = [
-    { HORA_SALIDA: '2026-01-10T08:00:00', TIPO_SALIDA: 'Cierre', NOMBRE_EXTINTO: 'Perez Fernandez Juan Ramon', VEHICULO_EMPLEADO: 'CAMIONETA MERCEDES BENZ SPRINTER AB123CD | GONZALEZ RODRIGUEZ MARIA ISABEL', ORIGEN: 'SALA VELATORIA CENTRAL', DESTINO: 'CEMENTERIO PARQUE MEMORIAL DEL NORTE', OBSERVACIONES_DEST_FINAL: 'Coordinar con portero, acceso por lateral' },
-    { HORA_SALIDA: '2026-01-10T10:30:00', TIPO_SALIDA: 'Cierre', NOMBRE_EXTINTO: 'Gomez Alvarez Ana Maria', VEHICULO_EMPLEADO: 'BUSETA MERCEDES TJZ560 | HERRERA RUEDA MARIA ISABEL', ORIGEN: 'MEDELLIN', DESTINO: 'CEMENTERIO CORREGIMIENTO CAMPO HERMOSO', OBSERVACIONES_DEST_FINAL: null },
-    { HORA_SALIDA: '2026-01-10T00:00:00', TIPO_SALIDA: 'Sin coordinación', NOMBRE_EXTINTO: 'Diaz Martinez Marta Beatriz', VEHICULO_EMPLEADO: null, ORIGEN: null, DESTINO: null, OBSERVACIONES_DEST_FINAL: '' },
+    { HORA_SALIDA: '2026-01-10T08:00:00', TIPO_SALIDA: 'Cierre', NOMBRE_EXTINTO: 'Perez Fernandez Juan Ramon', VEHICULO_EMPLEADO: 'CAMIONETA MERCEDES BENZ SPRINTER AB123CD | GONZALEZ RODRIGUEZ MARIA ISABEL', ORIGEN: 'SALA VELATORIA CENTRAL', DESTINO: 'CEMENTERIO PARQUE MEMORIAL DEL NORTE', OBSERVACIONES_DEST_FINAL: 'Coronas: 3 | Utiliza minibus: Si | Obs: Coordinar con portero, acceso por lateral' },
+    { HORA_SALIDA: '2026-01-10T10:30:00', TIPO_SALIDA: 'Cierre', NOMBRE_EXTINTO: 'Gomez Alvarez Ana Maria', VEHICULO_EMPLEADO: 'BUSETA MERCEDES TJZ560 | HERRERA RUEDA MARIA ISABEL', ORIGEN: 'MEDELLIN', DESTINO: 'CEMENTERIO CORREGIMIENTO CAMPO HERMOSO', OBSERVACIONES_DEST_FINAL: 'Coronas: 0 | Utiliza minibus: No | Obs: ' },
+    { HORA_SALIDA: '2026-01-10T00:00:00', TIPO_SALIDA: 'Sin coordinación', NOMBRE_EXTINTO: 'Diaz Martinez Marta Beatriz', VEHICULO_EMPLEADO: null, ORIGEN: null, DESTINO: null, OBSERVACIONES_DEST_FINAL: 'Coronas: 0 | Utiliza minibus: No | Obs: ' },
   ];
 
   await mockearSalidas(page, filas);
@@ -238,9 +434,25 @@ test('muestra la fila de observaciones de destino final solo para los servicios 
   await expect(filasLocator).toHaveCount(3);
 
   await expect(filasLocator.nth(0).locator('.sf-observaciones')).toHaveCount(1);
-  await expect(filasLocator.nth(0).locator('.sf-observaciones')).toHaveText('Coordinar con portero, acceso por lateral');
+  await expect(filasLocator.nth(0).locator('.sf-observaciones')).toHaveText('Coronas: 3 | Utiliza minibus: Si | Obs: Coordinar con portero, acceso por lateral');
 
-  // null y '' se comportan igual que "sin contenido": ningún renglón en blanco debajo de la fila.
-  await expect(filasLocator.nth(1).locator('.sf-observaciones')).toHaveCount(0);
-  await expect(filasLocator.nth(2).locator('.sf-observaciones')).toHaveCount(0);
+  // CANTIDAD_CORONAS/UTILIZA_MINIBUS en null y sin observación de texto: el SP igual compone el
+  // texto (0 / No / vacío) y la fila adicional se muestra igual, ya nunca queda oculta.
+  await expect(filasLocator.nth(1).locator('.sf-observaciones')).toHaveCount(1);
+  await expect(filasLocator.nth(1).locator('.sf-observaciones')).toHaveText('Coronas: 0 | Utiliza minibus: No | Obs: ');
+  await expect(filasLocator.nth(2).locator('.sf-observaciones')).toHaveCount(1);
+  await expect(filasLocator.nth(2).locator('.sf-observaciones')).toHaveText('Coronas: 0 | Utiliza minibus: No | Obs: ');
+});
+
+test('muestra el texto compuesto completo cuando el servicio tiene coronas, minibus y observación de texto cargados', async ({ page }) => {
+  const filas = [
+    { HORA_SALIDA: '2026-01-10T08:00:00', TIPO_SALIDA: 'Cierre', NOMBRE_EXTINTO: 'Perez Fernandez Juan Ramon', VEHICULO_EMPLEADO: 'CAMIONETA MERCEDES BENZ SPRINTER AB123CD | GONZALEZ RODRIGUEZ MARIA ISABEL', ORIGEN: 'SALA VELATORIA CENTRAL', DESTINO: 'CEMENTERIO PARQUE MEMORIAL DEL NORTE', OBSERVACIONES_DEST_FINAL: 'Coronas: 5 | Utiliza minibus: Si | Obs: Avisar al portero' },
+  ];
+
+  await mockearSalidas(page, filas);
+  await abrirFormulario({ page, instancia: INSTANCIA, formulario: FORMULARIO });
+
+  const filasLocator = page.locator('#sfFilas .sf-fila-grid.sf-fila');
+  await expect(filasLocator).toHaveCount(1);
+  await expect(filasLocator.nth(0).locator('.sf-observaciones')).toHaveText('Coronas: 5 | Utiliza minibus: Si | Obs: Avisar al portero');
 });

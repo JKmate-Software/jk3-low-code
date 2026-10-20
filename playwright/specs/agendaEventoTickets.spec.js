@@ -46,7 +46,7 @@ async function guardarEvento(page, modal, { reintentarSiOcupado = true, maxInten
 }
 
 test('vista coordinación: ve el panel de agendas con la propia preseleccionada', async ({ page }) => {
-  await abrirFormulario({ page, instancia: 'DESARROLLO', formulario: FORM, rol: 'coordinador' });
+  await abrirFormulario({ page, formulario: FORM, escenario: 'coordinador' });
 
   await expect(page.locator('#panelAgendas')).toBeVisible();
   const grid = page.locator('#GRIDAGENDAS');
@@ -60,7 +60,7 @@ test('vista coordinación: ve el panel de agendas con la propia preseleccionada'
 });
 
 test('vista coordinación: puede cambiar a la agenda de otro usuario DE_CREAR sin restricción', async ({ page }) => {
-  await abrirFormulario({ page, instancia: 'DESARROLLO', formulario: FORM, rol: 'coordinador' });
+  await abrirFormulario({ page, formulario: FORM, escenario: 'coordinador' });
 
   const grid = page.locator('#GRIDAGENDAS');
   await expect(grid.locator('table tbody tr').first()).toBeAttached({ timeout: 15000 });
@@ -79,14 +79,14 @@ test('vista coordinación: puede cambiar a la agenda de otro usuario DE_CREAR si
 });
 
 test('vista cliente: no ve ningún selector de agenda', async ({ page }) => {
-  await abrirFormulario({ page, instancia: 'DESARROLLO', formulario: FORM, rol: 'cliente' });
+  await abrirFormulario({ page, formulario: FORM, escenario: 'cliente' });
 
   await expect(page.locator('#panelAgendas')).toBeHidden();
   await expect(page.locator('#calendar')).toBeVisible();
 });
 
 test('vista cliente: seleccionar un rango en el calendario no abre el modal de nuevo evento', async ({ page }) => {
-  await abrirFormulario({ page, instancia: 'DESARROLLO', formulario: FORM, rol: 'cliente' });
+  await abrirFormulario({ page, formulario: FORM, escenario: 'cliente' });
 
   await expect(page.locator('#calendar')).toBeVisible();
   // FullCalendar renderiza celdas de horario como .fc-slats td.fc-widget-content:not(.fc-axis) en la vista semanal.
@@ -101,7 +101,7 @@ test('vista cliente: seleccionar un rango en el calendario no abre el modal de n
 
 test('alta de evento con 2 asistentes: se graba y cada asistente ve el evento en su propio calendario', async ({ page, browser }) => {
   test.setTimeout(90000);
-  await abrirFormulario({ page, instancia: 'DESARROLLO', formulario: FORM, rol: 'coordinador' });
+  await abrirFormulario({ page, formulario: FORM, escenario: 'coordinador' });
 
   const grid = page.locator('#GRIDAGENDAS');
   await expect(grid.locator('table tbody tr').first()).toBeAttached({ timeout: 15000 });
@@ -137,9 +137,8 @@ test('alta de evento con 2 asistentes: se graba y cada asistente ve el evento en
   const paginaAsistente = await contextoAsistente.newPage();
   await abrirFormulario({
     page: paginaAsistente,
-    instancia: 'DESARROLLO',
     formulario: '1123910234-agendaEvento',
-    rol: 'asistente1',
+    escenario: 'asistente1',
   });
   await expect(paginaAsistente.locator('#calendar')).toBeVisible();
   await expect(paginaAsistente.locator('.fc-event', { hasText: 'Evento de prueba Playwright' }))
@@ -149,7 +148,7 @@ test('alta de evento con 2 asistentes: se graba y cada asistente ve el evento en
 
 test('alta de evento con más de 2 asistentes: no hay tope de cantidad', async ({ page }) => {
   test.setTimeout(90000);
-  await abrirFormulario({ page, instancia: 'DESARROLLO', formulario: FORM, rol: 'coordinador' });
+  await abrirFormulario({ page, formulario: FORM, escenario: 'coordinador' });
 
   const grid = page.locator('#GRIDAGENDAS');
   await expect(grid.locator('table tbody tr').first()).toBeAttached({ timeout: 15000 });
@@ -192,7 +191,7 @@ test('alta de evento con más de 2 asistentes: no hay tope de cantidad', async (
 
 test('intento de guardar con un asistente sin disponibilidad: el guardado se bloquea', async ({ page }) => {
   test.setTimeout(90000);
-  await abrirFormulario({ page, instancia: 'DESARROLLO', formulario: FORM, rol: 'coordinador' });
+  await abrirFormulario({ page, formulario: FORM, escenario: 'coordinador' });
 
   const grid = page.locator('#GRIDAGENDAS');
   await expect(grid.locator('table tbody tr').first()).toBeAttached({ timeout: 15000 });
@@ -241,7 +240,7 @@ test('intento de guardar con un asistente sin disponibilidad: el guardado se blo
 
 test('edición de un evento existente: guarda sin error y refleja el cambio de asistentes', async ({ page }) => {
   test.setTimeout(90000);
-  await abrirFormulario({ page, instancia: 'DESARROLLO', formulario: FORM, rol: 'coordinador' });
+  await abrirFormulario({ page, formulario: FORM, escenario: 'coordinador' });
 
   const grid = page.locator('#GRIDAGENDAS');
   await expect(grid.locator('table tbody tr').first()).toBeAttached({ timeout: 15000 });
@@ -285,7 +284,7 @@ test('vista cliente: no pinta eventos marcados como internos, solo los no intern
   // depender de datos que no existen en la base de prueba.
   const NRO_TICKET = '74593';
 
-  await abrirFormulario({ page, instancia: 'DESARROLLO', formulario: FORM, rol: 'coordinador' });
+  await abrirFormulario({ page, formulario: FORM, escenario: 'coordinador' });
   // `nroTicket` en la URL taguea el evento nuevo con COD_RECLAMO (mismo mecanismo que agendaEvento,
   // ver design.md del change flc-agendaeventotickets) — no decide la vista, solo el dato del evento.
   const urlConTicket = new URL(page.url());
@@ -324,7 +323,7 @@ test('vista cliente: no pinta eventos marcados como internos, solo los no intern
   // perder la sesión del coordinador.
   const contextoCliente = await browser.newContext();
   const paginaCliente = await contextoCliente.newPage();
-  await abrirFormulario({ page: paginaCliente, instancia: 'DESARROLLO', formulario: FORM, rol: 'cliente' });
+  await abrirFormulario({ page: paginaCliente, formulario: FORM, escenario: 'cliente' });
   await expect(paginaCliente.locator('#calendar')).toBeVisible();
   await expect(paginaCliente.locator('.fc-event', { hasText: 'Evento de prueba Playwright — no interno' }))
     .toBeVisible({ timeout: 15000 });
@@ -338,7 +337,7 @@ test('evento creado con ticket asociado (?nroTicket=): el calendario muestra el 
   const NRO_TICKET = '74593';
   const TITULO = 'Evento de prueba Playwright — con ticket prefijo';
 
-  await abrirFormulario({ page, instancia: 'DESARROLLO', formulario: FORM, rol: 'coordinador' });
+  await abrirFormulario({ page, formulario: FORM, escenario: 'coordinador' });
   const urlConTicket = new URL(page.url());
   urlConTicket.searchParams.set('nroTicket', NRO_TICKET);
   await page.goto(urlConTicket.toString(), { waitUntil: 'networkidle' });
@@ -370,7 +369,7 @@ test('modal de evento con ticket asociado (vista coordinación): muestra ticket,
   const NRO_TICKET = '74593';
   const TITULO = 'Evento de prueba Playwright — modal ticket coordinacion';
 
-  await abrirFormulario({ page, instancia: 'DESARROLLO', formulario: FORM, rol: 'coordinador' });
+  await abrirFormulario({ page, formulario: FORM, escenario: 'coordinador' });
   const urlConTicket = new URL(page.url());
   urlConTicket.searchParams.set('nroTicket', NRO_TICKET);
   await page.goto(urlConTicket.toString(), { waitUntil: 'networkidle' });
@@ -404,7 +403,7 @@ test('modal de evento con ticket asociado (vista cliente): muestra ticket y clie
   const NRO_TICKET = '74593';
   const TITULO = 'Evento de prueba Playwright — modal ticket cliente';
 
-  await abrirFormulario({ page, instancia: 'DESARROLLO', formulario: FORM, rol: 'coordinador' });
+  await abrirFormulario({ page, formulario: FORM, escenario: 'coordinador' });
   const urlConTicket = new URL(page.url());
   urlConTicket.searchParams.set('nroTicket', NRO_TICKET);
   await page.goto(urlConTicket.toString(), { waitUntil: 'networkidle' });
@@ -427,7 +426,7 @@ test('modal de evento con ticket asociado (vista cliente): muestra ticket y clie
   // que el resto de los tests de vista cliente de este spec.
   const contextoCliente = await browser.newContext();
   const paginaCliente = await contextoCliente.newPage();
-  await abrirFormulario({ page: paginaCliente, instancia: 'DESARROLLO', formulario: FORM, rol: 'cliente' });
+  await abrirFormulario({ page: paginaCliente, formulario: FORM, escenario: 'cliente' });
   await expect(paginaCliente.locator('.fc-event', { hasText: TITULO })).toBeVisible({ timeout: 15000 });
   await paginaCliente.locator('.fc-event', { hasText: TITULO }).click();
 
@@ -443,7 +442,7 @@ test('modal de evento con ticket asociado (vista cliente): muestra ticket y clie
 
 test('modal de evento sin ticket asociado: no muestra los campos de ticket ni el botón "Ver ticket"', async ({ page }) => {
   test.setTimeout(90000);
-  await abrirFormulario({ page, instancia: 'DESARROLLO', formulario: FORM, rol: 'coordinador' });
+  await abrirFormulario({ page, formulario: FORM, escenario: 'coordinador' });
 
   const grid = page.locator('#GRIDAGENDAS');
   await expect(grid.locator('table tbody tr').first()).toBeAttached({ timeout: 15000 });
@@ -476,7 +475,7 @@ test('finalizar evento: el botón marca el evento como realizado y lo pinta de v
   test.setTimeout(90000);
   const TITULO = 'Evento de prueba Playwright — a finalizar';
 
-  await abrirFormulario({ page, instancia: 'DESARROLLO', formulario: FORM, rol: 'coordinador' });
+  await abrirFormulario({ page, formulario: FORM, escenario: 'coordinador' });
 
   const grid = page.locator('#GRIDAGENDAS');
   await expect(grid.locator('table tbody tr').first()).toBeAttached({ timeout: 15000 });
@@ -519,7 +518,7 @@ test('reabrir un evento ya finalizado: el botón "Finalizar evento" no está vis
   test.setTimeout(90000);
   const TITULO = 'Evento de prueba Playwright — ya finalizado';
 
-  await abrirFormulario({ page, instancia: 'DESARROLLO', formulario: FORM, rol: 'coordinador' });
+  await abrirFormulario({ page, formulario: FORM, escenario: 'coordinador' });
 
   const grid = page.locator('#GRIDAGENDAS');
   await expect(grid.locator('table tbody tr').first()).toBeAttached({ timeout: 15000 });
@@ -559,7 +558,7 @@ test('modal de evento con ticket asociado: el campo Contacto muestra el contacto
   const NRO_TICKET = '74593';
   const TITULO = 'Evento de prueba Playwright — modal contacto ticket';
 
-  await abrirFormulario({ page, instancia: 'DESARROLLO', formulario: FORM, rol: 'coordinador' });
+  await abrirFormulario({ page, formulario: FORM, escenario: 'coordinador' });
   const urlConTicket = new URL(page.url());
   urlConTicket.searchParams.set('nroTicket', NRO_TICKET);
   await page.goto(urlConTicket.toString(), { waitUntil: 'networkidle' });
@@ -596,7 +595,7 @@ test('modal de evento con ticket asociado: el campo Contacto muestra el contacto
 // automatizada. Queda como parte de la verificación manual/Claude in Chrome (secciones 6 y 7).
 
 test('agendaEvento (formulario existente) sigue funcionando igual — regresión', async ({ page }) => {
-  await abrirFormulario({ page, instancia: 'DESARROLLO', formulario: '1123910234-agendaEvento', rol: 'coordinador' });
+  await abrirFormulario({ page, formulario: '1123910234-agendaEvento', escenario: 'coordinador' });
 
   await expect(page.locator('#calendar')).toBeVisible();
   await expect(page.locator('#GRIDAGENDA')).toBeVisible();

@@ -47,7 +47,28 @@ mecanismo oficial (no un workaround temporal):
 **Setup, una sola vez por máquina:**
 ```
 gh repo clone JKmate-Software/jk3-low-code
+git config --global windows.appendAtomically false
 ```
+
+La segunda línea es obligatoria, y hay que correrla aunque nunca pienses usar git sobre `Z:` —
+alcanza con que algo lo haga sin que le pidas: la extensión de Git de VS Code con la carpeta abierta
+en la unidad virtual (autofetch, refresh en background), un `git status` de una sesión de Claude
+Code, cualquier GUI. WinFsp no implementa la apertura append-only (`FILE_APPEND_DATA` sin
+`FILE_WRITE_DATA`) que Git for Windows usa desde 2.42 para que los appends a los reflogs sean
+atómicos: sobre el VFS la escritura **falla en el flush y pierde los datos en silencio**, y de ahí
+salen los índices corruptos. Con el flag en `false` Git vuelve al append clásico (abrir, seek al
+final, escribir), que es lo que hizo en Windows durante quince años. Lo único que se resigna es la
+atomicidad cuando dos procesos Git appendean el mismo archivo en el mismo instante: en el peor caso
+queda una línea entreverada en `.git/logs/`, que es metadata de recuperación — nunca objetos, refs
+ni el índice.
+
+**Si el índice se corrompe igual**, desde el clon físico:
+```
+rm -f .git/index.lock .git/index && git reset
+```
+Reconstruye el índice desde HEAD sin tocar el working tree (se pierde solo el staging pendiente, no
+los cambios). Después `git fsck` para descartar objetos truncados; si aparecen objetos corruptos eso
+ya es re-clonar, no reparar.
 
 **Por cada change**, alternando entre el clon físico y el VFS:
 ```
@@ -113,6 +134,54 @@ gh repo clone JKmate-Software/jk3-low-code
      ```
   3. Habilitar en `.claude/settings.local.json`, array `enabledMcpjsonServers`.
   4. Reiniciar la sesión de Claude Code.
+
+- **`firebird-lectura`** / **`firebird-escritura`**: acceso SQL directo a la base Firebird de este
+  checkout, con el fork [mcpFirebird](https://github.com/JKmate-Software/mcpFirebird). Todo `SELECT`
+  va por `firebird-lectura`; `firebird-escritura` solo se usa para aplicar scripts de
+  `db-scripts/` con ok explícito del programador (ver [db-scripts/README.md](db-scripts/README.md)
+  y [.claude/skills/_shared/firebird-mcp.md](.claude/skills/_shared/firebird-mcp.md)).
+
+  Setup, una sola vez por máquina — clonar y compilar **en disco real, fuera del repo y de la
+  unidad virtual** (igual que Playwright, `npm install` sobre WinFsp corrompe los paquetes):
+  ```
+  cd D:\RutaRepos
+  gh repo clone JKmate-Software/mcpFirebird
+  cd mcpFirebird
+  npm install
+  npm run build
+  ```
+  Genera `dist/cli.js`, que es lo que invoca `.mcp.json`. Para actualizarlo: `git pull`,
+  `npm install` y `npm run build` de nuevo, y reiniciar la sesión de Claude Code.
+
+  Declarar los dos servers en `.mcp.json` (copiar de [.mcp.json.example](.mcp.json.example) y
+  ajustar ruta, host, base y password):
+  ```json
+  "firebird-lectura": {
+    "command": "node",
+    "args": [
+      "D:\\RutaRepos\\mcpFirebird\\dist\\cli.js",
+      "--host", "10.0.0.32",
+      "--port", "3050",
+      "--database", "C:\\JAKEMATE\\BASE\\FUTURO64NUEVO.FDB",
+      "--user", "SYSDBA",
+      "--charset", "ISO8859_1"
+    ],
+    "env": { "FIREBIRD_PASSWORD": "<password>" }
+  },
+  "firebird-escritura": {
+    "command": "node",
+    "args": [ "...mismos args que firebird-lectura..." ],
+    "env": { "FIREBIRD_PASSWORD": "<password>", "ALLOW_RAW_SQL": "true" }
+  }
+  ```
+  - Los nombres `firebird-lectura` / `firebird-escritura` son fijos: los skills `jkmate-*` los
+    buscan así.
+  - `firebird-escritura` (con `ALLOW_RAW_SQL=true`) se declara **solo** en checkouts con escritura
+    habilitada (hoy, DESARROLLO). En el resto, declarar únicamente `firebird-lectura`; la escritura
+    en producción no está habilitada.
+  - La password va solo en `.mcp.json` (gitignoreado), nunca en archivos versionados. Nunca activar
+    `MCP_FIREBIRD_SKIP_SAFETY_CHECK`.
+  - Habilitar ambos en `.claude/settings.local.json` (`enabledMcpjsonServers`) y reiniciar la sesión.
 
 - **`mcp-tickets-jakemate`**: tickets de soporte JKmate, usado por `jkmate-explore`. No se
   configura en este repo — depende del setup global de Claude Code (`claude mcp` o `/mcp`).

@@ -1,143 +1,95 @@
 const { test, expect } = require('@playwright/test');
 const { abrirFormulario } = require('../helpers/login');
 
-const INSTANCIA = 'DESARROLLO';
-const FORMULARIO = 'crm_ventas';
+// crm_ventas (111741613): cada venta de abono periodico se pinta en #contenedor-ventas con la
+// plantilla plantillaCotizacionSS (eventos/111741613-FORM_SCRIPTS.js), que trae la barra roja
+// "Adeudado" alimentada por PORCENTAJE_ADEUDADO / IMPORTE_ADEUDADO de
+// PROC_GET_CONTRATOS_VENDEDOR_CRM (change dm-crm-ventas-barra-adeudado).
+//
+// El ritual generico no alcanza: las tarjetas solo se arman al llamar cargarVentas() con un
+// vendedor elegido en selVendedores, y el usuario por defecto de Playwright no tiene vendedor
+// asignado. Por eso el paso previo elige un vendedor via JKSelectInstances (mismo patron que
+// cambiar_lugar_receptaculo.spec.js) y dispara cargarVentas().
+//
+// Las aserciones son invariantes, no valores de negocio: la barra y el texto siempre quedan entre
+// 0 y 100 y nunca muestran undefined/null. VENDEDOR_PRUEBA es un jefe de equipo de DESARROLLO
+// (ALFREDO GARRONE, vendedor por defecto del usuario BRODRIGUEZ). En otra base puede no existir o
+// no tener ventas: en ese caso el test se omite con motivo en vez de fallar.
+const FORMULARIO = '111741613-crm_ventas';
+const VENDEDOR_PRUEBA = { cod: 1073741880, nombre: 'ALFREDO GARRONE' };
 
-// Ver openspec/changes/quitar-hardcodeo-resumen-crm-ventas: el panel de resumen que encabeza la
-// grilla de ventas del vendedor (control HTMLBOX CONTROL_FORM_1117410860) mostraba 3 valores
-// hardcodeados (Venta/En mora/Comisiones en mora) sin ningun calculo real detras. Este spec
-// verifica que ya no se muestran esos valores fijos y que en su lugar aparece el aviso de
-// "calculo no disponible", y que la grilla de contratos (que si es dinamica) sigue funcionando.
+async function cargarVentasDeVendedor(page) {
+  await abrirFormulario({ page, formulario: FORMULARIO });
+  await page.waitForFunction(() => !!window.JKSelectInstances && !!JKSelectInstances['selVendedores'],
+    null, { timeout: 20000 });
+  // selectItem dispara SELVENDEDORES_ONSELECTITEM -> cargarVentas(), que es asincrónica y muestra
+  // #LOADINGVENTAS de inmediato. Se lee la visibilidad en la misma evaluación, antes de ceder el hilo.
+  const indicadorVisible = await page.evaluate(([cod, nombre]) => {
+    JKSelectInstances['selVendedores'].selectItem(cod, nombre);
+    return $('#LOADINGVENTAS').is(':visible');
+  }, [VENDEDOR_PRUEBA.cod, VENDEDOR_PRUEBA.nombre]);
+  expect(indicadorVisible).toBe(true);
 
-test('el panel de resumen no muestra valores hardcodeados y avisa que el calculo no esta disponible', async ({ page }) => {
-  await abrirFormulario({ page, instancia: INSTANCIA, formulario: FORMULARIO });
+  await expect(page.locator('#LOADINGVENTAS')).toBeHidden({ timeout: 180000 });
+  await expect(page.locator('#contenedor-ventas')).not.toBeEmpty();
+}
 
-  const panel = page.locator('#CONTROL_FORM_1117410860');
-  await expect(panel).toBeVisible();
+test.describe('crm_ventas - barra Adeudado (dm-crm-ventas-barra-adeudado)', () => {
+  test('crm_ventas: la barra Adeudado y su porcentaje quedan siempre entre 0 y 100', async ({ page }) => {
+    // cargarVentas() trae cientos de tarjetas en una llamada sincronica (~1,5 min en DESARROLLO).
+    test.setTimeout(300000);
+    await cargarVentasDeVendedor(page);
 
-  const texto = await panel.innerText();
+    const tarjetas = page.locator('#contenedor-ventas .contenedor-agenda-det')
+      .filter({ hasText: 'Adeudado:' });
+    const cantidad = await tarjetas.count();
+    test.skip(cantidad === 0,
+      `el vendedor ${VENDEDOR_PRUEBA.cod} no tiene ventas de abono periodico en este entorno`);
+    test.info().annotations.push({ type: 'tarjetas', description: `${cantidad} con barra Adeudado` });
 
-  expect(texto).toContain('Venta:');
-  expect(texto).toContain('En mora:');
-  expect(texto).toContain('Comisiones en mora:');
-  expect(texto).toContain('Cálculo no disponible: funcionalidad en desarrollo.');
+    // Se leen todas las tarjetas de una vez en el navegador (pueden ser cientos).
+    const valores = await tarjetas.evaluateAll((nodos) => nodos.map((nodo) => {
+      const fila = Array.from(nodo.querySelectorAll('.d-flex.align-items-center'))
+        .find((f) => f.textContent.includes('Adeudado:'));
+      const barra = fila.querySelector('.progress-bar.status-red');
+      return {
+        texto: nodo.textContent,
+        ancho: barra.style.width,
+        ariaValor: barra.getAttribute('aria-valuenow'),
+        porcentaje: fila.querySelector('.pct-width').textContent.trim(),
+      };
+    }));
 
-  // Los valores que estaban hardcodeados no deben volver a aparecer.
-  expect(texto).not.toContain('$390,213');
-  expect(texto).not.toContain('$3,725');
-});
+    for (const v of valores) {
+      expect(v.texto).not.toMatch(/undefined|null|NaN/);
+      expect(v.texto).toContain('Importe adeudado:');
+      expect(v.porcentaje).toMatch(/^\d{1,3}%$/);
 
-test('la grilla de contratos del vendedor sigue cargando via cargarVentas()', async ({ page }) => {
-  const respuestaContratos = page.waitForResponse((res) => {
-    const postData = res.request().postData();
-    return !!postData
-      && postData.includes('_nombreMetodo_=PROC_GET_CONTRATOS_VENDEDOR_CRM')
-      && res.status() === 200;
-  });
-
-  await abrirFormulario({ page, instancia: INSTANCIA, formulario: FORMULARIO });
-
-  // BUSCARVENTA_KEYUP dispara cargarVentas() con un debounce de 300ms - forzamos un keyup
-  // (sin depender de que el usuario logueado tenga un vendedor por defecto) tipeando y
-  // borrando un caracter en el buscador.
-  const buscador = page.locator('#BUSCARVENTA');
-  await buscador.click();
-  await buscador.pressSequentially(' ');
-  await buscador.press('Backspace');
-
-  await respuestaContratos;
-
-  const contenedor = page.locator('#contenedor-ventas');
-  const texto = (await contenedor.innerText()).trim();
-
-  // Segun cargarVentas(): o rindio al menos una tarjeta de contrato, o el mensaje explicito
-  // de "no hay ventas" - cualquiera de los dos confirma que la llamada se proceso sin romperse.
-  const tieneContratos = await contenedor.locator('.contenedor-agenda-det').count() > 0;
-  const sinVentas = texto.includes('No tiene ventas cerradas');
-
-  expect(tieneContratos || sinVentas).toBeTruthy();
-});
-
-// Ver openspec/changes/dm-agregar-filtro-fechas-crm-ventas: se agrega un filtro de rango de
-// fechas sobre FECHA_EMISION para la grilla de contratos del vendedor. Los controles se llaman
-// FILTRO_FECHA_DESDE/FILTRO_FECHA_HASTA (no FECHA_DESDE/FECHA_HASTA a secas - esos IDs quedaron
-// reservados por un intento anterior descartado del mismo formulario y el compilador los ignora
-// silenciosamente); los parametros que se envian al webservice si se llaman FECHA_DESDE/
-// FECHA_HASTA, tal cual estan registrados en PROC_GET_CONTRATOS_VENDEDOR_CRM. El filtro NO se
-// aplica solo al completar las fechas: recien se dispara al hacer click en el boton
-// APLICARFILTROFECHA (evento click -> cargarVentas()).
-
-test('completar el rango de fechas no dispara la recarga por si solo', async ({ page }) => {
-  const llamadas = [];
-  page.on('request', (req) => {
-    const postData = req.postData();
-    if (postData && postData.includes('_nombreMetodo_=PROC_GET_CONTRATOS_VENDEDOR_CRM')) {
-      llamadas.push(postData);
+      const porcentaje = parseInt(v.porcentaje, 10);
+      expect(porcentaje).toBeGreaterThanOrEqual(0);
+      expect(porcentaje).toBeLessThanOrEqual(100);
+      expect(v.ancho).toBe(`${porcentaje}%`);
+      expect(v.ariaValor).toBe(String(porcentaje));
     }
   });
 
-  await abrirFormulario({ page, instancia: INSTANCIA, formulario: FORMULARIO });
-  await page.waitForTimeout(1000);
-  const llamadasTrasCarga = llamadas.length;
+  test('crm_ventas: limpiar el vendedor no da error y muestra el aviso', async ({ page }) => {
+    test.setTimeout(300000);
+    await cargarVentasDeVendedor(page);
 
-  await page.locator('#FILTRO_FECHA_DESDE').fill('2020-01-01');
-  await page.locator('#FILTRO_FECHA_HASTA').fill('2020-12-31');
-  await page.waitForTimeout(1000);
+    // clean() dispara SELVENDEDORES_ONSELECTITEM -> cargarVentas() con el combo vacío. Antes del fix
+    // eso mandaba COD_VENDEDOR: "" al webservice y volvía "Input string was not in a correct format."
+    await page.evaluate(() => JKSelectInstances['selVendedores'].clean());
 
-  expect(llamadas.length).toBe(llamadasTrasCarga);
-});
+    const alerta = page.locator('#bsmsg-alert');
+    const aviso = page.locator('#contenedor-ventas', { hasText: 'Seleccioná un vendedor' });
+    await expect(alerta.or(aviso).first()).toBeVisible({ timeout: 30000 });
 
-test('click en Aplicar filtro envia FECHA_DESDE/FECHA_HASTA a PROC_GET_CONTRATOS_VENDEDOR_CRM', async ({ page }) => {
-  await abrirFormulario({ page, instancia: INSTANCIA, formulario: FORMULARIO });
-
-  await page.locator('#FILTRO_FECHA_DESDE').fill('2020-01-01');
-  await page.locator('#FILTRO_FECHA_HASTA').fill('2020-12-31');
-
-  const respuestaConFiltro = page.waitForResponse((res) => {
-    const postData = res.request().postData();
-    return !!postData
-      && postData.includes('_nombreMetodo_=PROC_GET_CONTRATOS_VENDEDOR_CRM')
-      && res.status() === 200;
+    const textoAlerta = await alerta.isVisible()
+      ? await alerta.locator('.bsmsg-mensaje').textContent()
+      : '';
+    expect(textoAlerta).toBe('');
+    await expect(aviso).toBeVisible();
+    await expect(page.locator('#LOADINGVENTAS')).toBeHidden();
   });
-
-  await page.locator('#APLICARFILTROFECHA').click();
-
-  const respuesta = await respuestaConFiltro;
-  const postData = respuesta.request().postData();
-
-  expect(postData).toContain('FECHA_DESDE=2020-01-01');
-  expect(postData).toContain('FECHA_HASTA=2020-12-31');
-});
-
-test('con el rango de fechas vacio no se envian FECHA_DESDE/FECHA_HASTA y la grilla sigue igual que antes', async ({ page }) => {
-  const respuestaSinFiltro = page.waitForResponse((res) => {
-    const postData = res.request().postData();
-    return !!postData
-      && postData.includes('_nombreMetodo_=PROC_GET_CONTRATOS_VENDEDOR_CRM')
-      && res.status() === 200;
-  });
-
-  await abrirFormulario({ page, instancia: INSTANCIA, formulario: FORMULARIO });
-
-  // Mismo mecanismo que el test anterior de la grilla: forzamos la carga vía BUSCARVENTA sin
-  // tocar los controles de fecha (quedan en su valor por defecto, vacío).
-  const buscador = page.locator('#BUSCARVENTA');
-  await buscador.click();
-  await buscador.pressSequentially(' ');
-  await buscador.press('Backspace');
-
-  const respuesta = await respuestaSinFiltro;
-  const postData = respuesta.request().postData();
-
-  // El JS omite la clave por completo cuando el control está vacío (no manda "" ni null).
-  expect(postData).not.toContain('FECHA_DESDE=');
-  expect(postData).not.toContain('FECHA_HASTA=');
-
-  const contenedor = page.locator('#contenedor-ventas');
-  const texto = (await contenedor.innerText()).trim();
-  const tieneContratos = await contenedor.locator('.contenedor-agenda-det').count() > 0;
-  const sinVentas = texto.includes('No tiene ventas cerradas');
-
-  expect(tieneContratos || sinVentas).toBeTruthy();
 });

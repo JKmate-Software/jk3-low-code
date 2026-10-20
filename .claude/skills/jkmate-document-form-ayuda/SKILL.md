@@ -37,7 +37,10 @@ mezcladas con la vigente (visto en vivo: un proceso con 3 ediciones de su cabece
 texto corrupto "???????" que ya había sido corregido en la versión siguiente) -- por eso el paso 3 nunca
 arma esa resolución de versión a mano, siempre usa el procedure que ya la resuelve:
 
-1. **Descubrir qué linaje(s) de ayuda asistida existen para el proceso** (`query_database`, solo lectura,
+Todas las consultas de este paso y del paso 7 van por `firebird-lectura` según
+`.claude/skills/_shared/firebird-mcp.md`.
+
+1. **Descubrir qué linaje(s) de ayuda asistida existen para el proceso** (`firebird-lectura`,
    trae únicamente el código de linaje, sin contenido -- el contenido correcto se trae en el paso
    siguiente):
 
@@ -153,7 +156,7 @@ Solo estas dos secciones, nada más:
 ## 7. Categoría del artículo (`P_SLUG_CATEGORIA`)
 
 La tool falla (`RESULTADO=0`) si la categoría no existe -- no la crea sola. Consultá las categorías
-existentes (por ejemplo `query_database` sobre `CAT_ARTICULOS_HELPDESK`) y elegí entre las que ya
+existentes (por ejemplo, un `SELECT` sobre `CAT_ARTICULOS_HELPDESK` con `firebird-lectura`) y elegí entre las que ya
 existen. Si ninguna encaja con claridad, preguntale al desarrollador cuál usar -- nunca asumas ni pidas
 crear una categoría nueva vos mismo.
 

@@ -6,3 +6,6 @@ settings.local.json
 .env
 .claude/scheduled_tasks.lock
 test-results/
+openspec/.claude
+.vscode/settings.json
+databases/

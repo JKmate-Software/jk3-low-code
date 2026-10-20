@@ -5,15 +5,24 @@ schema: spec-driven
 context: |
   Idioma: Español (todos los artefactos).
 
-  Testing E2E: playwright/ (Node + @playwright/test), abre formularios reales
-  logueando contra la instancia local. Config por instancia en
-  playwright/local/<Instancia>.json (no versionada, ver docs/testing/playwright-config.md).
-  Specs en playwright/specs/<nombre-formulario>.spec.js.
+  Testing E2E: playwright/ (Node + @playwright/test). Es una suite de SMOKE:
+  responde "¿el formulario abre y sus controles responden?", nunca "¿el circuito
+  de negocio funciona?" — un verde no es aval funcional (ver playwright/README.md).
+  Un project de Playwright por cada playwright/local/<Entorno>.json presente en la
+  máquina (no versionados, ver docs/testing/playwright-config.md); los specs nunca
+  nombran un entorno. La cobertura sale del manifiesto playwright/formularios.json
+  vía el spec genérico playwright/specs/_smoke.spec.js: agregar un formulario NO
+  requiere escribir un spec. Un spec puntual en playwright/specs/ solo se justifica
+  cuando el formulario necesita un paso previo que el genérico no puede inferir
+  (abrir una solapa, atravesar un modal propio).
   NUNCA `npm install` dentro de playwright/ (disco montado por WinFsp, corrompe
   paquetes) — toolchain aparte, ver playwright/README.md.
 
   Objetos de negocio (control, webservice/procedure, tabla, evento): citar por
   ID/nombre real (`CHKTOD`, `PROC_SEL_MOV_TRASL_CLI`), nunca descripción genérica.
+
+  Preferencias de diseño de formularios (controles, validaciones, eventos, grillas,
+  SPs, mensajes): docs/convenciones/preferencias-formularios.md.
   Capabilities: nombrar por concepto de negocio en kebab-case (`traslado-anticipo-cliente`),
   no por nombre técnico del formulario (`generar_traslado_anticipo_cl`).
 
@@ -34,7 +43,7 @@ rules:
   specs:
     - "Los escenarios deben usar los mismos identificadores concretos que la implementación (evento/handler, stored procedure, tabla, control) — nunca descripciones genéricas."
   tasks:
-    - "Testing: cerrar con 'Testing automatizado (Playwright)' listando specs de playwright/specs/ a crear/actualizar y casos cubiertos. Cuando sea necesario (exploración interactiva contra una instancia real, validar un flujo antes de fijarlo en un spec versionado, o reproducir un caso puntual reportado en un ticket), sumar 'Testing con Claude in Chrome' detallando qué se ejercitó — es un complemento, no reemplaza a Playwright ni a la verificación manual. Para casos que ninguno de los anteriores puede cubrir (visual/layout, estado externo), agregar 'Verificación manual' solo para esos — nunca en reemplazo de lo automatizable. Cada ítem manual exige confirmación del desarrollador (preferentemente con captura; si no, descripción explícita de lo visto)."
+    - "Testing: cerrar con 'Testing automatizado (Playwright)' indicando qué formularios cubre y con qué comando se corren (`npm test -- -g \"<formulario>\"`). Si el formulario ya está en playwright/formularios.json, el ritual smoke genérico lo cubre y no hay spec que escribir — solo listar un spec de playwright/specs/ cuando el formulario necesita un paso previo que el genérico no puede inferir. Cuando sea necesario (exploración interactiva contra una instancia real, validar un flujo antes de fijarlo en un spec versionado, o reproducir un caso puntual reportado en un ticket), sumar 'Testing con Claude in Chrome' detallando qué se ejercitó — es un complemento, no reemplaza a Playwright ni a la verificación manual. Para casos que ninguno de los anteriores puede cubrir (visual/layout, estado externo), agregar 'Verificación manual' solo para esos — nunca en reemplazo de lo automatizable. Cada ítem manual exige confirmación del desarrollador (preferentemente con captura; si no, descripción explícita de lo visto)."
     - "Cambios estructurales de formulario (controles, columnas de grilla, eventos) deben nombrar la tool MCP exacta (`crear_control`, `modificar_control`, `crear_evento_control`) — nunca asumir edición manual de form.json/form.html."
     - "Toda tanda de cambios estructurales termina con `compilar_y_previsualizar` + verificación en frío de form.json/form.html (releer el archivo, no confiar en el estado previo)."
 
@@ -42,7 +51,7 @@ rules:
 operations:
   apply:
     guidance:
-      - "Antes de cerrar testing, correr SOLO el/los spec(s) del formulario tocado (no la suite completa) con el toolchain externo (playwright/README.md, nunca `npm install` en el repo) y confirmar que pasan."
+      - "Antes de cerrar testing, correr SOLO los tests del formulario tocado con el filtro por formulario — `npm test -- -g \"<formulario>\"`, combinable con `--project=<Entorno>` — no la suite completa (son cientos de formularios × N entornos, no escala correrla en cada change). Toolchain externo, nunca `npm install` en el repo (playwright/README.md). Exit code 78 = entorno inalcanzable, no falla de aserción."
       - "Si el caso lo amerita, usar Claude in Chrome como complemento (no sustituto) de Playwright: útil para explorar el flujo antes de escribir el spec, o para validar un caso puntual contra una instancia real (credenciales en playwright/local/<Instancia>.json)."
       - "No marcar 'Verificación manual' completa sin confirmación del desarrollador (captura o descripción explícita) — nunca asumirla."
       - "Ningún DDL ni INSERT directo contra Firebird durante la implementación: mostrar el cambio como texto y esperar confirmación explícita del desarrollador antes de ejecutarlo."
