@@ -628,7 +628,7 @@
       ],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
-      "specPuntual": null
+      "specPuntual": "agendaEventoTickets.spec.js"
     },
     {
       "codProcesoSistema": 170421186,

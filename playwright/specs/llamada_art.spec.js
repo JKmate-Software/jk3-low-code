@@ -1,0 +1,114 @@
+const { test, expect } = require('@playwright/test');
+const { abrirFormulario, loadConfig } = require('../helpers/login');
+
+const INSTANCIA = 'PLENITEST';
+const FORMULARIO = '100384996-llamada_art';
+
+// COD_LLAMADA real de DESARROLLO: PreServicio sin convertir (COD_SERVICIO_SEPELIO IS NULL), con
+// Articulos y Coberturas ya cargados (elegido con:
+//   SELECT FIRST 10 CCL.COD_LLAMADA,
+//     (SELECT COUNT(*) FROM CALL_CENTER_LLAMADAS_ARTICULOS A WHERE A.COD_LLAMADA = CCL.COD_LLAMADA AND COALESCE(A.ANULADO,0)=0) AS CANT_ART,
+//     (SELECT COUNT(*) FROM CALL_CENTER_COBERTURAS C WHERE C.COD_LLAMADA = CCL.COD_LLAMADA) AS CANT_COB
+//   FROM CALL_CENTER_LLAMADAS CCL WHERE CCL.COD_SERVICIO_SEPELIO IS NULL ORDER BY CCL.COD_LLAMADA DESC
+// ) - necesario para que el resto del onload (cargarGrid2, etc, no tocado por este change) renderice
+// sin errores contra el backend real. PROC_GET_TOTALES_ART_COB_LLAM, PROC_CANT_ART_X_SERV_CALL_LLAM,
+// Control_llamada_Art_cob y Get_Art_Llamada se mockean en cada test: los valores reales de esta
+// llamada no importan para ejercitar iniciarValidacion(), se fuerza lo que necesita cada escenario.
+const COD_LLAMADA = '1684';
+
+function respuestaDataset(filas) {
+  return {
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({ resultado: { Table: filas }, codError: 0, error: '', tipo: 'dataset' }),
+  };
+}
+
+async function sembrarSesion(page, baseUrl, index, valor) {
+  await page.request.post(`${baseUrl}/sesiones/guardarSesion`, {
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    data: `index=${index}&data=${encodeURIComponent(typeof valor === 'string' ? valor : JSON.stringify(valor))}&_external_=0`,
+  });
+}
+
+// Mockea los webservices que consulta iniciarValidacion() (directamente o via controlCob()), para
+// poder ejercitar la rama de diferencia sin depender de si los totales reales de COD_LLAMADA
+// cambian con el tiempo. Todo lo demas (el resto del onload) sigue pegando contra el backend real.
+async function mockearValidacion(page, { diferenciaNum, formatoLabelDistinto = false }) {
+  await page.route('**/webservice/wsmetodo', async (route) => {
+    const postData = route.request().postData() || '';
+    const esMetodo = (nombre) => postData.includes(`_nombreMetodo_=${nombre}`);
+
+    if (esMetodo('PROC_CANT_ART_X_SERV_CALL_LLAM')) {
+      await route.fulfill(respuestaDataset([{ RESULTADO: 0, MENSAJE: '' }]));
+      return;
+    }
+    if (esMetodo('Control_llamada_Art_cob')) {
+      await route.fulfill(respuestaDataset([]));
+      return;
+    }
+    if (esMetodo('PROC_GET_TOTALES_ART_COB_LLAM')) {
+      const diferenciaTexto = formatoLabelDistinto
+        ? `USD ${Math.abs(diferenciaNum).toFixed(2)}`
+        : `$ ${diferenciaNum.toFixed(2)}`;
+      await route.fulfill(respuestaDataset([{
+        TOTAL_ARTICULOS: '$ 100,00',
+        TOTAL_COBERTURAS: '$ 100,00',
+        DIFERENCIA: diferenciaTexto,
+        TOTAL_ARTICULOS_NUM: 100,
+        TOTAL_COBERTURAS_NUM: 100 - diferenciaNum,
+        DIFERENCIA_NUM: diferenciaNum,
+      }]));
+      return;
+    }
+    if (esMetodo('Get_Art_Llamada')) {
+      await route.fulfill(respuestaDataset([{ COD_ARTICULO: 'ART-TEST', ORDEN: 1 }]));
+      return;
+    }
+    await route.continue();
+  });
+}
+
+async function abrirLlamadaArt(page) {
+  const { baseUrl } = loadConfig(INSTANCIA);
+  await sembrarSesion(page, baseUrl, 'COD_LLAMADA', COD_LLAMADA);
+  await sembrarSesion(page, baseUrl, 'TIPO_ED', 'e');
+  await abrirFormulario({ page, instancia: INSTANCIA, formulario: FORMULARIO });
+}
+
+test('sin diferencia entre Articulos y Coberturas permite continuar la conversion de PreServicio a Servicio', async ({ page }) => {
+  await mockearValidacion(page, { diferenciaNum: 0 });
+  await abrirLlamadaArt(page);
+
+  await page.locator('#CONTROL_FORM_10038954').click();
+
+  const confirmacion = page.locator('#bsmsg-confirm');
+  await expect(confirmacion).toBeVisible({ timeout: 10000 });
+  await expect(confirmacion.locator('.bsmsg-mensaje')).toContainText('¿Desea convertir el PreServicio a un servicio de sepelio?');
+});
+
+test('diferencia entre Articulos y Coberturas fuera de tolerancia bloquea la conversion', async ({ page }) => {
+  await mockearValidacion(page, { diferenciaNum: 15.5 });
+  await abrirLlamadaArt(page);
+
+  await page.locator('#CONTROL_FORM_10038954').click();
+
+  const alerta = page.locator('#bsmsg-alert');
+  await expect(alerta).toBeVisible({ timeout: 10000 });
+  await expect(alerta.locator('.bsmsg-mensaje')).toContainText('Existe una diferencia de montos entre las Coberturas y los Artículos');
+});
+
+test('un formato de moneda distinto en el label de diferencia no afecta el resultado (compara DIFERENCIA_NUM, no el texto)', async ({ page }) => {
+  await mockearValidacion(page, { diferenciaNum: 0, formatoLabelDistinto: true });
+  await abrirLlamadaArt(page);
+
+  // El label queda con un formato que el viejo comparador de texto ("$ 0,00"/"$ -0,00") no
+  // reconocería como "sin diferencia" -- la validación debe ignorarlo y usar DIFERENCIA_NUM.
+  await expect(page.locator('#lblDiferencia')).toHaveText('USD 0.00');
+
+  await page.locator('#CONTROL_FORM_10038954').click();
+
+  const confirmacion = page.locator('#bsmsg-confirm');
+  await expect(confirmacion).toBeVisible({ timeout: 10000 });
+  await expect(confirmacion.locator('.bsmsg-mensaje')).toContainText('¿Desea convertir el PreServicio a un servicio de sepelio?');
+});
