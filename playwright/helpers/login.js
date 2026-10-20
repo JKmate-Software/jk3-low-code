@@ -69,7 +69,8 @@ function resolveCredenciales(entorno, formulario, escenario) {
 }
 
 function nombreSinPrefijo(formulario) {
-  return formulario.replace(/^\d+-/, '');
+  // El prefijo numérico de COD_PROCESO_SISTEMA puede ser negativo (ej. "-11185-agendaEventoTickets").
+  return formulario.replace(/^-?\d+-/, '');
 }
 
 /**
