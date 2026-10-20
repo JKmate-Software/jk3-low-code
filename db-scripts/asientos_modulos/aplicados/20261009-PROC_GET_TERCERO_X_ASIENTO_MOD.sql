@@ -1,0 +1,83 @@
+-- Change: rg-asientos-modulos-mostrar-tercero | Task: 1.1 | Server: manual | Aplicado: 2026-10-09
+-- Change: openspec/changes/rg-asientos-modulos-mostrar-tercero (tarea JKmate #6251, ticket #74703)
+-- Crea PROC_GET_TERCERO_X_ASIENTO_MOD (objeto NUEVO, no modifica ninguno existente):
+--   devuelve una sola fila con el tercero del asiento de modulo, resuelto desde el comprobante de origen:
+--   - ASIENTOS_MODULOS.COD_COMPROBANTE_PROVEEDOR no nulo -> 'Proveedor': PROVEEDORES.RAZON_SOCIAL / CUIT
+--   - si no, COD_TALONARIO + NRO_COMPROBANTE no nulos  -> 'Cliente': CLIENTES.NOMBRE / NRO_DOCUMENTO
+--     (via COMPROBANTES por COD_TALONARIO + NRO_COMPROBANTE)
+--   - cualquier otro origen (liquidacion, manual) o asiento inexistente -> TIPO_TERCERO/TERCERO/DOCUMENTO nulos
+--   Misma resolucion que PROC_GET_ASIENTOS_MODULOS (SP del reporte), sin tocarlo.
+-- Contrato RESULTADO/MENSAJE_ERROR: lo invoca directo el webservice PROC_GET_TERCERO_X_ASIENTO_MOD.
+--
+-- PENDIENTE DE CONFIRMACION -- no ejecutar sin validacion explicita del desarrollador.
+
+SET TERM ^ ;
+
+/*
+  Nombre: PROC_GET_TERCERO_X_ASIENTO_MOD
+  Descripcion: Devuelve el tercero (proveedor o cliente) y su documento (CUIT/NIT o Nro. Documento)
+               de un asiento de modulo, resuelto desde su comprobante de origen. Solo lectura.
+  Ultima modificacion: 2026-10-09 - tarea JKmate #6251
+*/
+CREATE OR ALTER PROCEDURE PROC_GET_TERCERO_X_ASIENTO_MOD (
+    P_COD_ASIENTO_MODULO INTEGER
+)
+RETURNS (
+    TIPO_TERCERO VARCHAR(20),
+    TERCERO VARCHAR(100),
+    DOCUMENTO VARCHAR(30),
+    RESULTADO SMALLINT,
+    MENSAJE_ERROR VARCHAR(500)
+)
+AS
+DECLARE VARIABLE V_COD_COMPROBANTE_PROVEEDOR INTEGER;
+DECLARE VARIABLE V_COD_TALONARIO INTEGER;
+DECLARE VARIABLE V_NRO_COMPROBANTE VARCHAR(15);
+BEGIN
+  TIPO_TERCERO = NULL;
+  TERCERO = NULL;
+  DOCUMENTO = NULL;
+  RESULTADO = 1;
+  MENSAJE_ERROR = NULL;
+
+  IF (:P_COD_ASIENTO_MODULO IS NULL) THEN
+  BEGIN
+    RESULTADO = 0;
+    MENSAJE_ERROR = 'Debe indicar el asiento de modulo.';
+    SUSPEND;
+    EXIT;
+  END
+
+  SELECT M.COD_COMPROBANTE_PROVEEDOR, M.COD_TALONARIO, M.NRO_COMPROBANTE
+  FROM ASIENTOS_MODULOS M
+  WHERE M.COD_ASIENTO = :P_COD_ASIENTO_MODULO
+  INTO :V_COD_COMPROBANTE_PROVEEDOR, :V_COD_TALONARIO, :V_NRO_COMPROBANTE;
+
+  IF (:V_COD_COMPROBANTE_PROVEEDOR IS NOT NULL) THEN
+  BEGIN
+    SELECT P.RAZON_SOCIAL, P.CUIT
+    FROM COMPROBANTES_PROVEEDORES C
+    INNER JOIN PROVEEDORES P ON P.COD_PROVEEDOR = C.COD_PROVEEDOR
+    WHERE C.COD_COMPROBANTE_PROVEEDOR = :V_COD_COMPROBANTE_PROVEEDOR
+    INTO :TERCERO, :DOCUMENTO;
+
+    IF (:TERCERO IS NOT NULL) THEN
+      TIPO_TERCERO = 'Proveedor';
+  END
+  ELSE IF (:V_COD_TALONARIO IS NOT NULL AND :V_NRO_COMPROBANTE IS NOT NULL) THEN
+  BEGIN
+    SELECT FIRST 1 P.NOMBRE, P.NRO_DOCUMENTO
+    FROM COMPROBANTES C
+    INNER JOIN CLIENTES P ON P.COD_CLIENTE = C.COD_CLIENTE
+    WHERE C.COD_TALONARIO = :V_COD_TALONARIO
+      AND C.NRO_COMPROBANTE = :V_NRO_COMPROBANTE
+    INTO :TERCERO, :DOCUMENTO;
+
+    IF (:TERCERO IS NOT NULL) THEN
+      TIPO_TERCERO = 'Cliente';
+  END
+
+  SUSPEND;
+END^
+
+SET TERM ; ^
