@@ -135,11 +135,17 @@ ya es re-clonar, no reparar.
   3. Habilitar en `.claude/settings.local.json`, array `enabledMcpjsonServers`.
   4. Reiniciar la sesión de Claude Code.
 
-- **`firebird-lectura`** / **`firebird-escritura`**: acceso SQL directo a la base Firebird de este
-  checkout, con el fork [mcpFirebird](https://github.com/JKmate-Software/mcpFirebird). Todo `SELECT`
-  va por `firebird-lectura`; `firebird-escritura` solo se usa para aplicar scripts de
-  `db-scripts/` con ok explícito del programador (ver [db-scripts/README.md](db-scripts/README.md)
-  y [.claude/skills/_shared/firebird-mcp.md](.claude/skills/_shared/firebird-mcp.md)).
+- **`firebird-desarrollo`** y **`firebird-clientes`**: acceso SQL directo a Firebird con el fork
+  [mcpFirebird](https://github.com/JKmate-Software/mcpFirebird) (≥ 2.10.0), con dos servers por rol
+  (detalle en [.claude/skills/_shared/firebird-mcp.md](.claude/skills/_shared/firebird-mcp.md)):
+  - `firebird-desarrollo`: **modo base única**, fijo en la base de desarrollo (la misma que usa
+    `jk3-*`), con `ALLOW_RAW_SQL=true`. Todo `SELECT` sobre DESARROLLO va por acá, y es el único
+    server que aplica scripts de `db-scripts/`, siempre con ok explícito del programador (ver
+    [db-scripts/README.md](db-scripts/README.md)).
+  - `firebird-clientes`: **modo registro**, sin base activa: atiende las bases de testing con datos
+    de clientes, cada una con un alias, y toda llamada lleva `base: "<alias>"`. Sirve para validar
+    casos puntuales y comparar estructuras contra desarrollo. El agente solo escribe ahí a pedido
+    explícito del desarrollador, nunca como parte de `db-scripts/`.
 
   Setup, una sola vez por máquina — clonar y compilar **en disco real, fuera del repo y de la
   unidad virtual** (igual que Playwright, `npm install` sobre WinFsp corrompe los paquetes):
@@ -150,38 +156,78 @@ ya es re-clonar, no reparar.
   npm install
   npm run build
   ```
-  Genera `dist/cli.js`, que es lo que invoca `.mcp.json`. Para actualizarlo: `git pull`,
-  `npm install` y `npm run build` de nuevo, y reiniciar la sesión de Claude Code.
+  Genera `dist/cli.js`, que es lo que invoca `.mcp.json`: se usa `node` contra el checkout local del
+  fork, no `npx` (bajaría el paquete upstream). Para actualizarlo: `git pull`, `npm install` y
+  `npm run build` de nuevo, y reiniciar la sesión de Claude Code.
 
-  Declarar los dos servers en `.mcp.json` (copiar de [.mcp.json.example](.mcp.json.example) y
-  ajustar ruta, host, base y password):
-  ```json
-  "firebird-lectura": {
-    "command": "node",
-    "args": [
-      "D:\\RutaRepos\\mcpFirebird\\dist\\cli.js",
-      "--host", "10.0.0.32",
-      "--port", "3050",
-      "--database", "C:\\JAKEMATE\\BASE\\FUTURO64NUEVO.FDB",
-      "--user", "SYSDBA",
-      "--charset", "ISO8859_1"
-    ],
-    "env": { "FIREBIRD_PASSWORD": "<password>" }
-  },
-  "firebird-escritura": {
-    "command": "node",
-    "args": [ "...mismos args que firebird-lectura..." ],
-    "env": { "FIREBIRD_PASSWORD": "<password>", "ALLOW_RAW_SQL": "true" }
-  }
-  ```
-  - Los nombres `firebird-lectura` / `firebird-escritura` son fijos: los skills `jkmate-*` los
-    buscan así.
-  - `firebird-escritura` (con `ALLOW_RAW_SQL=true`) se declara **solo** en checkouts con escritura
-    habilitada (hoy, DESARROLLO). En el resto, declarar únicamente `firebird-lectura`; la escritura
-    en producción no está habilitada.
-  - La password va solo en `.mcp.json` (gitignoreado), nunca en archivos versionados. Nunca activar
-    `MCP_FIREBIRD_SKIP_SAFETY_CHECK`.
-  - Habilitar ambos en `.claude/settings.local.json` (`enabledMcpjsonServers`) y reiniciar la sesión.
+  1. **Base de desarrollo**: host, puerto, archivo, usuario y charset salen de la entrada de la
+     instancia en `C:\jakemate\ADA_VFS\appsettings.json` (`DbHost`, `DbPort`, `DbDatabase`, `DbUser`,
+     `DbCharset`). El charset importa: con el equivocado, los literales acentuados dejan de matchear.
+  2. **Registro de bases de clientes**, uno por usuario (sugerido
+     `%USERPROFILE%\.jkmate\bases-firebird.json`; si se prefiere dentro del checkout, en la raíz como
+     `bases-firebird.json`, que está gitignorado): un alias por base con host, puerto, archivo,
+     usuario y charset. Formato en `mcpFirebird/examples/bases-firebird.example.json` y
+     `docs/configuration.md` del fork. Los datos de cada base salen de la entrada de su instancia en
+     `appsettings.json`, igual que en el paso 1. El registro **no lleva passwords**. Se recomienda
+     **no incluir la base de desarrollo** en el registro: DESARROLLO siempre se usa por
+     `firebird-desarrollo`.
+  3. **Passwords** en variables de entorno del usuario: `setx FIREBIRD_PASSWORD <password>` (la toma
+     `firebird-desarrollo` y, en el registro, las bases sin `passwordEnv`), y `passwordEnv` en las
+     bases que usen otra (`setx FB_PASS_TEPIC <password>`). Después de `setx`, reiniciar VS Code /
+     Claude Code para que el proceso herede la variable (si falta, el server la nombra en el error).
+  4. **Declarar los servers** en `.mcp.json` (copiar de [.mcp.json.example](.mcp.json.example) y
+     ajustar rutas y datos):
+     ```json
+     "firebird-desarrollo": {
+       "command": "node",
+       "args": [
+         "D:\\RutaRepos\\mcpFirebird\\dist\\cli.js",
+         "--host", "<DbHost>",
+         "--port", "<DbPort>",
+         "--database", "<DbDatabase>",
+         "--user", "<DbUser>",
+         "--charset", "<DbCharset>"
+       ],
+       "env": { "ALLOW_RAW_SQL": "true" }
+     },
+     "firebird-clientes": {
+       "command": "node",
+       "args": [
+         "D:\\RutaRepos\\mcpFirebird\\dist\\cli.js",
+         "--bases", "C:\\Users\\<usuario>\\.jkmate\\bases-firebird.json"
+       ]
+     }
+     ```
+     - Los nombres `firebird-desarrollo` y `firebird-clientes` son fijos: los skills `jkmate-*` los
+       buscan así.
+     - Sin `FIREBIRD_PASSWORD` en `env`: sale del entorno del usuario (paso 3). **Nunca** activar
+       `MCP_FIREBIRD_SKIP_SAFETY_CHECK`.
+     - `firebird-clientes` sin `--activa` (no hay base activa) y sin `ALLOW_RAW_SQL`. La escritura
+       por base se va a definir en el registro del fork (versión en curso); mientras tanto, sin
+       `ALLOW_RAW_SQL` el server rechaza INSERT/UPDATE/DELETE/DDL, aunque todavía deja pasar
+       `EXECUTE PROCEDURE` / `EXECUTE BLOCK` (la barrera ahí es la regla de "solo a pedido
+       explícito").
+     - Para deshabilitar la escritura en DESARROLLO desde un checkout, quitar `ALLOW_RAW_SQL` de
+       `firebird-desarrollo` y reiniciar la sesión: los scripts confirmados pasan a correrse a mano.
+  5. Habilitar `firebird-desarrollo` y `firebird-clientes` en `.claude/settings.local.json`
+     (`enabledMcpjsonServers`) y reiniciar la sesión.
+  6. **Verificar**: `/mcp` muestra los dos servers conectados; prueba de lectura
+     `SELECT CURRENT_TIMESTAMP FROM RDB$DATABASE` en `firebird-desarrollo` y en `firebird-clientes`
+     con `base: "<alias de un cliente>"`; `list-databases` de `firebird-clientes` lista los alias.
+
+  **Migrar desde `firebird`** (un único server en modo registro con `--activa .firebird-activa`):
+  reemplazarlo en `.mcp.json` por los dos servers del paso 4 (los datos de desarrollo salen de su
+  entrada en el registro o de `appsettings.json`), sacar la base de desarrollo del registro, borrar
+  `.firebird-activa`, actualizar `enabledMcpjsonServers` y reiniciar.
+
+  **Migrar desde `firebird-lectura`/`firebird-escritura`** (o servers `firebird-<base>` por cliente):
+  actualizar el fork a ≥ 2.10.0 (`git pull`, `npm install`, `npm run build`), armar el registro con
+  las bases de clientes que tenían esos servers (pasos 2-3), reemplazar todos esos servers del
+  `.mcp.json` por los dos del paso 4, sacar las passwords del `.mcp.json`, actualizar
+  `enabledMcpjsonServers` y reiniciar.
+
+  Con un `.mcp.json` viejo los skills no rompen: caen al fallback `query_database` de `jk3-*` (solo
+  DESARROLLO) o a ejecución manual.
 
 - **`mcp-tickets-jakemate`**: tickets de soporte JKmate, usado por `jkmate-explore`. No se
   configura en este repo — depende del setup global de Claude Code (`claude mcp` o `/mcp`).

@@ -98,20 +98,20 @@ pero no deberían sorprenderte):
     cambio destructivo sobre algo existente) y `datos-prueba/` (fixtures descartables, fuera de este
     flujo). Ver `db-scripts/README.md`.
   - **La confirmación explícita del programador es obligatoria** antes de ejecutar: `jkmate-apply`
-    muestra todos los `.sql` del change en `pendientes/` (lista y contenido actual) y un solo ok
-    autoriza el grupo. No valen la aprobación del change ni un "seguí" genérico; cualquier cambio en el
-    grupo después del ok exige un ok nuevo.
-  - **Después del ok, lo aplica el agente** solo si el server `firebird-escritura` está conectado en
-    la sesión: una sentencia por `execute-query`, en orden, parando al primer error. Ese server solo
-    se declara en el `.mcp.json` local de los checkouts con escritura habilitada (hoy, DESARROLLO);
-    **la escritura en producción no está habilitada**.
-  - **Si no, lo corre el desarrollador a mano** (sin escritura, server no conectado, o `SECURITY_ERROR`
+    muestra todos los `.sql` del change en `pendientes/` (lista y contenido actual), con destino
+    DESARROLLO, y un solo ok autoriza el grupo. No valen la aprobación del change ni un "seguí"
+    genérico; cualquier cambio en el grupo después del ok exige un ok nuevo.
+  - **Después del ok, lo aplica el agente** si `firebird-desarrollo` está conectado en la sesión,
+    siempre en DESARROLLO: una sentencia por `execute-query`, en orden, parando al primer error. Los
+    scripts de `db-scripts/` nunca se aplican en una base de cliente.
+  - **Si no, lo corre el desarrollador a mano** en DESARROLLO (server no conectado o `SECURITY_ERROR`
     del filtro). `query_database` de `jk3-*` bloquea DDL: no sirve para aplicarlo.
   - En ambos casos, el script pasa a `aplicados/AAAAMMDD-nombre.sql` (con encabezado de trazabilidad)
     solo tras ejecutarse o tras confirmar el desarrollador que lo aplicó a mano.
   - Nunca se reescribe SQL para esquivar el filtro `validateSql` ni se activa
-    `MCP_FIREBIRD_SKIP_SAFETY_CHECK`. Las passwords de base van solo en el `.mcp.json` local
-    (gitignorado), nunca en archivos versionados.
+    `MCP_FIREBIRD_SKIP_SAFETY_CHECK`. Las passwords de base van en variables de entorno del usuario
+    (`FIREBIRD_PASSWORD` o el `passwordEnv` de cada base), nunca en archivos versionados ni en el
+    registro de bases.
 - **Exploración acotada**: `listar_webservices`/`listar_browsers`/`listar_reportes` exigen `filtro`
   obligatorio (máx. 20 resultados); no existe forma de listar el catálogo completo. Ante algo sin
   pista clara: máximo 1-2 búsquedas puntuales con la mejor hipótesis (o revisar
@@ -133,8 +133,8 @@ pero no deberían sorprenderte):
 (clientes como Plenitud u Honduras), bajada a mano por el desarrollador con el complemento de VS Code
 Jk3App (conexiones en `.vscode/settings.json`). Sirve para leer/comparar HTML, JS y `schema.md` contra
 DESARROLLO; **nunca se edita** (el complemento puede escribir de vuelta en esa base) y puede estar
-desactualizada: ante la duda sobre el estado actual, consultar con el MCP `firebird-<base>` (solo
-lectura). La fuente de verdad de DESARROLLO sigue siendo `JK3-ADA/Forms/` vía `jk3-*`.
+desactualizada: ante la duda sobre el estado actual, consultar con `firebird-clientes` y
+`base: "<alias del cliente>"` (solo lectura por criterio de esta sección: nunca se modifica nada ahí). La fuente de verdad de DESARROLLO sigue siendo `JK3-ADA/Forms/` vía `jk3-*`.
 
 `JK3-ADA/Reportes/` y `JK3-ADA/Plantillas/` siguen el mismo esquema de checkout por
 desarrollador que los formularios: solo aparecen montadas las carpetas que ya se tomaron en esta
@@ -184,13 +184,15 @@ puntual de un formulario va dentro de la carpeta `docs/` en la raíz del repo, n
   independiente, con su propio `.git`, `.mcp.json`, `.claude/settings.local.json` y `.env`), así
   que cada `.mcp.json` declara un único server `jk3-*` — no hace falta resolver ambigüedad entre
   instancias.
-- **`firebird-lectura`** / **`firebird-escritura`** (fork mcpFirebird, declarados en el `.mcp.json`
-  local contra la base de este checkout): todo `SELECT` va por `firebird-lectura` (fallback:
-  `query_database` de `jk3-*`); toda modificación va solo por `firebird-escritura`, dentro del flujo
-  de "Seguridad de datos". Las tools de metadatos de `jk3-*` (`get_dependencies`, `search_objects`,
-  `extract_ddl`...) se siguen usando ahí. Detalle en `.claude/skills/_shared/firebird-mcp.md`.
-- **`firebird-<base>`** (p.ej. `firebird-plenitud`, `firebird-honduras`; declarados en el
-  `.mcp.json` local, sin `ALLOW_RAW_SQL`): solo lectura contra bases de otros clientes, para
-  consultar datos/SPs fuera de DESARROLLO. Nunca se usan para modificar nada.
+- **`firebird-desarrollo`** (fork mcpFirebird en modo base única, fijo en la base de desarrollo,
+  con `ALLOW_RAW_SQL=true`, declarado en el `.mcp.json` local): todo `SELECT` sobre DESARROLLO
+  (fallback: `query_database` de `jk3-*`) y el único server que aplica scripts de `db-scripts/`,
+  dentro del flujo de "Seguridad de datos".
+- **`firebird-clientes`** (fork mcpFirebird en modo registro, sin base activa): bases de testing con
+  datos de clientes, con `base: "<alias>"` explícito en cada llamada (alias de `list-databases`;
+  preguntar si es ambiguo). Para consultar casos puntuales y comparar estructuras contra DESARROLLO;
+  sin fallback. Escritura solo a pedido explícito del desarrollador, con su ok y fuera de
+  `db-scripts/`. Las tools de metadatos de `jk3-*` (`get_dependencies`, `search_objects`,
+  `extract_ddl`...) se siguen usando ahí. Detalle de ambos en `.claude/skills/_shared/firebird-mcp.md`.
 - **`mcp-tickets-jakemate`**: tickets de soporte JKmate (`detalle_ticket`, `historial_ticket`,
   `listar_tickets*`), usado por el skill `jkmate-explore`.

@@ -5,8 +5,8 @@ description: >-
   con dos reglas activas durante todo el loop: compilar_y_previsualizar y verificar form.json/form.html
   antes de dar por hecha una tanda de tasks de estructura, y el flujo seguro de scripts de BD de
   db-scripts/<Formulario>/pendientes/ (confirmación explícita del programador, ejecución por el agente
-  con firebird-escritura o manual, registro en aplicados/). Usar siempre que se pida implementar,
-  aplicar o seguir con las tasks de un change, aunque no se nombre este skill.
+  con firebird-desarrollo o manual, siempre en DESARROLLO, registro en aplicados/). Usar siempre que
+  se pida implementar, aplicar o seguir con las tasks de un change, aunque no se nombre este skill.
 ---
 
 Capa sobre `openspec-apply-change`: su loop (selección del change, `contextFiles`, progreso, marcar
@@ -52,27 +52,32 @@ datos"; `db-scripts/README.md`). `jkmate-propose` deja cada script en
 `db-scripts/<Formulario>/pendientes/<nombre>.sql`. La aprobación del change no autoriza nada: el gate
 es la confirmación del programador (3.2); el entorno solo define quién ejecuta después.
 
-### 3.1 ¿Puede ejecutar el agente? (fail-closed, una vez por sesión)
+### 3.1 ¿Puede ejecutar el agente? (una vez por sesión)
 
-Al llegar a la primera task de BD, verificá que el server `firebird-escritura` esté conectado en la
-sesión (`mcp__firebird-escritura__execute-query` disponible, vía ToolSearch si está diferida). Solo
-se declara en el `.mcp.json` local de los checkouts con escritura habilitada (hoy, DESARROLLO); ver
+Los scripts de `db-scripts/` se aplican **siempre en DESARROLLO**, con el server
+`firebird-desarrollo` (base única, fija). No hay base destino que elegir; ver
 `.claude/skills/_shared/firebird-mcp.md`.
 
-Si está, ejecuta el agente (3.3). Si no, ejecución manual (3.5), informando que el server no está
-conectado. No se "prueba a ver si anda", y nunca se usa `firebird-lectura` ni `query_database` para
-escribir.
+Al llegar a la primera task de BD, verificá que `firebird-desarrollo` esté conectado en la sesión
+(`mcp__firebird-desarrollo__execute-query` disponible, vía ToolSearch si está diferida). Si está,
+ejecuta el agente (3.3). Si no (no declarado en `.mcp.json` o no conectado), ejecución manual (3.5),
+informando el motivo. No se "prueba a ver si anda", y nunca se usa `query_database` para escribir.
+
+Si el desarrollador pide aplicar un script de `pendientes/` en la base de un cliente (`honduras`,
+`tepic-test`...), no lo ejecutes: explicale que los scripts se aplican solo en DESARROLLO y que en
+un cliente lo corre él a mano. Esa ejecución no mueve el archivo a `aplicados/`.
 
 ### 3.2 Confirmación explícita, una por grupo
 
 - Mostrá todos los `.sql` del change en `pendientes/`, releídos del disco (no de memoria), completos y
-  en el orden de las tasks, e indicá el modo (agente contra `firebird-escritura` o manual).
+  en el orden de las tasks, indicando que el destino es DESARROLLO y el modo (agente con
+  `firebird-desarrollo` o manual).
 - Un script destructivo sobre algo existente se muestra junto con su `rollback/<nombre>-rollback.sql`.
   Si falta, extraelo antes (ver `db-scripts/README.md`), o pedíselo al desarrollador si no podés. El
   respaldo forma parte de lo que se confirma.
 - Los scripts de `datos-prueba/` no entran en el grupo. Si hay uno en `pendientes/`, movelo a
   `datos-prueba/` y avisá.
-- Un ok autoriza el grupo mostrado y se ejecuta exactamente ese contenido.
+- Un ok autoriza el grupo mostrado, y se ejecuta exactamente ese contenido.
 - No valen como ok: la aprobación del change, un "seguí" anterior a ver los scripts, ni un ok sobre un
   grupo que después cambió.
 - Cualquier cambio en el grupo (corrección, archivo agregado o quitado) o un script que aparece más
@@ -84,11 +89,12 @@ escribir.
 - Scripts en el orden de las tasks y, dentro de cada uno, sentencias en orden. `SET TERM` y el
   terminador final (`^` o `;`) no se envían: solo marcan dónde termina cada sentencia. Es el único
   tratamiento permitido del texto.
-- Una sentencia por llamada a `execute-query`, esperando cada resultado. Nunca `execute-batch-queries`
-  para DDL: en el fork corre en paralelo, con commit por sentencia y sin cortar ante un error.
+- Una sentencia por llamada a `mcp__firebird-desarrollo__execute-query` (sin `base`: el server es
+  de base única), esperando cada resultado. Nunca `execute-batch-queries` para DDL: en el fork corre en paralelo, con commit por
+  sentencia y sin cortar ante un error.
 - Ante el primer error: detenete (ni sentencias ni scripts restantes), no reintentes, y reportá qué
-  quedó aplicado, qué sentencia falló y el error textual. No hay rollback: decí explícitamente que la
-  base puede haber quedado aplicada en parte. Corregir el script vuelve a 3.2.
+  quedó aplicado, qué sentencia falló y el error textual. No hay rollback: decí explícitamente que
+  DESARROLLO puede haber quedado aplicada en parte. Corregir el script vuelve a 3.2.
 - **`SECURITY_ERROR`** (el filtro `validateSql` da falsos positivos con `DELETE`, `UNION`, `;` seguido
   de `INSERT`/`UPDATE`...): nunca reescribas el SQL para esquivarlo (partir palabras, envolver en
   `BEGIN`/`END`, sacar comentarios...) ni actives `MCP_FIREBIRD_SKIP_SAFETY_CHECK`. Detenete como ante
@@ -102,19 +108,23 @@ Una vez aplicado el script (por vos, o confirmado por el desarrollador que lo co
 aplicación), con esta primera línea y el resto sin cambios:
 
 ```sql
--- Change: <nombre-change> | Task: <n.m> | Server: <firebird-escritura o manual> | Aplicado: AAAA-MM-DD
+-- Change: <nombre-change> | Task: <n.m> | Base: desarrollo | Modo: <firebird-desarrollo o manual> | Aplicado: AAAA-MM-DD
 ```
+
+Los encabezados viejos (`Server: firebird-escritura`, `Base: <alias> | Modo: firebird`) de scripts
+ya aplicados quedan como están.
 
 Si tiene respaldo, renombralo a `rollback/<AAAAMMDD>-<nombre>-rollback.sql` (misma fecha) sin sacarlo
 de `rollback/`. La task se marca `- [x]` recién después del movimiento.
 
 ### 3.5 Ejecución manual
 
-Aplica si falló 3.1, ante un `SECURITY_ERROR`, o para scripts de changes anteriores que ya estaban en
-`pendientes/`. Con la confirmación de 3.2 hecha, indicale al desarrollador qué scripts correr y en qué
-orden (y qué sentencias ya estaban aplicadas, si venís de un fallo). `query_database` de `jk3-*`
-bloquea DDL: no sirve para esto. Movelos a `aplicados/` (`Server: manual`) recién cuando confirme
-que los corrió.
+Aplica si falló 3.1 (`firebird-desarrollo` no declarado o no conectado), ante un `SECURITY_ERROR`,
+o para scripts de changes anteriores que ya estaban en `pendientes/`. Con la confirmación de 3.2
+hecha, indicale al desarrollador qué scripts correr en DESARROLLO y en qué orden (y qué sentencias ya
+estaban aplicadas, si venís de un fallo). `query_database`
+de `jk3-*` bloquea DDL: no sirve para esto. Movelos a `aplicados/` (`Modo: manual`) recién cuando
+confirme que los corrió.
 
 ### 3.6 Tasks que dependen de un objeto de BD
 
@@ -126,19 +136,20 @@ bloqueada hasta que ese script esté en `aplicados/`.
 Al resumen de `openspec-apply-change` (sin recortarlo) sumale:
 
 - Tandas de estructura compiladas y verificadas.
-- Modo de BD: agente contra `firebird-escritura`, o manual y por qué.
+- Modo de BD: agente con `firebird-desarrollo`, o manual y por qué.
 - Scripts aplicados por el agente (con su archivo en `aplicados/`), scripts para ejecución manual (y
   por qué; cuáles ya se movieron a `aplicados/`) y scripts que siguen esperando confirmación.
-- Si un script falló a mitad de camino: qué sentencias quedaron aplicadas en la base.
+- Si un script falló a mitad de camino: qué sentencias quedaron aplicadas en DESARROLLO.
 - Respaldos que quedaron en `rollback/` de los scripts destructivos aplicados.
 
 **Guardrails**
 - Ninguna task de estructura pasa a `- [x]` sin `compilar_y_previsualizar` exitoso y relectura en frío.
 - Ningún script se ejecuta (ni se pide ejecutar) sin el ok explícito sobre el grupo mostrado con su
   contenido actual.
-- El agente ejecuta solo con `firebird-escritura` conectado (3.1); ante la duda, manual.
-- Solo el contenido confirmado, una sentencia por `execute-query`, en orden y parando al primer
-  error. Nunca un workaround ante `SECURITY_ERROR`.
+- El agente ejecuta solo con `firebird-desarrollo` conectado (3.1), siempre en DESARROLLO; ante la
+  duda, manual. Nunca un script de `pendientes/` con `firebird-clientes`.
+- Solo el contenido confirmado, una sentencia por `mcp__firebird-desarrollo__execute-query`, en orden
+  y parando al primer error. Nunca un workaround ante `SECURITY_ERROR`.
 - Ningún script destructivo sobre algo existente se ejecuta sin su respaldo en `rollback/`.
 - Un script pasa a `aplicados/` solo después de aplicado, y su task se marca solo después de ese
   movimiento.

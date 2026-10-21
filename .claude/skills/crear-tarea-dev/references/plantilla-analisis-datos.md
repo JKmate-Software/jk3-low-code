@@ -36,8 +36,8 @@ tarea de desarrollo o un change aparte.
 
 ## Dónde mirar
 - [Tablas, SPs, formularios y reportes verificados; módulos donde se replica el dato (ventas,
-  contabilidad, cuenta corriente, IVA, stock...). Base a consultar (DESARROLLO o la del cliente vía
-  firebird-<base>).]
+  contabilidad, cuenta corriente, IVA, stock...). Base a consultar (DESARROLLO con `firebird-desarrollo`, o la del
+  cliente con `firebird-clientes` y `base` = alias del cliente).]
 
 ## Resultado esperado
 [Elegir los que apliquen:]

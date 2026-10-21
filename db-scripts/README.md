@@ -3,6 +3,11 @@
 Scripts SQL de cambios de base de datos originados en changes de OpenSpec (creación o modificación
 de objetos: tablas, procedures, vistas, triggers, índices, etc.).
 
+Existen porque `query_database` del MCP `jk3-*` bloquea DDL por diseño: después del ok del
+programador, el agente los aplica con el server `firebird-desarrollo` (mcpFirebird) o los corre el
+desarrollador a mano. El destino es siempre DESARROLLO: los scripts de esta carpeta no se aplican en
+bases de clientes.
+
 ## Estructura
 
 ```
@@ -34,33 +39,38 @@ La división no es DDL vs DML sino **persiste vs descartable**:
    (`CREATE OR ALTER`). Si es destructivo, su respaldo va en `rollback/` (ver Rollback); los datos de
    prueba van directo a `datos-prueba/`.
 2. **Confirmación explícita del programador** (`jkmate-apply`), una vez por grupo: el agente muestra
-   todos los `.sql` del change en `pendientes/`, con sus respaldos (lista y contenido actual) y un solo ok autoriza a
-   aplicar todo el grupo mostrado. La aprobación del change o un "seguí" genérico **no** valen como
-   confirmación. Si un archivo cambia, se agrega o se quita después del ok, hace falta un ok nuevo; un
-   script que aparece más adelante necesita su propio ok.
-3. **Aplicación**, según si el server `firebird-escritura` está conectado en la sesión:
-   - **Por el agente** (checkouts con escritura habilitada): requiere que `firebird-escritura` esté
-     declarado en el `.mcp.json` local y conectado. Hoy solo DESARROLLO. El agente ejecuta el contenido confirmado, en el orden de las tasks, una
-     sentencia por llamada a `execute-query`, y se detiene en el primer error sin seguir con el resto
-     del grupo (sin rollback: el reporte detalla qué quedó aplicado). Nunca usa
-     `execute-batch-queries` para DDL.
-   - **Manual** (fallback): el desarrollador corre los scripts confirmados a mano cuando el checkout no
-     declara `firebird-escritura` (todos los de producción), el server no está conectado, o
-     una sentencia fue rechazada con `SECURITY_ERROR` por el filtro `validateSql`. En ese último caso
-     el script **no** se reescribe para esquivar el filtro: queda intacto en `pendientes/`.
-     `query_database` de `jk3-*` bloquea DDL, así que no sirve para esto.
+   todos los `.sql` del change en `pendientes/`, con sus respaldos (lista y contenido actual), e
+   indica que el destino es DESARROLLO vía `firebird-desarrollo`. Un solo ok autoriza a aplicar todo
+   el grupo mostrado. La aprobación del change o un "seguí" genérico **no** valen como confirmación.
+   Si un archivo cambia, se agrega o se quita después del ok, hace falta un ok nuevo; un script que
+   aparece más adelante necesita su propio ok.
+3. **Aplicación**, según si `firebird-desarrollo` está conectado en la sesión:
+   - **Por el agente**: requiere que `firebird-desarrollo` esté declarado en el `.mcp.json` local y
+     conectado. El agente ejecuta el contenido confirmado, en el orden de las tasks, una sentencia por
+     llamada a `mcp__firebird-desarrollo__execute-query`, y se detiene en el primer error sin seguir
+     con el resto del grupo (sin rollback: el reporte detalla qué quedó aplicado). Nunca usa
+     `execute-batch-queries` para DDL, ni `firebird-clientes` para un script de esta carpeta.
+   - **Manual** (fallback): el desarrollador corre los scripts confirmados a mano en DESARROLLO cuando
+     el checkout no declara `firebird-desarrollo`, el server no está conectado, o una sentencia fue
+     rechazada con `SECURITY_ERROR` por el filtro `validateSql`. En ese último caso el script **no** se reescribe para esquivar el filtro:
+     queda intacto en `pendientes/`. `query_database` de `jk3-*` bloquea DDL, así que no sirve para
+     esto.
+   - **Pedido de aplicarlo en un cliente**: el agente no lo ejecuta; si hace falta, lo corre el
+     desarrollador a mano, y esa ejecución no mueve el archivo a `aplicados/`.
 4. **Registro**: recién cuando el script se aplicó (por el agente, o tras confirmar el desarrollador
    que lo corrió a mano), se mueve a `<Formulario>/aplicados/AAAAMMDD-nombre.sql` con este encabezado
    en la primera línea, y la task se marca como hecha:
 
    ```sql
-   -- Change: <nombre-change> | Task: <n.m> | Server: <firebird-escritura o manual> | Aplicado: AAAA-MM-DD
+   -- Change: <nombre-change> | Task: <n.m> | Base: desarrollo | Modo: <firebird-desarrollo o manual> | Aplicado: AAAA-MM-DD
    ```
 
-   Si tiene respaldo, se renombra con el mismo prefijo de fecha y se queda en `rollback/`.
+   Si tiene respaldo, se renombra con el mismo prefijo de fecha y se queda en `rollback/`. Los
+   encabezados históricos de scripts aplicados antes (`Server: firebird-escritura`,
+   `Base: <alias> | Modo: firebird`) quedan como están.
 
 Los scripts que ya estaban en `pendientes/` de changes anteriores siguen el mismo flujo: al
-confirmarlos, pueden aplicarse con el server de escritura.
+confirmarlos, pueden aplicarse con `firebird-desarrollo`.
 
 ## Rollback
 
@@ -94,5 +104,22 @@ Idempotentes (se reejecutan cada vez que se resetea el entorno), con este encabe
 
 Un dato de catálogo que el sistema necesita para funcionar (estados, tipos, colores) persiste: va por
 `pendientes/` → `aplicados/`, aunque sea DML.
+
+## Límites conocidos
+
+- **Sin atomicidad multi-sentencia**: cada `execute-query` hace su propio commit. Si falla una
+  sentencia intermedia, las anteriores quedan aplicadas. Mitigación: parada inmediata, reporte de lo
+  aplicado y `CREATE OR ALTER` para poder reintentar. `execute-batch-queries` no sirve: corre en
+  paralelo y sigue tras un error.
+- **Falsos positivos de `validateSql`** (ver `mcpFirebird/ISSUE_FILTRO_SEGURIDAD_SQL.md`): en
+  bloques PSQL (`CREATE [OR ALTER] PROCEDURE|TRIGGER`, `EXECUTE BLOCK`) el fork solo aplica
+  `;\s*DROP`, `xp_cmdshell`, `exec master`/`exec xp_` e `INTO OUTFILE|DUMPFILE`, así que un
+  `DELETE`/`UPDATE`/`INSERT`/`UNION` en el cuerpo ya no se rechaza. Siguen pudiendo dar falso
+  positivo: un bloque PSQL con `;` seguido de `DROP` (p. ej. `EXECUTE STATEMENT` que arma un `DROP`),
+  y DDL que no es bloque PSQL (`CREATE VIEW ... UNION SELECT`, o varias sentencias en un mismo envío
+  con `;` seguido de `CREATE`/`ALTER`/`INSERT`...). Ante un `SECURITY_ERROR`, manual; nunca se
+  reescribe el script.
+- **Metadata en `jk3-*` tras un DDL**: un procedure recién creado con `firebird-desarrollo` se ve al
+  instante con `query_database` de `jk3-*`, sin reconectar.
 
 Ver también la regla "Seguridad de datos" en el `CLAUDE.md` raíz del repo.

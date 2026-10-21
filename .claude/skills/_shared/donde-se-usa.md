@@ -9,8 +9,8 @@ crean objetos nuevos, no aplica: no hay consumidores previos.
 
 ## Cómo
 
-Con `firebird-lectura` (fallback: `query_database` de `jk3-*`; ver `_shared/firebird-mcp.md`), una
-llamada por objeto:
+Con `firebird-desarrollo` (fallback: `query_database` de `jk3-*`; ver `_shared/firebird-mcp.md`),
+una llamada por objeto:
 
 ```sql
 SELECT * FROM JKMT_DONDE_SE_USA(<PROCEDIMIENTO_IN>, <WEBSERVICE_IN>, <REPORTE_IN>, <BROWSER_IN>)
