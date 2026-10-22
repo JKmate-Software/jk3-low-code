@@ -5,7 +5,7 @@ Ver `proposal.md` (Why) para la motivación. Este documento asume ese contexto y
 - `DET_RECLAMOS_CLIENTES` es un historial append-only: cada cambio de resultado es una fila nueva (par `COD_RECLAMO`+`COD_MENSAJE_CLIENTE`, ordenada por `FECHA_ORDEN`), nunca un `UPDATE` sobre una fila existente. El "estado actual" de un ticket siempre se calcula como el último hito por esa clave.
 - `PROC_INSERT_MENSAJE_RECLAMO` es el primitivo genérico ya existente para insertar un mensaje + un hito de resultado sobre un reclamo: si se le pasa `COD_RECLAMO` no nulo (en vez de `NULL`), agrega un hito nuevo al reclamo existente en lugar de crear uno. Es el mecanismo real detrás de cualquier cambio de resultado — no hace falta reinventarlo.
 - `PROC_CERRAR_TICKET_PORTAL(P_COD_RECLAMO, P_COD_USUARIO, P_MOTIVO)` es el cierre operador-only que **ya existe** y está en uso en `abm/detalleTicketInterno` (confirmado con `JKMT_DONDE_SE_USA`: referenciado en `FORM_ONLOAD` y en al menos un control). Hoy resuelve el `COD_RESULTADO_RECLAMO` de cierre leyendo una única macro de configuración (`TICKCIERRE`, vía `PROC_GET_CONFIG_GENERAL_X_MACRO`), valida que el usuario sea operador (`USUARIOS.DE_CREAR=1`), exige un motivo, y de paso marca `EVENTOS.REALIZADO=1` para todos los eventos/agendas del ticket.
-- `TIPOS_COMPROBANTES.IVA_VENTAS=1` distingue limpiamente los tipos de comprobante que son facturas de venta (6 tipos: JK, MENTONE, COSTA, LEHMANN, CREAR, CREAR SPA) de los de compras y no-fiscales — sin necesidad de matchear texto en la descripción. Esta pasada solo lo usa para decidir si corresponde facturar al cerrar; no hay todavía ningún mecanismo que vincule la factura en sí (ver Non-Goals y proposal.md "Fuera de alcance").
+- `TIPOS_COMPROBANTES.TIPO_COMPROBANTE` (campo categórico propio, no la `DESCRIPCION` ni ningún flag) distingue limpiamente los comprobantes de tipo `'Presupuesto'` y `'Factura'` de cualquier otro tipo de comprobante — se llega ahí uniendo `RECLAMOS_COMPROBANTES → COMPROBANTES.COD_TIPO_COMPROBANTE → TIPOS_COMPROBANTES`. Esta pasada solo lo usa para decidir si corresponde facturar al cerrar; no hay todavía ningún mecanismo que vincule la factura en sí (ver Non-Goals y proposal.md "Fuera de alcance").
 
 **Alcance acotado para esta pasada**: por decisión explícita del desarrollador (el change tocaba demasiados formularios de una vez), esta pasada se queda solo con la detección automática de `A FACTURAR` al cerrar un ticket y con el dashboard/lista interna. El botón "Vincular factura" (que cerraría el ciclo `A FACTURAR` → `FACTURADO`, reusando `PROC_ASOC_PRESUPUESTO_RECLAMO`) y el botón "Confirmar resolución" del portal cliente quedan para una próxima pasada — ver proposal.md.
 
@@ -45,9 +45,24 @@ Ver `proposal.md` (Why) para la motivación. Este documento asume ese contexto y
 
 Los estados/resultados viejos (`INICIADO`, `INICIADO Y EN TRÁMITE`, `A PRESUPUESTAR` y sus resultados) **no se borran** — tienen historial real en `DET_RECLAMOS_CLIENTES` y Firebird no permite romper esa integridad, además de que la regla del repo prohíbe DDL/DELETE sin pasar por `db-scripts/`. Simplemente se dejan de usar para tickets nuevos.
 
-### 2. Migración de tickets activos: INSERT de un hito nuevo, no UPDATE sobre el historial
+### 2. Migración de tickets activos: UPDATE directo de `COD_RESULTADO_RECLAMO`, no INSERT de un hito nuevo
 
-Para los ~1180 tickets activos en los resultados viejos, la migración inserta un hito nuevo (`MENSAJES_CLIENTES` + `DET_RECLAMOS_CLIENTES`) con resultado `EN GESTIÓN` para cada uno — mismo patrón que cualquier otra transición — en vez de hacer `UPDATE` sobre la última fila de `DET_RECLAMOS_CLIENTES`. Esto mantiene `DET_RECLAMOS_CLIENTES` como lo que es (historial append-only) y deja la migración visible como un hito propio en la línea de tiempo de cada ticket, consistente con cómo se registra cualquier otro cambio de resultado.
+**Decisión revisada tras aplicar en DESARROLLO** (quedaba documentado acá al revés; se corrige con lo
+realmente aplicado). Se probó primero con un `INSERT` de hito nuevo (`MENSAJES_CLIENTES` +
+`DET_RECLAMOS_CLIENTES`, mismo patrón que cualquier otra transición) para mantener
+`DET_RECLAMOS_CLIENTES` como historial append-only — pero eso pisa `FECHA_ORDEN` a "ahora" para los
+~1259 tickets migrados, reseteando cualquier métrica de antigüedad/staleness que dependa de esa
+fecha (ej. "tickets sin movimiento" de `PROC_GET_DASH_TICKETS_ADMIN`), aunque el ticket no tuvo
+ninguna interacción real — y suma 1259 mensajes "fantasma" atribuidos a un usuario (`COD_USUARIO=22`)
+que no tocó esos tickets. Se revirtió (`20261020-revertir-migracion-insert-tickets-activos.sql`) y se
+reemplazó por un `UPDATE` directo de `COD_RESULTADO_RECLAMO` sobre la fila del **último hito
+existente** de cada reclamo (`20261020-migrar-tickets-activos-a-en-gestion-update.sql`): no toca
+`FECHA_ORDEN` ni `MENSAJES_CLIENTES`, preserva la antigüedad real del ticket, y es un `UPDATE`
+set-based genuino (una sola sentencia, sin cursor) — más simple que el enfoque anterior, que
+necesitaba un `EXECUTE BLOCK` con cursor para poder correlacionar un `COD_MENSAJE_CLIENTE` generado
+entre dos tablas. Por ser un `UPDATE` sobre datos existentes, lleva su respaldo de las 1259 filas
+afectadas en `rollback/20261020-migrar-tickets-activos-a-en-gestion-update-rollback.sql` (valor
+original de `COD_RESULTADO_RECLAMO` por fila, no un `UPDATE` inverso genérico).
 
 ### 3. Decisión de facturación centralizada en un privado compartido
 
@@ -58,7 +73,7 @@ PRV_CERRAR_RECLAMO(P_COD_RECLAMO INTEGER, P_COD_USUARIO INTEGER, P_MOTIVO VARCHA
 ```
 
 Responsabilidades (las mismas que hoy tiene `PROC_CERRAR_TICKET_PORTAL` internamente, más la decisión nueva):
-1. Decide el `COD_RESULTADO_RECLAMO` de cierre: si el ticket tiene en `RECLAMOS_COMPROBANTES` un comprobante de tipo presupuesto con `APROBADO=1` y ningún comprobante con `TIPOS_COMPROBANTES.IVA_VENTAS=1` vinculado todavía → usa la macro nueva `TICKCIERREFACT` (resultado `A FACTURAR`); si no → usa la macro existente `TICKCIERRE` (resultado de cierre normal, sin cambios de comportamiento para el caso que no factura).
+1. Decide el `COD_RESULTADO_RECLAMO` de cierre: si el ticket tiene en `RECLAMOS_COMPROBANTES` un comprobante vinculado cuyo `COMPROBANTES.COD_TIPO_COMPROBANTE → TIPOS_COMPROBANTES.TIPO_COMPROBANTE = 'Presupuesto'` con `APROBADO=1`, y ningún comprobante vinculado con `TIPO_COMPROBANTE = 'Factura'` → usa la macro nueva `TICKFACT` (resultado `A FACTURAR`); si no → usa la macro existente `TICKCIERRE` (resultado de cierre normal, sin cambios de comportamiento para el caso que no factura).
 2. Inserta el hito (`MENSAJES_CLIENTES` + `DET_RECLAMOS_CLIENTES`) con ese resultado y el motivo recibido.
 3. Marca `EVENTOS.REALIZADO=1` para los eventos del ticket (comportamiento ya existente, sin cambios).
 
@@ -75,7 +90,7 @@ Cada uno de los 7 contadores de `abm/dashboardTicketsInterno` es una consulta so
 - **[Riesgo] Modificar `PROC_CERRAR_TICKET_PORTAL` es un cambio sobre un procedure en uso activo** (modificado por última vez el 2026-06-30/09-28 según metadata del webservice) → Mitigación: la firma y los campos de salida no cambian (riesgo MEDIO según la tabla de impacto de `JKMT_DONDE_SE_USA`), se preserva toda validación/efecto existente (motivo obligatorio, chequeo de operador, marcar eventos realizados), y el cambio de comportamiento solo es visible cuando corresponde facturar (antes: closing silencioso; después: resultado distinto). Confirmar en `FORM_ONLOAD`/el control de `detalleTicketInterno` qué JS exacto lo invoca antes de tocarlo, apenas se tome el formulario.
 - **[Trade-off] Los tickets que caen en `A FACTURAR` no tienen forma de salir de ese resultado en esta pasada** (el botón "Vincular factura" queda para la próxima) → el contador del dashboard solo va a crecer hasta esa próxima pasada; es una limitación aceptada explícitamente por el desarrollador a cambio de un change más chico y sin tocar `detalleTicketInterno`/`detalleTicket` con UI nueva.
 - **[Riesgo] La migración de ~1180 tickets activos inserta ~1180 hitos nuevos de una sola vez** → Mitigación: es un `INSERT` set-based (no fila por fila con lógica de negocio), se ejecuta como script en `db-scripts/` con confirmación explícita del desarrollador antes de correr, y no afecta el historial existente (solo agrega).
-- **[Trade-off] La macro `TICKCIERREFACT` depende de que `PROC_GET_CONFIG_GENERAL_X_MACRO` admita agregar una fila de configuración nueva sin cambios de esquema** → a confirmar el nombre exacto y longitud máxima admitida de macro al escribir el script SQL (ver tasks.md).
+- **[Resuelto]** La macro se llama `TICKFACT`, no `TICKCIERREFACT`: `CONFIGURACION_GENERAL.MACRO` es `VARCHAR(10)` y el nombre original (14 caracteres) no entraba — confirmado al escribir `db-scripts/dashboardTicketsInterno/pendientes/alta-macro-tickfact.sql`. `COD_CONFIGURACION`/`COD_ESTADO_RECLAMO`/`COD_RESULTADO_RECLAMO` se generan solos (triggers `CRE_CONFIGURACION_GENERAL`/`CRE_ESTADOS_RECLAMOS`/`CRE_RESULTADOS_RECLAMOS` vía `GEN_ID`), así que los scripts dejan esas columnas en `NULL` y resuelven las referencias cruzadas por subquery en vez de hardcodear números — sirven igual al replicarlos en producción, donde el generador puede asignar otro código.
 
 ## Open Questions
 
