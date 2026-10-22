@@ -1,0 +1,26 @@
+-- Rollback de pendientes/03-catalogo-resultados-reclamos.sql (valores reales relevados el 2026-10-21)
+
+UPDATE RESULTADOS_RECLAMOS SET DESCRIPCION = 'A PRESUPUESTAR', ACTIVO = 0
+WHERE COD_RESULTADO_RECLAMO = 18;
+
+UPDATE RESULTADOS_RECLAMOS SET DESCRIPCION = 'PENDIENTE DE CONFIRMACIÓN DEL CLIENTE'
+WHERE COD_RESULTADO_RECLAMO = 17;
+
+UPDATE RESULTADOS_RECLAMOS SET COD_ESTADO_RECLAMO = 2
+WHERE COD_RESULTADO_RECLAMO = 11;
+
+UPDATE RESULTADOS_RECLAMOS SET COD_ESTADO_RECLAMO = 3
+WHERE COD_RESULTADO_RECLAMO = 15;
+
+-- ACTIVO no existía antes de 01-alta-columna-activo-resultados.sql; si se revierte también ese
+-- script, este bloque es innecesario. Si solo se revierte este script (columna ACTIVO se mantiene),
+-- no hay un valor "original" al que volver para estas 12 filas — se deja NULL, equivalente a "sin
+-- clasificar" hasta reaplicar.
+UPDATE RESULTADOS_RECLAMOS SET ACTIVO = NULL
+WHERE COD_RESULTADO_RECLAMO IN (13, 12, 14, 8, 5, 16, 100, 7, 11, 15, 17, 18);
+
+DELETE FROM RESULTADOS_RECLAMOS
+WHERE DESCRIPCION = 'ESPERANDO INFORMACIÓN DEL CLIENTE' AND COD_ESTADO_RECLAMO = 101;
+
+UPDATE RESULTADOS_RECLAMOS SET ACTIVO = NULL
+WHERE COD_RESULTADO_RECLAMO IN (3, 10, 2, 4, 9, 6, 102);
