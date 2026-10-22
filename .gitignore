@@ -3,6 +3,8 @@ JK3-ADA/
 node_modules/
 settings.local.json
 .mcp.json
+.firebird-activa
+bases-firebird.json
 .env
 .claude/scheduled_tasks.lock
 test-results/
