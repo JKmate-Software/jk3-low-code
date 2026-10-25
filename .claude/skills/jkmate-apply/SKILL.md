@@ -88,7 +88,13 @@ un cliente lo corre él a mano. Esa ejecución no mueve el archivo a `aplicados/
 
 - Scripts en el orden de las tasks y, dentro de cada uno, sentencias en orden. `SET TERM` y el
   terminador final (`^` o `;`) no se envían: solo marcan dónde termina cada sentencia. Es el único
-  tratamiento permitido del texto.
+  tratamiento permitido del texto, junto con descartar los comentarios y líneas vacías entre
+  sentencias.
+- Partí cada script con `scripts/partir-sql.ps1` (no a mano), y enviá cada sentencia tal como sale:
+  `powershell -NoProfile -ExecutionPolicy Bypass -File .claude\skills\jkmate-apply\scripts\partir-sql.ps1 -Script <ruta>`
+  (con `-Sentencia i` devuelve solo esa). Usá su numeración (`i/N`) para reportar. Si termina con
+  exit 2, no ejecutes nada de ese script. Si informa `ENCODING: latin-1` y el script tiene literales
+  acentuados que se comparan contra datos, pasá ese script a manual (3.5).
 - Una sentencia por llamada a `mcp__firebird-desarrollo__execute-query` (sin `base`: el server es
   de base única), esperando cada resultado. Nunca `execute-batch-queries` para DDL: en el fork corre en paralelo, con commit por
   sentencia y sin cortar ante un error.
@@ -116,6 +122,17 @@ ya aplicados quedan como están.
 
 Si tiene respaldo, renombralo a `rollback/<AAAAMMDD>-<nombre>-rollback.sql` (misma fecha) sin sacarlo
 de `rollback/`. La task se marca `- [x]` recién después del movimiento.
+
+Hacelo con `scripts/registrar-aplicado.ps1`, no a mano: copia el resto del archivo byte a byte
+(encoding, BOM y saltos de línea intactos), reemplaza la primera línea solo si es la mínima
+`-- Change: <change> | Task: <n.m>` (si no, agrega el encabezado arriba) y renombra el respaldo:
+
+```
+powershell -NoProfile -ExecutionPolicy Bypass -File .claude\skills\jkmate-apply\scripts\registrar-aplicado.ps1 -Script db-scripts\<Formulario>\pendientes\<nombre>.sql -Change <nombre-change> -Task <n.m> -Modo <firebird-desarrollo|manual> [-Fecha AAAA-MM-DD]
+```
+
+Con exit 2 no movió nada: leé el error (destino existente, otro change/task en la línea mínima...)
+y resolvelo antes de marcar la task.
 
 ### 3.5 Ejecución manual
 

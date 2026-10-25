@@ -5,8 +5,8 @@ No es un skill: lo leen `jkmate-explore`, `jkmate-propose`, `jkmate-client-valid
 
 ## MCP
 
-Las tools están en el MCP de tickets conectado: `tickets-jkmate-mcp` o `mcp-tickets-jakemate`, con
-prefijo variable según la instalación (p. ej. `mcp__claude_ai_tickets-jkmate-mcp__*`). Cargalas con
+Las tools están en el MCP de tickets `tickets-jkmate-mcp` (conector de claude.ai, tools
+`mcp__claude_ai_tickets-jkmate-mcp__*`). Cargalas con
 ToolSearch si están diferidas y revisá su firma antes de llamarlas. Si el MCP no está conectado o pide
 autorización, decíselo al usuario y seguí sin bloquear: queda como pendiente manual.
 

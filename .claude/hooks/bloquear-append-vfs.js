@@ -161,4 +161,4 @@ function main() {
 
 if (require.main === module) main();
 
-module.exports = { comandoBloqueado, esRutaVfs };
+module.exports = { comandoBloqueado, esRutaVfs, segmentos, tokens };

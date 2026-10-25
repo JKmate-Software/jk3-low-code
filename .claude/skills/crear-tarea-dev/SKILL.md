@@ -5,7 +5,7 @@ description: "Arma y envía tareas (asignaciones) del equipo usando el MCP de ti
 
 # Crear tarea (JakeMate)
 
-Arma una tarea interna — el análogo a un ticket pero dirigido a alguien del equipo — y la envía con `crear_tarea` del MCP `mcp-tickets-jakemate` (o `tickets-jkmate-mcp`, según cuál esté conectado).
+Arma una tarea interna — el análogo a un ticket pero dirigido a alguien del equipo — y la envía con `crear_tarea` del MCP `tickets-jkmate-mcp`.
 
 **Una tarea no es un ticket.** El ticket es el reclamo/pedido tal como llega del cliente; la tarea es el trabajo real que alguien del equipo va a ejecutar, con el contexto que necesita para no tener que ir a buscarlo a otro lado. Una tarea puede o no estar asociada a un ticket (`NRO_TICKET`).
 
