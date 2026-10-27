@@ -1,0 +1,81 @@
+# Abre un issue asignado al responsable de los skills cada vez que alguien más
+# pushea a main cambios en .claude/skills/. La notificación llega por GitHub
+# (y por Gitify, si está instalado).
+name: Alerta de cambios en skills
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.claude/skills/**'
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  alertar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v7
+        env:
+          RESPONSABLE: andres-jkmate
+        with:
+          script: |
+            const responsable = process.env.RESPONSABLE;
+            const { owner, repo } = context.repo;
+            const { before, after, pusher } = context.payload;
+            const pushHechoPorResponsable = context.actor === responsable;
+
+            // Commits del push (compare evita el límite de 20 del payload).
+            let commits;
+            if (/^0+$/.test(before)) {
+              commits = context.payload.commits.map(c => ({ sha: c.id }));
+            } else {
+              const { data } = await github.rest.repos.compareCommits({
+                owner, repo, base: before, head: after,
+              });
+              commits = data.commits;
+            }
+
+            const hallazgos = [];
+            for (const { sha } of commits) {
+              const { data: c } = await github.rest.repos.getCommit({ owner, repo, ref: sha });
+              const archivos = (c.files || [])
+                .filter(f => f.filename.startsWith('.claude/skills/'))
+                .map(f => `- \`${f.filename}\` (${f.status}, +${f.additions}/-${f.deletions})`);
+              if (archivos.length === 0) continue;
+
+              const login = c.author?.login;
+              // Commits propios: login del autor, o sin login vinculado pero pusheados por el responsable.
+              if (login === responsable || (!login && pushHechoPorResponsable)) continue;
+
+              const autor = login ? `@${login}` : `${c.commit.author.name} <${c.commit.author.email}>`;
+              hallazgos.push({ sha, autor, mensaje: c.commit.message.split('\n')[0], url: c.html_url, archivos });
+            }
+
+            if (hallazgos.length === 0) {
+              core.info('Cambios en skills hechos solo por el responsable: sin alerta.');
+              return;
+            }
+
+            const autores = [...new Set(hallazgos.map(h => h.autor))].join(', ');
+            const cuerpo = [
+              `@${responsable}: ${autores} modificó skills en \`main\` (push de @${pusher.name || context.actor}).`,
+              '',
+              ...hallazgos.flatMap(h => [
+                `### [\`${h.sha.slice(0, 7)}\`](${h.url}) — ${h.mensaje}`,
+                `Autor: ${h.autor}`,
+                ...h.archivos,
+                '',
+              ]),
+              `[Diff completo del push](https://github.com/${owner}/${repo}/compare/${before.slice(0, 12)}...${after.slice(0, 12)})`,
+            ].join('\n');
+
+            const { data: issue } = await github.rest.issues.create({
+              owner, repo,
+              title: `Cambio en skills por ${autores} (${after.slice(0, 7)})`,
+              body: cuerpo,
+              assignees: [responsable],
+            });
+            core.info(`Issue creado: ${issue.html_url}`);
