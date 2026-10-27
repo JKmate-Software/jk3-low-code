@@ -60,3 +60,6 @@ Seguí al pie de la letra `docs/validaciones-cliente/plantilla.md`. El destinata
 Guardalo como `docs/validaciones-cliente/<nombre>.md` según la convención del `README.md` de la
 carpeta. Indicá dónde quedó y ofrecé, sin forzar, correr `jkmate-propose` cuando el cliente confirme.
 No propongas el change en esta misma pasada.
+
+
+
