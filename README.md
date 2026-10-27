@@ -206,18 +206,21 @@ Queda a mano: instalar ADA/WinFsp y dar de alta la instancia en `appsettings.jso
     casos puntuales y comparar estructuras contra desarrollo. El agente solo escribe ahí a pedido
     explícito del desarrollador, nunca como parte de `db-scripts/`.
 
-  Setup, una sola vez por máquina — clonar y compilar **en disco real, fuera del repo y de la
-  unidad virtual** (igual que Playwright, `npm install` sobre WinFsp corrompe los paquetes):
+  Setup, una sola vez por máquina — bajar el compilado del último
+  [release](https://github.com/JKmate-Software/mcpFirebird/releases) **en disco real, fuera del repo
+  y de la unidad virtual** (igual que Playwright, `npm` sobre WinFsp corrompe los paquetes):
   ```
   cd D:\RutaRepos
-  gh repo clone JKmate-Software/mcpFirebird
+  gh release download -R JKmate-Software/mcpFirebird --pattern "*.zip" --dir mcpFirebird-zip
+  Expand-Archive mcpFirebird-zip\*.zip -DestinationPath mcpFirebird
   cd mcpFirebird
-  npm install
-  npm run build
+  npm ci --omit=dev
   ```
-  Genera `dist/cli.js`, que es lo que invoca `.mcp.json`: se usa `node` contra el checkout local del
-  fork, no `npx` (bajaría el paquete upstream). Para actualizarlo: `git pull`, `npm install` y
-  `npm run build` de nuevo, y reiniciar la sesión de Claude Code.
+  Trae `dist/cli.js`, que es lo que invoca `.mcp.json`: se usa `node` contra la copia local del
+  fork, no `npx` (bajaría el paquete upstream). Para actualizarlo, correr `setup-entorno.ps1` (baja
+  el release nuevo si lo hay) y reiniciar la sesión de Claude Code. Quien desarrolla el MCP puede
+  tener en esa carpeta un clon del repo: el script lo detecta por `.git` y lo actualiza con
+  `git pull` + `npm install` + `npm run build`.
 
   1. **Base de desarrollo**: host, puerto, archivo, usuario y charset salen de la entrada de la
      instancia en `C:\jakemate\ADA_VFS\appsettings.json` (`DbHost`, `DbPort`, `DbDatabase`, `DbUser`,

@@ -6,7 +6,8 @@
   Automatiza el "Setup inicial" y la sección "MCP servers" del README:
     - requisitos (git, gh, node, WinFsp, ADA) y git config windows.appendAtomically=false
     - clon del repo (Inicializar) o git pull --ff-only (si hay commits nuevos)
-    - fork mcpFirebird: clon, npm install + npm run build, versión mínima
+    - fork mcpFirebird: compilado del último GitHub Release + npm ci --omit=dev (o, si la carpeta
+      es un clon con .git, git pull + npm install + npm run build), versión mínima
     - .env (DEV_INITIALS, REPO_REAL_PATH), registro de bases de clientes + hardlink en .config-local\
     - git.ignoredRepositories en los settings de usuario de VS Code (el repo visto por la unidad virtual)
     - .mcp.json (jk3-<Instancia>, firebird-desarrollo, firebird-clientes) con los datos de
@@ -40,7 +41,8 @@ param(
     # Carpeta real del clon. Por defecto, SpecsPath de la instancia en appsettings.json.
     [string]$RepoPath,
 
-    # Carpeta del fork mcpFirebird. Por defecto, la que ya usa .mcp.json o <padre del repo>\mcpFirebird.
+    # Carpeta del fork mcpFirebird (compilado del release, o clon con .git para quien lo desarrolla).
+    # Por defecto, la que ya usa .mcp.json o <padre del repo>\mcpFirebird.
     [string]$McpFirebirdPath,
 
     # Registro de bases de clientes. Por defecto, el que ya usa .mcp.json o %USERPROFILE%\.jkmate\bases-firebird.json.
@@ -394,14 +396,51 @@ $cli = Join-Path $McpFirebirdPath 'dist\cli.js'
 if (En-UnidadVirtual $McpFirebirdPath) {
     Falla "$McpFirebirdPath está en la unidad virtual: npm install ahí corrompe los paquetes. Pasá -McpFirebirdPath en disco real."
 } else {
-    $traido = $false
+    $sinDeps = -not (Test-Path -LiteralPath (Join-Path $McpFirebirdPath 'node_modules'))
     if (-not (Test-Path -LiteralPath (Join-Path $McpFirebirdPath '.git'))) {
-        $traido = Aplicar "Clonar $McpFirebirdRepo en $McpFirebirdPath" { Invocar-Nativo gh @('repo', 'clone', $McpFirebirdRepo, $McpFirebirdPath) }
+        # Compilado del último GitHub Release (zip con dist/ y package.json): sin fuente ni build local.
+        # Quien desarrolla el MCP clona el repo a mano en esta carpeta y cae en la rama de abajo.
+        $pkgLocal = Join-Path $McpFirebirdPath 'package.json'
+        $vLocal = if (Test-Path -LiteralPath $pkgLocal) { [version](Leer-Json $pkgLocal).version } else { $null }
+        $ultimo = Probar-Nativo gh @('release', 'view', '-R', $McpFirebirdRepo, '--json', 'tagName', '--jq', '.tagName')
+        if ($ultimo.Codigo -ne 0 -or -not $ultimo.Salida) {
+            Aviso "mcpFirebird: no se pudo consultar el último release de $McpFirebirdRepo ($($ultimo.Salida))."
+        } else {
+            $tag = $ultimo.Salida
+            $vUltimo = [version]$tag.TrimStart('v')
+            if (-not $vLocal -or $vLocal -lt $vUltimo) {
+                $desc = if ($vLocal) { "Actualizar mcpFirebird $vLocal -> $vUltimo" } else { "Instalar mcpFirebird $vUltimo" }
+                $instalado = Aplicar "$desc desde el release $tag en $McpFirebirdPath (+ npm ci --omit=dev)" {
+                    $tmp = Join-Path ([IO.Path]::GetTempPath()) "mcpFirebird-$([guid]::NewGuid().ToString('N'))"
+                    try {
+                        Invocar-Nativo gh @('release', 'download', $tag, '-R', $McpFirebirdRepo, '--pattern', '*.zip', '--dir', $tmp)
+                        $zip = Get-ChildItem -LiteralPath $tmp -Filter '*.zip' | Select-Object -First 1
+                        Expand-Archive -LiteralPath $zip.FullName -DestinationPath (Join-Path $tmp 'zip')
+                        # dist\ se reemplaza entero: no quedan archivos que la versión nueva ya no trae.
+                        $dist = Join-Path $McpFirebirdPath 'dist'
+                        if (Test-Path -LiteralPath $dist) { Remove-Item -LiteralPath $dist -Recurse -Force }
+                        New-Item -ItemType Directory -Force -Path $McpFirebirdPath | Out-Null
+                        Copy-Item -Path (Join-Path $tmp 'zip\*') -Destination $McpFirebirdPath -Recurse -Force
+                        Push-Location $McpFirebirdPath
+                        try { Invocar-Nativo 'npm.cmd' @('ci', '--omit=dev') } finally { Pop-Location }
+                    } finally {
+                        Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue
+                    }
+                }
+                if ($instalado) { $script:ReiniciarSesion = $true }
+            } elseif ($sinDeps) {
+                if (Aplicar "Instalar dependencias de mcpFirebird (npm ci --omit=dev en $McpFirebirdPath)" {
+                        Push-Location $McpFirebirdPath
+                        try { Invocar-Nativo 'npm.cmd' @('ci', '--omit=dev') } finally { Pop-Location }
+                    }) { $script:ReiniciarSesion = $true }
+            } else {
+                Ok "mcpFirebird al día con el último release ($tag)"
+            }
+        }
     } else {
+        # Clon con fuente: se actualiza y compila localmente.
         $traido = Sincronizar-Clon $McpFirebirdPath 'mcpFirebird'
-    }
-    if (Test-Path -LiteralPath (Join-Path $McpFirebirdPath '.git')) {
-        $sinBuild = -not (Test-Path -LiteralPath $cli) -or -not (Test-Path -LiteralPath (Join-Path $McpFirebirdPath 'node_modules'))
+        $sinBuild = -not (Test-Path -LiteralPath $cli) -or $sinDeps
         if ($traido -or $sinBuild) {
             $compilado = Aplicar "Compilar mcpFirebird (npm install + npm run build en $McpFirebirdPath)" {
                 Push-Location $McpFirebirdPath
@@ -414,14 +453,17 @@ if (En-UnidadVirtual $McpFirebirdPath) {
             }
             if ($compilado) { $script:ReiniciarSesion = $true }
         }
-        $vFork = [version](Leer-Json (Join-Path $McpFirebirdPath 'package.json')).version
+    }
+    $pkgFork = Join-Path $McpFirebirdPath 'package.json'
+    if (Test-Path -LiteralPath $pkgFork) {
+        $vFork = [version](Leer-Json $pkgFork).version
         if ($vFork -lt $McpFirebirdMinimo) {
             Aviso "mcpFirebird $vFork es anterior a $McpFirebirdMinimo (los dos servers por rol lo necesitan)."
         } else {
             Ok "mcpFirebird $vFork"
         }
-        if (Test-Path -LiteralPath $cli) { Ok "Compilado: $cli" } else { Aviso "Falta $cli (sin compilar)." }
     }
+    if (Test-Path -LiteralPath $cli) { Ok "Compilado: $cli" } else { Aviso "Falta $cli (sin compilar)." }
 }
 
 # --- 5. .env ---------------------------------------------------------------------------------
