@@ -69,8 +69,16 @@ const SEL_GRILLA = 'table.dataTable';
 // sí se detecta, por la vía correcta: las respuestas HTTP 5xx.
 const RUIDO_CARGA_DE_RECURSO = /^Failed to load resource\b/i;
 
+// También queda afuera el aviso de versión que CKEditor 4 emite con console.error
+// al inicializar un editor ("This CKEditor 4.16.0 version is not secure..."). Sale
+// de la librería de la plataforma, no del código del formulario, y aparece igual en
+// todo formulario que use CKEDITOR.replace (p. ej. 1111111731-articulos, campo
+// INFORMACION).
+const RUIDO_AVISO_VERSION_CKEDITOR = /^This CKEditor [\d.]+(?:-lts)? version is not secure\b/i;
+
 function esErrorDeJavaScript(texto) {
-  return !RUIDO_CARGA_DE_RECURSO.test(String(texto).trim());
+  const mensaje = String(texto).trim();
+  return !RUIDO_CARGA_DE_RECURSO.test(mensaje) && !RUIDO_AVISO_VERSION_CKEDITOR.test(mensaje);
 }
 
 /**
