@@ -4,7 +4,7 @@
 
 .DESCRIPTION
   Automatiza el "Setup inicial" y la sección "MCP servers" del README:
-    - requisitos (git, gh, node, WinFsp, ADA) y git config windows.appendAtomically=false
+    - requisitos (git, gh, node, OpenSpec, WinFsp, ADA) y git config windows.appendAtomically=false
     - clon del repo (Inicializar) o git pull --ff-only (si hay commits nuevos)
     - fork mcpFirebird: compilado del último GitHub Release + npm ci --omit=dev (o, si la carpeta
       es un clon con .git, git pull + npm install + npm run build), versión mínima
@@ -316,6 +316,15 @@ foreach ($c in @('git', 'gh', 'node')) {
 if (Get-Command node -ErrorAction SilentlyContinue) {
     $vNode = [version]((Probar-Nativo node @('--version')).Salida.TrimStart('v'))
     if ($vNode.Major -lt 18) { Falla "Node $vNode es viejo: se necesita 18 o superior." } else { Ok "Node $vNode" }
+    # CLI que usan los skills openspec-* y jkmate-*; el repo ya está inicializado (no correr openspec init).
+    if (Get-Command openspec -ErrorAction SilentlyContinue) {
+        Ok "OpenSpec $((Probar-Nativo openspec.cmd @('--version')).Salida)"
+    } else {
+        $okOpenSpec = Aplicar 'Instalar OpenSpec (npm install -g @fission-ai/openspec@latest)' {
+            Invocar-Nativo npm.cmd @('install', '-g', '@fission-ai/openspec@latest')
+        }
+        if (-not $okOpenSpec -and -not $SoloVerificar) { Aviso 'Sin el CLI openspec no funcionan los skills openspec-* ni jkmate-*.' }
+    }
 }
 if (Get-Command gh -ErrorAction SilentlyContinue) {
     if ((Probar-Nativo gh @('auth', 'status')).Codigo -eq 0) { Ok 'gh autenticado' } else { Falla 'gh no está autenticado: corré gh auth login.' }

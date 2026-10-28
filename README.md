@@ -91,7 +91,7 @@ físico. También podés commitear a mano desde el clon físico (terminal o VS C
 ## Setup inicial
 
 **Automático**: [tools/setup-entorno.ps1](tools/setup-entorno.ps1) hace los pasos de esta sección y
-de "MCP servers" (requisitos, `windows.appendAtomically`, clon, fork mcpFirebird, `.env`,
+de "MCP servers" (requisitos, CLI de OpenSpec, `windows.appendAtomically`, clon, fork mcpFirebird, `.env`,
 `git.ignoredRepositories` de VS Code, registro
 de bases + hardlink, `.mcp.json` desde `appsettings.json` de ADA, `enabledMcpjsonServers`,
 passwords en variables de usuario, plugin y, opcionalmente, Playwright). Es idempotente: solo toca
