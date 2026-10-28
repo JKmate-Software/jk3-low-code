@@ -4,8 +4,8 @@ description: >-
   Genera la propuesta de un change de OpenSpec en este repo JKmate sobre openspec-propose, agregando:
   prefijo DEV_INITIALS en el nombre, trazabilidad con la tarea de desarrollador y/o el ticket de origen
   en proposal.md, SQL completo de cada task de BD en db-scripts/<Formulario>/pendientes/, impacto con
-  riesgo vía JKMT_DONDE_SE_USA cuando se modifica un objeto existente, y las convenciones de
-  convenciones-jkmate. Usar ante "proponé un change", "armame la propuesta", un número de tarea para
+  riesgo vía JKMT_DONDE_SE_USA cuando se modifica un objeto existente, las convenciones de
+  convenciones-jkmate, y ofrece el commit y el push de solo esa propuesta. Usar ante "proponé un change", "armame la propuesta", un número de tarea para
   proponer, o al pasar de una exploración a una propuesta formal, aunque no se nombre este skill.
 ---
 
@@ -111,3 +111,8 @@ Al resumen de `openspec-propose` (sin recortarlo) sumale:
   aplicarlos.
 - Convenciones consultadas.
 - Consumidores agregados a `Impact` por `JKMT_DONDE_SE_USA`, destacando los de riesgo ALTO.
+- **git, solo esta propuesta**: ofrecé commitearla y subirla para que el equipo vea en qué está cada
+  uno y quede respaldada, siguiendo `_shared/git-commit.md` (acción `proponer`). Rutas:
+  `openspec/changes/<name>/`, los scripts de este change en `db-scripts/` y los `.md` de `docs/` de
+  este ticket o change generados en la conversación (validación, exploración, cotización). Si dice
+  que no, no insistas: el commit del archive se los lleva igual.

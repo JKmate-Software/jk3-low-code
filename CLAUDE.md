@@ -33,7 +33,7 @@ Skills relevantes (usar el Skill tool, no reinventar el flujo a mano):
   análisis si existe, pero nunca invocan este skill.
 - **`jkmate-explore`**: dado un número de ticket de soporte JKmate (o una descripción libre de un
   problema, si no hay ticket), lo trae completo (detalle + historial) vía el MCP
-  `mcp-tickets-jakemate` y arranca `openspec-explore` con ese contexto ya cargado. Punto de entrada
+  `tickets-jkmate-mcp` y arranca `openspec-explore` con ese contexto ya cargado. Punto de entrada
   típico cuando el pedido viene de un ticket real o de un reclamo sin ticket todavía.
 - **`openspec-explore`**: modo de pensar/investigar antes de comprometerse a un change.
 - **`openspec-propose`**: genera todos los artefactos de planificación de un change (proposal, specs,
@@ -165,6 +165,16 @@ estaba sano).
   para `diff`/`log`), así git no reescribe el índice.
 - Escrituras (`add`, `commit`, `reset`, `stash`, `pull`...): solo con la carpeta real como directorio
   de trabajo. Si no sabés cuál es, preguntale al desarrollador; no la adivines ni caigas en `Z:`.
+- La carpeta real sale de `REPO_REAL_PATH` en `.env` (ver `.env.example`). Con eso, una sesión que
+  corre en `Z:` igual usa git con `git -C "<REPO_REAL_PATH>"`: así `jkmate-propose` y
+  `jkmate-archive` ofrecen el commit y el push de solo su change (`.claude/skills/_shared/git-commit.md`).
+- El hook `PreToolUse` `.claude/hooks/bloquear-git-vfs.js` bloquea cualquier git cuyo directorio
+  efectivo (cwd, `cd` previo, `-C`, `--git-dir`, `--work-tree`) caiga en `Z:` (requiere `node`).
+  Solo cubre los comandos del agente: el panel Source Control de VS Code corre git por su cuenta
+  (`git status` en background) y, con una ventana abierta sobre `Z:`, escribe `.git/index` a través
+  del VFS. Eso se evita con `git.ignoredRepositories` en los settings de **usuario** de VS Code (no
+  en `.vscode/settings.json`, que `Z:` comparte con `D:`); ver "Setup inicial" en `README.md`. Si
+  el desarrollador reporta un índice corrupto o trabaja con VS Code sobre `Z:`, recordáselo.
 - Si git falla con un índice corrupto: no lo repares por tu cuenta. Pedile al desarrollador que, en la
   carpeta real, respalde y borre `.git\index` y corra `git reset` (no toca los archivos de trabajo), y
   que confirme con `git ls-files` que la cantidad coincide con `git ls-tree -r HEAD --name-only`.
@@ -194,5 +204,6 @@ puntual de un formulario va dentro de la carpeta `docs/` en la raíz del repo, n
   sin fallback. Escritura solo a pedido explícito del desarrollador, con su ok y fuera de
   `db-scripts/`. Las tools de metadatos de `jk3-*` (`get_dependencies`, `search_objects`,
   `extract_ddl`...) se siguen usando ahí. Detalle de ambos en `.claude/skills/_shared/firebird-mcp.md`.
-- **`mcp-tickets-jakemate`**: tickets de soporte JKmate (`detalle_ticket`, `historial_ticket`,
-  `listar_tickets*`), usado por el skill `jkmate-explore`.
+- **`tickets-jkmate-mcp`** (conector de claude.ai): tickets de soporte y tareas JKmate
+  (`detalle_ticket`, `historial_ticket`, `listar_tickets*`, `crear_tarea`...), usado por los skills
+  `jkmate-explore` y `crear-tarea-dev`.
