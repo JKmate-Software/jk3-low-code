@@ -77,16 +77,22 @@ confirmarlos, pueden aplicarse con `firebird-desarrollo`.
 Obligatorio solo ante un cambio destructivo sobre algo existente:
 
 - `ALTER`/`DROP`/`CREATE OR ALTER` de un objeto existente → su DDL actual, extraído con
-  `isql -ch <charset> -x` (byte-exacto).
+  `extract_ddl` de `jk3-*` (envuelto en `SET TERM`) o, si hace falta el texto exacto, con un `SELECT`
+  sobre `RDB$PROCEDURE_SOURCE`/`RDB$PROCEDURE_PARAMETERS` (o el equivalente del objeto) por
+  `mcp__firebird-desarrollo__execute-query`. No se usa `isql`: pide la password en la línea de
+  comandos.
 - `UPDATE`/`DELETE` → el `UPDATE` inverso o un respaldo de las filas afectadas.
 
 Un `CREATE` nuevo o un `INSERT` de catálogo no llevan archivo aparte: el `DROP`/`DELETE` inverso va
 en el encabezado del propio script.
 
 El respaldo se escribe junto al pendiente y se confirma con él: después del `ALTER` el cuerpo viejo
-ya no se recupera. En bases `ISO8859_1`, si tiene literales acentuados que se comparan contra datos,
-se guarda en latin-1 y se ejecuta con `-ch ISO8859_1` (avisarlo en el encabezado): pasarlo a UTF-8
-cambia los bytes y los literales dejan de matchear.
+ya no se recupera.
+
+**Acentos en bases `ISO8859_1`**: los scripts y respaldos se guardan en UTF-8 y se aplican por
+`firebird-desarrollo`, que translitera a `ISO8859_1` al ejecutar (verificado el 2026-10-28: literales,
+comparaciones contra datos y variables dentro de un bloque PSQL). Los archivos viejos guardados en
+latin-1 también se aplican por esa vía: `partir-sql.ps1` los decodifica sin perder caracteres.
 
 Ejecutar un rollback es un cambio más: se copia a `aplicados/AAAAMMDD-revertir-<nombre>.sql` y el
 original queda en `rollback/`. Si un respaldo preventivo resulta de un objeto que quedó fuera del
