@@ -31,8 +31,6 @@ Ver proposal.md (Why). Estado actual relevante:
 **Non-Goals:**
 - Corregir el `RESULTADO = 1` incondicional de `PROC_CERRAR_COMPROBANTE_PROV`. Queda sin uso en
   este formulario, pero no se modifica.
-- Migrar `#tipoComprobante` de SELECT (15) a SELECT AJAX (17), que es la regla CTRL-01. Se señala,
-  pero no entra en este change.
 
 ## Decisions
 
@@ -65,10 +63,12 @@ Ver proposal.md (Why). Estado actual relevante:
    tope, un código podría quedar truncado y cerrar otro comprobante. Se valida antes de llamar,
    con `BSAlert`.
 5. **Columna `COD_COMPROBANTE_PROVEEDOR`, oculta y como clave primaria**, creada con
-   `agregar_columna_grilla`. `MULTISELECCION = 1` se configura con `modificar_control` y no con
-   `FuncionesGrillas.modoMultiseleccion` en `onLoad`, para que quede declarado en la estructura.
-   - Con clave primaria, `seleccionado()` devuelve los códigos: en multiselección un array, y `""`
-     sin selección. Ese comportamiento se verifica en la vista previa al implementar.
+   `agregar_columna_grilla`. `MULTISELECCION = 1` se declara en la estructura con
+   `modificar_control` y además se activa con `FuncionesGrillas.modoMultiseleccion(true, ...)` en
+   `FORM_ONLOAD`: la compilación no emite `data-multiseleccion` en el HTML y, sin ese atributo,
+   `cFuncionesGrillas.js` trabaja con selección simple (verificado en la vista previa).
+   - Con clave primaria, `seleccionado()` devuelve los códigos pelados: en multiselección un array,
+     y `""` sin selección. Verificado en la vista previa (`CLAVES: "74896|74898|..."`).
    - Ver detalle ubica la fila con `buscarFila(id, "COD_COMPROBANTE_PROVEEDOR", cod)` en vez de
      `_idx`.
 6. **La consulta pasa a una función `consultarComprobantes()` en `FORM_SCRIPTS`.**
@@ -81,7 +81,36 @@ Ver proposal.md (Why). Estado actual relevante:
    `crear_webservice_desde_procedure`. Los parámetros (`P_FILTRO`, `P_COD_USUARIO`) se verifican
    contra los registrados antes de usarlos en el JS.
 
+9. **`#tipoComprobante` pasa a SELECT AJAX con `modificar_control`** (`COD_TIPO_CONTROL: 17` y
+   `DATASET: select * from PROC_GET_TIPOS_COMP_CIERRE_PROV`, con clave y descripción
+   `TIPO_COMPROBANTE`). Así se conservan el ID 100842778, la posición y las referencias
+   `#tipoComprobante` del JS. Si la tool no deja cambiar el tipo, se elimina el control y se crea
+   de nuevo con `crear_control` usando el mismo `ID`, dentro de `CONTROL_FORM_100842776`.
+   - El valor sigue siendo el nombre del tipo, porque `PROC_GET_COMP_PROV_PENDIENTES` filtra por
+     `TC.TIPO_COMPROBANTE`. El JS lo lee con `.val()`.
+   - Descartado `PROC_GET_TIPOS_COMPROBANTES`: devuelve una fila por empresa e incluye Factura.
+     Ningún otro `PROC_GET_TIPO*` devuelve los nombres sin repetir.
+   - `PROC_GET_TIPOS_COMP_CIERRE_PROV` no lleva el contrato `RESULTADO`/`MENSAJE_ERROR`, porque es
+     un listado para un `DATASET` y no tiene casos de error. Script en
+     `db-scripts/cierre_comprobantes_proveedores/pendientes/PROC_GET_TIPOS_COMP_CIERRE_PROV.sql`.
+
+10. **Montos con `jk_Numero` en las dos grillas** (GRID-02), con `modificar_columna_grilla`.
+    - `GRILLA_LISTADO_COMPROBANTES_PROV`: Neto, IVA y Total (órdenes 6, 7 y 8) pasan de INPUT INT
+      (24) a INPUT TEXT (1), porque CTRL-03 reserva el 24 para códigos y cantidades enteras.
+    - `GRILLA_INFERIOR`: Precio Unitario e Importe (órdenes 4 y 5) ya son INPUT TEXT; solo suman
+      la clase.
+    - Cantidad y Cant. Pendiente quedan sin clase: son cantidades, no montos.
+    - Nunca `jk_Moneda` en grilla (GRID-02) ni formateo por JS (EVT-01): el JS sigue cargando los
+      valores sin formato.
+
 ## Risks / Trade-offs
+
+- [Riesgo] No está confirmado que `.prop("disabled")` (en `FORM_ONLOAD` y
+  `CHECKTIPOCOMPROBANTE_CHANGE`) deshabilite el widget de un SELECT AJAX. -> Se verifica en la
+  vista previa. Si no funciona, se usa la API de `JKSelectInstances["tipoComprobante"]` (por
+  ejemplo `clean` para limpiar la selección al destildar).
+- [Riesgo] Literales con tilde en el SP ('Nota de crédito'). -> Se verifica tras aplicarlo que la
+  lista no traiga esos dos tipos; si los trae, se revisa el charset con el que se aplicó.
 
 - [Riesgo] Puede quedar basura en `TABLA_TEMPORAL_FILTRO` si falla la segunda llamada, porque la
   primera ya insertó las claves. -> El SP borra su `FILTRO` en todos los caminos con `RESULTADO`.
@@ -89,9 +118,6 @@ Ver proposal.md (Why). Estado actual relevante:
   barre la limpieza general existente.
 - [Riesgo] La validación es entre dos llamadas: otro usuario puede cerrar un comprobante en el
   medio. -> El SP revalida y lo cuenta como omitido.
-- [Riesgo] `seleccionado()` podría devolver otra forma en multiselección (por ejemplo, un string
-  separado por comas). -> Se normaliza a array en el JS y se verifica en la vista previa antes de
-  dar por hecha la task.
 - [Trade-off] La lógica de cierre queda duplicada en dos SPs. -> Se acepta para no tocar el SP
   existente. El encabezado del SP nuevo referencia al original.
 

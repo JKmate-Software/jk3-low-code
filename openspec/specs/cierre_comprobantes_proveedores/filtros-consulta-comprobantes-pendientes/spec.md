@@ -1,4 +1,4 @@
-# Spec Delta
+# cierre_comprobantes_proveedores/filtros-consulta-comprobantes-pendientes Specification
 
 ## Purpose
 
@@ -6,7 +6,21 @@ Define cómo los filtros del formulario Cierre de comprobantes de Proveedores (1
 el listado de comprobantes pendientes de cierre que devuelve `getCompProvPendientes`
 (`PROC_GET_COMP_PROV_PENDIENTES`) en `GRILLA_LISTADO_COMPROBANTES_PROV`.
 
-## ADDED Requirements
+## Requirements
+
+### Requirement: Opciones del tipo de comprobante
+`#tipoComprobante` SHALL ser un SELECT AJAX cuyas opciones salen de
+`PROC_GET_TIPOS_COMP_CIERRE_PROV`: cada `TIPO_COMPROBANTE` de `TIPOS_COMPROBANTES` una sola vez,
+sin Factura, Nota de crédito ni Nota de débito. La clave y la descripción de cada opción SHALL ser
+el nombre del tipo.
+
+#### Scenario: Lista de tipos
+- **WHEN** se abre el formulario y se despliega `#tipoComprobante`
+- **THEN** cada tipo aparece una sola vez y la lista no incluye "Factura", "Nota de crédito" ni "Nota de débito"
+
+#### Scenario: Control deshabilitado sin el check
+- **WHEN** `#checkTipoComprobante` no está tildado (al cargar el formulario o después de destildarlo)
+- **THEN** `#tipoComprobante` está deshabilitado y no tiene un tipo seleccionado
 
 ### Requirement: Filtro por tipo de comprobante
 Al presionar `btnConsultar`, si `#checkTipoComprobante` está tildado, el sistema SHALL enviar el
@@ -65,3 +79,12 @@ Si la invocación de `getCompProvPendientes` falla, el sistema SHALL mostrar el 
 #### Scenario: Falla la consulta
 - **WHEN** `getCompProvPendientes` entra por el callback de error
 - **THEN** se muestra un `BSAlert` con el detalle del error
+
+### Requirement: Formato de montos en las grillas
+Las columnas Neto, IVA y Total de `GRILLA_LISTADO_COMPROBANTES_PROV` y Precio Unitario e Importe de
+`GRILLA_INFERIOR` SHALL ser INPUT TEXT con la clase `jk_Numero`, sin formateo por JS. Las columnas
+de cantidades SHALL quedar sin clase numérica.
+
+#### Scenario: Montos con separador del cliente
+- **WHEN** la grilla muestra un comprobante con Total 198449.95
+- **THEN** el valor se ve con el separador decimal y de miles configurado para el cliente

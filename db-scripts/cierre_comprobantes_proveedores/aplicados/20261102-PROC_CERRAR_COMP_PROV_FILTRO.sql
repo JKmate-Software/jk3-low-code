@@ -1,3 +1,4 @@
+-- Change: pg-cierre-comprobantes-proveedores-filtros-cierre-multiple | Task: 1.1 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-02
 -- Change: pg-cierre-comprobantes-proveedores-filtros-cierre-multiple | Task: 1.1 | Base: desarrollo
 /*
   Nombre: PROC_CERRAR_COMP_PROV_FILTRO
