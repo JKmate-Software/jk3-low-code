@@ -1,3 +1,4 @@
+-- Change: ap-tarea-6597-nro-doc-soporte-asi-contable | Task: 2.1 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-03
 /*
   Change: ap-tarea-6597-nro-doc-soporte-asi-contable (Tarea JKmate #6597)
   Objeto: PROC_LIST_CONTROL_ASI_CONTABLE (CREATE OR ALTER de un SP existente: destructivo)
