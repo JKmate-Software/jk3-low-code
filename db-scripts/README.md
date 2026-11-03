@@ -94,6 +94,13 @@ ya no se recupera.
 comparaciones contra datos y variables dentro de un bloque PSQL). Los archivos viejos guardados en
 latin-1 también se aplican por esa vía: `partir-sql.ps1` los decodifica sin perder caracteres.
 
+**Caracteres fuera de `ISO8859_1` en DDL**: el trigger de base de datos `DDL_AUDITAR_DB` guarda el
+texto de cada DDL en un campo `ISO8859_1`. Un carácter que no existe en ese charset aborta el DDL entero,
+**incluso dentro de un comentario**. Ejemplos: guion largo `—`, comillas curvas `" " ' '`, flechas `→`,
+emojis. El error es `Cannot transliterate character between character sets, At trigger 'DDL_AUDITAR_DB'`.
+Pasó el 2026-11-03 con `PROC_ELIMINAR_INHUMACION`. Los acentos, la `ñ`, `¿` y `¡` sí se aceptan. Antes de
+proponer un script, verificá que no tenga caracteres por encima de U+00FF.
+
 Ejecutar un rollback es un cambio más: se copia a `aplicados/AAAAMMDD-revertir-<nombre>.sql` y el
 original queda en `rollback/`. Si un respaldo preventivo resulta de un objeto que quedó fuera del
 alcance, igual se guarda, con fecha propia y una nota en el encabezado.
