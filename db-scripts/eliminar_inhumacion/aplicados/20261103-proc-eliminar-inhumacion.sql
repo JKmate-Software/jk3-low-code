@@ -1,3 +1,4 @@
+-- Change: rg-eliminar-inhumacion-libera-lugar | Task: 1.2 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-03
 -- Change: rg-eliminar-inhumacion-libera-lugar | Ticket #75236
 -- Objeto: PROC_ELIMINAR_INHUMACION (existente, misma firma). Respaldo: rollback/proc-eliminar-inhumacion-rollback.sql
 -- Requiere CONFIGURACION_GENERAL: ESTLUGVENT y ESTPARVENT con VALOR_NUMERICO (en DESARROLLO están en NULL).
@@ -27,7 +28,7 @@ AS
       (ESTADOS_PARCELA.CON_FALLECIDO = 1), vuelve a ESTPARVENT con registro en HIST_ESTADOS_PARCELAS;
     - pasa los escaneos de la inhumación a CLIENTES_ESCANEOS.
     PCOD_ESTADO_LUGAR, PCOD_PROPUESTA y PFORMULARIO se mantienen por compatibilidad de firma y no se usan.
-  Última modificación: 2026-11-03 — rg-eliminar-inhumacion-libera-lugar (ticket #75236).
+  Última modificación: 2026-11-03 - rg-eliminar-inhumacion-libera-lugar (ticket #75236).
 */
 DECLARE VARIABLE COD_SERVICIO_SEPELIO INTEGER;
 DECLARE VARIABLE COD_EXTINTO INTEGER;
