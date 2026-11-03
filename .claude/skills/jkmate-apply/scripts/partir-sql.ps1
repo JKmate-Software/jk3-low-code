@@ -84,7 +84,7 @@ if ($Sentencia -gt 0) {
 }
 Write-Output "ENCODING: $encoding"
 if ($encoding -eq 'latin-1') {
-  Write-Output "AVISO: script en latin-1. Si tiene literales acentuados que se comparan contra datos, va manual con isql -ch ISO8859_1 (db-scripts/README.md, Rollback)."
+  Write-Output "AVISO: script en latin-1, ya decodificado. Se aplica igual por firebird-desarrollo, que translitera a ISO8859_1 (db-scripts/README.md, Rollback)."
 }
 Write-Output "SENTENCIAS: $n"
 for ($i = 0; $i -lt $n; $i++) {

@@ -93,8 +93,8 @@ un cliente lo corre él a mano. Esa ejecución no mueve el archivo a `aplicados/
 - Partí cada script con `scripts/partir-sql.ps1` (no a mano), y enviá cada sentencia tal como sale:
   `powershell -NoProfile -ExecutionPolicy Bypass -File .claude\skills\jkmate-apply\scripts\partir-sql.ps1 -Script <ruta>`
   (con `-Sentencia i` devuelve solo esa). Usá su numeración (`i/N`) para reportar. Si termina con
-  exit 2, no ejecutes nada de ese script. Si informa `ENCODING: latin-1` y el script tiene literales
-  acentuados que se comparan contra datos, pasá ese script a manual (3.5).
+  exit 2, no ejecutes nada de ese script. `ENCODING: latin-1` no cambia nada: el script ya sale
+  decodificado y `firebird-desarrollo` translitera los acentos a `ISO8859_1`.
 - Una sentencia por llamada a `mcp__firebird-desarrollo__execute-query` (sin `base`: el server es
   de base única), esperando cada resultado. Nunca `execute-batch-queries` para DDL: en el fork corre en paralelo, con commit por
   sentencia y sin cortar ante un error.

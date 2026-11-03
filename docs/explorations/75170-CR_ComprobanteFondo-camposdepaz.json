@@ -1,0 +1,3431 @@
+{
+  "ReportVersion": "2020.2.1.0",
+  "ReportGuid": "ad040577d83b4f478337d7f0ee2660b4",
+  "ReportName": "Report",
+  "ReportAlias": "Report",
+  "ReportCreated": "/Date(1580926465000-0500)/",
+  "ReportChanged": "/Date(1580926465000-0500)/",
+  "EngineVersion": "EngineV2",
+  "CalculationMode": "Interpretation",
+  "Script": "using System;\r\nusing System.Drawing;\r\nusing System.Windows.Forms;\r\nusing System.Data;\r\nusing Stimulsoft.Controls;\r\nusing Stimulsoft.Base.Drawing;\r\nusing Stimulsoft.Report;\r\nusing Stimulsoft.Report.Dialogs;\r\nusing Stimulsoft.Report.Components;\r\n\r\nnamespace Reports\r\n{\r\n    public class Report : Stimulsoft.Report.StiReport\r\n    {\r\n        public Report()        {\r\n            this.InitializeComponent();\r\n        }\r\n\r\n        #region StiReport Designer generated code - do not modify\r\n\t\t#endregion StiReport Designer generated code - do not modify\r\n    }\r\n}\r\n",
+  "ReferencedAssemblies": {
+    "0": "System.Dll",
+    "1": "System.Drawing.Dll",
+    "2": "System.Windows.Forms.Dll",
+    "3": "System.Data.Dll",
+    "4": "System.Xml.Dll",
+    "5": "Stimulsoft.Controls.Dll",
+    "6": "Stimulsoft.Base.Dll",
+    "7": "Stimulsoft.Report.Dll"
+  },
+  "Dictionary": {
+    "Resources": {
+      "0": {
+        "Name": "download",
+        "Alias": "download",
+        "Image": "9ot2XM1EduCdbIVrgFkcr8kIsRSgDbBm1rg2/Lr34BfNnPam0otoZFSdXY8Z6MBdaY/680JEjwJWpPeoIlcQtag1ihKN7fdoNcwTki67NtMHMB35NB/5V1iCTI/FPXaHL3nXJTHLFoRoqjOPU+43TrXenyj+gzCGC9RaHPJbKHOb4o+coR1hIjyd6UHSJBA/r1wN1eK0TLvRo9CIaAUwkrHiNYhdTb3kB13tOnYnyEZ7O9g88ILqx3+6cYTUeqxzSCHwbumXM7Ev2v3CQXAHy4a3EBZDG/cpwjFio+Umucmn+wvZ2OrL6CLce4+OvLQRpyW+/eR9XfdIOR45I5ZzySAqqY7YAZKz2gmIr4mFSF3oDwmDQTTgekilrRSenyk+p9FVqyABVBDrvSP4AbY1NkAzseT26jYR6K9l4oqaLr4shguEw6HFpkmd8I9KMsyLp7sNBqG8YUSIpHZIe9q5taB1MNASUzTCIR+oshjvQqe3grQDj5GbMwux/Osn+rxKzU3JdMDN+sZ9+b14Gw3fpVTA8IKJpECw8Irmf5ZuchekvvxEEvq3yEm2ADIjOsgzpy624s/M8I9sPo+qE3DxJx87LxUL/iGx3N/5j8qX98BELYF0hzpU5JGX2P+RSw9C8H11mq4cj2sDuOXMa/4xSMWAniJVuPJhIIjrkotbllCDg7bGHUTZmH7TuykYPf+E5ketqWa8AzuPe7D1PoCcu/fFtjQz4iCUqBR2KQmg8pNb0QmW5u92XwJCQQlYIJG9hwTKgMY/lPCelkmnG+T7V+VrjEMC6kier0rOjuTRven7f0uAQe12gU7zRLPiko0Tu32EyyS18Qjr8m/dpMNsRwTik4aji3WumZJWe5p5ySJh/cm8Ax/+gQwsZ3bLenpwd49eRWElWoYmgTCIkQnd2xUQq3XjzZwCuz+ZJ6HG4o6z2rGINq3F3eDpLUaFDcLsAF+BqiTwRifgl9cq7yvwvqdEZJSegQOHSLMWKqgl6D9NJ2wwhCkgdvpSpb9Qp3yuW/mRAaEV6X/APqd9XhUc2u8ADZASg1NRqA7oR20gncan5Zj3Gl8Ob8fYiMkRFrk3agaQCWuDrIvoN3xLTTTST3CWUqWIZc8PVhgZQ4BBBzbxVPrzz85cwyD+zgceqtsn1wuFEjR18k8Lmw7tcGHQqFZWXjKOTHNb4SnYQtfPx2iWtcgFjnOegFSotKiJ19TTMBhKbZy88XpBZGyDeF+hHZAkGzUzHbRvSGEnc9Vturp5+HxXB84="
+      }
+    },
+    "DataSources": {
+      "0": {
+        "Ident": "StiDataTableSource",
+        "Name": "INFO_REPORTE",
+        "Alias": "INFO_REPORTE",
+        "Key": "cbe0d10e6c01457ab9f9d59f43427663",
+        "Columns": {
+          "0": {
+            "Name": "NOMBRE",
+            "Index": -1,
+            "NameInSource": "NOMBRE",
+            "Alias": "NOMBRE",
+            "Type": "System.String"
+          },
+          "1": {
+            "Name": "DESCRIPCION",
+            "Index": -1,
+            "NameInSource": "DESCRIPCION",
+            "Alias": "DESCRIPCION",
+            "Type": "System.String"
+          },
+          "2": {
+            "Name": "COD_CAT_REPORTE_WEB",
+            "Index": -1,
+            "NameInSource": "COD_CAT_REPORTE_WEB",
+            "Alias": "COD_CAT_REPORTE_WEB",
+            "Type": "System.Int64"
+          },
+          "3": {
+            "Name": "CAT_REPORTE_WEB",
+            "Index": -1,
+            "NameInSource": "CAT_REPORTE_WEB",
+            "Alias": "CAT_REPORTE_WEB",
+            "Type": "System.String"
+          }
+        },
+        "NameInSource": "INFO_REPORTE"
+      },
+      "1": {
+        "Ident": "StiDataTableSource",
+        "Name": "INFO_EMPRESA",
+        "Alias": "INFO_EMPRESA",
+        "Key": "2963c993aee94270832861d3a8c16158",
+        "Columns": {
+          "0": {
+            "Name": "COD_EMPRESA",
+            "Index": -1,
+            "NameInSource": "COD_EMPRESA",
+            "Alias": "COD_EMPRESA",
+            "Type": "System.Int64"
+          },
+          "1": {
+            "Name": "RAZON_SOCIAL",
+            "Index": -1,
+            "NameInSource": "RAZON_SOCIAL",
+            "Alias": "RAZON_SOCIAL",
+            "Type": "System.String"
+          },
+          "2": {
+            "Name": "NOMBRE_FANTASIA",
+            "Index": -1,
+            "NameInSource": "NOMBRE_FANTASIA",
+            "Alias": "NOMBRE_FANTASIA",
+            "Type": "System.String"
+          },
+          "3": {
+            "Name": "LOGO",
+            "Index": -1,
+            "NameInSource": "LOGO",
+            "Alias": "LOGO",
+            "Type": "System.String"
+          },
+          "4": {
+            "Name": "VER_LOGO",
+            "Index": -1,
+            "NameInSource": "VER_LOGO",
+            "Alias": "VER_LOGO",
+            "Type": "System.Int64"
+          },
+          "5": {
+            "Name": "TIPO_DOCUMENTO_CUIT",
+            "Index": -1,
+            "NameInSource": "TIPO_DOCUMENTO_CUIT",
+            "Alias": "TIPO_DOCUMENTO_CUIT",
+            "Type": "System.String"
+          },
+          "6": {
+            "Name": "CUIT",
+            "Index": -1,
+            "NameInSource": "CUIT",
+            "Alias": "CUIT",
+            "Type": "System.String"
+          },
+          "7": {
+            "Name": "RUTA_LOGO_WEB",
+            "Index": -1,
+            "NameInSource": "RUTA_LOGO_WEB",
+            "Alias": "RUTA_LOGO_WEB",
+            "Type": "System.String"
+          },
+          "8": {
+            "Name": "REPRESENTANTE_LEGAL",
+            "Index": -1,
+            "NameInSource": "REPRESENTANTE_LEGAL",
+            "Alias": "REPRESENTANTE_LEGAL",
+            "Type": "System.String"
+          },
+          "9": {
+            "Name": "SUCURSAL",
+            "Index": -1,
+            "NameInSource": "SUCURSAL",
+            "Alias": "SUCURSAL",
+            "Type": "System.String"
+          },
+          "10": {
+            "Name": "TELEFONO",
+            "Index": -1,
+            "NameInSource": "TELEFONO",
+            "Alias": "TELEFONO",
+            "Type": "System.String"
+          },
+          "11": {
+            "Name": "EMAIL",
+            "Index": -1,
+            "NameInSource": "EMAIL",
+            "Alias": "EMAIL",
+            "Type": "System.String"
+          },
+          "12": {
+            "Name": "CASA_MATRIZ",
+            "Index": -1,
+            "NameInSource": "CASA_MATRIZ",
+            "Alias": "CASA_MATRIZ",
+            "Type": "System.String"
+          },
+          "13": {
+            "Name": "DIRECCION",
+            "Index": -1,
+            "NameInSource": "DIRECCION",
+            "Alias": "DIRECCION",
+            "Type": "System.String"
+          },
+          "14": {
+            "Name": "LOGO_BASE64",
+            "Index": -1,
+            "NameInSource": "LOGO_BASE64",
+            "Alias": "LOGO_BASE64",
+            "Type": "System.String"
+          }
+        },
+        "NameInSource": "INFO_EMPRESA"
+      },
+      "2": {
+        "Ident": "StiDataTableSource",
+        "Name": "INFO_USUARIO",
+        "Alias": "INFO_USUARIO",
+        "Key": "3b3b487147bf46febdf6d9d0e3766eb3",
+        "Columns": {
+          "0": {
+            "Name": "COD_EMPLEADO",
+            "Index": -1,
+            "NameInSource": "COD_EMPLEADO",
+            "Alias": "COD_EMPLEADO",
+            "Type": "System.Int64"
+          },
+          "1": {
+            "Name": "ALIAS",
+            "Index": -1,
+            "NameInSource": "ALIAS",
+            "Alias": "ALIAS",
+            "Type": "System.String"
+          },
+          "2": {
+            "Name": "NOMBRE",
+            "Index": -1,
+            "NameInSource": "NOMBRE",
+            "Alias": "NOMBRE",
+            "Type": "System.String"
+          },
+          "3": {
+            "Name": "CLAVE_ACCESO",
+            "Index": -1,
+            "NameInSource": "CLAVE_ACCESO",
+            "Alias": "CLAVE_ACCESO",
+            "Type": "System.String"
+          },
+          "4": {
+            "Name": "PUEDE_AUTORIZAR",
+            "Index": -1,
+            "NameInSource": "PUEDE_AUTORIZAR",
+            "Alias": "PUEDE_AUTORIZAR",
+            "Type": "System.Int64"
+          },
+          "5": {
+            "Name": "DE_CREAR",
+            "Index": -1,
+            "NameInSource": "DE_CREAR",
+            "Alias": "DE_CREAR",
+            "Type": "System.Int64"
+          },
+          "6": {
+            "Name": "ES_ADMIN",
+            "Index": -1,
+            "NameInSource": "ES_ADMIN",
+            "Alias": "ES_ADMIN",
+            "Type": "System.Int64"
+          },
+          "7": {
+            "Name": "FECHA_BAJA",
+            "Index": -1,
+            "NameInSource": "FECHA_BAJA",
+            "Alias": "FECHA_BAJA",
+            "Type": "System.String"
+          },
+          "8": {
+            "Name": "EMAIL",
+            "Index": -1,
+            "NameInSource": "EMAIL",
+            "Alias": "EMAIL",
+            "Type": "System.String"
+          },
+          "9": {
+            "Name": "PROPIO",
+            "Index": -1,
+            "NameInSource": "PROPIO",
+            "Alias": "PROPIO",
+            "Type": "System.Int64"
+          },
+          "10": {
+            "Name": "COD_HUELLA",
+            "Index": -1,
+            "NameInSource": "COD_HUELLA",
+            "Alias": "COD_HUELLA",
+            "Type": "System.String"
+          },
+          "11": {
+            "Name": "CARGO",
+            "Index": -1,
+            "NameInSource": "CARGO",
+            "Alias": "CARGO",
+            "Type": "System.String"
+          },
+          "12": {
+            "Name": "COD_USUARIO_CAJA",
+            "Index": -1,
+            "NameInSource": "COD_USUARIO_CAJA",
+            "Alias": "COD_USUARIO_CAJA",
+            "Type": "System.Int64"
+          },
+          "13": {
+            "Name": "COD_SUCURSAL_LOGUEO",
+            "Index": -1,
+            "NameInSource": "COD_SUCURSAL_LOGUEO",
+            "Alias": "COD_SUCURSAL_LOGUEO",
+            "Type": "System.Int64"
+          },
+          "14": {
+            "Name": "COD_VENDEDOR_POR_DEFECTO",
+            "Index": -1,
+            "NameInSource": "COD_VENDEDOR_POR_DEFECTO",
+            "Alias": "COD_VENDEDOR_POR_DEFECTO",
+            "Type": "System.String"
+          },
+          "15": {
+            "Name": "VER_TODAS_CAJAS",
+            "Index": -1,
+            "NameInSource": "VER_TODAS_CAJAS",
+            "Alias": "VER_TODAS_CAJAS",
+            "Type": "System.Int64"
+          },
+          "16": {
+            "Name": "UTIL_CONFMOVFONDO_USUARIO",
+            "Index": -1,
+            "NameInSource": "UTIL_CONFMOVFONDO_USUARIO",
+            "Alias": "UTIL_CONFMOVFONDO_USUARIO",
+            "Type": "System.Int64"
+          },
+          "17": {
+            "Name": "COD_GERENCIA_VENTA",
+            "Index": -1,
+            "NameInSource": "COD_GERENCIA_VENTA",
+            "Alias": "COD_GERENCIA_VENTA",
+            "Type": "System.String"
+          },
+          "18": {
+            "Name": "CODI",
+            "Index": -1,
+            "NameInSource": "CODI",
+            "Alias": "CODI",
+            "Type": "System.String"
+          },
+          "19": {
+            "Name": "COD_AREA_USUARIO",
+            "Index": -1,
+            "NameInSource": "COD_AREA_USUARIO",
+            "Alias": "COD_AREA_USUARIO",
+            "Type": "System.Int64"
+          },
+          "20": {
+            "Name": "PERMITE_OTORGAR_DESCUENTOS",
+            "Index": -1,
+            "NameInSource": "PERMITE_OTORGAR_DESCUENTOS",
+            "Alias": "PERMITE_OTORGAR_DESCUENTOS",
+            "Type": "System.Int64"
+          },
+          "21": {
+            "Name": "PERMITE_EDITAR_PUNITORIOS",
+            "Index": -1,
+            "NameInSource": "PERMITE_EDITAR_PUNITORIOS",
+            "Alias": "PERMITE_EDITAR_PUNITORIOS",
+            "Type": "System.Int64"
+          },
+          "22": {
+            "Name": "AUTORIZA_DESCUENTOS_PUNI",
+            "Index": -1,
+            "NameInSource": "AUTORIZA_DESCUENTOS_PUNI",
+            "Alias": "AUTORIZA_DESCUENTOS_PUNI",
+            "Type": "System.Int64"
+          },
+          "23": {
+            "Name": "PERMITE_EDITAR_VENDEDOR",
+            "Index": -1,
+            "NameInSource": "PERMITE_EDITAR_VENDEDOR",
+            "Alias": "PERMITE_EDITAR_VENDEDOR",
+            "Type": "System.Int64"
+          },
+          "24": {
+            "Name": "COD_GESTOR",
+            "Index": -1,
+            "NameInSource": "COD_GESTOR",
+            "Alias": "COD_GESTOR",
+            "Type": "System.String"
+          },
+          "25": {
+            "Name": "ES_ADMINISTRADOR_CONTRATOS",
+            "Index": -1,
+            "NameInSource": "ES_ADMINISTRADOR_CONTRATOS",
+            "Alias": "ES_ADMINISTRADOR_CONTRATOS",
+            "Type": "System.Int64"
+          },
+          "26": {
+            "Name": "COD_AGENDA_EVENTO",
+            "Index": -1,
+            "NameInSource": "COD_AGENDA_EVENTO",
+            "Alias": "COD_AGENDA_EVENTO",
+            "Type": "System.String"
+          }
+        },
+        "NameInSource": "INFO_USUARIO"
+      },
+      "3": {
+        "Ident": "StiDataTableSource",
+        "Name": "wsConsReciboMovimientoDoc",
+        "Alias": "wsConsReciboMovimientoDoc",
+        "Key": "a8e3366a32d3425a9aa979ce7f093763",
+        "Columns": {
+          "0": {
+            "Name": "TABLA",
+            "Index": -1,
+            "NameInSource": "TABLA",
+            "Alias": "TABLA",
+            "Type": "System.String"
+          },
+          "1": {
+            "Name": "ORDEN",
+            "Index": -1,
+            "NameInSource": "ORDEN",
+            "Alias": "ORDEN",
+            "Type": "System.String"
+          },
+          "2": {
+            "Name": "BANCO_CODIGO",
+            "Index": -1,
+            "NameInSource": "BANCO_CODIGO",
+            "Alias": "BANCO_CODIGO",
+            "Type": "System.String"
+          },
+          "3": {
+            "Name": "BANCO_CHEQUE",
+            "Index": -1,
+            "NameInSource": "BANCO_CHEQUE",
+            "Alias": "BANCO_CHEQUE",
+            "Type": "System.String"
+          },
+          "4": {
+            "Name": "EMPRESA_TARJETA",
+            "Index": -1,
+            "NameInSource": "EMPRESA_TARJETA",
+            "Alias": "EMPRESA_TARJETA",
+            "Type": "System.String"
+          },
+          "5": {
+            "Name": "NUMERO_TARJETA",
+            "Index": -1,
+            "NameInSource": "NUMERO_TARJETA",
+            "Alias": "NUMERO_TARJETA",
+            "Type": "System.String"
+          },
+          "6": {
+            "Name": "NRO_CHEQUE_CUPON",
+            "Index": -1,
+            "NameInSource": "NRO_CHEQUE_CUPON",
+            "Alias": "NRO_CHEQUE_CUPON",
+            "Type": "System.String"
+          },
+          "7": {
+            "Name": "FECHA_COBRO",
+            "Index": -1,
+            "NameInSource": "FECHA_COBRO",
+            "Alias": "FECHA_COBRO",
+            "Type": "System.String"
+          },
+          "8": {
+            "Name": "IMPORTE",
+            "Index": -1,
+            "NameInSource": "IMPORTE",
+            "Alias": "IMPORTE",
+            "Type": "System.String"
+          },
+          "9": {
+            "Name": "MENSAJE_CHEQUE",
+            "Index": -1,
+            "NameInSource": "MENSAJE_CHEQUE",
+            "Alias": "MENSAJE_CHEQUE",
+            "Type": "System.String"
+          }
+        },
+        "NameInSource": "wsConsReciboMovimientoDoc"
+      },
+      "4": {
+        "Ident": "StiDataTableSource",
+        "Name": "CONS_RECIBO_MOVIMIENTO",
+        "Alias": "CONS_RECIBO_MOVIMIENTO",
+        "Key": "c40ea1326b164d2fa8a439baa11d8eba",
+        "Columns": {
+          "0": {
+            "Name": "TABLA",
+            "Index": -1,
+            "NameInSource": "TABLA",
+            "Alias": "TABLA",
+            "Type": "System.String"
+          },
+          "1": {
+            "Name": "CUOTA_CODIGO",
+            "Index": -1,
+            "NameInSource": "CUOTA_CODIGO",
+            "Alias": "CUOTA_CODIGO",
+            "Type": "System.String"
+          },
+          "2": {
+            "Name": "MONTO_PAGO_CREDITO",
+            "Index": -1,
+            "NameInSource": "MONTO_PAGO_CREDITO",
+            "Alias": "MONTO_PAGO_CREDITO",
+            "Type": "System.String"
+          },
+          "3": {
+            "Name": "SALDO_CREDITO",
+            "Index": -1,
+            "NameInSource": "SALDO_CREDITO",
+            "Alias": "SALDO_CREDITO",
+            "Type": "System.String"
+          },
+          "4": {
+            "Name": "MOVI_TALONARIO",
+            "Index": -1,
+            "NameInSource": "MOVI_TALONARIO",
+            "Alias": "MOVI_TALONARIO",
+            "Type": "System.String"
+          },
+          "5": {
+            "Name": "MOVI_NRO_COMPROBANTE",
+            "Index": -1,
+            "NameInSource": "MOVI_NRO_COMPROBANTE",
+            "Alias": "MOVI_NRO_COMPROBANTE",
+            "Type": "System.String"
+          },
+          "6": {
+            "Name": "MOVI_FECHA",
+            "Index": -1,
+            "NameInSource": "MOVI_FECHA",
+            "Alias": "MOVI_FECHA",
+            "Type": "System.String"
+          },
+          "7": {
+            "Name": "MOVI_TOTAL",
+            "Index": -1,
+            "NameInSource": "MOVI_TOTAL",
+            "Alias": "MOVI_TOTAL",
+            "Type": "System.Double"
+          },
+          "8": {
+            "Name": "MOVI_FECHA_CARGA",
+            "Index": -1,
+            "NameInSource": "MOVI_FECHA_CARGA",
+            "Alias": "MOVI_FECHA_CARGA",
+            "Type": "System.String"
+          },
+          "9": {
+            "Name": "MOVI_EMPRESA",
+            "Index": -1,
+            "NameInSource": "MOVI_EMPRESA",
+            "Alias": "MOVI_EMPRESA",
+            "Type": "System.String"
+          },
+          "10": {
+            "Name": "MOVI_CONCEPTO",
+            "Index": -1,
+            "NameInSource": "MOVI_CONCEPTO",
+            "Alias": "MOVI_CONCEPTO",
+            "Type": "System.String"
+          },
+          "11": {
+            "Name": "CLIENTE",
+            "Index": -1,
+            "NameInSource": "CLIENTE",
+            "Alias": "CLIENTE",
+            "Type": "System.String"
+          },
+          "12": {
+            "Name": "TIPO_DOCUMENTO",
+            "Index": -1,
+            "NameInSource": "TIPO_DOCUMENTO",
+            "Alias": "TIPO_DOCUMENTO",
+            "Type": "System.String"
+          },
+          "13": {
+            "Name": "RUT",
+            "Index": -1,
+            "NameInSource": "RUT",
+            "Alias": "RUT",
+            "Type": "System.String"
+          },
+          "14": {
+            "Name": "VALOR_UF",
+            "Index": -1,
+            "NameInSource": "VALOR_UF",
+            "Alias": "VALOR_UF",
+            "Type": "System.String"
+          },
+          "15": {
+            "Name": "USUARIO",
+            "Index": -1,
+            "NameInSource": "USUARIO",
+            "Alias": "USUARIO",
+            "Type": "System.String"
+          },
+          "16": {
+            "Name": "DET_DESCRIPCION",
+            "Index": -1,
+            "NameInSource": "DET_DESCRIPCION",
+            "Alias": "DET_DESCRIPCION",
+            "Type": "System.String"
+          },
+          "17": {
+            "Name": "DET_FECHA_CUOTA",
+            "Index": -1,
+            "NameInSource": "DET_FECHA_CUOTA",
+            "Alias": "DET_FECHA_CUOTA",
+            "Type": "System.String"
+          },
+          "18": {
+            "Name": "DET_NRO_COMPROBANTE",
+            "Index": -1,
+            "NameInSource": "DET_NRO_COMPROBANTE",
+            "Alias": "DET_NRO_COMPROBANTE",
+            "Type": "System.String"
+          },
+          "19": {
+            "Name": "DET_CUOTA",
+            "Index": -1,
+            "NameInSource": "DET_CUOTA",
+            "Alias": "DET_CUOTA",
+            "Type": "System.String"
+          },
+          "20": {
+            "Name": "DET_MONTO",
+            "Index": -1,
+            "NameInSource": "DET_MONTO",
+            "Alias": "DET_MONTO",
+            "Type": "System.String"
+          },
+          "21": {
+            "Name": "SALDO_MOV",
+            "Index": -1,
+            "NameInSource": "SALDO_MOV",
+            "Alias": "SALDO_MOV",
+            "Type": "System.Double"
+          },
+          "22": {
+            "Name": "DET_PUNITORIO",
+            "Index": -1,
+            "NameInSource": "DET_PUNITORIO",
+            "Alias": "DET_PUNITORIO",
+            "Type": "System.String"
+          },
+          "23": {
+            "Name": "DET_GASTO",
+            "Index": -1,
+            "NameInSource": "DET_GASTO",
+            "Alias": "DET_GASTO",
+            "Type": "System.String"
+          },
+          "24": {
+            "Name": "DET_DESCUENTO",
+            "Index": -1,
+            "NameInSource": "DET_DESCUENTO",
+            "Alias": "DET_DESCUENTO",
+            "Type": "System.String"
+          },
+          "25": {
+            "Name": "FPAGO_DESCRIPCION",
+            "Index": -1,
+            "NameInSource": "FPAGO_DESCRIPCION",
+            "Alias": "FPAGO_DESCRIPCION",
+            "Type": "System.String"
+          },
+          "26": {
+            "Name": "FPAGO_TOTAL",
+            "Index": -1,
+            "NameInSource": "FPAGO_TOTAL",
+            "Alias": "FPAGO_TOTAL",
+            "Type": "System.Double"
+          },
+          "27": {
+            "Name": "FPAGO_TOTAL_HABER",
+            "Index": -1,
+            "NameInSource": "FPAGO_TOTAL_HABER",
+            "Alias": "FPAGO_TOTAL_HABER",
+            "Type": "System.String"
+          },
+          "28": {
+            "Name": "ORDEN",
+            "Index": -1,
+            "NameInSource": "ORDEN",
+            "Alias": "ORDEN",
+            "Type": "System.Int64"
+          },
+          "29": {
+            "Name": "TIPO_PAGO",
+            "Index": -1,
+            "NameInSource": "TIPO_PAGO",
+            "Alias": "TIPO_PAGO",
+            "Type": "System.String"
+          },
+          "30": {
+            "Name": "LEGAJO_PROPUESTA",
+            "Index": -1,
+            "NameInSource": "LEGAJO_PROPUESTA",
+            "Alias": "LEGAJO_PROPUESTA",
+            "Type": "System.String"
+          },
+          "31": {
+            "Name": "COD_MOVFONDO_BARRA",
+            "Index": -1,
+            "NameInSource": "COD_MOVFONDO_BARRA",
+            "Alias": "COD_MOVFONDO_BARRA",
+            "Type": "System.String"
+          },
+          "32": {
+            "Name": "CHEQUE_NRO",
+            "Index": -1,
+            "NameInSource": "CHEQUE_NRO",
+            "Alias": "CHEQUE_NRO",
+            "Type": "System.String"
+          },
+          "33": {
+            "Name": "CHEQUE_BANCO",
+            "Index": -1,
+            "NameInSource": "CHEQUE_BANCO",
+            "Alias": "CHEQUE_BANCO",
+            "Type": "System.String"
+          },
+          "34": {
+            "Name": "CHEQUE_FECHA_COBRO",
+            "Index": -1,
+            "NameInSource": "CHEQUE_FECHA_COBRO",
+            "Alias": "CHEQUE_FECHA_COBRO",
+            "Type": "System.String"
+          },
+          "35": {
+            "Name": "CHEQUE_IMPORTE",
+            "Index": -1,
+            "NameInSource": "CHEQUE_IMPORTE",
+            "Alias": "CHEQUE_IMPORTE",
+            "Type": "System.String"
+          },
+          "36": {
+            "Name": "SIGUE_CON_DEUDA",
+            "Index": -1,
+            "NameInSource": "SIGUE_CON_DEUDA",
+            "Alias": "SIGUE_CON_DEUDA",
+            "Type": "System.Int64"
+          },
+          "37": {
+            "Name": "MONTO_INICIAL_CUOTA",
+            "Index": -1,
+            "NameInSource": "MONTO_INICIAL_CUOTA",
+            "Alias": "MONTO_INICIAL_CUOTA",
+            "Type": "System.String"
+          },
+          "38": {
+            "Name": "MONTO_PAGO_CUOTA",
+            "Index": -1,
+            "NameInSource": "MONTO_PAGO_CUOTA",
+            "Alias": "MONTO_PAGO_CUOTA",
+            "Type": "System.String"
+          },
+          "39": {
+            "Name": "MONTO_SALDO_CUOTA",
+            "Index": -1,
+            "NameInSource": "MONTO_SALDO_CUOTA",
+            "Alias": "MONTO_SALDO_CUOTA",
+            "Type": "System.String"
+          },
+          "40": {
+            "Name": "CANT_PAGOS",
+            "Index": -1,
+            "NameInSource": "CANT_PAGOS",
+            "Alias": "CANT_PAGOS",
+            "Type": "System.String"
+          },
+          "41": {
+            "Name": "NUMERO_TARJETA",
+            "Index": -1,
+            "NameInSource": "NUMERO_TARJETA",
+            "Alias": "NUMERO_TARJETA",
+            "Type": "System.String"
+          },
+          "42": {
+            "Name": "NUMERO_CUPON",
+            "Index": -1,
+            "NameInSource": "NUMERO_CUPON",
+            "Alias": "NUMERO_CUPON",
+            "Type": "System.String"
+          },
+          "43": {
+            "Name": "EMPRESA_TARJETA",
+            "Index": -1,
+            "NameInSource": "EMPRESA_TARJETA",
+            "Alias": "EMPRESA_TARJETA",
+            "Type": "System.String"
+          },
+          "44": {
+            "Name": "ESTADO",
+            "Index": -1,
+            "NameInSource": "ESTADO",
+            "Alias": "ESTADO",
+            "Type": "System.Int64"
+          },
+          "45": {
+            "Name": "MSJE_CUOTA_INICIAL",
+            "Index": -1,
+            "NameInSource": "MSJE_CUOTA_INICIAL",
+            "Alias": "MSJE_CUOTA_INICIAL",
+            "Type": "System.Int64"
+          },
+          "46": {
+            "Name": "SUCURSAL_USR",
+            "Index": -1,
+            "NameInSource": "SUCURSAL_USR",
+            "Alias": "SUCURSAL_USR",
+            "Type": "System.String"
+          },
+          "47": {
+            "Name": "TIENE_CHEQUE",
+            "Index": -1,
+            "NameInSource": "TIENE_CHEQUE",
+            "Alias": "TIENE_CHEQUE",
+            "Type": "System.String"
+          },
+          "48": {
+            "Name": "LOGO",
+            "Index": -1,
+            "NameInSource": "LOGO",
+            "Alias": "LOGO",
+            "Type": "System.String"
+          },
+          "49": {
+            "Name": "SIN_DECIMALES",
+            "Index": -1,
+            "NameInSource": "SIN_DECIMALES",
+            "Alias": "SIN_DECIMALES",
+            "Type": "System.Int64"
+          },
+          "50": {
+            "Name": "MENSAJE_CHEQUE",
+            "Index": -1,
+            "NameInSource": "MENSAJE_CHEQUE",
+            "Alias": "MENSAJE_CHEQUE",
+            "Type": "System.String"
+          },
+          "51": {
+            "Name": "CONTRATO",
+            "Index": -1,
+            "NameInSource": "CONTRATO",
+            "Alias": "CONTRATO",
+            "Type": "System.String"
+          }
+        },
+        "NameInSource": "CONS_RECIBO_MOVIMIENTO"
+      },
+      "5": {
+        "Ident": "StiDataTableSource",
+        "Name": "PROC_GET_EMPRESA_REPORT",
+        "Alias": "PROC_GET_EMPRESA_REPORT",
+        "Key": "0e642ef171714550b1222cb6dba8a9ad",
+        "Columns": {
+          "0": {
+            "Name": "COD_EMPRESA",
+            "Index": -1,
+            "NameInSource": "COD_EMPRESA",
+            "Alias": "COD_EMPRESA",
+            "Type": "System.Int64"
+          },
+          "1": {
+            "Name": "COD_CAT_IVA",
+            "Index": -1,
+            "NameInSource": "COD_CAT_IVA",
+            "Alias": "COD_CAT_IVA",
+            "Type": "System.Int64"
+          },
+          "2": {
+            "Name": "COD_RAMO",
+            "Index": -1,
+            "NameInSource": "COD_RAMO",
+            "Alias": "COD_RAMO",
+            "Type": "System.Int64"
+          },
+          "3": {
+            "Name": "RAZON_SOCIAL",
+            "Index": -1,
+            "NameInSource": "RAZON_SOCIAL",
+            "Alias": "RAZON_SOCIAL",
+            "Type": "System.String"
+          },
+          "4": {
+            "Name": "NOMBRE_FANTASIA",
+            "Index": -1,
+            "NameInSource": "NOMBRE_FANTASIA",
+            "Alias": "NOMBRE_FANTASIA",
+            "Type": "System.String"
+          },
+          "5": {
+            "Name": "INGRESOS_BRUTOS",
+            "Index": -1,
+            "NameInSource": "INGRESOS_BRUTOS",
+            "Alias": "INGRESOS_BRUTOS",
+            "Type": "System.String"
+          },
+          "6": {
+            "Name": "EMITE_FACTURA",
+            "Index": -1,
+            "NameInSource": "EMITE_FACTURA",
+            "Alias": "EMITE_FACTURA",
+            "Type": "System.Int64"
+          },
+          "7": {
+            "Name": "INICIO_ACTIVIDADES",
+            "Index": -1,
+            "NameInSource": "INICIO_ACTIVIDADES",
+            "Alias": "INICIO_ACTIVIDADES",
+            "Type": "System.String"
+          },
+          "8": {
+            "Name": "CODIGO_LIBRO_SUELDO",
+            "Index": -1,
+            "NameInSource": "CODIGO_LIBRO_SUELDO",
+            "Alias": "CODIGO_LIBRO_SUELDO",
+            "Type": "System.String"
+          },
+          "9": {
+            "Name": "CODIGO_JAKEMATE",
+            "Index": -1,
+            "NameInSource": "CODIGO_JAKEMATE",
+            "Alias": "CODIGO_JAKEMATE",
+            "Type": "System.Int64"
+          },
+          "10": {
+            "Name": "LOGO",
+            "Index": -1,
+            "NameInSource": "LOGO",
+            "Alias": "LOGO",
+            "Type": "System.String"
+          },
+          "11": {
+            "Name": "VER_LOGO",
+            "Index": -1,
+            "NameInSource": "VER_LOGO",
+            "Alias": "VER_LOGO",
+            "Type": "System.Int64"
+          },
+          "12": {
+            "Name": "PRINCIPAL",
+            "Index": -1,
+            "NameInSource": "PRINCIPAL",
+            "Alias": "PRINCIPAL",
+            "Type": "System.Int64"
+          },
+          "13": {
+            "Name": "LOGO_GRANDE",
+            "Index": -1,
+            "NameInSource": "LOGO_GRANDE",
+            "Alias": "LOGO_GRANDE",
+            "Type": "System.Int64"
+          },
+          "14": {
+            "Name": "BARRA_EMPRESA_SERVICIO",
+            "Index": -1,
+            "NameInSource": "BARRA_EMPRESA_SERVICIO",
+            "Alias": "BARRA_EMPRESA_SERVICIO",
+            "Type": "System.String"
+          },
+          "15": {
+            "Name": "BARRA_ADMINISTRADORA",
+            "Index": -1,
+            "NameInSource": "BARRA_ADMINISTRADORA",
+            "Alias": "BARRA_ADMINISTRADORA",
+            "Type": "System.String"
+          },
+          "16": {
+            "Name": "COEFICIENTE_DESC1",
+            "Index": -1,
+            "NameInSource": "COEFICIENTE_DESC1",
+            "Alias": "COEFICIENTE_DESC1",
+            "Type": "System.Double"
+          },
+          "17": {
+            "Name": "COEFICIENTE_RECARGO1",
+            "Index": -1,
+            "NameInSource": "COEFICIENTE_RECARGO1",
+            "Alias": "COEFICIENTE_RECARGO1",
+            "Type": "System.Double"
+          },
+          "18": {
+            "Name": "COEFICIENTE_DESC2",
+            "Index": -1,
+            "NameInSource": "COEFICIENTE_DESC2",
+            "Alias": "COEFICIENTE_DESC2",
+            "Type": "System.Double"
+          },
+          "19": {
+            "Name": "COEFICIENTE_RECARGO2",
+            "Index": -1,
+            "NameInSource": "COEFICIENTE_RECARGO2",
+            "Alias": "COEFICIENTE_RECARGO2",
+            "Type": "System.Double"
+          },
+          "20": {
+            "Name": "COEFICIENTE_DESC3",
+            "Index": -1,
+            "NameInSource": "COEFICIENTE_DESC3",
+            "Alias": "COEFICIENTE_DESC3",
+            "Type": "System.Double"
+          },
+          "21": {
+            "Name": "COEFICIENTE_RECARGO3",
+            "Index": -1,
+            "NameInSource": "COEFICIENTE_RECARGO3",
+            "Alias": "COEFICIENTE_RECARGO3",
+            "Type": "System.Double"
+          },
+          "22": {
+            "Name": "IMAGEN_LOGO_GRANDE",
+            "Index": -1,
+            "NameInSource": "IMAGEN_LOGO_GRANDE",
+            "Alias": "IMAGEN_LOGO_GRANDE",
+            "Type": "System.String"
+          },
+          "23": {
+            "Name": "NRO_INSCRIPCION_CEMENTERIO",
+            "Index": -1,
+            "NameInSource": "NRO_INSCRIPCION_CEMENTERIO",
+            "Alias": "NRO_INSCRIPCION_CEMENTERIO",
+            "Type": "System.String"
+          },
+          "24": {
+            "Name": "CUIT2",
+            "Index": -1,
+            "NameInSource": "CUIT2",
+            "Alias": "CUIT2",
+            "Type": "System.String"
+          },
+          "25": {
+            "Name": "CUIT",
+            "Index": -1,
+            "NameInSource": "CUIT",
+            "Alias": "CUIT",
+            "Type": "System.String"
+          },
+          "26": {
+            "Name": "CODIGO_PAGOFACIL_PYME",
+            "Index": -1,
+            "NameInSource": "CODIGO_PAGOFACIL_PYME",
+            "Alias": "CODIGO_PAGOFACIL_PYME",
+            "Type": "System.String"
+          },
+          "27": {
+            "Name": "CODIGO_ACTIVIDAD",
+            "Index": -1,
+            "NameInSource": "CODIGO_ACTIVIDAD",
+            "Alias": "CODIGO_ACTIVIDAD",
+            "Type": "System.String"
+          },
+          "28": {
+            "Name": "COD_REGIMEN_FISCAL_MEX",
+            "Index": -1,
+            "NameInSource": "COD_REGIMEN_FISCAL_MEX",
+            "Alias": "COD_REGIMEN_FISCAL_MEX",
+            "Type": "System.String"
+          },
+          "29": {
+            "Name": "ES_FEDERACION",
+            "Index": -1,
+            "NameInSource": "ES_FEDERACION",
+            "Alias": "ES_FEDERACION",
+            "Type": "System.String"
+          },
+          "30": {
+            "Name": "ES_ASOCIACION",
+            "Index": -1,
+            "NameInSource": "ES_ASOCIACION",
+            "Alias": "ES_ASOCIACION",
+            "Type": "System.String"
+          },
+          "31": {
+            "Name": "OBSERVACIONES",
+            "Index": -1,
+            "NameInSource": "OBSERVACIONES",
+            "Alias": "OBSERVACIONES",
+            "Type": "System.String"
+          }
+        },
+        "NameInSource": "PROC_GET_EMPRESA_REPORT"
+      },
+      "6": {
+        "Ident": "StiDataTableSource",
+        "Name": "PROC_GET_DATOS_MOVIMIENTO",
+        "Alias": "PROC_GET_DATOS_MOVIMIENTO",
+        "Key": "9867744bce9b4dd881869bea2719346b",
+        "Columns": {
+          "0": {
+            "Name": "RESULTADO",
+            "Index": -1,
+            "NameInSource": "RESULTADO",
+            "Alias": "RESULTADO",
+            "Type": "System.String"
+          },
+          "1": {
+            "Name": "MENSAJE_ERROR",
+            "Index": -1,
+            "NameInSource": "MENSAJE_ERROR",
+            "Alias": "MENSAJE_ERROR",
+            "Type": "System.String"
+          },
+          "2": {
+            "Name": "COD_CHEQUE",
+            "Index": -1,
+            "NameInSource": "COD_CHEQUE",
+            "Alias": "COD_CHEQUE",
+            "Type": "System.String"
+          },
+          "3": {
+            "Name": "COD_CHEQUERA",
+            "Index": -1,
+            "NameInSource": "COD_CHEQUERA",
+            "Alias": "COD_CHEQUERA",
+            "Type": "System.String"
+          },
+          "4": {
+            "Name": "COD_BANCO",
+            "Index": -1,
+            "NameInSource": "COD_BANCO",
+            "Alias": "COD_BANCO",
+            "Type": "System.String"
+          },
+          "5": {
+            "Name": "COD_MOVIMIENTO",
+            "Index": -1,
+            "NameInSource": "COD_MOVIMIENTO",
+            "Alias": "COD_MOVIMIENTO",
+            "Type": "System.Int64"
+          },
+          "6": {
+            "Name": "COD_CLIENTE",
+            "Index": -1,
+            "NameInSource": "COD_CLIENTE",
+            "Alias": "COD_CLIENTE",
+            "Type": "System.String"
+          },
+          "7": {
+            "Name": "COD_PROPUESTA",
+            "Index": -1,
+            "NameInSource": "COD_PROPUESTA",
+            "Alias": "COD_PROPUESTA",
+            "Type": "System.String"
+          },
+          "8": {
+            "Name": "NRO_CHEQUE",
+            "Index": -1,
+            "NameInSource": "NRO_CHEQUE",
+            "Alias": "NRO_CHEQUE",
+            "Type": "System.String"
+          },
+          "9": {
+            "Name": "ESTADO_CHEQUE",
+            "Index": -1,
+            "NameInSource": "ESTADO_CHEQUE",
+            "Alias": "ESTADO_CHEQUE",
+            "Type": "System.String"
+          },
+          "10": {
+            "Name": "IMPORTE_CHEQUE",
+            "Index": -1,
+            "NameInSource": "IMPORTE_CHEQUE",
+            "Alias": "IMPORTE_CHEQUE",
+            "Type": "System.String"
+          },
+          "11": {
+            "Name": "FECHA_EMISION",
+            "Index": -1,
+            "NameInSource": "FECHA_EMISION",
+            "Alias": "FECHA_EMISION",
+            "Type": "System.String"
+          },
+          "12": {
+            "Name": "FECHA_COBRO",
+            "Index": -1,
+            "NameInSource": "FECHA_COBRO",
+            "Alias": "FECHA_COBRO",
+            "Type": "System.String"
+          },
+          "13": {
+            "Name": "FECHA_VENCIMIENTO",
+            "Index": -1,
+            "NameInSource": "FECHA_VENCIMIENTO",
+            "Alias": "FECHA_VENCIMIENTO",
+            "Type": "System.String"
+          },
+          "14": {
+            "Name": "CLEARING",
+            "Index": -1,
+            "NameInSource": "CLEARING",
+            "Alias": "CLEARING",
+            "Type": "System.String"
+          },
+          "15": {
+            "Name": "TIPO_CHEQUE",
+            "Index": -1,
+            "NameInSource": "TIPO_CHEQUE",
+            "Alias": "TIPO_CHEQUE",
+            "Type": "System.String"
+          },
+          "16": {
+            "Name": "NO_ORDEN",
+            "Index": -1,
+            "NameInSource": "NO_ORDEN",
+            "Alias": "NO_ORDEN",
+            "Type": "System.String"
+          },
+          "17": {
+            "Name": "CRUZADO",
+            "Index": -1,
+            "NameInSource": "CRUZADO",
+            "Alias": "CRUZADO",
+            "Type": "System.String"
+          },
+          "18": {
+            "Name": "OBSERVACIONES",
+            "Index": -1,
+            "NameInSource": "OBSERVACIONES",
+            "Alias": "OBSERVACIONES",
+            "Type": "System.String"
+          },
+          "19": {
+            "Name": "BENEFICIARIO_DET",
+            "Index": -1,
+            "NameInSource": "BENEFICIARIO_DET",
+            "Alias": "BENEFICIARIO_DET",
+            "Type": "System.String"
+          },
+          "20": {
+            "Name": "CUIT",
+            "Index": -1,
+            "NameInSource": "CUIT",
+            "Alias": "CUIT",
+            "Type": "System.String"
+          },
+          "21": {
+            "Name": "BENEFICIARIO",
+            "Index": -1,
+            "NameInSource": "BENEFICIARIO",
+            "Alias": "BENEFICIARIO",
+            "Type": "System.String"
+          },
+          "22": {
+            "Name": "CUIT_DET",
+            "Index": -1,
+            "NameInSource": "CUIT_DET",
+            "Alias": "CUIT_DET",
+            "Type": "System.String"
+          },
+          "23": {
+            "Name": "BENEFICIARIO_CAB",
+            "Index": -1,
+            "NameInSource": "BENEFICIARIO_CAB",
+            "Alias": "BENEFICIARIO_CAB",
+            "Type": "System.String"
+          },
+          "24": {
+            "Name": "CUIT_CAB",
+            "Index": -1,
+            "NameInSource": "CUIT_CAB",
+            "Alias": "CUIT_CAB",
+            "Type": "System.String"
+          },
+          "25": {
+            "Name": "BANCO",
+            "Index": -1,
+            "NameInSource": "BANCO",
+            "Alias": "BANCO",
+            "Type": "System.String"
+          },
+          "26": {
+            "Name": "TIPO_COMPROBANTE",
+            "Index": -1,
+            "NameInSource": "TIPO_COMPROBANTE",
+            "Alias": "TIPO_COMPROBANTE",
+            "Type": "System.String"
+          },
+          "27": {
+            "Name": "TALONARIO",
+            "Index": -1,
+            "NameInSource": "TALONARIO",
+            "Alias": "TALONARIO",
+            "Type": "System.String"
+          },
+          "28": {
+            "Name": "COMPROBANTE",
+            "Index": -1,
+            "NameInSource": "COMPROBANTE",
+            "Alias": "COMPROBANTE",
+            "Type": "System.String"
+          },
+          "29": {
+            "Name": "EMPRESA",
+            "Index": -1,
+            "NameInSource": "EMPRESA",
+            "Alias": "EMPRESA",
+            "Type": "System.String"
+          },
+          "30": {
+            "Name": "COD_EMPRESA",
+            "Index": -1,
+            "NameInSource": "COD_EMPRESA",
+            "Alias": "COD_EMPRESA",
+            "Type": "System.Int64"
+          },
+          "31": {
+            "Name": "EMPRESA_FANTASIA",
+            "Index": -1,
+            "NameInSource": "EMPRESA_FANTASIA",
+            "Alias": "EMPRESA_FANTASIA",
+            "Type": "System.String"
+          },
+          "32": {
+            "Name": "EMPRESA_DIRECCION",
+            "Index": -1,
+            "NameInSource": "EMPRESA_DIRECCION",
+            "Alias": "EMPRESA_DIRECCION",
+            "Type": "System.String"
+          },
+          "33": {
+            "Name": "EMPRESA_COMUNA",
+            "Index": -1,
+            "NameInSource": "EMPRESA_COMUNA",
+            "Alias": "EMPRESA_COMUNA",
+            "Type": "System.String"
+          },
+          "34": {
+            "Name": "EMPRESA_CIUDAD",
+            "Index": -1,
+            "NameInSource": "EMPRESA_CIUDAD",
+            "Alias": "EMPRESA_CIUDAD",
+            "Type": "System.String"
+          },
+          "35": {
+            "Name": "EMPRESA_PROVINCIA",
+            "Index": -1,
+            "NameInSource": "EMPRESA_PROVINCIA",
+            "Alias": "EMPRESA_PROVINCIA",
+            "Type": "System.String"
+          },
+          "36": {
+            "Name": "EMPRESA_RUT",
+            "Index": -1,
+            "NameInSource": "EMPRESA_RUT",
+            "Alias": "EMPRESA_RUT",
+            "Type": "System.String"
+          },
+          "37": {
+            "Name": "FECHA",
+            "Index": -1,
+            "NameInSource": "FECHA",
+            "Alias": "FECHA",
+            "Type": "System.String"
+          },
+          "38": {
+            "Name": "CONCEPTO",
+            "Index": -1,
+            "NameInSource": "CONCEPTO",
+            "Alias": "CONCEPTO",
+            "Type": "System.String"
+          },
+          "39": {
+            "Name": "CUENTA_CORRIENTE",
+            "Index": -1,
+            "NameInSource": "CUENTA_CORRIENTE",
+            "Alias": "CUENTA_CORRIENTE",
+            "Type": "System.String"
+          },
+          "40": {
+            "Name": "COMPROBANTE_PROVEEDOR",
+            "Index": -1,
+            "NameInSource": "COMPROBANTE_PROVEEDOR",
+            "Alias": "COMPROBANTE_PROVEEDOR",
+            "Type": "System.String"
+          },
+          "41": {
+            "Name": "VENCE_DETALLE",
+            "Index": -1,
+            "NameInSource": "VENCE_DETALLE",
+            "Alias": "VENCE_DETALLE",
+            "Type": "System.String"
+          },
+          "42": {
+            "Name": "IMPORTE_EN_LETRAS",
+            "Index": -1,
+            "NameInSource": "IMPORTE_EN_LETRAS",
+            "Alias": "IMPORTE_EN_LETRAS",
+            "Type": "System.String"
+          },
+          "43": {
+            "Name": "IMPORTE_MOVIMIENTO",
+            "Index": -1,
+            "NameInSource": "IMPORTE_MOVIMIENTO",
+            "Alias": "IMPORTE_MOVIMIENTO",
+            "Type": "System.Double"
+          },
+          "44": {
+            "Name": "LEYENDA",
+            "Index": -1,
+            "NameInSource": "LEYENDA",
+            "Alias": "LEYENDA",
+            "Type": "System.String"
+          },
+          "45": {
+            "Name": "IMPORTE_DEBE",
+            "Index": -1,
+            "NameInSource": "IMPORTE_DEBE",
+            "Alias": "IMPORTE_DEBE",
+            "Type": "System.Double"
+          },
+          "46": {
+            "Name": "IMPORTE_HABER",
+            "Index": -1,
+            "NameInSource": "IMPORTE_HABER",
+            "Alias": "IMPORTE_HABER",
+            "Type": "System.Double"
+          },
+          "47": {
+            "Name": "CODIGO_CUENTA_FONDO",
+            "Index": -1,
+            "NameInSource": "CODIGO_CUENTA_FONDO",
+            "Alias": "CODIGO_CUENTA_FONDO",
+            "Type": "System.String"
+          },
+          "48": {
+            "Name": "DESCRIP_CUENTA_FONDO",
+            "Index": -1,
+            "NameInSource": "DESCRIP_CUENTA_FONDO",
+            "Alias": "DESCRIP_CUENTA_FONDO",
+            "Type": "System.String"
+          },
+          "49": {
+            "Name": "COMPROBANTE_DETALLE",
+            "Index": -1,
+            "NameInSource": "COMPROBANTE_DETALLE",
+            "Alias": "COMPROBANTE_DETALLE",
+            "Type": "System.String"
+          },
+          "50": {
+            "Name": "DESCRIPCION_DETALLE",
+            "Index": -1,
+            "NameInSource": "DESCRIPCION_DETALLE",
+            "Alias": "DESCRIPCION_DETALLE",
+            "Type": "System.String"
+          },
+          "51": {
+            "Name": "IMPORTE_DETALLE",
+            "Index": -1,
+            "NameInSource": "IMPORTE_DETALLE",
+            "Alias": "IMPORTE_DETALLE",
+            "Type": "System.String"
+          },
+          "52": {
+            "Name": "FECHA_VENCE_DETALLE",
+            "Index": -1,
+            "NameInSource": "FECHA_VENCE_DETALLE",
+            "Alias": "FECHA_VENCE_DETALLE",
+            "Type": "System.String"
+          },
+          "53": {
+            "Name": "AUX_NUM_FACT",
+            "Index": -1,
+            "NameInSource": "AUX_NUM_FACT",
+            "Alias": "AUX_NUM_FACT",
+            "Type": "System.String"
+          },
+          "54": {
+            "Name": "EMPLEADO_NOMBRE",
+            "Index": -1,
+            "NameInSource": "EMPLEADO_NOMBRE",
+            "Alias": "EMPLEADO_NOMBRE",
+            "Type": "System.String"
+          },
+          "55": {
+            "Name": "EMPLEADO_RUT",
+            "Index": -1,
+            "NameInSource": "EMPLEADO_RUT",
+            "Alias": "EMPLEADO_RUT",
+            "Type": "System.String"
+          },
+          "56": {
+            "Name": "BENEF_UNI_CUIT",
+            "Index": -1,
+            "NameInSource": "BENEF_UNI_CUIT",
+            "Alias": "BENEF_UNI_CUIT",
+            "Type": "System.String"
+          },
+          "57": {
+            "Name": "BENEF_UNI_NOMBRE",
+            "Index": -1,
+            "NameInSource": "BENEF_UNI_NOMBRE",
+            "Alias": "BENEF_UNI_NOMBRE",
+            "Type": "System.String"
+          }
+        },
+        "NameInSource": "PROC_GET_DATOS_MOVIMIENTO"
+      },
+      "7": {
+        "Ident": "StiDataTableSource",
+        "Name": "CONS_MOVIMIENTO_ENCAB",
+        "Alias": "CONS_MOVIMIENTO_ENCAB",
+        "Key": "10a60670601b4492ada100e79f831bf3",
+        "Columns": {
+          "0": {
+            "Name": "TIPO_COMPROBANTE",
+            "Index": -1,
+            "NameInSource": "TIPO_COMPROBANTE",
+            "Alias": "TIPO_COMPROBANTE",
+            "Type": "System.String"
+          },
+          "1": {
+            "Name": "EMPRESA",
+            "Index": -1,
+            "NameInSource": "EMPRESA",
+            "Alias": "EMPRESA",
+            "Type": "System.String"
+          },
+          "2": {
+            "Name": "TALONARIO",
+            "Index": -1,
+            "NameInSource": "TALONARIO",
+            "Alias": "TALONARIO",
+            "Type": "System.String"
+          },
+          "3": {
+            "Name": "NRO_COMPROBANTE",
+            "Index": -1,
+            "NameInSource": "NRO_COMPROBANTE",
+            "Alias": "NRO_COMPROBANTE",
+            "Type": "System.String"
+          },
+          "4": {
+            "Name": "FECHA",
+            "Index": -1,
+            "NameInSource": "FECHA",
+            "Alias": "FECHA",
+            "Type": "System.String"
+          },
+          "5": {
+            "Name": "TOTAL",
+            "Index": -1,
+            "NameInSource": "TOTAL",
+            "Alias": "TOTAL",
+            "Type": "System.Double"
+          },
+          "6": {
+            "Name": "CONCEPTO",
+            "Index": -1,
+            "NameInSource": "CONCEPTO",
+            "Alias": "CONCEPTO",
+            "Type": "System.String"
+          },
+          "7": {
+            "Name": "BENEFICIARIO_CAB",
+            "Index": -1,
+            "NameInSource": "BENEFICIARIO_CAB",
+            "Alias": "BENEFICIARIO_CAB",
+            "Type": "System.String"
+          },
+          "8": {
+            "Name": "NRO_DOCUMENTO_CAB",
+            "Index": -1,
+            "NameInSource": "NRO_DOCUMENTO_CAB",
+            "Alias": "NRO_DOCUMENTO_CAB",
+            "Type": "System.String"
+          },
+          "9": {
+            "Name": "USUARIO",
+            "Index": -1,
+            "NameInSource": "USUARIO",
+            "Alias": "USUARIO",
+            "Type": "System.String"
+          },
+          "10": {
+            "Name": "USUARIO_CAJA",
+            "Index": -1,
+            "NameInSource": "USUARIO_CAJA",
+            "Alias": "USUARIO_CAJA",
+            "Type": "System.String"
+          },
+          "11": {
+            "Name": "LOGO",
+            "Index": -1,
+            "NameInSource": "LOGO",
+            "Alias": "LOGO",
+            "Type": "System.String"
+          }
+        },
+        "NameInSource": "CONS_MOVIMIENTO_ENCAB"
+      },
+      "8": {
+        "Ident": "StiDataTableSource",
+        "Name": "CONS_MOVIMIENTO_DET",
+        "Alias": "CONS_MOVIMIENTO_DET",
+        "Key": "19feb220292f4d0785a1289e57e4193d",
+        "Columns": {
+          "0": {
+            "Name": "DESCRIPCION",
+            "Index": -1,
+            "NameInSource": "DESCRIPCION",
+            "Alias": "DESCRIPCION",
+            "Type": "System.String"
+          },
+          "1": {
+            "Name": "DEBE",
+            "Index": -1,
+            "NameInSource": "DEBE",
+            "Alias": "DEBE",
+            "Type": "System.Double"
+          },
+          "2": {
+            "Name": "HABER",
+            "Index": -1,
+            "NameInSource": "HABER",
+            "Alias": "HABER",
+            "Type": "System.Double"
+          },
+          "3": {
+            "Name": "TERCERO_NOMBRE",
+            "Index": -1,
+            "NameInSource": "TERCERO_NOMBRE",
+            "Alias": "TERCERO_NOMBRE",
+            "Type": "System.String"
+          },
+          "4": {
+            "Name": "TERCERO_DOCUMENTO",
+            "Index": -1,
+            "NameInSource": "TERCERO_DOCUMENTO",
+            "Alias": "TERCERO_DOCUMENTO",
+            "Type": "System.String"
+          },
+          "5": {
+            "Name": "CENTRO_COSTO",
+            "Index": -1,
+            "NameInSource": "CENTRO_COSTO",
+            "Alias": "CENTRO_COSTO",
+            "Type": "System.String"
+          },
+          "6": {
+            "Name": "SUCURSAL",
+            "Index": -1,
+            "NameInSource": "SUCURSAL",
+            "Alias": "SUCURSAL",
+            "Type": "System.String"
+          },
+          "7": {
+            "Name": "CODIGO",
+            "Index": -1,
+            "NameInSource": "CODIGO",
+            "Alias": "CODIGO",
+            "Type": "System.String"
+          },
+          "8": {
+            "Name": "LEYENDA",
+            "Index": -1,
+            "NameInSource": "LEYENDA",
+            "Alias": "LEYENDA",
+            "Type": "System.String"
+          }
+        },
+        "NameInSource": "CONS_MOVIMIENTO_DET"
+      }
+    }
+  },
+  "Pages": {
+    "0": {
+      "Ident": "StiPage",
+      "Name": "Page1",
+      "Guid": "4a19df909ad84e2fb7f7ec08d9d4a0bc",
+      "Interaction": {
+        "Ident": "StiInteraction"
+      },
+      "Border": ";;2;;;;;solid:Black",
+      "Brush": "solid:",
+      "Components": {
+        "0": {
+          "Ident": "StiPageHeaderBand",
+          "Name": "PageHeaderBand1",
+          "ClientRectangle": "0,0.4,19.5,4.2",
+          "Interaction": {
+            "Ident": "StiInteraction"
+          },
+          "Border": ";;;;;;;solid:Black",
+          "Brush": "solid:",
+          "Components": {
+            "0": {
+              "Ident": "StiText",
+              "Name": "Text6",
+              "Guid": "bc76a4dd2c8344289fa11ed63c2e28f3",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "16.2,0,3.2,0.6",
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "Text": {
+                "Value": "{Today}"
+              },
+              "HorAlignment": "Right",
+              "VertAlignment": "Center",
+              "Border": ";0,0,0;;;;;;solid:0,0,0",
+              "Brush": "solid:",
+              "TextBrush": "solid:0,0,0",
+              "TextFormat": {
+                "Ident": "StiDateFormatService",
+                "StringFormat": "dd/MM/yyyy"
+              },
+              "Type": "SystemVariables"
+            },
+            "1": {
+              "Ident": "StiText",
+              "Name": "Text13",
+              "Guid": "1911c8f3fc744f43a5c5790d6dad7da2",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "-0,3.8,19.4,0.8",
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "Text": {
+                "Value": "TIPO: {CONS_MOVIMIENTO_ENCAB.TIPO_COMPROBANTE}"
+              },
+              "HorAlignment": "Right",
+              "VertAlignment": "Center",
+              "Font": ";11;Bold;",
+              "Border": ";0,0,0;;;;;;solid:0,0,0",
+              "Brush": "solid:",
+              "TextBrush": "solid:0,0,0",
+              "Type": "Expression"
+            },
+            "2": {
+              "Ident": "StiText",
+              "Name": "Text37",
+              "Guid": "d2797cc03f274f46b1ea73546099626c",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "4,0.4,11.4,0.6",
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "Text": {
+                "Value": "{CONS_MOVIMIENTO_ENCAB.EMPRESA}"
+              },
+              "VertAlignment": "Bottom",
+              "Font": ";10;Bold;",
+              "Border": ";0,0,0;;;;;;solid:0,0,0",
+              "Brush": "solid:",
+              "TextBrush": "solid:0,0,0"
+            },
+            "3": {
+              "Ident": "StiImage",
+              "Name": "Image2",
+              "CanShrink": true,
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "-0,0.2,4,2.8",
+              "Conditions": {
+                "0": {
+                  "Ident": "StiMultiCondition",
+                  "Enabled": false,
+                  "BorderSides": "None",
+                  "FilterMode": "Or",
+                  "Filters": {
+                    "0": {
+                      "Ident": "StiFilter",
+                      "Column": "INFO_EMPRESA.RAZON_SOCIAL",
+                      "Value1": "SERVICIO ESPIRITUAL SERVIES SA"
+                    },
+                    "1": {
+                      "Ident": "StiFilter",
+                      "Column": "INFO_EMPRESA.RAZON_SOCIAL",
+                      "Value1": "PARQUESANTO DEL ECUADOR SA PQE"
+                    }
+                  }
+                }
+              },
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "HorAlignment": "Center",
+              "VertAlignment": "Center",
+              "Border": ";0,0,0;;;;;;solid:0,0,0",
+              "Brush": "solid:",
+              "Stretch": true,
+              "AspectRatio": true,
+              "DataColumn": "CONS_MOVIMIENTO_ENCAB.LOGO"
+            },
+            "4": {
+              "Ident": "StiText",
+              "Name": "Text39",
+              "Guid": "16128cd3907045dd8cb9b92b6ed1c8df",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "4,1.2,4.4,0.4",
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "Text": {
+                "Value": "NIT.{INFO_EMPRESA.CUIT}"
+              },
+              "Font": ";9;;",
+              "Border": ";0,0,0;;;;;;solid:0,0,0",
+              "Brush": "solid:",
+              "TextBrush": "solid:Black",
+              "TextOptions": {
+                "WordWrap": true
+              },
+              "Type": "Expression"
+            },
+            "5": {
+              "Ident": "StiText",
+              "Name": "Text3",
+              "Guid": "f5cbccf4b33344fdbdcef329c8043502",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "4,1.8,6,0.4",
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "Text": {
+                "Value": "{INFO_EMPRESA.SUCURSAL}"
+              },
+              "Font": ";9;;",
+              "Border": ";0,0,0;;;;;;solid:0,0,0",
+              "Brush": "solid:",
+              "TextBrush": "solid:Black",
+              "TextOptions": {
+                "WordWrap": true
+              },
+              "Type": "DataColumn"
+            }
+          }
+        },
+        "1": {
+          "Ident": "StiPageFooterBand",
+          "Name": "PageFooterBand1",
+          "ClientRectangle": "0,24.7,19.5,4",
+          "Interaction": {
+            "Ident": "StiInteraction"
+          },
+          "Border": ";;;;;;;solid:Black",
+          "Brush": "solid:",
+          "Components": {
+            "0": {
+              "Ident": "StiText",
+              "Name": "Text19",
+              "Guid": "74f7658f47e443ed8cb4578a1e0bcdfe",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "0.6,0.1,1.8,0.4",
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "Text": {
+                "Value": "Emitido por:"
+              },
+              "VertAlignment": "Bottom",
+              "Font": ";;Bold;",
+              "Border": ";;;;;;;solid:Black",
+              "Brush": "solid:",
+              "TextBrush": "solid:Black",
+              "Type": "Expression"
+            },
+            "1": {
+              "Ident": "StiText",
+              "Name": "Text7",
+              "Guid": "5ce5a75f004147c6abeae8c785cecbea",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "7.2,0.1,2.4,0.4",
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "Text": {
+                "Value": "Autorizado por:"
+              },
+              "VertAlignment": "Bottom",
+              "Font": ";;Bold;",
+              "Border": ";;;;;;;solid:Black",
+              "Brush": "solid:",
+              "TextBrush": "solid:Black",
+              "Type": "Expression"
+            },
+            "2": {
+              "Ident": "StiText",
+              "Name": "Text11",
+              "Guid": "d095f6d81c5c4964a1471478c756f254",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "13.6,0.1,2.4,0.4",
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "Text": {
+                "Value": "Recibi Conforme:"
+              },
+              "VertAlignment": "Bottom",
+              "Font": ";;Bold;",
+              "Border": ";;;;;;;solid:Black",
+              "Brush": "solid:",
+              "TextBrush": "solid:Black",
+              "Type": "Expression"
+            },
+            "3": {
+              "Ident": "StiText",
+              "Name": "Text20",
+              "Guid": "72a2ba9036144c0aa4a8aacf24514989",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "2.6,1.7,1,0.4",
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "Text": {
+                "Value": "FIRMA"
+              },
+              "VertAlignment": "Bottom",
+              "Font": ";;Bold;",
+              "Border": ";;;;;;;solid:Black",
+              "Brush": "solid:",
+              "TextBrush": "solid:Black",
+              "Type": "Expression"
+            },
+            "4": {
+              "Ident": "StiText",
+              "Name": "Text21",
+              "Guid": "a17e0d70590642af85be1ab3757bc4a0",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "9.2,1.7,1,0.4",
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "Text": {
+                "Value": "FIRMA"
+              },
+              "VertAlignment": "Bottom",
+              "Font": ";;Bold;",
+              "Border": ";;;;;;;solid:Black",
+              "Brush": "solid:",
+              "TextBrush": "solid:Black",
+              "Type": "Expression"
+            },
+            "5": {
+              "Ident": "StiText",
+              "Name": "Text22",
+              "Guid": "da1e3ebd20c041b2b4af4c737ef09e96",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "15.8,1.7,1,0.4",
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "Text": {
+                "Value": "FIRMA"
+              },
+              "VertAlignment": "Bottom",
+              "Font": ";;Bold;",
+              "Border": ";;;;;;;solid:Black",
+              "Brush": "solid:",
+              "TextBrush": "solid:Black",
+              "Type": "Expression"
+            },
+            "6": {
+              "Ident": "StiText",
+              "Name": "Text23",
+              "Guid": "7084346bd2e044eb9112a6b94a7c8a57",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "2.6,0.1,3,0.4",
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "Text": {
+                "Value": "{CONS_MOVIMIENTO_ENCAB.USUARIO}"
+              },
+              "VertAlignment": "Bottom",
+              "Border": ";;;;;;;solid:Black",
+              "Brush": "solid:",
+              "TextBrush": "solid:Black"
+            },
+            "7": {
+              "Ident": "StiStartPointPrimitive",
+              "Name": "StartPointPrimitive4",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "0.2,0.1,0,0",
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "ReferenceToGuid": "79f862819eda4dae9221864d4d537548"
+            },
+            "8": {
+              "Ident": "StiEndPointPrimitive",
+              "Name": "EndPointPrimitive4",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "19.4,3.7,0,0",
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "ReferenceToGuid": "79f862819eda4dae9221864d4d537548"
+            },
+            "9": {
+              "Ident": "StiHorizontalLinePrimitive",
+              "Name": "HorizontalLinePrimitive1",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "0.6,1.5,5.4,0.0254",
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "StartCap": ";;;",
+              "EndCap": ";;;"
+            },
+            "10": {
+              "Ident": "StiHorizontalLinePrimitive",
+              "Name": "HorizontalLinePrimitive4",
+              "Guid": "4ebee59fd5154b1da252e3fe432e5a88",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "0.6,2.9,5.4,0.0254",
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "StartCap": ";;;",
+              "EndCap": ";;;"
+            },
+            "11": {
+              "Ident": "StiHorizontalLinePrimitive",
+              "Name": "HorizontalLinePrimitive5",
+              "Guid": "f6a7c71e63c6486cae7a16683016d19e",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "7.2,1.5,5.4,0.0254",
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "StartCap": ";;;",
+              "EndCap": ";;;"
+            },
+            "12": {
+              "Ident": "StiHorizontalLinePrimitive",
+              "Name": "HorizontalLinePrimitive6",
+              "Guid": "7ffbb9cfcaaa41199fd0133cdbcbd0f3",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "7.2,2.9,5.4,0.0254",
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "StartCap": ";;;",
+              "EndCap": ";;;"
+            },
+            "13": {
+              "Ident": "StiHorizontalLinePrimitive",
+              "Name": "HorizontalLinePrimitive7",
+              "Guid": "eaad00d266894f3694188824d3bf39c2",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "13.6,1.5,5.4,0.0254",
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "StartCap": ";;;",
+              "EndCap": ";;;"
+            },
+            "14": {
+              "Ident": "StiHorizontalLinePrimitive",
+              "Name": "HorizontalLinePrimitive8",
+              "Guid": "5c23cf36e0144bd788340fc91f62623e",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "13.6,2.9,5.4,0.0254",
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "StartCap": ";;;",
+              "EndCap": ";;;"
+            },
+            "15": {
+              "Ident": "StiStartPointPrimitive",
+              "Name": "StartPointPrimitive5",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "6.8,0.1,0,0",
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "ReferenceToGuid": "592a02916f464d3aa7b3227f98f04a8d"
+            },
+            "16": {
+              "Ident": "StiEndPointPrimitive",
+              "Name": "EndPointPrimitive5",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "6.8,3.7,0,0",
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "ReferenceToGuid": "592a02916f464d3aa7b3227f98f04a8d"
+            },
+            "17": {
+              "Ident": "StiStartPointPrimitive",
+              "Name": "StartPointPrimitive6",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "13.2,0.1,0,0",
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "ReferenceToGuid": "a987f37e715b4d3786d1bc8adca14a33"
+            },
+            "18": {
+              "Ident": "StiEndPointPrimitive",
+              "Name": "EndPointPrimitive6",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "13.2,3.7,0,0",
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "ReferenceToGuid": "a987f37e715b4d3786d1bc8adca14a33"
+            }
+          }
+        },
+        "2": {
+          "Ident": "StiGroupHeaderBand",
+          "Name": "GroupHeaderBand2",
+          "ClientRectangle": "0,5.4,19.5,3.4",
+          "Interaction": {
+            "Ident": "StiBandInteraction"
+          },
+          "Border": ";;;;;;;solid:Black",
+          "Brush": "solid:",
+          "Components": {
+            "0": {
+              "Ident": "StiText",
+              "Name": "Text33",
+              "Guid": "63177e608f14420dab0060e6aa609141",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "10,1.6,1,0.4",
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "Text": {
+                "Value": "{INFO_EMPRESA.TIPO_DOCUMENTO_CUIT}:"
+              },
+              "VertAlignment": "Bottom",
+              "Font": ";;Bold;",
+              "Border": ";;;;;;;solid:Black",
+              "Brush": "solid:",
+              "TextBrush": "solid:Black",
+              "Type": "Expression"
+            },
+            "1": {
+              "Ident": "StiText",
+              "Name": "Text17",
+              "Guid": "dd3dbeff09a04a73a41f629a3aabe87c",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "2.8,2.8,2.8,0.4",
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "Text": {
+                "Value": "DETALLE DE PAGO"
+              },
+              "VertAlignment": "Bottom",
+              "Font": ";;Bold;",
+              "Border": ";;;;;;;solid:Black",
+              "Brush": "solid:",
+              "TextBrush": "solid:Black",
+              "Type": "Expression"
+            },
+            "2": {
+              "Ident": "StiText",
+              "Name": "Text44",
+              "Guid": "345e214a3af6488694b6154ea19f7457",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "11.6,2.8,2.4,0.4",
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "Text": {
+                "Value": "CENTRO COSTO"
+              },
+              "VertAlignment": "Bottom",
+              "Font": ";;Bold;",
+              "Border": ";;;;;;;solid:Black",
+              "Brush": "solid:",
+              "TextBrush": "solid:Black",
+              "Type": "Expression"
+            },
+            "3": {
+              "Ident": "StiText",
+              "Name": "Text48",
+              "Guid": "3b50f48e9de04124938c4dbaf998d2e3",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "14.2,2.8,1.8,0.4",
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "Text": {
+                "Value": "SUCURSAL"
+              },
+              "VertAlignment": "Bottom",
+              "Font": ";;Bold;",
+              "Border": ";;;;;;;solid:Black",
+              "Brush": "solid:",
+              "TextBrush": "solid:Black",
+              "Type": "Expression"
+            },
+            "4": {
+              "Ident": "StiText",
+              "Name": "Text50",
+              "Guid": "0660df8c338b45259d1dc2652a6b6a62",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "0.2,2.2,1.6,0.4",
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "Text": {
+                "Value": "Concepto:"
+              },
+              "VertAlignment": "Bottom",
+              "Font": ";;Bold;",
+              "Border": ";;;;;;;solid:Black",
+              "Brush": "solid:",
+              "TextBrush": "solid:Black",
+              "Type": "Expression"
+            },
+            "5": {
+              "Ident": "StiText",
+              "Name": "Text51",
+              "Guid": "eb7c358d27d349b6a029fadd9b589b74",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "3,2.2,15.6,0.4",
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "Text": {
+                "Value": "{CONS_MOVIMIENTO_ENCAB.CONCEPTO}"
+              },
+              "VertAlignment": "Bottom",
+              "Font": ";9;Bold;",
+              "Border": ";0,0,0;;;;;;solid:0,0,0",
+              "Brush": "solid:",
+              "TextBrush": "solid:0,0,0",
+              "Type": "DataColumn"
+            },
+            "6": {
+              "Ident": "StiText",
+              "Name": "Text35",
+              "Guid": "95f1ce83169a4307b16cdb9124d829e2",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "16.2,2.8,1.4,0.4",
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "Text": {
+                "Value": "DEBE"
+              },
+              "HorAlignment": "Right",
+              "VertAlignment": "Bottom",
+              "Font": ";;Bold;",
+              "Border": ";;;;;;;solid:Black",
+              "Brush": "solid:",
+              "TextBrush": "solid:Black",
+              "Type": "Expression"
+            },
+            "7": {
+              "Ident": "StiText",
+              "Name": "Text38",
+              "Guid": "a41f81653c0344dfad3c2ace87f88994",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "17.8,2.8,1.4,0.4",
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "Text": {
+                "Value": "HABER"
+              },
+              "HorAlignment": "Right",
+              "VertAlignment": "Bottom",
+              "Font": ";;Bold;",
+              "Border": ";;;;;;;solid:Black",
+              "Brush": "solid:",
+              "TextBrush": "solid:Black",
+              "Type": "Expression"
+            },
+            "8": {
+              "Ident": "StiText",
+              "Name": "Text41",
+              "Guid": "e9e74c9f92da40c48181ff80121f3c63",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "5.8,2.8,3.8,0.4",
+              "Conditions": {
+                "0": {
+                  "Ident": "StiMultiCondition",
+                  "Enabled": false,
+                  "BorderSides": "None",
+                  "FilterMode": "Or",
+                  "Filters": {
+                    "0": {
+                      "Ident": "StiFilter",
+                      "Column": "CONS_MOVIMIENTO_ENCAB.EMPRESA",
+                      "Value1": "SERVICIO ESPIRITUAL SERVIES SA"
+                    },
+                    "1": {
+                      "Ident": "StiFilter",
+                      "Column": "CONS_MOVIMIENTO_ENCAB.EMPRESA",
+                      "Value1": "PARQUESANTO DEL ECUADOR SA PQE"
+                    }
+                  }
+                }
+              },
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "Text": {
+                "Value": "BENEFICIARIO"
+              },
+              "VertAlignment": "Bottom",
+              "Font": ";;Bold;",
+              "Border": ";;;;;;;solid:Black",
+              "Brush": "solid:",
+              "TextBrush": "solid:Black",
+              "Type": "Expression"
+            },
+            "9": {
+              "Ident": "StiText",
+              "Name": "Text47",
+              "Guid": "d42cd914ddf34dc8b4aa9371fbf51bc6",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "11.4,0,8,0.6",
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "Text": {
+                "Value": "Nº COMPROBANTE: {CONS_MOVIMIENTO_ENCAB.NRO_COMPROBANTE}"
+              },
+              "HorAlignment": "Right",
+              "VertAlignment": "Center",
+              "Font": ";11;Bold;",
+              "Border": ";0,0,0;;;;;;solid:0,0,0",
+              "Brush": "solid:",
+              "TextBrush": "solid:0,0,0",
+              "Type": "Expression"
+            },
+            "10": {
+              "Ident": "StiText",
+              "Name": "Text9",
+              "Guid": "464ad7694e744b009a9a19e18e223e0f",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "0.2,1.6,2,0.4",
+              "Conditions": {
+                "0": {
+                  "Ident": "StiMultiCondition",
+                  "Enabled": false,
+                  "BorderSides": "None",
+                  "FilterMode": "Or",
+                  "Filters": {
+                    "0": {
+                      "Ident": "StiFilter",
+                      "Column": "CONS_MOVIMIENTO_ENCAB.EMPRESA",
+                      "Value1": "SERVICIO ESPIRITUAL SERVIES SA"
+                    },
+                    "1": {
+                      "Ident": "StiFilter",
+                      "Column": "CONS_MOVIMIENTO_ENCAB.EMPRESA",
+                      "Value1": "PARQUESANTO DEL ECUADOR SA PQE"
+                    }
+                  }
+                }
+              },
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "Text": {
+                "Value": "Razón Social:"
+              },
+              "VertAlignment": "Bottom",
+              "Font": ";;Bold;",
+              "Border": ";;;;;;;solid:Black",
+              "Brush": "solid:",
+              "TextBrush": "solid:Black",
+              "Type": "Expression"
+            },
+            "11": {
+              "Ident": "StiText",
+              "Name": "Text14",
+              "Guid": "6dc1d2889c6d4473835c00cdd63c57af",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "3,1.6,6.8,0.4",
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "Text": {
+                "Value": "{CONS_MOVIMIENTO_ENCAB.BENEFICIARIO_CAB}"
+              },
+              "VertAlignment": "Bottom",
+              "Font": ";9;Bold;",
+              "Border": ";0,0,0;;;;;;solid:0,0,0",
+              "Brush": "solid:",
+              "TextBrush": "solid:0,0,0",
+              "Type": "DataColumn"
+            },
+            "12": {
+              "Ident": "StiText",
+              "Name": "Text57",
+              "Guid": "29a2490366e04118b19b471f3d340da0",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "11,1.6,7.6,0.4",
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "Text": {
+                "Value": "{CONS_MOVIMIENTO_ENCAB.NRO_DOCUMENTO_CAB}"
+              },
+              "VertAlignment": "Bottom",
+              "Font": ";9;Bold;",
+              "Border": ";0,0,0;;;;;;solid:0,0,0",
+              "Brush": "solid:",
+              "TextBrush": "solid:0,0,0",
+              "Type": "DataColumn"
+            },
+            "13": {
+              "Ident": "StiText",
+              "Name": "Text34",
+              "Guid": "e959ce0c36bb4ed6b911afac7b6de97e",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "9.8,2.8,1.6,0.4",
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "Text": {
+                "Value": "{INFO_EMPRESA.TIPO_DOCUMENTO_CUIT}"
+              },
+              "VertAlignment": "Bottom",
+              "Font": ";;Bold;",
+              "Border": ";;;;;;;solid:Black",
+              "Brush": "solid:",
+              "TextBrush": "solid:Black",
+              "Type": "Expression"
+            },
+            "14": {
+              "Ident": "StiText",
+              "Name": "Text32",
+              "Guid": "03ee91029718430b9cbd2dbd43697a77",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "14.8,0.6,4.6,0.6",
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "Text": {
+                "Value": "{CONS_MOVIMIENTO_ENCAB.FECHA}"
+              },
+              "HorAlignment": "Right",
+              "VertAlignment": "Center",
+              "Font": ";11;Bold;",
+              "Border": ";0,0,0;;;;;;solid:0,0,0",
+              "Brush": "solid:",
+              "TextBrush": "solid:0,0,0",
+              "TextQuality": "Wysiwyg",
+              "AllowHtmlTags": true,
+              "TextFormat": {
+                "Ident": "StiDateFormatService",
+                "StringFormat": "dd/MM/yyyy"
+              },
+              "Type": "DataColumn"
+            },
+            "15": {
+              "Ident": "StiText",
+              "Name": "Text2",
+              "Guid": "b950ac16459846b9adef607096bab944",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "0.2,2.8,2.4,0.4",
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "Text": {
+                "Value": "Código"
+              },
+              "VertAlignment": "Bottom",
+              "Font": ";;Bold;",
+              "Border": ";;;;;;;solid:Black",
+              "Brush": "solid:",
+              "TextBrush": "solid:Black",
+              "Type": "Expression"
+            },
+            "16": {
+              "Ident": "StiText",
+              "Name": "Text25",
+              "Guid": "e0c5945915de4c71b2215089938614b8",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "5.8,2.8,3.8,0.4",
+              "Conditions": {
+                "0": {
+                  "Ident": "StiMultiCondition",
+                  "Enabled": false,
+                  "BorderSides": "None",
+                  "Filters": {
+                    "0": {
+                      "Ident": "StiFilter",
+                      "Condition": "NotEqualTo",
+                      "Column": "CONS_MOVIMIENTO_ENCAB.EMPRESA",
+                      "Value1": "PARQUESANTO DEL ECUADOR SA PQE"
+                    },
+                    "1": {
+                      "Ident": "StiFilter",
+                      "Condition": "NotEqualTo",
+                      "Column": "CONS_MOVIMIENTO_ENCAB.EMPRESA",
+                      "Value1": "SERVICIO ESPIRITUAL SERVIES SA"
+                    }
+                  }
+                }
+              },
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "Text": {
+                "Value": "LEYENDA"
+              },
+              "VertAlignment": "Bottom",
+              "Font": ";;Bold;",
+              "Border": ";;;;;;;solid:Black",
+              "Brush": "solid:",
+              "TextBrush": "solid:Black",
+              "Type": "Expression"
+            },
+            "17": {
+              "Ident": "StiText",
+              "Name": "Text31",
+              "Guid": "b128831820e4485c8cc8988b35b442b2",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "0.2,1.6,2.8,0.4",
+              "Conditions": {
+                "0": {
+                  "Ident": "StiMultiCondition",
+                  "Enabled": false,
+                  "BorderSides": "None",
+                  "Filters": {
+                    "0": {
+                      "Ident": "StiFilter",
+                      "Condition": "NotEqualTo",
+                      "Column": "CONS_MOVIMIENTO_ENCAB.EMPRESA",
+                      "Value1": "SERVICIO ESPIRITUAL SERVIES SA"
+                    },
+                    "1": {
+                      "Ident": "StiFilter",
+                      "Condition": "NotEqualTo",
+                      "Column": "CONS_MOVIMIENTO_ENCAB.EMPRESA",
+                      "Value1": "PARQUESANTO DEL ECUADOR SA PQE"
+                    }
+                  }
+                }
+              },
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "Text": {
+                "Value": "Nombre Completo:"
+              },
+              "VertAlignment": "Bottom",
+              "Font": ";;Bold;",
+              "Border": ";;;;;;;solid:Black",
+              "Brush": "solid:",
+              "TextBrush": "solid:Black",
+              "Type": "Expression"
+            },
+            "18": {
+              "Ident": "StiText",
+              "Name": "Text1",
+              "Guid": "e63a8887af874b1e82edf42536f504c8",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "13,0.6,1.6,0.6",
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "Text": {
+                "Value": "Fecha:"
+              },
+              "HorAlignment": "Right",
+              "VertAlignment": "Center",
+              "Font": ";11;Bold;",
+              "Border": ";;;;;;;solid:Black",
+              "Brush": "solid:",
+              "TextBrush": "solid:Black",
+              "Type": "Expression"
+            },
+            "19": {
+              "Ident": "StiStartPointPrimitive",
+              "Name": "StartPointPrimitive3",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "0,1.4,0,0",
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "ReferenceToGuid": "1776c6eb2ab94928803b7a2afd05a464"
+            },
+            "20": {
+              "Ident": "StiEndPointPrimitive",
+              "Name": "EndPointPrimitive3",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "19.4,3.2,0,0",
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "ReferenceToGuid": "1776c6eb2ab94928803b7a2afd05a464"
+            },
+            "21": {
+              "Ident": "StiHorizontalLinePrimitive",
+              "Name": "HorizontalLinePrimitive9",
+              "Guid": "ec26a8d3b56849388435fb651c4e84b3",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "0,2.8,19.4,0.0254",
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "StartCap": ";;;",
+              "EndCap": ";;;"
+            }
+          },
+          "Condition": {
+            "Value": "{CONS_MOVIMIENTO_ENCAB.NRO_COMPROBANTE}"
+          }
+        },
+        "3": {
+          "Ident": "StiDataBand",
+          "Name": "DataBand1",
+          "ClientRectangle": "0,9.6,19.5,0.8",
+          "Interaction": {
+            "Ident": "StiBandInteraction"
+          },
+          "Border": ";;;;;;;solid:Black",
+          "Brush": "solid:",
+          "Components": {
+            "0": {
+              "Ident": "StiText",
+              "Name": "Text12",
+              "Guid": "b1f4e59592f440b083a95cf470222f64",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "9.8,0,1.6,0.8",
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "Text": {
+                "Value": "{CONS_MOVIMIENTO_DET.TERCERO_DOCUMENTO}"
+              },
+              "VertAlignment": "Bottom",
+              "Font": ";6;;",
+              "Border": ";0,0,0;;;;;;solid:0,0,0",
+              "Brush": "solid:",
+              "TextBrush": "solid:0,0,0",
+              "Type": "DataColumn"
+            },
+            "1": {
+              "Ident": "StiText",
+              "Name": "Text4",
+              "Guid": "83f43bb8e73f42a59d738211c6ecd0d9",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "16.2,0,1.4,0.8",
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "Text": {
+                "Value": "{CONS_MOVIMIENTO_DET.DEBE}"
+              },
+              "HorAlignment": "Right",
+              "VertAlignment": "Bottom",
+              "Font": ";6;;",
+              "Border": ";0,0,0;;;;;;solid:0,0,0",
+              "Brush": "solid:",
+              "TextBrush": "solid:0,0,0",
+              "TextFormat": {
+                "Ident": "StiNumberFormatService",
+                "NegativePattern": 1,
+                "DecimalSeparator": ",",
+                "DecimalDigits": 3,
+                "GroupSeparator": "."
+              },
+              "Type": "DataColumn"
+            },
+            "2": {
+              "Ident": "StiText",
+              "Name": "Text10",
+              "Guid": "2a4bec4c1b8345d3927de8ba5c844df0",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "5.8,0,3.8,0.8",
+              "Conditions": {
+                "0": {
+                  "Ident": "StiMultiCondition",
+                  "Enabled": false,
+                  "BorderSides": "None",
+                  "FilterMode": "Or",
+                  "Filters": {
+                    "0": {
+                      "Ident": "StiFilter",
+                      "Column": "CONS_MOVIMIENTO_ENCAB.EMPRESA",
+                      "Value1": "PARQUESANTO DEL ECUADOR SA PQE"
+                    },
+                    "1": {
+                      "Ident": "StiFilter",
+                      "Column": "CONS_MOVIMIENTO_ENCAB.EMPRESA",
+                      "Value1": "SERVICIO ESPIRITUAL SERVIES SA"
+                    }
+                  }
+                }
+              },
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "Text": {
+                "Value": "{CONS_MOVIMIENTO_DET.TERCERO_NOMBRE}"
+              },
+              "VertAlignment": "Bottom",
+              "Font": ";6;;",
+              "Border": ";0,0,0;;;;;;solid:0,0,0",
+              "Brush": "solid:",
+              "TextBrush": "solid:0,0,0",
+              "TextOptions": {
+                "WordWrap": true
+              },
+              "Type": "DataColumn"
+            },
+            "3": {
+              "Ident": "StiText",
+              "Name": "Text5",
+              "Guid": "f93ec0ce7c474d15a636b2449d6a779e",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "17.8,0,1.6,0.8",
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "Text": {
+                "Value": "{CONS_MOVIMIENTO_DET.HABER}"
+              },
+              "HorAlignment": "Right",
+              "VertAlignment": "Bottom",
+              "Font": ";6;;",
+              "Border": ";0,0,0;;;;;;solid:0,0,0",
+              "Brush": "solid:",
+              "TextBrush": "solid:0,0,0",
+              "TextFormat": {
+                "Ident": "StiNumberFormatService",
+                "NegativePattern": 1,
+                "DecimalSeparator": ",",
+                "DecimalDigits": 3,
+                "GroupSeparator": "."
+              },
+              "Type": "DataColumn"
+            },
+            "4": {
+              "Ident": "StiText",
+              "Name": "Text15",
+              "Guid": "bfb97ecbccb34b98b6e3a0af76d3a6f8",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "11.6,0,2.4,0.8",
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "Text": {
+                "Value": "{CONS_MOVIMIENTO_DET.CENTRO_COSTO}"
+              },
+              "VertAlignment": "Bottom",
+              "Font": ";6;;",
+              "Border": ";0,0,0;;;;;;solid:0,0,0",
+              "Brush": "solid:",
+              "TextBrush": "solid:0,0,0",
+              "TextOptions": {
+                "WordWrap": true
+              }
+            },
+            "5": {
+              "Ident": "StiText",
+              "Name": "Text24",
+              "Guid": "5a6474106a5844ad8d57b4d143b9256e",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "14.2,0,1.8,0.8",
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "Text": {
+                "Value": "{CONS_MOVIMIENTO_DET.SUCURSAL}"
+              },
+              "VertAlignment": "Bottom",
+              "Font": ";6;;",
+              "Border": ";0,0,0;;;;;;solid:0,0,0",
+              "Brush": "solid:",
+              "TextBrush": "solid:0,0,0"
+            },
+            "6": {
+              "Ident": "StiText",
+              "Name": "Text16",
+              "Guid": "60f1b848093f4adc88fc5dce0de2346c",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "2.8,0,2.8,0.8",
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "Text": {
+                "Value": "{CONS_MOVIMIENTO_DET.DESCRIPCION}"
+              },
+              "VertAlignment": "Bottom",
+              "Font": ";6;;",
+              "Border": ";0,0,0;;;;;;solid:0,0,0",
+              "Brush": "empty",
+              "TextBrush": "solid:0,0,0",
+              "TextOptions": {
+                "WordWrap": true
+              }
+            },
+            "7": {
+              "Ident": "StiText",
+              "Name": "Text18",
+              "Guid": "9e7c44e1cea24444b2079dd507bb9b74",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "0.2,0,2.4,0.8",
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "Text": {
+                "Value": "{CONS_MOVIMIENTO_DET.CODIGO}"
+              },
+              "VertAlignment": "Bottom",
+              "Font": ";6;;",
+              "Border": ";0,0,0;;;;;;solid:0,0,0",
+              "Brush": "solid:",
+              "TextBrush": "solid:0,0,0",
+              "TextOptions": {
+                "WordWrap": true
+              },
+              "Type": "DataColumn"
+            },
+            "8": {
+              "Ident": "StiText",
+              "Name": "Text30",
+              "Guid": "5d180697f36f4480b716826ef47da200",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "5.8,0,3.8,0.8",
+              "Conditions": {
+                "0": {
+                  "Ident": "StiMultiCondition",
+                  "Enabled": false,
+                  "BorderSides": "None",
+                  "Filters": {
+                    "0": {
+                      "Ident": "StiFilter",
+                      "Condition": "NotEqualTo",
+                      "Column": "CONS_MOVIMIENTO_ENCAB.EMPRESA",
+                      "Value1": "PARQUESANTO DEL ECUADOR SA PQE"
+                    },
+                    "1": {
+                      "Ident": "StiFilter",
+                      "Condition": "NotEqualTo",
+                      "Column": "CONS_MOVIMIENTO_ENCAB.EMPRESA",
+                      "Value1": "SERVICIO ESPIRITUAL SERVIES SA"
+                    }
+                  }
+                }
+              },
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "Text": {
+                "Value": "{CONS_MOVIMIENTO_DET.LEYENDA}"
+              },
+              "VertAlignment": "Bottom",
+              "Font": ";6;;",
+              "Border": ";0,0,0;;;;;;solid:0,0,0",
+              "Brush": "solid:",
+              "TextBrush": "solid:0,0,0",
+              "TextOptions": {
+                "WordWrap": true
+              }
+            },
+            "9": {
+              "Ident": "StiStartPointPrimitive",
+              "Name": "StartPointPrimitive1",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "0,-0.4,0,0",
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "ReferenceToGuid": "262964bc66174150923f40f92644365a"
+            },
+            "10": {
+              "Ident": "StiStartPointPrimitive",
+              "Name": "StartPointPrimitive2",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "19.4,-0.4,0,0",
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "ReferenceToGuid": "957fb229416e49cf961d5c65c6c199c1"
+            },
+            "11": {
+              "Ident": "StiEndPointPrimitive",
+              "Name": "EndPointPrimitive1",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "0,0.8,0,0",
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "ReferenceToGuid": "262964bc66174150923f40f92644365a"
+            },
+            "12": {
+              "Ident": "StiEndPointPrimitive",
+              "Name": "EndPointPrimitive2",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "19.4,0.8,0,0",
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "ReferenceToGuid": "957fb229416e49cf961d5c65c6c199c1"
+            }
+          },
+          "PrintIfDetailEmpty": true,
+          "DataSourceName": "CONS_MOVIMIENTO_DET"
+        },
+        "4": {
+          "Ident": "StiGroupFooterBand",
+          "Name": "GroupFooterBand1",
+          "ClientRectangle": "0,11.2,19.5,1.2",
+          "Interaction": {
+            "Ident": "StiInteraction"
+          },
+          "Border": ";;;;;;;solid:Black",
+          "Brush": "solid:",
+          "Components": {
+            "0": {
+              "Ident": "StiText",
+              "Name": "Text36",
+              "Guid": "2e97bd6d7bb04175a7417897ca6c0269",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "12.2,0.2,2.8,0.4",
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "Text": {
+                "Value": "Total:"
+              },
+              "HorAlignment": "Right",
+              "VertAlignment": "Center",
+              "Font": ";9;Bold;",
+              "Border": ";;;;;;;solid:Black",
+              "Brush": "solid:",
+              "TextBrush": "solid:Black",
+              "Type": "Expression"
+            },
+            "1": {
+              "Ident": "StiText",
+              "Name": "Text26",
+              "Guid": "4f0b6e3647d94e22a44eb639e270ba02",
+              "CanGrow": true,
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "15.8,0.2,1.8,0.4",
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "Text": {
+                "Value": "{Sum(CONS_MOVIMIENTO_DET.DEBE)}"
+              },
+              "CanBreak": true,
+              "HorAlignment": "Right",
+              "VertAlignment": "Bottom",
+              "Font": ";7;Bold;",
+              "Border": ";0,0,0;;;;;;solid:0,0,0",
+              "Brush": "solid:",
+              "TextBrush": "solid:0,0,0",
+              "TextFormat": {
+                "Ident": "StiNumberFormatService",
+                "NegativePattern": 1,
+                "DecimalSeparator": ",",
+                "DecimalDigits": 3,
+                "GroupSeparator": "."
+              },
+              "Type": "Expression"
+            },
+            "2": {
+              "Ident": "StiText",
+              "Name": "Text27",
+              "Guid": "1c9878a8a00440b181e3403d4fa5087c",
+              "CanGrow": true,
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "17.8,0.2,1.6,0.4",
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "Text": {
+                "Value": "{Sum(CONS_MOVIMIENTO_DET.HABER)}"
+              },
+              "CanBreak": true,
+              "HorAlignment": "Right",
+              "VertAlignment": "Bottom",
+              "Font": ";7;Bold;",
+              "Border": ";0,0,0;;;;;;solid:0,0,0",
+              "Brush": "solid:",
+              "TextBrush": "solid:0,0,0",
+              "TextFormat": {
+                "Ident": "StiNumberFormatService",
+                "NegativePattern": 1,
+                "DecimalSeparator": ",",
+                "DecimalDigits": 3,
+                "GroupSeparator": "."
+              },
+              "Type": "Expression"
+            },
+            "3": {
+              "Ident": "StiHorizontalLinePrimitive",
+              "Name": "HorizontalLinePrimitive2",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "0,0,19.4,0.0254",
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "StartCap": ";;;",
+              "EndCap": ";;;"
+            }
+          }
+        },
+        "5": {
+          "Ident": "StiHeaderBand",
+          "Name": "HeaderBand3",
+          "Guid": "794010af874746c1a50faee2ea836105",
+          "ClientRectangle": "0,13.2,19.5,1.2",
+          "Conditions": {
+            "0": {
+              "Ident": "StiCondition",
+              "Condition": "IsNull",
+              "Column": "wsConsReciboMovimientoDoc.NRO_CHEQUE_CUPON",
+              "Enabled": false,
+              "TextColor": "255,0,0",
+              "BorderSides": "None"
+            }
+          },
+          "Interaction": {
+            "Ident": "StiInteraction"
+          },
+          "Border": ";;;;;;;solid:Black",
+          "Brush": "solid:",
+          "Components": {
+            "0": {
+              "Ident": "StiText",
+              "Name": "Text28",
+              "Guid": "fbdcaf23b1fa4b0f94d6a2d701fb55d3",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "0.2,0,5.8,0.4",
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "Text": {
+                "Value": "Detalle de Cheques"
+              },
+              "VertAlignment": "Bottom",
+              "Font": ";10;Bold, Underline;",
+              "Border": ";;;;;;;solid:Black",
+              "Brush": "solid:",
+              "TextBrush": "solid:Black",
+              "Type": "Expression"
+            },
+            "1": {
+              "Ident": "StiText",
+              "Name": "Text29",
+              "Guid": "93b71bd8d9364fa0a9b8f71f6d1e6882",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "0.2,0.6,3.2,0.4",
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "Text": {
+                "Value": "Número"
+              },
+              "VertAlignment": "Bottom",
+              "Font": ";;Bold;",
+              "Border": ";;;;;;;solid:Black",
+              "Brush": "solid:",
+              "TextBrush": "solid:Black",
+              "Type": "Expression"
+            },
+            "2": {
+              "Ident": "StiText",
+              "Name": "Text42",
+              "Guid": "6927e7d36140428695c3595f0ec99970",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "4.4,0.6,2.8,0.4",
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "Text": {
+                "Value": "Código Banco"
+              },
+              "VertAlignment": "Bottom",
+              "Font": ";;Bold;",
+              "Border": ";;;;;;;solid:Black",
+              "Brush": "solid:",
+              "TextBrush": "solid:Black",
+              "Type": "Expression"
+            },
+            "3": {
+              "Ident": "StiText",
+              "Name": "Text43",
+              "Guid": "b6f9f064495a4f8996e1ac1a3bcdeb1f",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "8.2,0.6,2.4,0.4",
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "Text": {
+                "Value": "Banco"
+              },
+              "VertAlignment": "Bottom",
+              "Font": ";;Bold;",
+              "Border": ";;;;;;;solid:Black",
+              "Brush": "solid:",
+              "TextBrush": "solid:Black",
+              "Type": "Expression"
+            },
+            "4": {
+              "Ident": "StiText",
+              "Name": "Text49",
+              "Guid": "6eb6e54cf8c74b6da0452708d6874b80",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "12.4,0.6,1.6,0.4",
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "Text": {
+                "Value": "Fecha"
+              },
+              "VertAlignment": "Bottom",
+              "Font": ";;Bold;",
+              "Border": ";;;;;;;solid:Black",
+              "Brush": "solid:",
+              "TextBrush": "solid:Black",
+              "Type": "Expression"
+            },
+            "5": {
+              "Ident": "StiText",
+              "Name": "Text52",
+              "Guid": "76a1ab46fdeb40d6ada0106297eacc4d",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "16.4,0.6,2.2,0.4",
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "Text": {
+                "Value": "Importe"
+              },
+              "HorAlignment": "Right",
+              "VertAlignment": "Bottom",
+              "Font": ";;Bold;",
+              "Border": ";;;;;;;solid:Black",
+              "Brush": "solid:",
+              "TextBrush": "solid:Black",
+              "Type": "Expression"
+            },
+            "6": {
+              "Ident": "StiHorizontalLinePrimitive",
+              "Name": "HorizontalLinePrimitive3",
+              "Guid": "3302a621bef04b21bf50d9c33fa8e676",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "0.2,1,18.6,0.0254",
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "StartCap": ";;;",
+              "EndCap": ";;;"
+            }
+          },
+          "PrintIfEmpty": true
+        },
+        "6": {
+          "Ident": "StiDataBand",
+          "Name": "DataBand2",
+          "Guid": "784e4f2443a946c9ab5c92bd84a1f40b",
+          "ClientRectangle": "0,15.2,19.5,0.8",
+          "Interaction": {
+            "Ident": "StiBandInteraction"
+          },
+          "Border": ";;;;;;;solid:Black",
+          "Brush": "solid:",
+          "Components": {
+            "0": {
+              "Ident": "StiText",
+              "Name": "Text55",
+              "Guid": "28b37c32e7064d1092e2c48d6fd03567",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "0.2,0.2,3,0.4",
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "Text": {
+                "Value": "{wsConsReciboMovimientoDoc.NRO_CHEQUE_CUPON}"
+              },
+              "VertAlignment": "Bottom",
+              "Font": ";;Bold;",
+              "Border": ";;;;;;;solid:Black",
+              "Brush": "solid:",
+              "TextBrush": "solid:Black",
+              "Type": "DataColumn"
+            },
+            "1": {
+              "Ident": "StiText",
+              "Name": "Text58",
+              "Guid": "ae868c8741ee47f1b369512bb273cf82",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "8,0.2,3.2,0.4",
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "Text": {
+                "Value": "{wsConsReciboMovimientoDoc.BANCO_CHEQUE}"
+              },
+              "VertAlignment": "Bottom",
+              "Font": ";;Bold;",
+              "Border": ";;;;;;;solid:Black",
+              "Brush": "solid:",
+              "TextBrush": "solid:Black",
+              "Type": "DataColumn"
+            },
+            "2": {
+              "Ident": "StiText",
+              "Name": "Text59",
+              "Guid": "46d46f824f3141a290fd9d38b9057ba6",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "12.4,0.2,2,0.4",
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "Text": {
+                "Value": "{wsConsReciboMovimientoDoc.FECHA_COBRO}"
+              },
+              "HorAlignment": "Center",
+              "VertAlignment": "Bottom",
+              "Font": ";;Bold;",
+              "Border": ";;;;;;;solid:Black",
+              "Brush": "solid:",
+              "TextBrush": "solid:Black",
+              "TextFormat": {
+                "Ident": "StiDateFormatService"
+              },
+              "Type": "DataColumn"
+            },
+            "3": {
+              "Ident": "StiText",
+              "Name": "Text60",
+              "Guid": "f1ecd84e02184fe3beba271ab0d93f48",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "16.6,0.2,2.2,0.4",
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "Text": {
+                "Value": "{wsConsReciboMovimientoDoc.IMPORTE}"
+              },
+              "HorAlignment": "Right",
+              "VertAlignment": "Bottom",
+              "Font": ";;Bold;",
+              "Border": ";;;;;;;solid:Black",
+              "Brush": "solid:",
+              "TextBrush": "solid:Black",
+              "TextFormat": {
+                "Ident": "StiNumberFormatService",
+                "NegativePattern": 1,
+                "DecimalDigits": 3,
+                "GroupSeparator": ","
+              },
+              "Type": "DataColumn"
+            },
+            "4": {
+              "Ident": "StiText",
+              "Name": "Text61",
+              "Guid": "bd324cf0a372435c9e32b4a04ee6e6bf",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "4.4,0.2,3,0.4",
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "Text": {
+                "Value": "{wsConsReciboMovimientoDoc.BANCO_CODIGO}"
+              },
+              "Font": ";;Bold;",
+              "Border": ";;;;;;;solid:Black",
+              "Brush": "solid:",
+              "TextBrush": "solid:Black"
+            }
+          },
+          "KeepGroupTogether": true,
+          "KeepChildTogether": true,
+          "KeepDetails": "KeepDetailsTogether",
+          "PrintOnAllPages": true,
+          "PrintIfDetailEmpty": true,
+          "DataSourceName": "wsConsReciboMovimientoDoc",
+          "KeepDetailsTogether": true
+        },
+        "7": {
+          "Ident": "StiFooterBand",
+          "Name": "Footer",
+          "ClientRectangle": "0,16.8,19.5,0.6",
+          "Enabled": false,
+          "Interaction": {
+            "Ident": "StiInteraction"
+          },
+          "Border": ";;;;;;;solid:Black",
+          "Brush": "solid:",
+          "PrintIfEmpty": true
+        },
+        "8": {
+          "Ident": "StiRectanglePrimitive",
+          "Name": "RectanglePrimitive1",
+          "Guid": "1776c6eb2ab94928803b7a2afd05a464",
+          "MinSize": "0,0",
+          "MaxSize": "0,0",
+          "ClientRectangle": "0,6.8,19.4,1.8",
+          "Interaction": {
+            "Ident": "StiInteraction"
+          }
+        },
+        "9": {
+          "Ident": "StiVerticalLinePrimitive",
+          "Name": "VerticalLinePrimitive1",
+          "Guid": "262964bc66174150923f40f92644365a",
+          "MinSize": "0,0",
+          "MaxSize": "0,0",
+          "ClientRectangle": "0,9.2,0.0254,1.2",
+          "Interaction": {
+            "Ident": "StiInteraction"
+          },
+          "StartCap": ";;;",
+          "EndCap": ";;;"
+        },
+        "10": {
+          "Ident": "StiVerticalLinePrimitive",
+          "Name": "VerticalLinePrimitive2",
+          "Guid": "957fb229416e49cf961d5c65c6c199c1",
+          "MinSize": "0,0",
+          "MaxSize": "0,0",
+          "ClientRectangle": "19.4,9.2,0.0254,1.2",
+          "Interaction": {
+            "Ident": "StiInteraction"
+          },
+          "StartCap": ";;;",
+          "EndCap": ";;;"
+        },
+        "11": {
+          "Ident": "StiRectanglePrimitive",
+          "Name": "RectanglePrimitive2",
+          "Guid": "79f862819eda4dae9221864d4d537548",
+          "MinSize": "0,0",
+          "MaxSize": "0,0",
+          "ClientRectangle": "0.2,24.8,19.2,3.6",
+          "Interaction": {
+            "Ident": "StiInteraction"
+          },
+          "Size": 2.0
+        },
+        "12": {
+          "Ident": "StiVerticalLinePrimitive",
+          "Name": "VerticalLinePrimitive3",
+          "Guid": "592a02916f464d3aa7b3227f98f04a8d",
+          "MinSize": "0,0",
+          "MaxSize": "0,0",
+          "ClientRectangle": "6.8,24.8,0.0254,3.6",
+          "Interaction": {
+            "Ident": "StiInteraction"
+          },
+          "StartCap": ";;;",
+          "EndCap": ";;;"
+        },
+        "13": {
+          "Ident": "StiVerticalLinePrimitive",
+          "Name": "VerticalLinePrimitive4",
+          "Guid": "a987f37e715b4d3786d1bc8adca14a33",
+          "MinSize": "0,0",
+          "MaxSize": "0,0",
+          "ClientRectangle": "13.2,24.8,0.0254,3.6",
+          "Interaction": {
+            "Ident": "StiInteraction"
+          },
+          "StartCap": ";;;",
+          "EndCap": ";;;"
+        }
+      },
+      "PaperSize": "A4",
+      "PageWidth": 21.0,
+      "PageHeight": 29.7,
+      "Watermark": {
+        "TextBrush": "solid:50,0,0,0"
+      },
+      "Margins": {
+        "Left": 1.0,
+        "Right": 0.5,
+        "Top": 0.5,
+        "Bottom": 0.5
+      }
+    }
+  }
+}

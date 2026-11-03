@@ -59,7 +59,8 @@ base o inserte datos:
 - Clasificá cada script (criterio en `db-scripts/README.md`):
   - **Destructivo sobre algo existente** (`ALTER`/`DROP`/`CREATE OR ALTER` de un objeto existente,
     `UPDATE`/`DELETE`): sumá una task **previa** que extraiga el estado actual a
-    `rollback/<nombre>-rollback.sql`.
+    `rollback/<nombre>-rollback.sql`, con `extract_ddl` de `jk3-*` o un `SELECT` por
+    `firebird-desarrollo` (nunca `isql`; detalle en `db-scripts/README.md`, Rollback).
   - **Datos de prueba**: la task apunta a `datos-prueba/<nombre>.sql`, no a `pendientes/`.
   - **Resto** (`CREATE` nuevo, `INSERT` de catálogo): `pendientes/`, con el `DROP`/`DELETE` inverso en
     el encabezado.
