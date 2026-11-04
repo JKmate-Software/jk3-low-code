@@ -54,23 +54,36 @@ No implementes nada ni crees un change.
    script de BD) y las horas de cada una. Sumá un renglón de pruebas y puesta en producción, más
    horas de regresión si hay consumidores de `JKMT_DONDE_SE_USA`.
 2. Usá horas enteras o medias horas. Si una pieza tiene mucha incertidumbre, dala como rango (ej.
-   4–6 h) y decí de qué depende.
+   4 a 6 h) y decí de qué depende.
 3. Mostrale el desglose al desarrollador y pedile que confirme o ajuste las horas **antes de escribir
    el documento**. La estimación final es suya: nunca la presentes como definitiva sin su ok.
 
 ## 4. Redactar
 
-Seguí al pie de la letra `docs/cotizaciones/plantilla.md`. El destinatario es el cliente:
+Seguí al pie de la letra `docs/cotizaciones/plantilla.md`. El destinatario es el cliente y el
+documento va como **anexo de un comprobante** que ya trae fecha, referencia (ticket/pedido) y datos
+del cliente:
 
+- **Máximo 3000 caracteres** en total, contando título y marcas de formato. Antes de guardar, medilo
+  (ej. `(Get-Content <archivo> -Raw -Encoding utf8).Length`); si se pasa, condensá redacción, juntá
+  ítems chicos o recortá supuestos obvios, sin perder ítems ni horas.
+- Sin encabezado de fecha/referencia, sin cita del pedido recibido y sin saludo ni cierre final: el
+  documento termina en "Supuestos de la estimación".
+- Se imprime como **texto plano** y además se ve con formato markdown en el portal de tickets: usá
+  solo markdown que se lea bien en los dos (`##` para títulos, `**` para negritas, listas). Nada de
+  tablas: las horas van en lista, como en la plantilla.
 - Cero jerga técnica (ni IDs de control, tablas, SPs, webservices, eventos ni tools): todo en términos
-  de lo que el usuario hace en pantalla.
+  de lo que el usuario hace en pantalla y con el nombre del menú que él ve.
 - **"Lo que entendimos"**: el pedido reformulado y cómo funciona hoy, según lo que constataste en el
-  código. Si hay una discrepancia con lo documentado, contásela al desarrollador antes de escribir.
-- **"Qué vamos a hacer"**: ítems numerados; la misma numeración se usa en la tabla de horas.
+  código, en un párrafo breve. Si hay una discrepancia con lo documentado, contásela al desarrollador
+  antes de escribir.
+- **"Qué vamos a hacer"**: ítems numerados; la misma numeración se usa en la estimación de horas.
 - **"Fuera de alcance"**: expectativas razonables que el pedido no cubre (ej. otros formularios que
-  usan el mismo dato, migración de datos históricos, reportes nuevos).
-- **"Estimación de horas"**: una fila por ítem con las horas confirmadas, más pruebas y puesta en
-  producción, y el total. Si hay rangos, el total también es un rango.
+  usan el mismo dato, migración de datos históricos, reportes nuevos, otras sucursales o empresas).
+- **"Estimación de horas"**: lista con una línea por ítem (`1. <Trabajo>: <horas>`) con las horas
+  confirmadas; los trabajos sin número de ítem (revisión, pruebas, puesta en producción) van con
+  `-.`, y al final `**Total estimado**: <horas>`. Los rangos se escriben "4 a 5"; si hay rangos, el
+  total también es un rango.
 - **"Supuestos de la estimación"**: las condiciones de las que dependen las horas, incluidos los
   puntos que el cliente no confirmó.
 - No incluyas precios, valor hora ni condiciones comerciales salvo que el desarrollador los indique.
@@ -78,6 +91,7 @@ Seguí al pie de la letra `docs/cotizaciones/plantilla.md`. El destinatario es e
 ## 5. Guardar y cerrar
 
 Guardala como `docs/cotizaciones/<nombre>.md` según la convención del `README.md` de la carpeta.
-Indicá dónde quedó y el total de horas. Si hay ticket, ofrecé sin forzar dejar la cotización como
-comentario según "Acciones sobre tareas y tickets" de `_shared/tickets-y-tareas.md`. Cuando el cliente
-la apruebe, el paso siguiente es `jkmate-propose`; no lo arranques en esta misma pasada.
+Indicá dónde quedó, el total de horas y la cantidad de caracteres. Si hay ticket, ofrecé sin forzar
+dejar la cotización como comentario según "Acciones sobre tareas y tickets" de
+`_shared/tickets-y-tareas.md`. Cuando el cliente la apruebe, el paso siguiente es `jkmate-propose`;
+no lo arranques en esta misma pasada.
