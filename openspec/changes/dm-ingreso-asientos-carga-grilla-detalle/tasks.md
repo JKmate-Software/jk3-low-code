@@ -41,15 +41,27 @@
 - [x] 3.2 `compilar_y_previsualizar` y esperar `exitoso: true`. Para verificar: lectura fresca del `.js`
   montado (o de la versión vigente del evento en BD) con la función nueva completa
 
+- [x] 3.3 (Agregada 2026-11-04, surgió al probar en Plenitud.) En `validarGrilla`, completar la grilla
+  recién cuando llega una fila con `COD_ASIENTO`: al editar, la plataforma pone primero una fila
+  `[undefined]` y el timer cortaba antes de que llegaran las filas del asiento. Sin esas filas (alta),
+  una sola pasada inicial que no vuelve a tocar la grilla. Ver design.md, decisión 6. Para verificar:
+  `compilar_y_previsualizar` exitoso y relectura en frío del `.js`
+- [x] 3.4 (Agregada 2026-11-04.) Control "Pantalla de cargando" (tipo 38, `ID: spinner`, 1117412475)
+  con `crear_control`, y en `validarGrilla` mostrarlo, ceder 50 ms y ocultarlo en un `finally` después
+  de `completarGrillaDetAsientos()`. Para verificar: `#spinner` en `form.html` tras compilar
+
 ## 4. Verificación
 
-- [ ] 4.1 Abrir en DESARROLLO un asiento con proveedor, empleado y cliente cargados (por ejemplo, uno
+- [x] 4.1 (Verificada por el desarrollador el 2026-11-04 en `plenitud-test`, asiento 2226369 de 5.815
+  filas con proveedor, empleado y cliente: una sola llamada, sin los 4 webservices por código, textos y
+  totales correctos.) Abrir en DESARROLLO un asiento con proveedor, empleado y cliente cargados (por ejemplo, uno
   de la task 1.2) y uno de muchas filas. Para verificar: en la pestaña Network aparece una sola
   llamada a `PROC_GET_DET_ASIENTO_X_COD` y ninguna a `getCuentasXCodigo`, `PROC_GET_PROVEEDORES_X_COD`,
   `PROC_GET_EMPLEADO_X_CODIGO` ni `PROC_GET_CLIENTES_X_CODIGO`; las columnas
   Cuentas/Proveedor/Empleado/Cliente muestran los mismos textos que antes y los totales
   Debe/Haber/Diferencia son correctos
-- [ ] 4.2 Entrar en modo alta. Para verificar: no hay llamada a `PROC_GET_DET_ASIENTO_X_COD`, se puede
+- [x] 4.2 (Verificada por el desarrollador el 2026-11-04: sin llamada ni pantalla de carga, fila agregada
+  con descripciones elegidas por browser que se conservan, totales recalculados.) Entrar en modo alta. Para verificar: no hay llamada a `PROC_GET_DET_ASIENTO_X_COD`, se puede
   agregar una fila y elegir cuenta con el browser, y los totales se recalculan
 
 ## Testing automatizado (Playwright)

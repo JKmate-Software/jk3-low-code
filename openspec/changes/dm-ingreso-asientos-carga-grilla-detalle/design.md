@@ -77,6 +77,18 @@ puede correr después del timer. Si no hay `COD_ASIENTO` (alta), no llama a nada
 fila, con `""` si el valor es `null`. Usa solo esas 4 columnas de la respuesta: DEBE/HABER/LEYENDA de
 la grilla no se pisan. Sigue haciendo lo de hoy con `LEYENDA` y DEBE/HABER, y termina en
 `calcularTotalesAsiento()`.
+**Disparo (corrección 2026-11-03, probado en Plenitud):** el `setInterval` cortaba con
+`filas.length > 0`, pero al editar la plataforma pone primero una fila `[undefined]` y después carga
+las filas del asiento: la función corría sobre la fila vacía y no llamaba a nada. `validarGrilla`
+ahora completa la grilla cuando llega una fila con `COD_ASIENTO` (y recién ahí corta el timer). Sin
+esas filas (alta), hace una sola pasada inicial sobre la fila vacía y no vuelve a tocar la grilla, así
+las filas que agrega el usuario (sin `COD_ASIENTO`) no pierden sus descripciones. Trade-off: en el
+alta el timer de 300 ms sigue activo mientras el formulario está abierto (un `some` sobre pocas filas).
+**Pantalla de carga (2026-11-04):** en Plenitud el asiento 2226369 (5.815 filas) tarda ~6 s entre
+`abm/getJsonGrilla` (plataforma) y la llamada al webservice. Se agregó el control "Pantalla de
+cargando" (tipo 38, `ID: spinner`, 1117412475), el mismo patrón que `proveedores`: `validarGrilla`
+lo muestra al llegar las filas del asiento, cede 50 ms para que el navegador lo dibuje y lo oculta
+en un `finally` después de `completarGrillaDetAsientos()`. No cubre el tramo de `getJsonGrilla`.
 La llamada se mantiene **sincrónica** (`false`). Con una sola llamada el costo es mínimo, y así la
 asignación de `FuncionesGrillas.data(...).filas` y los totales quedan en el mismo orden que hoy, sin
 riesgo de que el usuario edite la grilla a mitad de una carga asincrónica. Errores con `BSAlert`, no
