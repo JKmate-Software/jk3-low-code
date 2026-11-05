@@ -1,3 +1,4 @@
+-- Change: ap-tarea-6679-revertir-libera-traslados | Task: 2.2 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-05
 -- Change: ap-tarea-6679-revertir-libera-traslados | Task: 2.2 | Tarea 6679
 -- PROC_SET_REVERTIR_MOV_FONDO_JK3: al revertir un movimiento libera las marcas de traslado
 -- (COD_MOVIMIENTO_TRAS_ANT en CUOTAS, CUOTAS_PERIODICAS y CUOTAS_PROVEEDORES, y
