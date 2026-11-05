@@ -1,11 +1,5 @@
 # Cotización de desarrollo — <Título breve del pedido>
 
-**Fecha:** <AAAA-MM-DD> | **Referencia:** <Ticket #... / pedido del ...>
-
-## Pedido recibido
-
-> <Cita textual del pedido del cliente, tal como llegó (ticket, mensaje, etc.).>
-
 ## Lo que entendimos
 
 <Descripción en lenguaje llano de qué necesita el cliente y para qué, y de cómo funciona hoy la parte
@@ -29,12 +23,10 @@ necesitara, se cotiza aparte.>
 
 ## Estimación de horas
 
-| # | Trabajo | Horas |
-|---|---|---|
-| 1 | <Cambio 1> | <h> |
-| 2 | <Cambio 2> | <h> |
-| — | Pruebas y puesta en producción | <h> |
-| | **Total estimado** | **<h>** |
+1. <Cambio 1>: <h>
+2. <Cambio 2>: <h a h>
+-. Pruebas y puesta en producción: <h>
+**Total estimado**: <h a h>
 
 ## Supuestos de la estimación
 
@@ -42,6 +34,3 @@ necesitara, se cotiza aparte.>
 
 - <Supuesto 1>
 
----
-
-Quedamos a disposición para cualquier consulta. Con su conformidad, programamos el desarrollo.

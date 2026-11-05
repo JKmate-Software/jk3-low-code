@@ -25,3 +25,6 @@ ticket de soporte JKmate, anteponer el número: `<ticket>-<formulario>-<descripc
 ## Plantilla
 
 Usar [`plantilla.md`](plantilla.md) como base para que todas las cotizaciones tengan el mismo formato.
+La cotización va como anexo de un comprobante que ya trae fecha, referencia y datos del cliente: no
+los repite, no lleva saludo final y no supera los **3000 caracteres**. Se imprime como texto plano:
+sin tablas (las horas van en lista).
