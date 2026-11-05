@@ -2,10 +2,10 @@
 
 ## 1. Corrección de datos de las OC existentes
 
-- [ ] 1.1 Respaldo previo del UPDATE: `db-scripts/reasignar_articulos/rollback/corregir-usuario-oc-serv-sepelio-rollback.sql`
+- [x] 1.1 Respaldo previo del UPDATE: `db-scripts/reasignar_articulos/rollback/corregir-usuario-oc-serv-sepelio-rollback.sql`
   (`SELECT` que lista las OC afectadas y arma el `UPDATE` inverso por `COD_COMPROBANTE_PROVEEDOR`).
   Se verifica cuando el archivo existe y, ejecutado en DESARROLLO, devuelve 0 filas.
-- [ ] 1.2 Script de corrección `db-scripts/reasignar_articulos/pendientes/corregir-usuario-oc-serv-sepelio.sql`:
+- [x] 1.2 Script de corrección `db-scripts/reasignar_articulos/pendientes/corregir-usuario-oc-serv-sepelio.sql`:
   `UPDATE COMPROBANTES_PROVEEDORES` que pone en `COD_USUARIO` el primer usuario distinto de 0 de
   `CIRCUITO_PROCESO_HISTORIAL` del comprobante, para las OC con `OBSERVACIONES STARTING WITH 'ORDEN
   GENERADA DESDE SERVICIO SEPELIO'` y `COD_USUARIO = 0`. Se verifica en DESARROLLO (0 filas
@@ -15,10 +15,10 @@
 
 ## 2. Stored procedure
 
-- [ ] 2.1 Respaldo `db-scripts/reasignar_articulos/rollback/proc-gene-ordenes-serv-sep-usuario-rollback.sql`
+- [x] 2.1 Respaldo `db-scripts/reasignar_articulos/rollback/proc-gene-ordenes-serv-sep-usuario-rollback.sql`
   con el cuerpo actual de `PROC_GENE_ORDENES_SERV_SEP_JK3` (`extract_ddl`). Se verifica comparando
   ese cuerpo con `extract_ddl` justo antes de aplicar 2.2: si difiere, hay que volver a extraerlo.
-- [ ] 2.2 `CREATE OR ALTER PROCEDURE PROC_GENE_ORDENES_SERV_SEP_JK3` de
+- [x] 2.2 `CREATE OR ALTER PROCEDURE PROC_GENE_ORDENES_SERV_SEP_JK3` de
   `db-scripts/reasignar_articulos/pendientes/proc-gene-ordenes-serv-sep-usuario.sql`: en el `INSERT INTO
   COMPROBANTES_PROVEEDORES`, `:COD_USUARIO` en lugar del `0` fijo, con la misma firma. Se verifica con
   `extract_ddl` (el `INSERT` muestra `:COD_USUARIO`) y con
@@ -27,17 +27,17 @@
 
 ## 3. Evento del formulario
 
-- [ ] 3.1 En `JK3-ADA/Forms/100385023-reasignar_articulos/eventos/100385023-100381505-CONTROL_FORM_100381505_CLICK.js`
+- [x] 3.1 En `JK3-ADA/Forms/100385023-reasignar_articulos/eventos/100385023-100381505-CONTROL_FORM_100381505_CLICK.js`
   (evento existente, edición directa del `.js` con el código completo), cambiar
   `COD_USUARIO: _usuario.COD_USUARIO` por `COD_USUARIO: _cod_usuario` en la llamada a
   `Insertar_Orden_Serv_Sep`. Se verifica releyendo el archivo en frío contra el original: solo
   cambia esa línea y siguen `cargarGrid()` y el aviso de órdenes generadas.
-- [ ] 3.2 `compilar_y_previsualizar` del formulario 100385023 con `exitoso: true`, y en `form.html`
+- [x] 3.2 `compilar_y_previsualizar` del formulario 100385023 con `exitoso: true`, y en `form.html`
   aparece `_cod_usuario` en el handler de `CONTROL_FORM_100381505`, verificado con una lectura fresca.
 
 ## 4. Verificación integrada
 
-- [ ] 4.1 En DESARROLLO, entrar con un usuario distinto de `admin`, generar una OC desde
+- [x] 4.1 En DESARROLLO, entrar con un usuario distinto de `admin`, generar una OC desde
   `reasignar_articulos` (Guardar Cambios) y verificar con
   `SELECT C.COD_USUARIO, H.COD_USUARIO FROM COMPROBANTES_PROVEEDORES C JOIN CIRCUITO_PROCESO_HISTORIAL H ON H.COD_COMPROBANTE_PROVEEDOR = C.COD_COMPROBANTE_PROVEEDOR WHERE C.COD_COMPROBANTE_PROVEEDOR = <nuevo>`
   que los dos usuarios coinciden y no son 0. Cubre los escenarios del spec.
