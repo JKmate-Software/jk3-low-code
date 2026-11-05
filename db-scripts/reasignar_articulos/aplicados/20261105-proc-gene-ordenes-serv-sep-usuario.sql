@@ -1,3 +1,4 @@
+-- Change: ap-tarea-6668-oc-sepelio-usuario-operador | Task: 2.2 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-05
 -- Change: ap-tarea-6668-oc-sepelio-usuario-operador | Tarea JKmate #6668
 -- PROC_GENE_ORDENES_SERV_SEP_JK3: graba :COD_USUARIO (usuario que opera reasignar_articulos)
 -- en COMPROBANTES_PROVEEDORES.COD_USUARIO en lugar del 0 fijo (admin). Misma firma.

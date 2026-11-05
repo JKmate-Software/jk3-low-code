@@ -1,3 +1,4 @@
+-- Change: ap-tarea-6668-oc-sepelio-usuario-operador | Task: 1.2 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-05
 -- Change: ap-tarea-6668-oc-sepelio-usuario-operador | Tarea JKmate #6668
 -- Corrige COMPROBANTES_PROVEEDORES.COD_USUARIO de las OC generadas por PROC_GENE_ORDENES_SERV_SEP_JK3
 -- (reasignar_articulos), que quedaron con 0 (admin). Toma el usuario del primer registro de
