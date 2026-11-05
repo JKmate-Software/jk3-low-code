@@ -1,13 +1,13 @@
 -- Change: ap-ticket-75218-desimputar-pago-intermedio | Task: 1.2 | Ticket 75218
 -- CORRECCION DE DATOS EN BASE DE CLIENTE: Plenitud (produccion). La corre el desarrollador a mano;
 -- el agente no la ejecuta en bases de cliente (db-scripts/README.md) y no pasa a aplicados/.
--- Respaldo: rollback/01-corregir-cuotas-prov-plenitud-rollback.sql (16 filas, foto 2026-11-05).
+-- Respaldo: rollback/01-corregir-cuotas-prov-plenitud-rollback.sql (17 filas, foto 2026-11-05).
 --
 -- Reconstruye las cuotas de los creditos 30494, 31300, 36033, 36138, 37229 y 37231 en
 -- CUOTAS_PROVEEDORES con esta regla (design.md, D1):
 --   - importe original = MONTO_CUOTA del PAGO 1;
 --   - los pagos con MONTO_PAGADO > 0 quedan primero, en su orden actual de PAGO, renumerados 1..n,
---     con MONTO_CUOTA = saldo previo y TOTAL = MONTO_CUOTA - MONTO_PAGADO;
+--     con MONTO_CUOTA = saldo previo (TOTAL es COMPUTED BY y se recalcula solo: no se asigna);
 --   - queda un unico pago pendiente al final por el saldo (se reutiliza el primer pendiente, que
 --     conserva FECHA_VENCIMIENTO/COD_CREDITO_IMPUTACION/OBSERVACIONES); los demas pendientes se borran.
 -- Idempotente: reejecutarlo sobre una cuota ya sana la deja igual.
@@ -87,8 +87,7 @@ BEGIN
     BEGIN
       UPDATE CUOTAS_PROVEEDORES C SET
         C.PAGO = :V_NRO,
-        C.MONTO_CUOTA = :V_SALDO,
-        C.TOTAL = :V_SALDO - :V_PAGADO
+        C.MONTO_CUOTA = :V_SALDO
       WHERE C.COD_CREDITO_PROVEEDOR = :V_CRED AND C.CUOTA = :V_CUOTA
       AND C.PAGO = :V_PAGO;
 

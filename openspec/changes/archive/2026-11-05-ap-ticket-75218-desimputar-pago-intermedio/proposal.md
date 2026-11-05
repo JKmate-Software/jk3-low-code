@@ -9,7 +9,7 @@ En Plenitud, al revertir las retenciones (Ret FUENTE / Ret ICA) de una factura d
 ## What Changes
 
 - **Corrección de datos (Plenitud)**: script que reconstruye las cuotas de los 6 créditos afectados en `CUOTAS_PROVEEDORES`: los pagos con importe quedan renumerados con su `MONTO_CUOTA` acumulado y el saldo queda en un único pago pendiente al final. Va con un respaldo previo de las filas actuales. Lo corre el desarrollador a mano en la base del cliente.
-- **Corrección del proceso**: `PROC_DESIMPUTAR_CUOTA_PROV` rearma la cuota siempre que el pago desimputado no sea el último. Cuando el último pago está pendiente lo borra, como hoy. Cuando está cancelado, no borra nada: en los dos casos manda el pago desimputado al final y recalcula `MONTO_CUOTA` y `TOTAL` de cada pago, en la tabla real y en `SEMI_CREDITOS_CUOTAS_PROV` si viene `TRANSACCION`. La firma no cambia.
+- **Corrección del proceso**: `PROC_DESIMPUTAR_CUOTA_PROV` rearma la cuota siempre que el pago desimputado no sea el último. Cuando el último pago está pendiente lo borra, como hoy. Cuando está cancelado, no borra nada: en los dos casos manda el pago desimputado al final y recalcula `MONTO_CUOTA` de cada pago, en la tabla real (donde `TOTAL` es calculado) y en `SEMI_CREDITOS_CUOTAS_PROV` si viene `TRANSACCION` (ahí también `TOTAL`). La firma no cambia.
 
 ## Capabilities
 

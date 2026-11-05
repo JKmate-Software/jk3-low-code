@@ -2,7 +2,7 @@
 
 ## Context
 
-- `CUOTAS_PROVEEDORES` (PK `COD_CREDITO_PROVEEDOR`, `CUOTA`, `PAGO`) guarda un renglón por pago: `MONTO_CUOTA` es el saldo de la cuota antes de ese pago, `MONTO_PAGADO` lo cancelado y `TOTAL = MONTO_CUOTA - MONTO_PAGADO`. Al pagar parcialmente, `PROC_INS_SEMI_TEMP_CUO_PROVPAG` marca el pago y crea `PAGO + 1` por el resto. Sin triggers ni FKs hijas (verificado en Plenitud prod).
+- `CUOTAS_PROVEEDORES` (PK `COD_CREDITO_PROVEEDOR`, `CUOTA`, `PAGO`) guarda un renglón por pago: `MONTO_CUOTA` es el saldo de la cuota antes de ese pago, `MONTO_PAGADO` lo cancelado y `TOTAL` es una columna `COMPUTED BY (MONTO_CUOTA - (MONTO_PAGADO + PUNITORIO + GASTOS - DESCUENTO))`: no se asigna, se recalcula sola al cambiar `MONTO_CUOTA`/`MONTO_PAGADO`. En `SEMI_CREDITOS_CUOTAS_PROV`, `TOTAL` es una columna normal y sí se asigna. Al pagar parcialmente, `PROC_INS_SEMI_TEMP_CUO_PROVPAG` marca el pago y crea `PAGO + 1` por el resto. Sin triggers ni FKs hijas (verificado en Plenitud prod).
 - `PROC_DESIMPUTAR_CUOTA_PROV(COD_CREDITO_PROVEEDOR, CUOTA, PAGO, TRANSACCION, PCOD_CREDITO_CUOTA)` deja el pago en 0. Solo si el último pago de la cuota está pendiente lo borra, manda el pago desimputado al final (`PAGO_AUX + 1`) y renumera recalculando `MONTO_CUOTA`. Si el último pago está cancelado no hace nada más, y ahí está el defecto.
 - Lo llaman `PROC_SET_REVERTIR_MOV_FONDO_JK3` (por cada cuota con `COD_MOVIMIENTO_FONDO` = movimiento revertido) y `PROC_SET_SEMICRECUOPROV_JK3` (desimputación manual con `TRANSACCION`, que también actualiza `SEMI_CREDITOS_CUOTAS_PROV`).
 - El cuerpo del SP es idéntico en DESARROLLO y en Plenitud prod.
@@ -21,7 +21,7 @@
 ## Decisions
 
 ### D1. Regla única de reconstrucción de una cuota
-Importe original = `MONTO_CUOTA` del `PAGO` 1. Los pagos con `MONTO_PAGADO > 0` se renumeran 1..n en su orden actual de `PAGO`, con `MONTO_CUOTA` acumulado y `TOTAL` recalculado. Los pendientes se borran y, si queda saldo > 0, se inserta un único pendiente n+1 copiando `COD_CREDITO_IMPUTACION`, `FECHA_VENCIMIENTO`, `OBSERVACIONES` del PAGO 1 original. La usa el script de datos. La regla sale de la lógica que ya tenía el SP para el caso "último pendiente", así que no es un criterio nuevo.
+Importe original = `MONTO_CUOTA` del `PAGO` 1. Los pagos con `MONTO_PAGADO > 0` se renumeran 1..n en su orden actual de `PAGO`, con `MONTO_CUOTA` acumulado (`TOTAL` se recalcula solo). Los pendientes se borran y, si queda saldo > 0, se inserta un único pendiente n+1 copiando `COD_CREDITO_IMPUTACION`, `FECHA_VENCIMIENTO`, `OBSERVACIONES` del PAGO 1 original. La usa el script de datos. La regla sale de la lógica que ya tenía el SP para el caso "último pendiente", así que no es un criterio nuevo.
 
 Resultado esperado del script:
 
@@ -42,7 +42,7 @@ Para no chocar con la PK al renumerar: primera pasada mueve los pagos cancelados
 ### D3. Fix del SP: quitar la condición de "último pendiente" para el reordenamiento
 Si `PAGO_AUX <> PAGO` (el desimputado no es el último):
 1. Si el último está pendiente, se borra como hoy (en la real y, con `TRANSACCION`, en la SEMI).
-2. Siempre: el desimputado pasa a `MAX(PAGO) + 1` y se renumera todo recalculando `MONTO_CUOTA` (y `TOTAL` en la real, que hoy no se actualiza). Lo mismo pasa en la SEMI para la transacción.
+2. Siempre: el desimputado pasa a `MAX(PAGO) + 1` y se renumera todo recalculando `MONTO_CUOTA` (en la real `TOTAL` es calculado y acompaña solo). Lo mismo pasa en la SEMI para la transacción, donde sí se asigna `TOTAL`.
 
 El desimputado queda último y su `MONTO_CUOTA` resulta igual al saldo real. Si el desimputado ya era el último, no cambia nada: su `MONTO_CUOTA` ya es el saldo previo. Alternativa descartada: reconstruir con la regla D1 dentro del SP. Es más cambio, y reescribe pendientes que el reordenamiento actual ya resuelve.
 
@@ -51,6 +51,6 @@ Simulación de la factura 68 con el fix: revertir Ret FUENTE -> [ICA 7.620.000/1
 ## Risks / Trade-offs
 
 - **Objeto compartido** (riesgo MEDIO, misma firma): cambia el resultado en `RevertirMovimientosFondos` e `imputacion_comprobantes_compras` solo cuando se desimputa un pago intermedio, el caso que hoy deja datos inconsistentes. Mitigación: probar en DESARROLLO los dos caminos (último pendiente y último cancelado) desde ambos formularios.
-- **Script en base de cliente**: lo corre el desarrollador a mano, sin pasar por `aplicados/` (regla de `db-scripts/README.md`). Mitigación: respaldo de las 16 filas en `rollback/` y consulta de verificación antes y después.
+- **Script en base de cliente**: lo corre el desarrollador a mano, sin pasar por `aplicados/` (regla de `db-scripts/README.md`). Mitigación: respaldo de las 17 filas en `rollback/` y consulta de verificación antes y después.
 - **36138 queda con pendiente de 1,00**: es el saldo matemático. Si el cliente prefiere cerrarlo, se resuelve aparte con un ajuste.
 - **Versiones del SP en otros clientes**: la versión de Plenitud es igual a la de DESARROLLO. Al llevar el fix a otro cliente, comparar primero.
