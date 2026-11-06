@@ -1,3 +1,4 @@
+-- Change: ap-imputyfacturacion-formato-jk-numero | Task: 1.3 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-06
 -- Change: ap-imputyfacturacion-formato-jk-numero (sin tarea ni ticket)
 -- Misma firma. Redondea los importes que devuelve a CANT_DECIMALES de la moneda corriente
 -- (PROC_GET_FORMATO__MONEDA(NULL)), la misma que usan las clases jk_Numero/jk_Moneda del front, que truncan.
