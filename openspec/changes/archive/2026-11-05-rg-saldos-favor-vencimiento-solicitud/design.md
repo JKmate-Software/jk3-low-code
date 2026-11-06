@@ -19,12 +19,14 @@ Ver `proposal.md` (Why) y la validación del ticket 75200.
 ## Goals / Non-Goals
 
 **Goals:**
-- Resolverlo en el SP, en el mismo `DO` que `ESTADO_CLIENTE`, sin tocar el formulario.
+- Resolverlo en el SP, en el mismo `DO` que `ESTADO_CLIENTE`, y mostrarlo también en `grillaSaldos`
+  con una columna nueva, sin tocar el JS.
 
 **Non-Goals:**
 - Vincular cada saldo con su solicitud de origen (requiere guardar el dato en ~50 procesos que cargan
   saldos; descartado por el desarrollador).
-- Mostrar el vencimiento en `grillaSaldos` o filtrar por él.
+- Filtrar por vencimiento en la consulta.
+- Mostrar `ESTADO_CLIENTE` en `grillaSaldos` (no se pidió).
 - Incluir solicitudes dadas de baja.
 
 ## Decisions
@@ -64,6 +66,14 @@ INTO :VENCIMIENTO;
 Igual que `ESTADO_CLIENTE`: consulta por `COD_CLIENTE` con índice de FK y volumen de cientos/miles de
 filas por período.
 
+### 4. Columna "Vencimiento" en `grillaSaldos`, después de "Documento"
+`agregar_columna_grilla` sobre `grillaSaldos`: `CAMPO` `VENCIMIENTO`, `TITULO` "Vencimiento",
+`COD_TIPO_CONTROL` 1, `EDITABLE` 0, `RESPONSIVE` `col-md-4`, como el resto de las columnas. Va después
+de `NRO_DOCUMENTO` (`POSICION` 5) para quedar junto a los datos del cliente. Si la tool no permite
+insertar en una posición intermedia, se agrega al final y se reacomodan `POSICION`/`ORDEN` con
+`modificar_columna_grilla`. `BTNCONSULTAR_CLICK` no cambia: ya pasa todas las claves del webservice
+a `FuncionesGrillas.llenarGrilla`.
+
 ## Risks / Trade-offs
 
 - [La mayoría de las filas queda vacía: en Plenitud 511 de 595 clientes con saldo no tienen
@@ -71,5 +81,5 @@ filas por período.
   tome como un error.
 - [DESARROLLO casi no tiene tipos de vencimiento cargados: no se puede probar ahí el caso de tipos
   distintos] → El escenario se verifica en `plenitud-test` con un `SELECT` de solo lectura equivalente
-  al bloque nuevo (tasks 1.3 y 3.3), y con la exportación en Plenitud testing cuando se publique.
+  al bloque nuevo (tasks 1.3 y 4.3), y con la exportación en Plenitud testing cuando se publique.
 - [Rollback] → Reaplicar el DDL actual guardado en `rollback/` (task 1.1).
