@@ -20,7 +20,10 @@ confirmó un solo registro por saldo, con todos los vencimientos juntos en la mi
   descartó; ver la validación).
 - Mismas filas que hoy: un registro por saldo a favor.
 - El Excel de `btnExportar` incluye la columna `VENCIMIENTO` sin cambios en el JS
-  (`generateAsExcel` vuelca todas las claves del webservice). La grilla `grillaSaldos` no cambia.
+  (`generateAsExcel` vuelca todas las claves del webservice).
+- La grilla `grillaSaldos` (`btnConsultar`) suma la columna "Vencimiento" (campo `VENCIMIENTO`)
+  después de "Documento". Sin cambios en el JS: `BTNCONSULTAR_CLICK` ya pasa todas las claves a
+  `FuncionesGrillas.llenarGrilla`.
 
 ## Capabilities
 
@@ -28,17 +31,19 @@ confirmó un solo registro por saldo, con todos los vencimientos juntos en la mi
 <!-- Ninguna. -->
 
 ### Modified Capabilities
-- `saldos_favor_clientes/exportacion-saldos-favor-clientes`: el Excel suma la columna `VENCIMIENTO`
-  con los tipos de vencimiento de las solicitudes activas del cliente; el requisito "El resto del
-  Excel y la consulta en pantalla no cambian" pasa a admitir esa columna además de `ESTADO_CLIENTE`.
+- `saldos_favor_clientes/exportacion-saldos-favor-clientes`: el Excel y la grilla `grillaSaldos`
+  suman la columna `VENCIMIENTO` con los tipos de vencimiento de las solicitudes activas del cliente;
+  el requisito "El resto del Excel y la consulta en pantalla no cambian" pasa a admitir esa columna en
+  el Excel (además de `ESTADO_CLIENTE`) y en la grilla.
 
 ## Impact
 
-- **Código/formulario afectado:** `JK3-ADA/Forms/111741628-saldos_favor_clientes/` sin cambios de
-  código. `eventos/111741628-1117411095-BTNEXPORTAR_CLICK.js` y `eventos/111741628-FORM_SCRIPTS.js`
+- **Código/formulario afectado:** `JK3-ADA/Forms/111741628-saldos_favor_clientes/`: columna nueva en
+  `grillaSaldos`, sin cambios de código. `eventos/111741628-1117411093-BTNCONSULTAR_CLICK.js`,
+  `eventos/111741628-1117411095-BTNEXPORTAR_CLICK.js` y `eventos/111741628-FORM_SCRIPTS.js`
   (`generateAsExcel`) toman el campo nuevo sin tocarlos.
-- **Tools MCP para cambio estructural:** ninguna (sin controles, columnas de grilla ni eventos; no
-  hace falta `compilar_y_previsualizar`).
+- **Tools MCP para cambio estructural:** `agregar_columna_grilla` (y `modificar_columna_grilla` si
+  hay que reacomodar `POSICION`/`ORDEN`), seguido de `compilar_y_previsualizar`.
 - **Cambios de BD:** `CREATE OR ALTER PROCEDURE PROC_SALDOS_FAVOR` con un campo nuevo en `RETURNS`
   (`VENCIMIENTO VARCHAR(200)`, después de `ESTADO_CLIENTE`), vía
   `db-scripts/saldos_favor_clientes/pendientes/rg-saldos-favor-vencimiento-solicitud.sql`, con
@@ -46,8 +51,8 @@ confirmó un solo registro por saldo, con todos los vencimientos juntos en la mi
   El webservice `PROC_SALDOS_FAVOR` (`SELECT * FROM PROC_SALDOS_FAVOR(@FECHA_DESDE, @FECHA_HASTA)`)
   no requiere cambios.
 - **Impacto en otros consumidores** (`JKMT_DONDE_SE_USA('PROC_SALDOS_FAVOR', …)` en DESARROLLO):
-  - `abm/saldos_favor_clientes` — `btnConsultar` (`BTNCONSULTAR_CLICK`) (riesgo BAJO): recibe un campo
-    de resultado más que la grilla ignora.
+  - `abm/saldos_favor_clientes` — `btnConsultar` (`BTNCONSULTAR_CLICK`) (riesgo BAJO): la grilla
+    muestra la columna nueva; es el efecto buscado.
   - `abm/saldos_favor_clientes` — `btnExportar` (`BTNEXPORTAR_CLICK`) (riesgo BAJO): el Excel suma la
     columna; es el efecto buscado.
 - **Dependencias nuevas en `dependencias.json`:** ninguna.

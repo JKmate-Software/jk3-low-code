@@ -1,3 +1,4 @@
+-- Change: rg-saldos-favor-vencimiento-solicitud | Task: 2.1 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-05
 /*
   Change:      rg-saldos-favor-vencimiento-solicitud (Ticket JKmate #75200)
   Formulario:  abm/saldos_favor_clientes (111741628)
