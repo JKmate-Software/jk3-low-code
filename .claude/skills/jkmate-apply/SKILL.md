@@ -98,6 +98,15 @@ un cliente lo corre él a mano. Esa ejecución no mueve el archivo a `aplicados/
 - Una sentencia por llamada a `mcp__firebird-desarrollo__execute-query` (sin `base`: el server es
   de base única), esperando cada resultado. Nunca `execute-batch-queries` para DDL: en el fork corre en paralelo, con commit por
   sentencia y sin cortar ante un error.
+- **Etiqueta del change**: cada `execute-query` que aplica una sentencia de un script del change
+  (incluidos los rollback que se ejecuten) lleva `change: "<nombre-change>"`, así la auditoría de
+  DESARROLLO (`DB_AUDITORIA_CAMBIOS.NOMBRE_CHANGE`) registra a qué change pertenece cada DDL. Los
+  `SELECT` de verificación y cualquier otra consulta **no** lo llevan. Detalle en
+  `_shared/firebird-mcp.md` ("Parámetro `change`").
+- **Server sin soporte del parámetro**: si el schema de `execute-query` (ToolSearch) no declara
+  `change`, aplicá igual sin él (no lo mandes: la llamada fallaría) y avisá una sola vez por sesión
+  que esas filas quedan sin change y se podrán adoptar al archivar con `jkmate-archive`. No es un
+  bloqueo.
 - Ante el primer error: detenete (ni sentencias ni scripts restantes), no reintentes, y reportá qué
   quedó aplicado, qué sentencia falló y el error textual. No hay rollback: decí explícitamente que
   DESARROLLO puede haber quedado aplicada en parte. Corregir el script vuelve a 3.2.

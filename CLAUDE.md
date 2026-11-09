@@ -111,7 +111,16 @@ pero no deberían sorprenderte):
   - Nunca se reescribe SQL para esquivar el filtro `validateSql` ni se activa
     `MCP_FIREBIRD_SKIP_SAFETY_CHECK`. Las passwords de base van en variables de entorno del usuario
     (`FIREBIRD_PASSWORD` o el `passwordEnv` de cada base), nunca en archivos versionados ni en el
-    registro de bases.
+    registro de bases. El login de sesión de `firebird-desarrollo` (`FIREBIRD_LOGIN_*`) va en el
+    `.env` gitignorado.
+  - Al aplicar, cada sentencia de un script del change lleva el parámetro `change` de
+    `execute-query` (trazabilidad en `DB_AUDITORIA_CAMBIOS`); los `SELECT` no.
+  - **Migración al archivar** (`jkmate-archive`): adoptar filas de auditoría sin change con
+    `SPDB_ADOPTAR_CAMBIOS_CHANGE` de FirebirdMigraciones es la **única** escritura sobre DESARROLLO
+    fuera de `db-scripts/`, y requiere su propia confirmación sobre las filas mostradas (nunca un
+    `UPDATE` directo). Subir la migración al repositorio central (ClienteFlutterMigraciones) es una
+    operación con efecto externo: requiere un ok explícito sobre la previsualización, distinto del ok
+    de los scripts y de la aprobación del change o del archive.
 - **Exploración acotada**: `listar_webservices`/`listar_browsers`/`listar_reportes` exigen `filtro`
   obligatorio (máx. 20 resultados); no existe forma de listar el catálogo completo. Ante algo sin
   pista clara: máximo 1-2 búsquedas puntuales con la mejor hipótesis (o revisar

@@ -139,6 +139,21 @@ Queda a mano: instalar ADA/WinFsp y dar de alta la instancia en `appsettings.jso
      `D:\Desarrollo\_Repos\Jk3OpenSpec`). Con esto `jkmate-propose` y `jkmate-archive` pueden
      commitear y pushear su change aunque la sesión corra en `Z:`. Sin esto, solo te dejan los
      comandos para pegar.
+   - `FIREBIRD_LOGIN_COD_USUARIO_DB` y `FIREBIRD_LOGIN_CLAVE`: login de sesión de
+     `firebird-desarrollo` contra FirebirdMigraciones (`SPDB_LOGIN_USUARIO`), para que los DDL que
+     aplica el agente queden en `DB_AUDITORIA_CAMBIOS` con tu usuario y no como ANONIMO. Antes tenés
+     que estar dado de alta en `DB_USUARIOS` de DESARROLLO (lo hace quien administra
+     FirebirdMigraciones); el código es tu `COD_USUARIO_DB` ahí. El fork lee el `.env` de la raíz del
+     repo al arrancar: después de editarlo, **reiniciá el server MCP** (`/mcp` → reconectar, o
+     reiniciar Claude Code). Si falta una de las dos, toda consulta de `firebird-desarrollo` falla
+     con un error que la nombra; si faltan las dos, no hay login. La clave va solo acá (o en una
+     variable de entorno de usuario con el mismo nombre, que gana sobre `.env`), nunca en un archivo
+     versionado.
+   - `CF_MIGRACIONES_EXE` y `CF_MIGRACIONES_CONEXION`: ruta del ejecutable de
+     ClienteFlutterMigraciones (1.2.0 o superior, con modo `--subir`) y nombre de la conexión
+     Cliente que apunta a DESARROLLO en esa app. Los usa `jkmate-archive` para subir la migración del
+     change al archivarlo. Requiere una sesión guardada en la app (modo Individual). Sin esto,
+     `jkmate-archive` archiva igual y avisa que la migración queda para subir a mano.
 
 3. **VS Code: que el panel de git ignore `Z:`** — obligatorio si alguna vez abrís VS Code sobre la
    unidad virtual. `Ctrl+Shift+P` → "Preferences: Open User Settings (JSON)" y agregar la raíz del
