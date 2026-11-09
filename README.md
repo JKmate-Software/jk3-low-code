@@ -33,7 +33,7 @@ jkmate-propose  →  jkmate-apply  →  jkmate-archive
 |---|---|
 | `jkmate-propose` | Genera `proposal.md`, specs, `design.md`, `tasks.md` a partir de una tarea, un ticket o una descripción libre. |
 | `jkmate-apply` | Implementa las tasks del change. |
-| `jkmate-archive` | Sincroniza specs y archiva el change ya implementado. |
+| `jkmate-archive` | Sincroniza specs, archiva el change ya implementado y, si aplicó DDL en DESARROLLO, ofrece subir su migración al repositorio central con ClienteFlutterMigraciones (previsualización y ok explícito). |
 | `jkmate-update` | Ajusta un change existente — solo si cambió el alcance, no es un paso fijo. |
 | `jkmate-explore` | Modo de pensar, sin implementar. Punto de entrada típico de un analista antes de comprometerse a un change. |
 
@@ -91,8 +91,8 @@ físico. También podés commitear a mano desde el clon físico (terminal o VS C
 ## Setup inicial
 
 **Automático**: [tools/setup-entorno.ps1](tools/setup-entorno.ps1) hace los pasos de esta sección y
-de "MCP servers" (requisitos, CLI de OpenSpec, `windows.appendAtomically`, clon, fork mcpFirebird, `.env`,
-`git.ignoredRepositories` de VS Code, registro
+de "MCP servers" (requisitos, CLI de OpenSpec, `windows.appendAtomically`, clon, fork mcpFirebird
+3.1.0+, `.env`, configuración de migraciones, `git.ignoredRepositories` de VS Code, registro
 de bases + hardlink, `.mcp.json` desde `appsettings.json` de ADA, `enabledMcpjsonServers`,
 passwords en variables de usuario, plugin y, opcionalmente, Playwright). Es idempotente: solo toca
 lo que falta o difiere, muestra la diferencia y pide confirmación antes de cada cambio. Se corre
@@ -116,8 +116,17 @@ También completa `REPO_REAL_PATH` en `.env` y agrega `<MountPoint>\<Instancia>`
 `git.ignoredRepositories` en los settings de usuario de VS Code (pasos 2 y 3 de abajo; deja respaldo
 en `settings.json.bak`).
 
+Para las migraciones de `jkmate-archive` revisa el login de sesión de `firebird-desarrollo`
+(`FIREBIRD_LOGIN_*`: avisa si falta, falla si hay solo una de las dos) y ClienteFlutterMigraciones:
+si `CF_MIGRACIONES_EXE` está vacío y la app está instalada en la ruta por defecto
+(`%LOCALAPPDATA%\Programs\Cliente de Migraciones\cliente_flutter_migraciones.exe`), ofrece
+completarlo; controla que la versión sea 1.2.0 o superior y que `CF_MIGRACIONES_CONEXION` no esté
+vacío. La clave de login y la sesión de la app no las toca.
+
 Queda a mano: instalar ADA/WinFsp y dar de alta la instancia en `appsettings.json`, autorizar
-`tickets-jkmate-mcp` en claude.ai, reiniciar VS Code / Claude Code y probar los servers con `/mcp`.
+`tickets-jkmate-mcp` en claude.ai, pedir el alta en `DB_USUARIOS` y cargar la clave de login en
+`.env`, instalar ClienteFlutterMigraciones y dejar en ella una sesión guardada en modo Individual,
+reiniciar VS Code / Claude Code y probar los servers con `/mcp`.
 
 **Manual**, paso a paso:
 
@@ -154,6 +163,14 @@ Queda a mano: instalar ADA/WinFsp y dar de alta la instancia en `appsettings.jso
      Cliente que apunta a DESARROLLO en esa app. Los usa `jkmate-archive` para subir la migración del
      change al archivarlo. Requiere una sesión guardada en la app (modo Individual). Sin esto,
      `jkmate-archive` archiva igual y avisa que la migración queda para subir a mano.
+
+     Cómo funciona al archivar: `jkmate-archive` busca en `DB_AUDITORIA_CAMBIOS` los DDL del change
+     (los que `jkmate-apply` etiquetó con el parámetro `change` de `execute-query`), te ofrece adoptar
+     los que quedaron sin etiqueta (aplicados a mano, por ejemplo), corre la app en modo
+     `--subir --dry-run` y te muestra la previsualización: filas por objeto, las arrastradas por RN-01,
+     conflictos de hash y los códigos de proceso de los formularios del change. Sube solo con tu ok
+     explícito sobre esa previsualización; con conflictos no ofrece la subida (se resuelven en la app).
+     Detalle en `db-scripts/README.md`, "Trazabilidad y migración".
 
 3. **VS Code: que el panel de git ignore `Z:`** — obligatorio si alguna vez abrís VS Code sobre la
    unidad virtual. `Ctrl+Shift+P` → "Preferences: Open User Settings (JSON)" y agregar la raíz del

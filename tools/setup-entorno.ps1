@@ -9,6 +9,8 @@
     - fork mcpFirebird: compilado del último GitHub Release + npm ci --omit=dev (o, si la carpeta
       es un clon con .git, git pull + npm install + npm run build), versión mínima
     - .env (DEV_INITIALS, REPO_REAL_PATH), registro de bases de clientes + hardlink en .config-local\
+    - migraciones de jkmate-archive: login de sesión de firebird-desarrollo (FIREBIRD_LOGIN_*) y
+      ClienteFlutterMigraciones 1.2.0+ (CF_MIGRACIONES_EXE, CF_MIGRACIONES_CONEXION en .env)
     - git.ignoredRepositories en los settings de usuario de VS Code (el repo visto por la unidad virtual)
     - .mcp.json (jk3-<Instancia>, firebird-desarrollo, firebird-clientes) con los datos de
       appsettings.json de ADA, y enabledMcpjsonServers en .claude\settings.local.json
@@ -67,7 +69,11 @@ $ErrorActionPreference = 'Stop'
 
 $RepoUrl = 'JKmate-Software/jk3-low-code'
 $McpFirebirdRepo = 'JKmate-Software/mcpFirebird'
-$McpFirebirdMinimo = [version]'2.10.0'
+# 3.1.0: parámetro change de execute-query y login de sesión (trazabilidad de DDL para las migraciones).
+$McpFirebirdMinimo = [version]'3.1.0'
+# Modo consola --subir (con --dry-run), que usa jkmate-archive para subir la migración del change.
+$CfmMinimo = [version]'1.2.0'
+$CfmRutaDefecto = Join-Path $env:LOCALAPPDATA 'Programs\Cliente de Migraciones\cliente_flutter_migraciones.exe'
 $Marketplace = 'Jk3PluginClaude'
 $MarketplaceRepo = 'JKmate-Software/Jk3-plugin-claude'
 $Plugin = 'convenciones-jkmate@Jk3PluginClaude'
@@ -79,6 +85,7 @@ $script:Avisos = New-Object System.Collections.Generic.List[string]
 $script:Errores = New-Object System.Collections.Generic.List[string]
 $script:ReiniciarSesion = $false
 $script:SpecsPathDistinto = $false
+$script:CfmConfigurado = $false
 
 # --- Helpers ---------------------------------------------------------------------------------
 
@@ -186,6 +193,16 @@ function Leer-Env([string]$Ruta) {
     return $h
 }
 
+# Reemplaza CLAVE=... en .env, o la agrega al final si no está.
+function Fijar-ClaveEnv([string]$Ruta, [string]$Clave, [string]$Valor) {
+    $hay = $false
+    $lineas = @(Get-Content -LiteralPath $Ruta -Encoding UTF8 | ForEach-Object {
+            if ($_ -match "^\s*$Clave\s*=") { $hay = $true; "$Clave=$Valor" } else { $_ }
+        })
+    if (-not $hay) { $lineas += "$Clave=$Valor" }
+    Escribir-Texto $Ruta ($lineas -join "`r`n")
+}
+
 function Probar-Puerto([string]$Equipo, [int]$Puerto) {
     $cliente = New-Object System.Net.Sockets.TcpClient
     try {
@@ -252,6 +269,10 @@ function Mostrar-Resumen {
     Write-Host "  - En Claude Code, /mcp: tienen que figurar conectados jk3-$Instancia, firebird-desarrollo y firebird-clientes."
     Write-Host '    Probar SELECT CURRENT_TIMESTAMP FROM RDB$DATABASE en firebird-desarrollo y en firebird-clientes con base: "<alias>".'
     Write-Host '  - Si todavía no lo hiciste, autorizar el conector tickets-jkmate-mcp en la configuración de conectores de claude.ai.'
+    if ($script:CfmConfigurado) {
+        Write-Host '  - En ClienteFlutterMigraciones, iniciar sesión en modo Individual con la conexión de CF_MIGRACIONES_CONEXION y'
+        Write-Host '    guardarla: la subida por consola de jkmate-archive la usa (sin ella devuelve sin_sesion).'
+    }
     if ($script:SpecsPathDistinto) {
         Write-Host "  - Ajustar SpecsPath de la instancia $Instancia en appsettings.json de ADA (configuración de ADA, el script no la toca)."
     }
@@ -467,7 +488,7 @@ if (En-UnidadVirtual $McpFirebirdPath) {
     if (Test-Path -LiteralPath $pkgFork) {
         $vFork = [version](Leer-Json $pkgFork).version
         if ($vFork -lt $McpFirebirdMinimo) {
-            Aviso "mcpFirebird $vFork es anterior a $McpFirebirdMinimo (los dos servers por rol lo necesitan)."
+            Aviso "mcpFirebird $vFork es anterior a $McpFirebirdMinimo (el parámetro change y el login de sesión lo necesitan para las migraciones)."
         } else {
             Ok "mcpFirebird $vFork"
         }
@@ -514,13 +535,7 @@ if (-not (Test-Path -LiteralPath $envPath)) {
         elseif (En-UnidadVirtual $real) { $motivo = "'$real' está en la unidad virtual" }
         else { $motivo = "'$real' no coincide con el clon" }
         Aplicar "Poner REPO_REAL_PATH=$RepoPath en .env ($motivo)" {
-            $lineas = @(Get-Content -LiteralPath $envPath -Encoding UTF8)
-            if ($envActual.Contains('REPO_REAL_PATH')) {
-                $lineas = $lineas | ForEach-Object { if ($_ -match '^\s*REPO_REAL_PATH\s*=') { "REPO_REAL_PATH=$RepoPath" } else { $_ } }
-            } else {
-                $lineas += "REPO_REAL_PATH=$RepoPath"
-            }
-            Escribir-Texto $envPath ($lineas -join "`r`n")
+            Fijar-ClaveEnv $envPath 'REPO_REAL_PATH' $RepoPath
         } | Out-Null
     }
 
@@ -534,6 +549,63 @@ if (-not (Test-Path -LiteralPath $envPath)) {
                 Escribir-Texto $envPath ($lineas -join "`r`n")
             } | Out-Null
         }
+    }
+}
+
+# --- 5a. Migraciones (jkmate-archive) --------------------------------------------------------
+
+# jkmate-apply etiqueta cada DDL con su change (y con tu usuario, si hay login de sesión) y
+# jkmate-archive sube la migración del change con ClienteFlutterMigraciones en modo consola.
+# Nada de esto bloquea el resto del flujo: sin configuración, jkmate-archive archiva igual y avisa.
+Escribir-Seccion 'Migraciones (jkmate-archive)'
+if (-not (Test-Path -LiteralPath $envPath)) {
+    Aviso 'Sin .env no se puede revisar la configuración de migraciones: volvé a correr el script después de crearlo.'
+} else {
+    $envMig = Leer-Env $envPath
+
+    # Login de sesión de firebird-desarrollo: la variable de usuario con el mismo nombre gana sobre .env.
+    $clavesLogin = @('FIREBIRD_LOGIN_COD_USUARIO_DB', 'FIREBIRD_LOGIN_CLAVE')
+    $loginDefinido = @($clavesLogin | Where-Object { $envMig[$_] -or [Environment]::GetEnvironmentVariable($_, 'User') })
+    if ($loginDefinido.Count -eq 2) {
+        Ok 'Login de sesión de firebird-desarrollo configurado (los DDL quedan con tu usuario)'
+    } elseif ($loginDefinido.Count -eq 1) {
+        $falta = @($clavesLogin | Where-Object { $loginDefinido -notcontains $_ })[0]
+        Falla "Falta $falta en .env: con solo una de las dos claves de login, toda consulta de firebird-desarrollo falla."
+    } else {
+        Aviso ('Sin login de sesión: los DDL que aplica el agente quedan como ANONIMO en DB_AUDITORIA_CAMBIOS. ' +
+            'Pedí el alta en DB_USUARIOS de DESARROLLO y completá FIREBIRD_LOGIN_COD_USUARIO_DB y FIREBIRD_LOGIN_CLAVE en .env (README, Setup inicial).')
+    }
+
+    # ClienteFlutterMigraciones: si la clave está vacía y la app está en la ruta por defecto, se ofrece completarla.
+    $exeCfm = $envMig['CF_MIGRACIONES_EXE']
+    if (-not $exeCfm -and (Test-Path -LiteralPath $CfmRutaDefecto)) {
+        if (Aplicar "Poner CF_MIGRACIONES_EXE=$CfmRutaDefecto en .env (instalación encontrada)" {
+                Fijar-ClaveEnv $envPath 'CF_MIGRACIONES_EXE' $CfmRutaDefecto
+            }) { $exeCfm = $CfmRutaDefecto }
+    }
+    if (-not $exeCfm) {
+        Aviso ("CF_MIGRACIONES_EXE vacío y ClienteFlutterMigraciones no está en $CfmRutaDefecto`: jkmate-archive archiva igual " +
+            "pero no sube la migración. Instalá la app ($CfmMinimo o superior) y completá CF_MIGRACIONES_EXE.")
+    } elseif (-not (Test-Path -LiteralPath $exeCfm)) {
+        Aviso "CF_MIGRACIONES_EXE apunta a '$exeCfm', que no existe."
+    } else {
+        $vTexto = (Get-Item -LiteralPath $exeCfm).VersionInfo.ProductVersion
+        $vCfm = $null
+        if ($vTexto -match '^(\d+\.\d+\.\d+)') { $vCfm = [version]$Matches[1] }
+        if (-not $vCfm) {
+            Aviso "No pude leer la versión de $exeCfm`: se necesita $CfmMinimo o superior (modo consola --subir)."
+        } elseif ($vCfm -lt $CfmMinimo) {
+            Aviso "ClienteFlutterMigraciones $vCfm es anterior a $CfmMinimo`: sin modo consola, jkmate-archive no puede subir la migración."
+        } else {
+            Ok "ClienteFlutterMigraciones $vTexto ($exeCfm)"
+            $script:CfmConfigurado = $true
+        }
+    }
+    $conexionCfm = $envMig['CF_MIGRACIONES_CONEXION']
+    if ($conexionCfm) {
+        Ok "CF_MIGRACIONES_CONEXION=$conexionCfm"
+    } elseif ($exeCfm) {
+        Aviso 'CF_MIGRACIONES_CONEXION vacío: completalo con el nombre de la conexión Cliente que apunta a DESARROLLO en ClienteFlutterMigraciones.'
     }
 }
 
