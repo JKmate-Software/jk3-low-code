@@ -44,6 +44,16 @@ etiquetadas con el change. Sin confirmación, SHALL NOT etiquetar ninguna.
 - **WHEN** hay una fila pendiente sin change del mismo objeto pero de otro host o usuario
 - **THEN** se muestra junto con su origen para que el desarrollador decida, y no se etiqueta si no la confirma
 
+### Requirement: Sin adopción para objetos que ya tienen una fila del change
+
+Las filas sin change de un objeto que ya tiene alguna fila pendiente con el change SHALL NOT ofrecerse
+para adoptar. Viajan igual por RN-01 y se muestran en la previsualización.
+
+#### Scenario: Objeto que ya tiene una fila con el change
+
+- **WHEN** `PROC_X` tiene una fila pendiente con el change (aplicada por el agente) y otra sin change (un `ALTER` manual posterior)
+- **THEN** la fila sin change no se ofrece para adoptar, y la previsualización la muestra como incluida por RN-01
+
 ### Requirement: Previsualización obligatoria antes de subir
 
 `jkmate-archive` SHALL ejecutar la subida en modo de previsualización antes de cualquier subida real, y
@@ -60,6 +70,16 @@ NOT confirmar nada en el repositorio central.
 
 - **WHEN** un objeto del change tiene además una fila pendiente de otro change
 - **THEN** la previsualización la muestra marcada como arrastrada por RN-01, y si el desarrollador confirma, se sube junto con las del change
+
+### Requirement: Filas consolidadas visibles en la previsualización
+
+Las filas pendientes del change que la previsualización no lista, porque la herramienta consolidó el
+objeto en su último estado, SHALL mostrarse aparte como consolidadas, para que no parezcan excluidas.
+
+#### Scenario: Filas consolidadas en el último estado del objeto
+
+- **WHEN** `PROC_X` tiene un `CREATE` y un `ALTER` pendientes con el change y la previsualización lista solo el `ALTER`
+- **THEN** `jkmate-archive` muestra el `CREATE` como consolidado en el último estado del objeto, no como excluido
 
 ### Requirement: La subida requiere ok explícito sobre la previsualización mostrada
 

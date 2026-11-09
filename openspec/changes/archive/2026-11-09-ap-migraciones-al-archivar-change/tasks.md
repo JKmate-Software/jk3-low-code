@@ -34,7 +34,19 @@
 - [x] 4.6 En `.claude/skills/jkmate-archive/SKILL.md` (pasos 7.3 y 7.4), resolver los procesos de los formularios del change según D7, pasar `--cod-proceso`, mostrarlos en la previsualización y admitir corregirlos. Verificar contra el requisito "Procesos de los formularios del change".
 - [x] 4.7 Verificar la resolución contra changes reales: uno con formulario montado, uno cuya carpeta de `db-scripts/` no coincide con el nombre del formulario y uno sin formularios. Verificar que `codProcesos` del dry-run trae los códigos.
   - Verificado (2026-11-07, sesión en `D:` sin VFS): resolución por `PROCESOS_SISTEMAS` (`rg-saldos-favor-vencimiento-solicitud` → 111741628, `ap-tarea-6668-oc-sepelio-usuario-operador` → 100385023), nombre que no coincide (`listado_deuda_por_zona_detallado` / `listadoDeudaPorZonaDetallado`: sin resolver, con aviso), change sin formularios (este, solo `flujo-agente`), y `codProcesos` del dry-run (`[111741628]`, `[100385023]`; lotes 62 y 63 cancelados).
-  - **Falta probar** (desde la sesión en `Z:`, con el VFS montado): la rama de la carpeta montada `JK3-ADA/Forms/<cod>-<nombre>/` (Glob sin distinguir mayúsculas), con un change cuyo formulario esté tomado en la instancia, y que su código llegue a `codProcesos` del dry-run.
+  - Verificado (2026-11-08, sesión en `Z:\HONDURAS` con el VFS montado): rama de la carpeta montada (`LibroBanco` → `JK3-ADA/Forms/1008010179-LibroBanco`), `codProcesos: [1008010179]` en el dry-run.
+
+- [x] 4.8 En `.claude/skills/jkmate-archive/SKILL.md`, ajustar dos pasos (D3):
+  - paso 7.2: excluir de las candidatas los objetos que ya tienen alguna fila pendiente con el change;
+  - paso 7.3: después del dry-run, consultar las filas pendientes del change que no figuran en `filas` y mostrarlas aparte como "consolidadas en el último estado del objeto".
+
+  Verificar contra los escenarios "Objeto que ya tiene una fila con el change" y "Filas consolidadas en el último estado del objeto". Para eso, releer el skill con los datos de la prueba 6.1: con las filas 1917/1919 tendría que mostrar 1917 como consolidada, y con las filas 1920/1921 no tendría que ofrecer la 1921 para adoptar.
+  - Verificado releyendo el skill (2026-11-09):
+    - Con 1920/1921, el `NOT EXISTS` saca la 1921 de las candidatas, porque la 1920 es pendiente del change.
+    - Con 1917/1919 pasa lo mismo: la 1919 tampoco se ofrecería, viajaría por RN-01 y la 1917 se listaría como consolidada.
+  - Consultas ejecutadas en HONDURAS (2026-11-09), sin `SECURITY_ERROR`:
+    - las candidatas no trajeron la 1921 (`rows: []`);
+    - las pendientes del change trajeron solo la 1920.
 
 ## 5. Documentación del repo
 
@@ -43,13 +55,30 @@
 
 ## 6. Verificación integral
 
-- [ ] 6.1 Recorrer de punta a punta un change de prueba con un procedure. Aplicarlo con `jkmate-apply`; correr otro DDL a mano (con SQLHammer) sobre un objeto de un script del change; archivar con `jkmate-archive`. Comprobar que:
+- [x] 6.1 Recorrer de punta a punta un change de prueba con un procedure. Aplicarlo con `jkmate-apply`; correr otro DDL a mano (con SQLHammer) sobre un objeto de un script del change; archivar con `jkmate-archive`. Comprobar que:
   - la fila manual aparece como adoptable y se etiqueta solo con ok;
   - el dry-run lista las filas sin confirmar nada en el repositorio;
   - sin ok no se sube;
   - con ok se crea el script en el repositorio con el nombre del change.
 
   Limpiar después el procedure de prueba en DESARROLLO y descartar o anular la migración de prueba en el repositorio, según el procedimiento de FirebirdMigraciones.
+
+  - Corrida 2026-11-08 en `Z:\HONDURAS`, change `ap-prueba-migracion-archive` (procedure `PRV_PRUEBA_MIGRACION_ARCHIVE`):
+    - Apply etiquetado: fila 1917 (CREATE) con el change.
+    - DDL manual: fila 1919 (ALTER, SQLHammer, `CLIENT_PROCESS` null) sin change. Se mostró como adoptable con host y autor y se adoptó con ok.
+    - Dry-run: exit 0, `staging: "cancelado"` sin `codScript`, 1 fila incluida, 0 arrastradas y 0 conflictos.
+    - Subida con ok: exit 0, `staging: "confirmado"`, `codScript` 10, `codMigracion` 1. La app consolida el objeto en su último estado: la 1917 quedó con `OMITIDO_OPTIMIZACION=1` y la 1919 con `ORDEN_SCRIPT_FINAL=1`, ambas con `COD_MIGRACION=1`.
+  - Corrida negativa 2026-11-08 en `Z:\HONDURAS`, change `ap-prueba-migracion-negativa` (procedure `PRV_PRUEBA_MIGRACION_NEG`):
+    - Etiquetas: fila 1920 (CREATE) con el change y 1921 (ALTER manual) sin change.
+    - Adopción "ninguna": la 1921 siguió sin change.
+    - Dry-run: exit 0, `staging: "cancelado"`. Igual trajo la 1921 como arrastrada por RN-01 (`porFiltro` 0, `arrastradas` 1) y dejó afuera la 1920. Coincide con el diseño: RN-01 suma todas las filas pendientes del objeto y la app consolida el objeto en su último estado. Declinar la adopción no saca del lote las filas de un objeto que ya tiene una fila con el change.
+    - Subida declinada: no se invocó la subida real y la 1920 y la 1921 siguieron con `COD_MIGRACION` null.
+  - Limpieza hecha (2026-11-09):
+    - DROP de los dos procedures en HONDURAS, sin `change`.
+    - Script #10 anulado en el repositorio central.
+    - Filas 1920 a 1923 descartadas en ClienteFlutterMigraciones. Las descartadas y las 1917 a 1919 de la migración anulada se borran de `DB_AUDITORIA_CAMBIOS`; no quedan marcadas.
+    - Archivos de prueba borrados del checkout de HONDURAS; `git status` sale vacío.
+  - Verificado en el repositorio central (ClienteFlutterMigraciones, 2026-11-08): Script #10 con `NOMBRE: ap-prueba-migracion-archive`, procesos `abm/LibroBanco`, observaciones "Change ap-prueba-migracion-archive" y el contenido consolidado del objeto (`R = 2`).
 - [x] 6.2 Testing automatizado (Playwright): no aplica. El change no toca formularios, así que no hay nada que agregar a `playwright/formularios.json`.
 
 ## Workflow follow-up

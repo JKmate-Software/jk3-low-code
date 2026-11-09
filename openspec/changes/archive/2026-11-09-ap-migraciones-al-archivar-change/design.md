@@ -75,7 +75,15 @@ Un script `jkmate-archive/scripts/objetos-del-change.ps1` hace la correlación, 
 
 Las candidatas a adoptar son las filas de `DB_AUDITORIA_CAMBIOS` con `COD_MIGRACION IS NULL`,
 `NOMBRE_CHANGE IS NULL`, objeto dentro de esa lista y `FECHA` mayor o igual a la del primer aplicado
-del change. Se consultan con `SELECT` por `firebird-desarrollo`.
+del change. Se consultan con `SELECT` por `firebird-desarrollo`. Se excluyen los objetos que ya tienen
+alguna fila pendiente con el change. RN-01 las suma igual al lote, así que preguntar por ellas no
+cambia el resultado. Se ve en la prueba integral (6.1): declinar la adopción de un `ALTER` manual no
+lo sacó del dry-run.
+
+En la previsualización, la herramienta consolida cada objeto en su último estado y lista solo esa
+fila. Las anteriores viajan igual: quedan con `OMITIDO_OPTIMIZACION = 1` al subir. Por eso, después
+del dry-run, `jkmate-archive` consulta las filas pendientes del change cuyo `COD_AUDITORIA` no está
+en `filas` y las muestra como consolidadas.
 
 Alternativa descartada: que el agente lea los SQL y deduzca los objetos. Es menos repetible y más
 caro en contexto.
