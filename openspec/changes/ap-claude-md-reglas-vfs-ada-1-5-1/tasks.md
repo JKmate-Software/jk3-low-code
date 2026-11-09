@@ -71,7 +71,7 @@
 - [x] 4.2 Repetir la búsqueda de J4 en `.claude/skills` y `docs/`: no hay referencias a las tools de
   Pedidos (`agregar_script_sql_pedido`, `*_pedido_formulario`, `*_archivo_pedido`) ni a
   `catalogo_jakemate`. Si aparece alguna, reportarla al desarrollador antes de seguir.
-- [ ] 4.3 Abrir una sesión nueva de Claude Code en el repo y correr con `Bash`
+- [x] 4.3 Abrir una sesión nueva de Claude Code en el repo y correr con `Bash`
   `echo "// x" >> <scratchpad>/prueba.js`: no aparece mensaje de `bloquear-append-vfs`. Un
   `git status` con cwd en `Z:` sigue bloqueado por `bloquear-git-vfs` con el mensaje nuevo.
 
