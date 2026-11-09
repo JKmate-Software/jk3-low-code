@@ -27,8 +27,10 @@ Solo se retira el de append.
    código perdido.
 2. **El hook de git se mantiene; solo cambia el motivo documentado.** Con ADA ≥ 1.5.1, git desde
    `Z:` falla con "not a git repository". El hook da un mensaje más claro, que apunta a
-   `git -C "<REPO_REAL_PATH>"`. No se toca su código ni su mensaje, salvo que el mensaje mencione
-   corrupción del índice como hecho actual.
+   `git -C "<REPO_REAL_PATH>"`. No se toca su lógica de detección ni su mensaje, salvo que el mensaje
+   mencione corrupción del índice como hecho actual. Ajuste en implementación (ok del desarrollador,
+   2026-11-09): el hook importaba `segmentos` y `tokens` de `bloquear-append-vfs.js`; se copiaron sin
+   cambios dentro de `bloquear-git-vfs.js` para poder borrar el hook de append.
 3. **`git.ignoredRepositories` y `windows.appendAtomically false` se marcan, no se borran.** Son
    inofensivos con el release nuevo y siguen protegiendo a quien quede con un ADA viejo. En
    `setup-entorno.ps1` los pasos siguen corriendo; solo cambian los comentarios y textos ("solo

@@ -2,9 +2,8 @@
 
 ## Purpose
 
-Evita que un agente pierda código al escribir archivos del VFS de JK3 (que no respeta el modo append)
-y que cree eventos que el tipo de control no admite, combinando una barrera automática en el harness
-con reglas escritas en `CLAUDE.md`.
+Evita que un agente pierda código al reescribir eventos del VFS de JK3 o cree eventos que el tipo de
+control no admite, mediante reglas escritas en `CLAUDE.md`.
 
 ## Requirements
 

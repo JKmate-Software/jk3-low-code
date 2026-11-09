@@ -4,14 +4,16 @@
 
 .DESCRIPTION
   Automatiza el "Setup inicial" y la sección "MCP servers" del README:
-    - requisitos (git, gh, node, OpenSpec, WinFsp, ADA) y git config windows.appendAtomically=false
+    - requisitos (git, gh, node, OpenSpec, WinFsp, ADA y aviso si su versión es < 1.5.1) y git config
+      windows.appendAtomically=false (solo necesario con ADA < 1.5.1; se aplica igual)
     - clon del repo (Inicializar) o git pull --ff-only (si hay commits nuevos)
     - fork mcpFirebird: compilado del último GitHub Release + npm ci --omit=dev (o, si la carpeta
       es un clon con .git, git pull + npm install + npm run build), versión mínima
     - .env (DEV_INITIALS, REPO_REAL_PATH), registro de bases de clientes + hardlink en .config-local\
     - migraciones de jkmate-archive: login de sesión de firebird-desarrollo (FIREBIRD_LOGIN_*) y
       ClienteFlutterMigraciones 1.2.0+ (CF_MIGRACIONES_EXE, CF_MIGRACIONES_CONEXION en .env)
-    - git.ignoredRepositories en los settings de usuario de VS Code (el repo visto por la unidad virtual)
+    - git.ignoredRepositories en los settings de usuario de VS Code (el repo visto por la unidad
+      virtual; solo necesario con ADA < 1.5.1, se aplica igual)
     - .mcp.json (jk3-<Instancia>, firebird-desarrollo, firebird-clientes) con los datos de
       appsettings.json de ADA, y enabledMcpjsonServers en .claude\settings.local.json
     - variables de usuario con passwords (se piden ocultas, nunca se escriben en archivos)
@@ -353,6 +355,17 @@ if (Get-Command gh -ErrorAction SilentlyContinue) {
 $winfsp = Join-Path ${env:ProgramFiles(x86)} 'WinFsp\bin\winfsp-x64.dll'
 if (Test-Path -LiteralPath $winfsp) { Ok 'WinFsp instalado' } else { Aviso "No encontré WinFsp ($winfsp): ADA lo necesita para montar la unidad virtual." }
 if (Test-Path -LiteralPath $adaExe) { Ok "ADA: $adaExe" } else { Falla "No existe $adaExe." }
+# Versión de ADA: desde 1.5.1 el append por shell sobre Z: funciona y el repo ya no tiene hook que lo
+# bloquee. Con un ADA anterior el append borra código sin error. Solo avisa, nunca falla.
+$adaRelease = Join-Path $AdaPath 'ada-release.json'
+$adaVersion = $null
+try { $adaVersion = [version](Get-Content -LiteralPath $adaRelease -Raw -ErrorAction Stop | ConvertFrom-Json).version } catch { }
+if ($adaVersion -and $adaVersion -ge [version]'1.5.1') {
+    Ok "ADA $adaVersion"
+} else {
+    $detalleVersion = if ($adaVersion) { "ADA $adaVersion" } else { "No pude leer la versión de ADA ($adaRelease)" }
+    Aviso "$detalleVersion`: con un ADA anterior a 1.5.1 el append por shell sobre Z: borra código sin error y nada lo bloquea. Instalá el release 1.5.1 o superior."
+}
 $hayClaude = [bool](Get-Command claude -ErrorAction SilentlyContinue)
 if ($hayClaude) { Ok 'Claude Code CLI instalado' } else { Aviso 'No encontré el CLI claude en el PATH: se saltea el paso del plugin.' }
 if ($script:Errores.Count -gt 0) { Terminar }
@@ -364,7 +377,7 @@ $append = (Probar-Nativo git @('config', '--global', '--get', 'windows.appendAto
 if ($append -ieq 'false') {
     Ok 'windows.appendAtomically = false'
 } else {
-    Aplicar 'Configurar git --global windows.appendAtomically false (evita índices corruptos sobre WinFsp)' {
+    Aplicar 'Configurar git --global windows.appendAtomically false (solo necesario con ADA < 1.5.1: evita índices corruptos sobre WinFsp)' {
         Invocar-Nativo git @('config', '--global', 'windows.appendAtomically', 'false')
     } | Out-Null
 }
@@ -611,8 +624,9 @@ if (-not (Test-Path -LiteralPath $envPath)) {
 
 # --- 5b. VS Code: git.ignoredRepositories ----------------------------------------------------
 
-# El panel de git de VS Code corre git status en background; con una ventana abierta sobre la unidad
-# virtual escribe .git/index a través de WinFsp. Va en los settings de USUARIO: .vscode\settings.json
+# Solo necesario con ADA < 1.5.1 (con 1.5.1 .git no se ve en Z:); se aplica igual porque no hace daño.
+# El panel de git de VS Code corre git status en background; con un ADA anterior y una ventana abierta
+# sobre la unidad virtual, escribía .git/index a través de WinFsp. Va en los settings de USUARIO: .vscode\settings.json
 # del repo es el mismo archivo visto desde Z: y desde el clon, y apagaría git en los dos.
 Escribir-Seccion 'VS Code: git.ignoredRepositories'
 $vsDir = Join-Path $env:APPDATA 'Code\User'

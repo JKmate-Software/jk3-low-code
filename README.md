@@ -39,9 +39,10 @@ jkmate-propose  →  jkmate-apply  →  jkmate-archive
 
 ## Flujo Git
 
-Git **no funciona sobre la unidad virtual** (`Z:\DESARROLLO`, montada por WinFsp) — es una
-limitación conocida del VFS ([ada-vfs#4](https://github.com/JKmate-Software/ada-vfs/issues/4)).
-Por eso cada desarrollador tiene también un clon físico en disco real del mismo repo, y ese es el
+Git **no se usa sobre la unidad virtual** (`Z:\DESARROLLO`, montada por WinFsp). Con ADA-JK3-FS
+≥ 1.5.1, `.git` no se ve en `Z:` y git desde ahí falla con "not a git repository"; con un ADA
+anterior, git sobre `Z:` corrompía el índice
+([ada-vfs#4](https://github.com/JKmate-Software/ada-vfs/issues/4)). Por eso cada desarrollador tiene también un clon físico en disco real del mismo repo, y ese es el
 mecanismo oficial (no un workaround temporal):
 
 **Setup, una sola vez por máquina:**
@@ -50,7 +51,9 @@ gh repo clone JKmate-Software/jk3-low-code
 git config --global windows.appendAtomically false
 ```
 
-La segunda línea es obligatoria, y hay que correrla aunque nunca pienses usar git sobre `Z:` —
+La segunda línea solo es necesaria con ADA < 1.5.1: con 1.5.1 el append funciona sobre el VFS y
+`.git` no se ve en `Z:`, así que el ajuste queda como defensa inofensiva (`setup-entorno.ps1` lo
+aplica igual). Con un ADA anterior hay que correrla aunque nunca pienses usar git sobre `Z:` —
 alcanza con que algo lo haga sin que le pidas: la extensión de Git de VS Code con la carpeta abierta
 en la unidad virtual (autofetch, refresh en background), un `git status` de una sesión de Claude
 Code, cualquier GUI. WinFsp no implementa la apertura append-only (`FILE_APPEND_DATA` sin
@@ -70,7 +73,7 @@ Reconstruye el índice desde HEAD sin tocar el working tree (se pierde solo el s
 los cambios). Después `git fsck` para descartar objetos truncados; si aparecen objetos corruptos eso
 ya es re-clonar, no reparar.
 
-**Panel de git de VS Code (Source Control)**: si tenés una ventana de VS Code abierta sobre `Z:`, la
+**Panel de git de VS Code (Source Control)**, solo con ADA < 1.5.1: si tenés una ventana de VS Code abierta sobre `Z:`, la
 extensión de Git corre `git status` sola (al cambiar un archivo, al tomar foco) y escribe
 `.git/index` a través del VFS. El hook de Claude Code que bloquea git sobre `Z:` no la alcanza: es
 otro proceso. Hay que decirle a VS Code que ignore el repo visto por `Z:` (ver "Setup inicial",
@@ -114,7 +117,8 @@ siempre desde la carpeta real del clon, nunca desde `Z:` (aborta si la ruta cae 
 
 También completa `REPO_REAL_PATH` en `.env` y agrega `<MountPoint>\<Instancia>` a
 `git.ignoredRepositories` en los settings de usuario de VS Code (pasos 2 y 3 de abajo; deja respaldo
-en `settings.json.bak`).
+en `settings.json.bak`; solo necesario con ADA < 1.5.1, pero se aplica igual porque no hace daño).
+También avisa si el ADA instalado (`C:\jakemate\ADA_VFS\ada-release.json`) es anterior a 1.5.1.
 
 Para las migraciones de `jkmate-archive` revisa el login de sesión de `firebird-desarrollo`
 (`FIREBIRD_LOGIN_*`: avisa si falta, falla si hay solo una de las dos) y ClienteFlutterMigraciones:
@@ -172,8 +176,8 @@ reiniciar VS Code / Claude Code y probar los servers con `/mcp`.
      explícito sobre esa previsualización; con conflictos no ofrece la subida (se resuelven en la app).
      Detalle en `db-scripts/README.md`, "Trazabilidad y migración".
 
-3. **VS Code: que el panel de git ignore `Z:`** — obligatorio si alguna vez abrís VS Code sobre la
-   unidad virtual. `Ctrl+Shift+P` → "Preferences: Open User Settings (JSON)" y agregar la raíz del
+3. **VS Code: que el panel de git ignore `Z:`** — solo necesario con ADA < 1.5.1, si alguna vez
+   abrís VS Code sobre la unidad virtual (con 1.5.1 `.git` no se ve en `Z:`). `Ctrl+Shift+P` → "Preferences: Open User Settings (JSON)" y agregar la raíz del
    repo vista por `Z:` (la de tu instancia; con `\\` en JSON):
    ```json
    "git.ignoredRepositories": ["Z:\\DESARROLLO"]
