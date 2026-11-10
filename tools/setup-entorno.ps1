@@ -11,7 +11,7 @@
       es un clon con .git, git pull + npm install + npm run build), versión mínima
     - .env (DEV_INITIALS, REPO_REAL_PATH), registro de bases de clientes + hardlink en .config-local\
     - migraciones de jkmate-archive: login de sesión de firebird-desarrollo (FIREBIRD_LOGIN_*) y
-      ClienteFlutterMigraciones 1.2.0+ (CF_MIGRACIONES_EXE, CF_MIGRACIONES_CONEXION en .env)
+      ClienteFlutterMigraciones 1.3.0+ (CF_MIGRACIONES_EXE, CF_MIGRACIONES_CONEXION en .env)
     - git.ignoredRepositories en los settings de usuario de VS Code (el repo visto por la unidad
       virtual; solo necesario con ADA < 1.5.1, se aplica igual)
     - .mcp.json (jk3-<Instancia>, firebird-desarrollo, firebird-clientes) con los datos de
@@ -73,8 +73,9 @@ $RepoUrl = 'JKmate-Software/jk3-low-code'
 $McpFirebirdRepo = 'JKmate-Software/mcpFirebird'
 # 3.1.0: parámetro change de execute-query y login de sesión (trazabilidad de DDL para las migraciones).
 $McpFirebirdMinimo = [version]'3.1.0'
-# Modo consola --subir (con --dry-run), que usa jkmate-archive para subir la migración del change.
-$CfmMinimo = [version]'1.2.0'
+# Modo consola --subir (con --dry-run), que usa jkmate-archive para subir la migración del change, y
+# --pendientes (1.3.0), que usan jkmate-explore/propose/apply para avisar de migraciones sin aplicar.
+$CfmMinimo = [version]'1.3.0'
 $CfmRutaDefecto = Join-Path $env:LOCALAPPDATA 'Programs\Cliente de Migraciones\cliente_flutter_migraciones.exe'
 $Marketplace = 'Jk3PluginClaude'
 $MarketplaceRepo = 'JKmate-Software/Jk3-plugin-claude'
@@ -606,9 +607,9 @@ if (-not (Test-Path -LiteralPath $envPath)) {
         $vCfm = $null
         if ($vTexto -match '^(\d+\.\d+\.\d+)') { $vCfm = [version]$Matches[1] }
         if (-not $vCfm) {
-            Aviso "No pude leer la versión de $exeCfm`: se necesita $CfmMinimo o superior (modo consola --subir)."
+            Aviso "No pude leer la versión de $exeCfm`: se necesita $CfmMinimo o superior (modos consola --subir y --pendientes)."
         } elseif ($vCfm -lt $CfmMinimo) {
-            Aviso "ClienteFlutterMigraciones $vCfm es anterior a $CfmMinimo`: sin modo consola, jkmate-archive no puede subir la migración."
+            Aviso "ClienteFlutterMigraciones $vCfm es anterior a $CfmMinimo`: sin --pendientes los skills no avisan de migraciones sin aplicar (y antes de 1.2.0, jkmate-archive no puede subir la migración)."
         } else {
             Ok "ClienteFlutterMigraciones $vTexto ($exeCfm)"
             $script:CfmConfigurado = $true

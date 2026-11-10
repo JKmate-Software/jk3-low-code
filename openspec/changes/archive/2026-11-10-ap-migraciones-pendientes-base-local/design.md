@@ -61,6 +61,12 @@ cliente_flutter_migraciones.exe --pendientes --conexion=<nombre>
   proceso`); con filtro por tabla o SP, solo esos objetos.
 - Solo lectura: no abre lotes ni marca nada como informado; se puede correr con la GUI abierta.
 
+Contrato implementado (ClienteFlutterMigraciones 1.3.0, `docs/comandos-ejecucion.md`), verificado en
+la task 1.1: coincide con lo anterior y agrega `codigoSalida`, `usuario`, `advertencias` (p. ej.
+`procesos_no_informados`), `error` (`codigo`, `mensaje`, `etapa`) y `resumen.objetosCoincidentes`.
+`filtros` trae `codProcesos`, `tablas` y `sps`; `motivo` es `null` sin filtros. El código `1` incluye
+también errores de Firebird al leer la BD Cliente.
+
 ### D2. Invocación igual que en `jkmate-archive`
 
 `Start-Process -Wait -NoNewWindow -PassThru` con stdout/stderr redirigidos a archivos del scratchpad

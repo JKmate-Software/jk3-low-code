@@ -69,6 +69,16 @@ un cliente lo corre él a mano. Esa ejecución no mueve el archivo a `aplicados/
 
 ### 3.2 Confirmación explícita, una por grupo
 
+- **Migraciones pendientes, antes de mostrar el grupo**: consultá según
+  `_shared/migraciones-pendientes.md`, cada vez que vayas a pedir un ok (sin reutilizar resultados de
+  la sesión), con los SPs y tablas de los scripts del grupo y los procesos del change. Si hay
+  coincidentes, incluí en el mismo pedido de ok una **alerta destacada** con los filtros usados, cada
+  `codScript` y su objeto, y que aplicar esa migración después pisaría el cambio del change (o que el
+  cambio puede salir en conflicto de hash al archivar). El desarrollador puede dar el ok igual,
+  aplicar antes la migración desde la GUI de ClienteFlutterMigraciones o no confirmar. Sin
+  coincidentes pero con pendientes (`scriptsTotal > 0`), una línea con la cantidad total; al día, nada;
+  herramienta no disponible, una línea. La alerta no bloquea ni cambia qué se confirma ni cómo: todo lo
+  de abajo sigue igual. Sin scripts del change en `pendientes/`, no se consulta.
 - Mostrá todos los `.sql` del change en `pendientes/`, releídos del disco (no de memoria), completos y
   en el orden de las tasks, indicando que el destino es DESARROLLO y el modo (agente con
   `firebird-desarrollo` o manual).
