@@ -1,17 +1,49 @@
 #!/usr/bin/env node
 // Hook PreToolUse (Bash|PowerShell): bloquea git cuando opera a través de la unidad virtual Z:.
-// La capa de escritura de WinFsp corrompe archivos, y git reescribe .git/index aun en lecturas
-// (índice corrupto el 2026-10-13). Git va siempre con `git -C "<carpeta real>"`.
+// Con ADA-JK3-FS >= 1.5.1, .git no se ve en Z: y git falla con "not a git repository"; con un ADA
+// anterior, git reescribía .git/index a través del VFS (índice corrupto el 2026-10-13).
+// Git va siempre con `git -C "<carpeta real>"`.
 // Fail-open: ante cualquier error de parseo o excepción sale con 0.
 
 'use strict';
 
-const { segmentos, tokens } = require('./bloquear-append-vfs.js');
+// Separa por ; && || | y saltos de línea, respetando comillas.
+function segmentos(comando) {
+  const out = [];
+  let actual = '';
+  let comilla = null;
+  for (let i = 0; i < comando.length; i++) {
+    const c = comando[i];
+    if (comilla) {
+      actual += c;
+      if (c === comilla) comilla = null;
+      continue;
+    }
+    if (c === '"' || c === "'") { comilla = c; actual += c; continue; }
+    if (c === ';' || c === '\n' || c === '\r' || c === '|' || (c === '&' && comando[i + 1] === '&')) {
+      out.push(actual);
+      actual = '';
+      if ((c === '|' || c === '&') && comando[i + 1] === c) i++;
+      continue;
+    }
+    actual += c;
+  }
+  out.push(actual);
+  return out.map((s) => s.trim()).filter(Boolean);
+}
+
+// Tokeniza un segmento respetando comillas (las comillas se quitan del token).
+function tokens(segmento) {
+  const out = [];
+  const re = /"([^"]*)"|'([^']*)'|(\S+)/g;
+  let m;
+  while ((m = re.exec(segmento)) !== null) out.push(m[1] !== undefined ? m[1] : m[2] !== undefined ? m[2] : m[3]);
+  return out;
+}
 
 const MENSAJE = [
-  'BLOQUEADO: git a través de la unidad virtual Z: (WinFsp).',
-  'La capa de escritura de WinFsp corrompe archivos y git reescribe .git/index aunque solo se lea',
-  '(índice corrupto el 2026-10-13). Corré git contra la carpeta real del repo:',
+  'BLOQUEADO: git a través de la unidad virtual Z:.',
+  'Git va contra la carpeta real del repo (con ADA-JK3-FS >= 1.5.1, .git no existe en Z:):',
   '  git -C "<REPO_REAL_PATH de .env>" <comando>',
   'Si REPO_REAL_PATH no está en .env, pedile la carpeta al desarrollador; no la adivines.',
   'Detalle en CLAUDE.md, "Git — nunca a través de la unidad virtual".',

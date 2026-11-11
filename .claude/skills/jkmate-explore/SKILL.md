@@ -30,6 +30,14 @@ Si existe `docs/explorations/<ticket>-*-validacion.md` (de `jkmate-ticket-valida
 explorá la necesidad y la alternativa recomendada o confirmada, no el pedido literal. Si no existe,
 seguí sin él y no invoques `jkmate-ticket-validate`.
 
+## 2c. Migraciones pendientes en la base local
+
+Consultá los scripts del repositorio central pendientes de aplicar según
+`_shared/migraciones-pendientes.md`: una vez por invocación (aunque ya se haya consultado antes en la
+sesión), sin filtros salvo que el desarrollador haya indicado formulario, tablas o SPs. Si hay
+coincidentes, sumá el aviso al brief; si la base está al día, no lo menciones; si la herramienta no
+está disponible, una línea. No esperes respuesta: seguí con el paso 3.
+
 ## 3. Modo explore
 
 Invocá `openspec-explore` (Skill tool) con el brief como argumento y seguí su postura: pensar en voz

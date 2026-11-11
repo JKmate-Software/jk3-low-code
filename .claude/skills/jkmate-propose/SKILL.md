@@ -32,6 +32,11 @@ sumalo al brief: la propuesta resuelve la necesidad y la alternativa recomendada
 pedido literal, y las preguntas que sigan abiertas en "Pendiente" son ambigüedades de alcance (paso 7).
 Si no existe, seguí sin él y no invoques `jkmate-ticket-validate`.
 
+**Migraciones pendientes**: consultá sin filtros según `_shared/migraciones-pendientes.md`, aunque
+`jkmate-explore` ya lo haya hecho en la sesión (la base pudo cambiar). Si hay pendientes, mostrá el
+aviso junto al contexto de origen, sin esperar respuesta; si la base está al día, no lo menciones; si
+la herramienta no está disponible, una línea.
+
 ## 2. Nombre e invocación
 
 Si `.env` (raíz del repo, gitignorado; ver `.env.example`) define `DEV_INITIALS`, el change se llama
@@ -74,6 +79,14 @@ base o inserte datos:
 - No agregues una task de "ejecutar el script": ejecutarlo, con la confirmación del programador, es
   parte de `jkmate-apply`.
 
+## 4b. Pendientes que tocan el change
+
+Con los artifacts y los scripts ya escritos, consultá de nuevo según `_shared/migraciones-pendientes.md`
+con los filtros derivados del change (procesos de sus formularios; tablas y SPs de sus scripts en
+`pendientes/`; sin nada derivable, sin filtros). Guardá los coincidentes y los filtros usados para el
+Resultado (paso 8). Si el desarrollador corrige los filtros, repetí la consulta. Si no hay
+coincidentes (código `2`), el Resultado no agrega marcas.
+
 ## 5. Impacto de objetos existentes modificados (obligatorio si aplica)
 
 Si el change modifica (no crea) un SP, webservice, browser o reporte, corré `JKMT_DONDE_SE_USA` por
@@ -112,6 +125,10 @@ Al resumen de `openspec-propose` (sin recortarlo) sumale:
   aplicarlos.
 - Convenciones consultadas.
 - Consumidores agregados a `Impact` por `JKMT_DONDE_SE_USA`, destacando los de riesgo ALTO.
+- **Migraciones pendientes que tocan el change** (paso 4b, solo si hubo coincidentes): el aviso con los
+  filtros usados, cada `codScript` con sus objetos coincidentes y el total de pendientes, y la
+  recomendación de aplicarlos desde la GUI de ClienteFlutterMigraciones antes de implementar y de
+  revisar si el SQL propuesto parte de la versión vigente del objeto. Ofrecé corregir los filtros.
 - **git, solo esta propuesta**: ofrecé commitearla y subirla para que el equipo vea en qué está cada
   uno y quede respaldada, siguiendo `_shared/git-commit.md` (acción `proponer`). Rutas:
   `openspec/changes/<name>/`, los scripts de este change en `db-scripts/` y los `.md` de `docs/` de
