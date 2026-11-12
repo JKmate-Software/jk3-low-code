@@ -1,3 +1,4 @@
+**Tarea JKmate:** #6771 -- Corregir libres a fecha de corte en Inventario de Criptas por Jardines (PROC_GET_INVENTARIO_MANZANA)
 **Ticket JKmate:** #75347 -- Error en reporte de Inventario de criptas por jardines
 
 ## Why

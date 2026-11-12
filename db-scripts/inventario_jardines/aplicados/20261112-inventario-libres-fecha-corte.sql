@@ -1,3 +1,4 @@
+-- Change: rg-inventario-libres-fecha-corte | Task: 2.1 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-12
 -- Change OpenSpec: rg-inventario-libres-fecha-corte
 -- Ticket JKmate: #75347 -- Error en reporte de Inventario de criptas por jardines
 -- Tipo: destructivo sobre objeto existente (CREATE OR ALTER de PROC_GET_INVENTARIO_MANZANA).
