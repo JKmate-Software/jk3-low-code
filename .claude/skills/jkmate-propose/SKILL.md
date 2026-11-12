@@ -5,7 +5,8 @@ description: >-
   prefijo DEV_INITIALS en el nombre, trazabilidad con la tarea de desarrollador y/o el ticket de origen
   en proposal.md, SQL completo de cada task de BD en db-scripts/<Formulario>/pendientes/, impacto con
   riesgo vía JKMT_DONDE_SE_USA cuando se modifica un objeto existente, las convenciones de
-  convenciones-jkmate, y ofrece el commit y el push de solo esa propuesta. Usar ante "proponé un change", "armame la propuesta", un número de tarea para
+  convenciones-jkmate, un comentario técnico de inicio en la tarea y un mensaje para el cliente en el
+  ticket (se publica con ok), y ofrece el commit y el push de solo esa propuesta. Usar ante "proponé un change", "armame la propuesta", un número de tarea para
   proponer, o al pasar de una exploración a una propuesta formal, aunque no se nombre este skill.
 ---
 
@@ -116,11 +117,21 @@ podría solapar con lo pedido. Verificalo con evidencia (`AGENTS.md` del formula
 ambiguo reusar o crear, pausá y preguntá; no lo resuelvas con una nota ni con una task de "confirmar
 después".
 
+## 7b. Mensajes de inicio en la tarea y el ticket
+
+Solo si hay tarea y/o ticket (paso 1; el ticket puede venir del `NRO_TICKET` de la tarea) y los
+artifacts quedaron escritos. Seguí "Mensajes de inicio y cierre" de `_shared/tickets-y-tareas.md`
+(parte **Inicio**): el comentario técnico en la tarea se guarda sin preguntar; el mensaje público del
+ticket se muestra al desarrollador y se publica solo con su ok (o tras el ajuste que pida). Si este
+change ya tenía su mensaje de inicio (se está re-proponiendo), no lo dupliques.
+
 ## 8. Resultado
 
 Al resumen de `openspec-propose` (sin recortarlo) sumale:
 
 - Tarea y/o ticket agregados a `proposal.md`.
+- Mensajes de inicio (paso 7b): tarea comentada / ticket publicado, ajustado o no publicado / MCP no
+  disponible (con el texto para cargarlo a mano).
 - Scripts dejados en `pendientes/`, `rollback/` y `datos-prueba/`, aclarando que `jkmate-apply` va a pedir confirmación antes de
   aplicarlos.
 - Convenciones consultadas.
