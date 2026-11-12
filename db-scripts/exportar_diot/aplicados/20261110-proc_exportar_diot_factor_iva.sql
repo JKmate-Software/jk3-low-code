@@ -1,3 +1,4 @@
+-- Change: ap-diot-factor-iva-no-identificado | Task: 2.1 | Base: tepic | Modo: manual | Aplicado: 2026-11-10
 -- Change: ap-diot-factor-iva-no-identificado | Tarea 6690 | Ticket 73822
 -- Base destino: tepic (local, E:\Bases\JARDINESTEPIC20261013.fdb) - EXCEPCION a "solo DESARROLLO", ver design.md D1
 -- Destructivo: CREATE OR ALTER de PROC_EXPORTAR_DIOT existente. Respaldo: rollback/proc_exportar_diot_factor_iva-rollback.sql
