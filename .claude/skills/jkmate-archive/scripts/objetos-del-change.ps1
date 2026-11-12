@@ -13,6 +13,12 @@
   Uso:
     powershell -NoProfile -ExecutionPolicy Bypass -File .claude\skills\jkmate-archive\scripts\objetos-del-change.ps1 -Change <nombre-change>
 
+  Con -Archivos (lista separada por coma de rutas relativas a la raiz o absolutas) no busca en
+  aplicados/: parte exactamente esos archivos (p. ej. los de pendientes/ que referencia tasks.md;
+  _shared/migraciones-pendientes.md, filtros --tabla/--sp). -Change es opcional en ese caso. La
+  salida tiene la misma forma; "fecha" sale null salvo que el nombre empiece con AAAAMMDD-.
+    ... objetos-del-change.ps1 -Archivos db-scripts/LibroBanco/pendientes/x.sql,db-scripts/Y/pendientes/z.sql
+
   Salida (JSON por stdout):
     { "change", "fecha_desde" (la menor de los archivos, AAAA-MM-DD o null),
       "archivos": [ruta, ...],
@@ -22,13 +28,18 @@
   Exit code: 0 ok (aunque no haya archivos del change), 2 uso invalido o raiz del repo no encontrada.
 #>
 param(
-  [Parameter(Mandatory = $true)][string]$Change
+  [string]$Change,
+  [string[]]$Archivos
 )
 
 try { [Console]::OutputEncoding = New-Object Text.UTF8Encoding($false) } catch { }
 trap { Write-Output "ERROR: $_"; exit 2 }
 
-if ($Change -notmatch '^[a-z0-9]+(?:-[a-z0-9]+)*$') { Write-Output "ERROR: nombre de change invalido '$Change'"; exit 2 }
+# -Archivos llega como un solo string con comas cuando se invoca con -File
+$listaArchivos = @()
+if ($Archivos) { $listaArchivos = @($Archivos | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ }) }
+if ($listaArchivos.Count -eq 0 -and -not $Change) { Write-Output "ERROR: falta -Change o -Archivos"; exit 2 }
+if ($Change -and $Change -notmatch '^[a-z0-9]+(?:-[a-z0-9]+)*$') { Write-Output "ERROR: nombre de change invalido '$Change'"; exit 2 }
 
 # Raiz del repo: tres niveles arriba de .claude\skills\jkmate-archive\scripts
 $raiz = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..\..')).Path
@@ -72,10 +83,18 @@ $reglas = @(
   @{ re = "^$verbo\s+(PROCEDURE|TABLE|TRIGGER|VIEW|EXCEPTION|DOMAIN|FUNCTION|PACKAGE)\s+$id"; tipo = $null }
 )
 
-$archivos = @(Get-ChildItem -Path $dbScripts -Filter '*.sql' -Recurse -File |
-  Where-Object { $_.Directory.Name -eq 'aplicados' -and $_.Directory.Parent.Parent.FullName -eq (Get-Item $dbScripts).FullName } |
-  Where-Object { (Get-PrimeraLinea $_.FullName) -match $patronEncabezado } |
-  Sort-Object Name)
+if ($listaArchivos.Count -gt 0) {
+  $sqls = @(foreach ($a in $listaArchivos) {
+    $ruta = if ([IO.Path]::IsPathRooted($a)) { $a } else { Join-Path $raiz $a }
+    if (-not (Test-Path $ruta -PathType Leaf)) { Write-Output "ERROR: no existe el archivo '$a'"; exit 2 }
+    Get-Item $ruta
+  })
+} else {
+  $sqls = @(Get-ChildItem -Path $dbScripts -Filter '*.sql' -Recurse -File |
+    Where-Object { $_.Directory.Name -eq 'aplicados' -and $_.Directory.Parent.Parent.FullName -eq (Get-Item $dbScripts).FullName } |
+    Where-Object { (Get-PrimeraLinea $_.FullName) -match $patronEncabezado } |
+    Sort-Object Name)
+}
 
 $objetos = New-Object System.Collections.Generic.List[object]
 $sinObjeto = New-Object System.Collections.Generic.List[object]
@@ -84,7 +103,7 @@ $vistos = @{}
 $fechas = New-Object System.Collections.Generic.List[string]
 $rutas = New-Object System.Collections.Generic.List[string]
 
-foreach ($f in $archivos) {
+foreach ($f in $sqls) {
   $rel = $f.FullName.Substring($raiz.Length).TrimStart('\') -replace '\\', '/'
   $rutas.Add($rel)
   $fecha = $null

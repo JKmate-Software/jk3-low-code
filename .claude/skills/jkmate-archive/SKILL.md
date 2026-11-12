@@ -3,8 +3,8 @@ name: jkmate-archive
 description: >-
   Archiva un change de OpenSpec ya implementado en este repo JKmate: corre openspec-sync-specs y
   después openspec-archive-change en un solo flujo, avisa si quedan scripts en
-  db-scripts/<Formulario>/pendientes/ sin aplicar, ofrece comentar o editar la tarea y comentar o
-  cerrar el ticket asociados en proposal.md, ofrece adoptar y subir al repositorio central de
+  db-scripts/<Formulario>/pendientes/ sin aplicar, deja un comentario técnico de cierre en la tarea
+  asociada en proposal.md y propone un mensaje para el cliente en el ticket (se publica con ok), ofrece adoptar y subir al repositorio central de
   migraciones los DDL que el change aplicó en DESARROLLO (ClienteFlutterMigraciones, con
   previsualización), y ofrece el commit y el push de solo ese change, siempre con confirmación. Usar ante "archivá / cerrá /
   dá por terminado el change", aunque no se nombre este skill.
@@ -49,14 +49,18 @@ re-verificación y que maneje con el usuario cualquier artifact o task incomplet
 
 ## 6. Cerrar el loop con la tarea y el ticket
 
-Solo si hay tarea o ticket y el archive terminó bien. Preguntá qué hacer y usá "Acciones sobre tareas
-y tickets" de `_shared/tickets-y-tareas.md`:
+Solo si hay tarea o ticket y el archive terminó bien. Seguí "Mensajes de inicio y cierre" de
+`_shared/tickets-y-tareas.md` (parte **Cierre**), redactando a partir del change archivado
+(proposal, specs, tasks, scripts aplicados):
 
-- **Tarea:** comentar que el change quedó implementado y archivado, o editarla. Marcarla como
-  terminada no tiene tool: queda manual.
-- **Ticket:** comentarlo, cambiarle el estado, ambas cosas o nada.
+- **Tarea:** el comentario técnico de cierre se guarda sin preguntar. Si el paso 7 sube una
+  migración, comentá después de él para incluir el `codScript`. Marcarla como terminada no tiene
+  tool: queda manual.
+- **Ticket:** mostrá el mensaje público (≤ 2000 caracteres) y publicalo solo con ok o tras el ajuste
+  que pida el desarrollador. Junto con ese pedido, ofrecé cambiarle el estado (código con
+  `listar_resultados_reclamo`, va en la misma llamada); si no lo quiere, solo el mensaje.
 
-Si el usuario no quiere tocarlos, no insistas.
+Editar la tarea (`editar_tarea`) sigue siendo una acción aparte, solo a pedido y con confirmación.
 
 ## 7. Migración
 
@@ -83,10 +87,16 @@ pendientes para subirlas después).
           A.CLIENT_PROCESS, A.COD_USUARIO_DB, U.ALIAS, A.CURRENT_USER_NAME
    FROM DB_AUDITORIA_CAMBIOS A LEFT JOIN DB_USUARIOS U ON U.COD_USUARIO_DB = A.COD_USUARIO_DB
    WHERE A.COD_MIGRACION IS NULL AND A.NOMBRE_CHANGE IS NULL AND A.FECHA >= ?
+     AND NOT EXISTS (SELECT 1 FROM DB_AUDITORIA_CAMBIOS C
+                     WHERE C.COD_MIGRACION IS NULL AND C.NOMBRE_CHANGE = ?
+                       AND C.TIPO_OBJETO = A.TIPO_OBJETO AND C.NOMBRE_OBJETO = A.NOMBRE_OBJETO)
      AND ((A.TIPO_OBJETO = ? AND A.NOMBRE_OBJETO = ?) OR (...))
    ORDER BY A.FECHA
    ```
-   con `params: ["<fecha_desde>", "<tipo1>", "<nombre1>", ...]`.
+   con `params: ["<fecha_desde>", "<name>", "<tipo1>", "<nombre1>", ...]`. El `NOT EXISTS` deja
+   afuera los objetos que ya tienen alguna fila pendiente con el change: RN-01 suma sus filas sin
+   change al lote igual, así que preguntar por ellas no cambia nada (aparecen en la previsualización
+   como arrastradas).
 
 Si pendientes y candidatas dan 0, **no menciones el paso** y seguí con el Resultado.
 
@@ -121,22 +131,10 @@ quedaron adoptadas, y seguí con 7.3 con lo que haya. Es la única escritura sob
    (webservice del repositorio, SQL directo...).
 2. **Descripción**: `Change <name>`, más `| Tarea JKmate #<n>` y `| Ticket JKmate #<n>` según las líneas
    de trazabilidad leídas en el paso 2 (sin ellas, solo el change). Sin comillas dobles adentro.
-3. **Procesos** (`COD_PROCESO_SISTEMA` de los formularios del change):
-   - **Formularios**: el primer tramo de cada `openspec/specs/...` que vino del change archivado
-     (`openspec/changes/archive/<fecha>-<name>/specs/<formulario>/...`), más las carpetas
-     `db-scripts/<Formulario>/` de los `archivo` que devolvió `objetos-del-change.ps1` (7.1). Sin
-     duplicados (sin distinguir mayúsculas). Se excluyen `flujo-agente` y cualquier tramo que no sea un
-     formulario (p. ej. una carpeta de `db-scripts/` con nombre de procedure).
-   - **Código de cada uno**, en este orden:
-     1. Carpeta montada `JK3-ADA/Forms/<cod>-<nombre>/` cuyo `<nombre>` coincide sin distinguir
-        mayúsculas (Glob `JK3-ADA/Forms/*-<nombre>`): `<cod>` es el código.
-     2. Si no está montada: `SELECT COD_PROCESO_SISTEMA, PROCESO, NOMBRE FROM PROCESOS_SISTEMAS WHERE
-        UPPER(PROCESO) = UPPER(?)` con `params: ["abm/<nombre>"]` por `firebird-desarrollo` (sin
-        `change`).
-     3. Sin resultado o con más de uno: queda **sin resolver**. Se avisa en la previsualización y no
-        bloquea la subida.
-   - No se valida contra el repositorio central: el código es el mismo en todas las instancias.
-   - Sin formularios (p. ej. solo `flujo-agente`): no se pasa `--cod-proceso` ni se mencionan procesos.
+3. **Procesos** (`COD_PROCESO_SISTEMA` de los formularios del change): según
+   `_shared/procesos-del-change.md`, con los specs del change archivado y las carpetas de los
+   `archivo` que devolvió `objetos-del-change.ps1` (7.1). Los sin resolver se avisan en la
+   previsualización y no bloquean la subida.
 4. **Invocación** (el exe es una app de ventana: usá `Start-Process` para esperar y capturar stdout,
    con los archivos en el scratchpad):
    ```powershell
@@ -165,7 +163,13 @@ quedaron adoptadas, y seguí con 7.3 con lo que haya. Es la única escritura sob
 6. **Mostrar**: las `filas` agrupadas por objeto (`tipoObjeto` + `nombreObjeto`), con
    `codAuditoria` y origen. Las de `origen: "arrastrada_rn01"` van marcadas como arrastradas por RN-01
    (todas las filas pendientes de un objeto suben juntas) con su `nombreChange` (o "sin change"),
-   porque son de otro change o sin etiqueta. Después, los procesos: cada formulario con su código y de
+   porque son de otro change o sin etiqueta. Debajo, las **consolidadas**: la herramienta deja en
+   `filas` solo el último estado de cada objeto, y las filas anteriores viajan igual (al subir quedan
+   con `OMITIDO_OPTIMIZACION = 1`). Consultá
+   `SELECT COD_AUDITORIA, FECHA, EVENTO, TIPO_OBJETO, NOMBRE_OBJETO FROM DB_AUDITORIA_CAMBIOS WHERE COD_MIGRACION IS NULL AND NOMBRE_CHANGE = ? ORDER BY FECHA`
+   con `params: ["<name>"]` (sin `change`) y listá las que no figuran en `filas` como "consolidadas en
+   el último estado del objeto", para que no parezcan excluidas. Si no hay, no las menciones.
+   Después, los procesos: cada formulario con su código y de
    dónde salió (carpeta montada o `PROCESOS_SISTEMAS`), los sin resolver marcados como tales, y
    confirmá que `codProcesos` del JSON trae los mismos códigos. Cerrá con `resumen` (incluidas, por
    filtro, arrastradas, conflictos) y el usuario (`usuario.alias`). Mencioná las `advertencias` si hay.
@@ -193,8 +197,8 @@ quedaron adoptadas, y seguí con 7.3 con lo que haya. Es la única escritura sob
 ## 8. Resultado
 
 Al resumen de `openspec-archive-change` (sin recortarlo) sumale el aviso de SQL pendiente o de rollback faltante, si hubo, y
-qué se hizo con la tarea y el ticket (comentado / editado / estado cambiado / sin acción / MCP no
-disponible). Si el paso 7 corrió, sumá la migración: filas adoptadas (`COD_AUDITORIA`), y subida con
+qué se hizo con la tarea y el ticket (tarea comentada / ticket publicado, ajustado o no publicado /
+estado cambiado / MCP no disponible, con el texto para cargarlo a mano). Si el paso 7 corrió, sumá la migración: filas adoptadas (`COD_AUDITORIA`), y subida con
 su `codScript`, o no subida y por qué (declinada, sin cambios, conflictos, herramienta no
 disponible o error, con las filas pendientes con su change). Si el change no tenía DDL, no lo
 menciones.

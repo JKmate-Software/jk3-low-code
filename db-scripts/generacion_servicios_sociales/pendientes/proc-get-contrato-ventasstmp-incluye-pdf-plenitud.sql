@@ -1,10 +1,15 @@
--- Change: rg-contrato-plenitud-incluye-pdf | Ticket #75202 | Task: 2.1
+-- Change: rg-contrato-plenitud-incluye-pdf | Ticket #75202 | Task: 2.2
 -- Base destino: PLENITUD (lo aplica el desarrollador a mano: primero plenitud-test, despues produccion).
 --   NO aplicar en DESARROLLO: alli PROC_GET_CONTRATO_VENTASSTMP es otra version.
--- Cambio: INCLUYE_PDF = 'X' si el plan principal (CONFIG_CUOTA_PER_CLI_TEMP.COD_PLAN_SERVICIO) o algun
---   adicional (CONFIG_CLIENTE_SERV_ADIC_TEMP) tiene PLAN_SERVICIOS_SOCIALES.ABREVIATURA que contiene 'PDF'.
---   Resto del cuerpo identico a la version de plenitud-test del 2026-11-04.
--- Rollback: rollback/proc-get-contrato-ventasstmp-incluye-pdf-plenitud-rollback.sql
+-- Cambio 1: INCLUYE_PDF = 'X' si el plan principal (CONFIG_CUOTA_PER_CLI_TEMP.COD_PLAN_SERVICIO) o algun
+--   adicional de la solicitud (CONFIG_CUO_PER_SERV_ADIC_TEMP) o de un integrante (CONFIG_CLIENTE_SERV_ADIC_TEMP)
+--   tiene PLAN_SERVICIOS_SOCIALES.ABREVIATURA que contiene 'PDF'.
+--   Version 2 (2026-11-04): agrega CONFIG_CUO_PER_SERV_ADIC_TEMP; reemplaza la version 1 ya aplicada en plenitud-test.
+-- Cambio 2 (version 3, 2026-11-11): el FOR SELECT principal devuelve un unico titular, priorizando el vigente
+--   (FIRST 1 ... ORDER BY IIF(CP.FECHA_SALIDA IS NULL, 0, 1), CP.FECHA_SALIDA DESC). Caso: contrato 394434 con
+--   cambio de titular (pedido de Diego Quintana).
+--   Resto del cuerpo identico a la version 2 vigente en plenitud-test / plenitud-or-test al 2026-11-11.
+-- Rollback: rollback/proc-get-contrato-ventasstmp-incluye-pdf-plenitud-rollback.sql (version 2)
 
 SET TERM ^ ;
 
@@ -83,7 +88,8 @@ AS
   Nombre: PROC_GET_CONTRATO_VENTASSTMP
   Descripcion: datos del contrato de una solicitud de servicios sociales en tablas temporales
     (webservice ws_crm_mostrar_datos_contrato_tmp; reporte ReportePedidoPlenitud, entre otros).
-  Ultima modificacion: 2026-11-04 - rg - INCLUYE_PDF por ABREVIATURA del plan principal o adicional (ticket #75202).
+  Ultima modificacion: 2026-11-11 - rg - un unico titular, priorizando el vigente (FECHA_SALIDA nula).
+    2026-11-04 - rg - INCLUYE_PDF por ABREVIATURA del plan principal o adicional (ticket #75202).
 */
 DECLARE VARIABLE COD_PLAN_SS INTEGER;
 DECLARE VARIABLE PLAN_SS VARCHAR(100);
@@ -102,8 +108,9 @@ BEGIN
 
   COD_CONFIGURACION_RET = :COD_CONFIGURACION;
 
+  -- Un unico titular: el vigente (FECHA_SALIDA nula) o, si no hay, el de salida mas reciente.
   FOR
-    SELECT COALESCE(CL.COD_CLIENTE, PCL.COD_CLIENTE),
+    SELECT FIRST 1 COALESCE(CL.COD_CLIENTE, PCL.COD_CLIENTE),
               TRIM(COALESCE(CL.NOMBRE_SOLO, PCL.NOMBRE, '')) || ' ' ||
               TRIM(COALESCE(CL.NOMBRE_SOLO_DOS, PCL.NOMBRE_SOLO_DOS, '')) || ' ' ||
               TRIM(COALESCE(CL.APELLIDO_SOLO, PCL.APELLIDO, '')) || ' ' ||
@@ -177,6 +184,7 @@ BEGIN
     LEFT JOIN SUCURSALES SS ON SS.COD_SUCURSAL = CC.COD_SUCURSAL
     WHERE CC.COD_CONFIGURACION = :COD_CONFIGURACION
     AND (SELECT CA.PARENTESCO FROM CAT_AFILIADO CA WHERE CA.COD_CATEGORIA = COALESCE(CP.COD_CATEGORIA_AFILIADO, PCL.COD_CATEGORIA_AFILIADO)) = 'Titular'
+    ORDER BY IIF(CP.FECHA_SALIDA IS NULL, 0, 1), CP.FECHA_SALIDA DESC
     INTO :COD_CLIENTE, :CLIENTE, :CATEGORIA,:TIPO_DOCUMENTO, :NRO_DOCUMENTO,:EMAIL, :TELEFONO, :CARACTERISTICA_MOVIL, :TELEFONO_MOVIL, :FIRMANTE, :FIRMA,
          :OBSERVACIONES, :IMPORTE, :VENDEDOR,:COD_VENDEDOR, :ESTADO_DEUDA, :COD_CONTRATO_SS, :COD_MEDIO_COBRO
          ,:TIENE_MEDIO_COBRO  ,:DIRECCION_TITULAR
@@ -275,13 +283,18 @@ BEGIN
 
 
 
-    -- INCLUYE_PDF: plan PDF (ABREVIATURA contiene 'PDF') como plan principal o como adicional.
+    -- INCLUYE_PDF: plan PDF (ABREVIATURA contiene 'PDF') como plan principal, adicional de la solicitud o de un integrante.
     INCLUYE_PDF = NULL;
     IF (EXISTS (SELECT 1
                 FROM CONFIG_CUOTA_PER_CLI_TEMP C
                 INNER JOIN PLAN_SERVICIOS_SOCIALES PS ON PS.COD_PLAN_SERVICIO_SOCIAL = C.COD_PLAN_SERVICIO
                 WHERE C.COD_CONFIGURACION = :COD_CONFIGURACION
                 AND PS.ABREVIATURA CONTAINING 'PDF')
+        OR EXISTS (SELECT 1
+                   FROM CONFIG_CUO_PER_SERV_ADIC_TEMP AS2
+                   INNER JOIN PLAN_SERVICIOS_SOCIALES PS ON PS.COD_PLAN_SERVICIO_SOCIAL = AS2.COD_PLAN_SERVICIO_SOCIAL
+                   WHERE AS2.COD_CONFIGURACION = :COD_CONFIGURACION
+                   AND PS.ABREVIATURA CONTAINING 'PDF')
         OR EXISTS (SELECT 1
                    FROM CONFIG_CLIENTE_SERV_ADIC_TEMP AD
                    INNER JOIN PLAN_SERVICIOS_SOCIALES PS ON PS.COD_PLAN_SERVICIO_SOCIAL = AD.COD_PLAN_SERVICIO_SOCIAL

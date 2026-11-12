@@ -124,7 +124,7 @@ Para las migraciones de `jkmate-archive` revisa el login de sesión de `firebird
 (`FIREBIRD_LOGIN_*`: avisa si falta, falla si hay solo una de las dos) y ClienteFlutterMigraciones:
 si `CF_MIGRACIONES_EXE` está vacío y la app está instalada en la ruta por defecto
 (`%LOCALAPPDATA%\Programs\Cliente de Migraciones\cliente_flutter_migraciones.exe`), ofrece
-completarlo; controla que la versión sea 1.2.0 o superior y que `CF_MIGRACIONES_CONEXION` no esté
+completarlo; controla que la versión sea 1.3.0 o superior y que `CF_MIGRACIONES_CONEXION` no esté
 vacío. La clave de login y la sesión de la app no las toca.
 
 Queda a mano: instalar ADA/WinFsp y dar de alta la instancia en `appsettings.json`, autorizar
@@ -163,7 +163,7 @@ reiniciar VS Code / Claude Code y probar los servers con `/mcp`.
      variable de entorno de usuario con el mismo nombre, que gana sobre `.env`), nunca en un archivo
      versionado.
    - `CF_MIGRACIONES_EXE` y `CF_MIGRACIONES_CONEXION`: ruta del ejecutable de
-     ClienteFlutterMigraciones (1.2.0 o superior, con modo `--subir`) y nombre de la conexión
+     ClienteFlutterMigraciones (1.3.0 o superior, con los modos `--subir` y `--pendientes`) y nombre de la conexión
      Cliente que apunta a DESARROLLO en esa app. Los usa `jkmate-archive` para subir la migración del
      change al archivarlo. Requiere una sesión guardada en la app (modo Individual). Sin esto,
      `jkmate-archive` archiva igual y avisa que la migración queda para subir a mano.
@@ -175,6 +175,14 @@ reiniciar VS Code / Claude Code y probar los servers con `/mcp`.
      conflictos de hash y los códigos de proceso de los formularios del change. Sube solo con tu ok
      explícito sobre esa previsualización; con conflictos no ofrece la subida (se resuelven en la app).
      Detalle en `db-scripts/README.md`, "Trazabilidad y migración".
+
+     Migraciones pendientes en la base local: `jkmate-explore`, `jkmate-propose` y `jkmate-apply`
+     corren la app en modo `--pendientes` (solo lectura) para avisar si el repositorio central tiene
+     scripts sin aplicar en tu base, filtrados por los procesos, tablas y SPs del change cuando hay
+     uno. Usa las mismas dos variables y la misma sesión que `--subir`, sin variables nuevas, y
+     requiere ClienteFlutterMigraciones **1.3.0 o superior** (con una versión anterior los skills
+     avisan en una línea y siguen). Los pendientes se aplican desde la GUI ("Aplicar a esta base"),
+     nunca desde un skill. Detalle en `.claude/skills/_shared/migraciones-pendientes.md`.
 
 3. **VS Code: que el panel de git ignore `Z:`** — solo necesario con ADA < 1.5.1, si alguna vez
    abrís VS Code sobre la unidad virtual (con 1.5.1 `.git` no se ve en `Z:`). `Ctrl+Shift+P` → "Preferences: Open User Settings (JSON)" y agregar la raíz del
