@@ -25,7 +25,7 @@ Estado de la BD en DESARROLLO (verificado 2026-11-12):
 
 **Goals:**
 - Un único formulario no-ABM (sin `NOMBRE_TABLA`) que cubre alta y modificación.
-- Reusar los SPs existentes; un solo SP nuevo (combo de entidades).
+- Reusar los SPs existentes, sin SPs nuevos.
 
 **Non-Goals:**
 - Tocar `PROC_INS_PRESENTACION_FACT` (Sebastian) ni el reporte de impresión (change aparte).
@@ -44,13 +44,17 @@ Todos SELECT AJAX (17) con `DATASET` a SP (CTRL-01, BD-01), eventos con `onSelec
 
 | Control | SP | Parámetros |
 |---|---|---|
-| Entidad | `PROC_GET_ENTIDADES_PRES_FACT` (nuevo) | — |
+| Entidad | SQL directo: `SELECT CL.NOMBRE, CL.COD_CLIENTE FROM CLIENTES CL INNER JOIN ENTIDADES E ON E.COD_CLIENTE = CL.COD_CLIENTE ORDER BY CL.NOMBRE` (valor `COD_CLIENTE`) | — |
 | Tipo comprobante | `PROC_GET_TIPO_COMP_X_TCUSUMOD` | `PTIPO_COMPROBANTE='Remito Presentación Fac.'`, `PCOD_USUARIO`, `PMODULO` |
 | Talonario | `PROC_GET_TALONARIOS_ACT_X_TC` | `COD_TIPO_COMPROBANTE` |
 
-`PROC_GET_ENTIDADES_CLIENTES` no sirve: devuelve `COD_ENTIDAD` y no `COD_CLIENTE`, que es la clave
-de `PROC_GET_FACTURAS_A_PRESENTAR`, del browser y de `PROC_INS_PRESENTACION_FACT`. El SP nuevo
-devuelve ambos (`COD_CLIENTE` como valor, `COD_ENTIDAD` para `PCOD_ENTIDAD`). El valor de `PMODULO`
+El combo de entidades usa la consulta del documento de Sebastian directamente en el `DATASET`:
+excepción a CTRL-01 y BD-01 por decisión del desarrollador. Alternativas descartadas:
+`PROC_GET_ENTIDADES_CLIENTES` (devuelve `COD_ENTIDAD` y no `COD_CLIENTE`, que es la clave de
+`PROC_GET_FACTURAS_A_PRESENTAR`, del browser y de `PROC_INS_PRESENTACION_FACT`) y un SP nuevo. Como
+la consulta no trae `COD_ENTIDAD`, `PCOD_ENTIDAD` de `PROC_GET_FACTURAS_A_PRESENTAR` se envía vacío
+(el SP no lo usa). Entidad, tipo de comprobante y talonario son SELECT AJAX (17); el selector de modo
+(D1) y la columna Motivo Rechazo (D3) no cambian. El valor de `PMODULO`
 y que `PROC_GET_TIPO_COMP_X_TCUSUMOD` equivalga a `TIPOS_COMP_USUARIOS_ASIG` de escritorio se
 verifica al implementar (task 2.2).
 

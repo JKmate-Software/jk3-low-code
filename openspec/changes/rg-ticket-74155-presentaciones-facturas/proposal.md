@@ -1,3 +1,4 @@
+**Tarea JKmate:** #6779 -- Desarrollar formulario web Presentaciones de Facturas (alta y rechazos)
 **Ticket JKmate:** #74155 -- FACTURACION EN EMPRESA FLORES PRESENTADO O NO PRES
 
 ## Why
@@ -25,8 +26,8 @@ alcanza. Escritorio lo resolvía con `PresentacionesFacturas_Altas` y
   `PROC_INS_PRESENTACION_FACT` / `PROC_UPD_PRESENTACION_FACT` con ese filtro (definido por
   Sebastian Flores).
 - Exportar a Excel la grilla visible de facturas.
-- SP nuevo `PROC_GET_ENTIDADES_PRES_FACT` para el combo de entidades (devuelve `COD_CLIENTE`, que
-  es la clave que usan el resto de los SPs).
+- Combo de entidades con la consulta del documento de Sebastian (`CLIENTES` INNER JOIN `ENTIDADES`,
+  por nombre) en el `DATASET` del SELECT AJAX.
 
 **Fuera de alcance:**
 - Reporte de impresión de la presentación (`TQRComprobPresentacionFactura` en escritorio): se
@@ -56,11 +57,10 @@ _Ninguna._
   `crear_evento_formulario`/`crear_evento_control`, `crear_browser` + `agregar_columna_salida_browser`
   + `agregar_parametro_entrada_browser`, `linkear_browser_formulario`,
   `crear_webservice_desde_procedure`, `compilar_y_previsualizar`.
-- **BD:** sin cambios de esquema. Un SP nuevo: `PROC_GET_ENTIDADES_PRES_FACT`
-  (`db-scripts/presentaciones_facturas/pendientes/proc_get_entidades_pres_fact.sql`). No se modifica
-  ningún objeto existente desde este change (`PROC_INS_PRESENTACION_FACT` lo corrige Sebastian).
+- **BD:** sin cambios de esquema ni objetos nuevos de BD. No se modifica ningún objeto existente
+  desde este change (`PROC_INS_PRESENTACION_FACT` lo corrige Sebastian).
 - **Dependencias nuevas a declarar en `dependencias.json`:**
-  - Webservices: `PROC_GET_ENTIDADES_PRES_FACT`, `PROC_GET_TIPO_COMP_X_TCUSUMOD`,
+  - Webservices: `PROC_GET_TIPO_COMP_X_TCUSUMOD`,
     `PROC_GET_TALONARIOS_ACT_X_TC`, `PROC_GET_MOTIVOS_RECHAZOS`, `PROC_GET_FACTURAS_A_PRESENTAR`,
     `PROC_GET_FACTURAS_PRESENTADAS`, `PROC_GENERAR_FILTRO`, `PROC_INS_TABLA_TEMP_FILCOMP_ADC`,
     `PROC_INS_TABLA_TEMP_FILCOAD_CL1`, `PROC_INS_PRESENTACION_FACT`, `PROC_UPD_PRESENTACION_FACT`.
