@@ -1,3 +1,4 @@
+-- Change: ap-tarea-6768-nc-descuento-prorrateo-conceptos | Task: 1.3 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-12
 -- Change: ap-tarea-6768-nc-descuento-prorrateo-conceptos
 -- PROC_INSERT_DETCOMP_DESC_XDETFI: copia textual de tepic-prod al 2026-11-11 (encabezado armado desde
 -- RDB$PROCEDURE_PARAMETERS de tepic-prod; cuerpo = RDB$PROCEDURE_SOURCE sin cambios).

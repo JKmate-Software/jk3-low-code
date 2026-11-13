@@ -1,3 +1,4 @@
+-- Change: ap-tarea-6768-nc-descuento-prorrateo-conceptos | Task: 2.1 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-12
 -- Change: ap-tarea-6768-nc-descuento-prorrateo-conceptos
 -- PROC_PROCESAR_PAGOS_YF_NCCUOTA: copia textual de tepic-prod al 2026-11-11 (cuerpo = RDB$PROCEDURE_SOURCE
 -- sin cambios). Firma idéntica a la de DESARROLLO (verificada con RDB$PROCEDURE_PARAMETERS de tepic-prod).

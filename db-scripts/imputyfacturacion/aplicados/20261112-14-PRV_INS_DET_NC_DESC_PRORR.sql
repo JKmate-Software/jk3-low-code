@@ -1,3 +1,4 @@
+-- Change: ap-tarea-6768-nc-descuento-prorrateo-conceptos | Task: 3.1 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-12
 -- Change: ap-tarea-6768-nc-descuento-prorrateo-conceptos (Tarea JKmate #6768) | Task 3.1
 -- Objetos NUEVOS:
 --   * excepcion EX_NC_DESC_SIN_CONCEPTOS

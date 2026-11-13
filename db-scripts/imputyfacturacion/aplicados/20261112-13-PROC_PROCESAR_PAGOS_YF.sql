@@ -1,15 +1,13 @@
--- Change: ap-tarea-6768-nc-descuento-prorrateo-conceptos (Tarea JKmate #6768) | Task 3.5
--- PROC_PROCESAR_PAGOS_YF: parte del script 13 (version vigente + COD_PROPUESTA_CUOTAS restaurado). Misma firma.
--- Cambios:
---   * flag DESCUENTO_EN_NC = 1 si GENERA_NOTA_CRED = 1 y no hay PRJ_PARQUES_DE_CHILE
---   * IMPORTE_FACTURAR suma CANCELA + DESCUENTO cuando el descuento va en la NC (la factura sale por el bruto)
---   * el bloque de NC (PROC_PROCESAR_PAGOS_YF_GENNC) pasa de antes de la ND a despues de la factura y antes de
---     los cargos; recibe la factura de la corrida, el flag y COD_PROPUESTA_CUOTAS; si no genero NC,
---     NOTA_CREDITO = 0
---   * PROC_PROCESAR_PAGOS_YF_DET_COMP recibe el flag (no mete el descuento en la factura)
---   * DESCUENTO = 0 del pago imputado tambien para cuotas facturadas en la corrida con descuento en la NC
--- Requiere aplicados 15 (DET_COMP con 12 parametros) y 17 (GENNC con 24 parametros).
--- Estado previo = script 13 (para volver, reaplicar el 13).
+-- Change: ap-tarea-6768-nc-descuento-prorrateo-conceptos | Task: 2.2 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-12
+-- Change: ap-tarea-6768-nc-descuento-prorrateo-conceptos (Tarea JKmate #6768) | Task 2.2
+-- Punto de partida: versión vigente en DESARROLLO (extract_ddl 2026-11-11), idéntica a tepic-prod por HASH.
+-- Misma firma. Único cambio: se restaura el bloque que calcula COD_PROPUESTA_CUOTAS (copiado de
+-- aplicados/20260922-movimiento-fondo-propuesta.sql), que se perdió en una modificación posterior hecha
+-- fuera de db-scripts/ (la que agregó PRJ_PLENITUD / FECHA_RENDICION). Sin él, la variable llegaba en NULL
+-- a MOVIMIENTOS_FONDOS.COD_PROPUESTA, al comprobante de imputación y a PROC_CREAR_FACT_DE_TALON_TRANS.
+-- El encabezado de comentario del procedure ya tiene las dos entradas del 2026-09-22, así que este script
+-- reemplaza a pendientes/encabezado-procesar-pagos-yf.sql (se descarta, task 2.3).
+-- Rollback: rollback\13-PROC_PROCESAR_PAGOS_YF-rollback.sql
 
 SET TERM ^ ;
 
@@ -128,11 +126,7 @@ AS
        COMPROBANTES.COD_PROPUESTA del comprobante de imputacion asociado a ese movimiento,
        emita o no factura la corrida (ver design.md, Decision 4).
      Ultima modificacion: 2026-11-12 -- change ap-tarea-6768-nc-descuento-prorrateo-conceptos,
-       se restaura el calculo de COD_PROPUESTA_CUOTAS que se habia perdido.
-     Ultima modificacion: 2026-11-12 -- mismo change, segundo script: la factura se emite ANTES de la NC
-       por descuento (la NC reparte el descuento entre los conceptos de la factura de origen). Flag
-       DESCUENTO_EN_NC (GENERA_NOTA_CRED = 1 sin PRJ_PARQUES_DE_CHILE): la factura sale sin el descuento y
-       la NC lo lleva; el pago imputado queda con DESCUENTO = 0. La NC usa COD_PROPUESTA_CUOTAS. */
+       se restaura el calculo de COD_PROPUESTA_CUOTAS que se habia perdido. */
 DECLARE VARIABLE MONTO_REND DOUBLE PRECISION ;
 DECLARE VARIABLE COD_TALONARIO_EMISIONR INTEGER;
 DECLARE VARIABLE NRO_COMPROBANTE_EMISIONR VARCHAR(15);
@@ -161,9 +155,6 @@ DECLARE VARIABLE COD_PROPUESTA_CUOTAS INTEGER;
 DECLARE VARIABLE CANT_PROPUESTAS_CUOTAS INTEGER;
 
 DECLARE VARIABLE USA_FECHA_MOV_COMO_RENDICION SMALLINT;
-
-/* change ap-tarea-6768-nc-descuento-prorrateo-conceptos */
-DECLARE VARIABLE DESCUENTO_EN_NC SMALLINT;
 BEGIN
   PASO=0;
   ERROR=NULL;
@@ -179,13 +170,6 @@ BEGIN
   USA_FECHA_MOV_COMO_RENDICION = 0;
   IF (EXISTS(SELECT 1 FROM TABLA_PRECOMPILADORES T WHERE T.PRECOMPILADOR IN ('PRJ_PLENITUD'))) THEN -- Agregar los casos donde la fecha de rendición es la fecha del mov
     USA_FECHA_MOV_COMO_RENDICION = 1;
-
-  /* ap-tarea-6768: con "Genera nota de credito" el descuento de las cuotas sin factura va en la NC (no en la
-     factura). En PRJ_PARQUES_DE_CHILE no: su GENNC ignora las cuotas sin factura previa. */
-  DESCUENTO_EN_NC = 0;
-  IF (COALESCE(:GENERA_NOTA_CRED, 0) = 1
-      AND NOT EXISTS(SELECT 1 FROM TABLA_PRECOMPILADORES T WHERE T.PRECOMPILADOR = 'PRJ_PARQUES_DE_CHILE')) THEN
-    DESCUENTO_EN_NC = 1;
 
 --Aplico el descuento ganado por promocion si corresponde
 
@@ -212,7 +196,7 @@ BEGIN
 
   IF (:FACTURAR = 1) THEN
   BEGIN
-    SELECT SUM(S.CANCELA + IIF(:DESCUENTO_EN_NC = 1, S.DESCUENTO, 0))
+    SELECT SUM(S.CANCELA)
     FROM SEMI_PAGOS_MOSTRADOR S
     WHERE S.SELECCION = 1
     AND S.COD_TRANSACCION = :COD_TRANSACCION
@@ -376,8 +360,22 @@ BEGIN
   END
 
 
-  /* ap-tarea-6768: la generacion de la NC por descuento se movio despues de la factura
-     (ver "-- NC por descuento" mas abajo). */
+  IF (:NOTA_CREDITO = 1) THEN
+  BEGIN
+      SELECT NRO_COMPROBANTE_NC_SAL, COD_TALONARIO_NC_SAL, COD_TIPO_COMPROBANTE_NC_SAL, ERROR
+      FROM PROC_PROCESAR_PAGOS_YF_GENNC(:COD_TRANSACCION
+          ,:COD_GASTO,:COD_CATEGORIA_DESCUENTO,:COD_TALONARIO_FC,:COD_TALONARIO_NC
+          ,:COD_TALONARIO_ND,:COD_TIPO_COMPROBANTE_FC,:COD_TIPO_COMPROBANTE_NC
+          ,:COD_TIPO_COMPROBANTE_ND,:FECHA,:COD_CLIENTE,:COD_USUARIO,:COD_CONFIGURACION
+          ,:COD_PROPUESTA,:COD_MOVIMIENTO_FONDO,:COD_COBRADOR,:COD_CATEGORIA_EMISION
+          ,:GENERA_NOTA_CRED,:COD_PERFIL_IMP_FACT, :COD_CAT_IVA, :COD_MOTIVO_NC)
+      INTO :NRO_COMPROBANTE_NC, :COD_TALONARIO_NC, :COD_TIPO_COMPROBANTE_NC, :ERROR;
+      IF (:ERROR IS NOT NULL) THEN
+      BEGIN
+          SUSPEND;
+          EXIT;
+      END
+  END
 
   IF (:NOTA_DEBITO = 1) THEN
   BEGIN
@@ -640,8 +638,7 @@ cambio seaba 8-6-2018
             , GASTOS_AUX_SAL, PUNITORIO_AUX_SAL,ERROR
         FROM PROC_PROCESAR_PAGOS_YF_DET_COMP (:COD_TRANSACCION, :PAGRUPAR_CUOTAS
             , :COD_TALONARIO_FC, :NRO_COMPROBANTE_FAC, :COD_PROPUESTA, :COD_CAT_IVA
-            , :COD_GASTO, :COD_GASTO_CUOTA, :COD_CATEGORIA_DESCUENTO, :GASTOS_AUX_SAL, :PUNITORIO_AUX_SAL
-            , :DESCUENTO_EN_NC)
+            , :COD_GASTO, :COD_GASTO_CUOTA, :COD_CATEGORIA_DESCUENTO, :GASTOS_AUX_SAL, :PUNITORIO_AUX_SAL)
         INTO :RESULTADO, :SALIDA, :CODIGO, :CUOTA, :PAGO
             , :MONTO, :CANCELA, :CAPITAL, :INTERES, :PUNITORIO
             , :GASTOS, :DESCUENTO, :TOTAL
@@ -656,30 +653,6 @@ cambio seaba 8-6-2018
         END
 
     END  --fin si hay que facturar
-
-    -- NC por descuento (ap-tarea-6768: despues de la factura, para que toda cuota con descuento tenga
-    -- factura de origen; antes de los cargos, que usan NRO_COMPROBANTE_NC)
-    IF (:NOTA_CREDITO = 1) THEN
-    BEGIN
-        SELECT NRO_COMPROBANTE_NC_SAL, COD_TALONARIO_NC_SAL, COD_TIPO_COMPROBANTE_NC_SAL, ERROR
-        FROM PROC_PROCESAR_PAGOS_YF_GENNC(:COD_TRANSACCION
-            ,:COD_GASTO,:COD_CATEGORIA_DESCUENTO,:COD_TALONARIO_FC,:COD_TALONARIO_NC
-            ,:COD_TALONARIO_ND,:COD_TIPO_COMPROBANTE_FC,:COD_TIPO_COMPROBANTE_NC
-            ,:COD_TIPO_COMPROBANTE_ND,:FECHA,:COD_CLIENTE,:COD_USUARIO,:COD_CONFIGURACION
-            ,:COD_PROPUESTA_CUOTAS,:COD_MOVIMIENTO_FONDO,:COD_COBRADOR,:COD_CATEGORIA_EMISION
-            ,:GENERA_NOTA_CRED,:COD_PERFIL_IMP_FACT, :COD_CAT_IVA, :COD_MOTIVO_NC
-            ,IIF(:FACTURAR = 1, :COD_TALONARIO_FC, NULL), IIF(:FACTURAR = 1, :NRO_COMPROBANTE_FAC, NULL)
-            ,:DESCUENTO_EN_NC)
-        INTO :NRO_COMPROBANTE_NC, :COD_TALONARIO_NC, :COD_TIPO_COMPROBANTE_NC, :ERROR;
-        IF (:ERROR IS NOT NULL) THEN
-        BEGIN
-            SUSPEND;
-            EXIT;
-        END
-        -- sin cuotas que vayan en NC (todo el descuento quedo en la factura) no se genero NC
-        IF (:NRO_COMPROBANTE_NC IS NULL) THEN
-          NOTA_CREDITO = 0;
-    END
 
 
     PASO=4;
@@ -1042,8 +1015,7 @@ cambio seaba 8-6-2018
         FROM SEMI_PAGOS_MOSTRADOR S
         WHERE S.SELECCION = 1
         AND S.COD_TRANSACCION = :COD_TRANSACCION
-        -- ap-tarea-6768: tambien las cuotas facturadas en esta corrida cuyo descuento fue a la NC
-        AND (S.NRO_COMPROBANTE_FACTURACION IS NOT NULL OR (:DESCUENTO_EN_NC = 1 AND S.DESCUENTO > 0))
+        AND S.NRO_COMPROBANTE_FACTURACION IS NOT NULL
         INTO  :TABLA, :CODIGO, :CUOTA, :PAGO ,:PUNITORIO, :COTIZACION
       DO
       BEGIN

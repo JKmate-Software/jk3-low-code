@@ -1,10 +1,14 @@
--- Change: ap-tarea-6768-nc-descuento-prorrateo-conceptos
--- PROC_PROCESAR_PAGOS_YF_DET_COMP: copia textual de tepic-prod al 2026-11-11 (encabezado armado desde
--- RDB$PROCEDURE_PARAMETERS de tepic-prod; cuerpo = RDB$PROCEDURE_SOURCE sin cambios).
--- Única diferencia de firma con DESARROLLO: el parámetro de salida DESCRIPCION_DET pasa de VARCHAR(80)
--- a VARCHAR(500), como en tepic-prod. Nombres, orden y demás tipos son iguales.
--- Requiere aplicados antes 01 (columna TABLA en SEMI_FILTRO_ART_DET_COMP) y 02-07 (PROC_INSERT_DETCOMP*).
--- Rollback: rollback\10-PROC_PROCESAR_PAGOS_YF_DET_COMP-rollback.sql
+-- Change: ap-tarea-6768-nc-descuento-prorrateo-conceptos | Task: 3.2 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-12
+-- Change: ap-tarea-6768-nc-descuento-prorrateo-conceptos (Tarea JKmate #6768) | Task 3.2
+-- PROC_PROCESAR_PAGOS_YF_DET_COMP: parte de la version de tepic-prod (script 10) y agrega el parametro de
+-- entrada P_DESCUENTO_EN_NC SMALLINT = 0, al final de la firma (con DEFAULT: el llamador anterior sigue
+-- compilando).
+-- Con P_DESCUENTO_EN_NC = 1 (GENERA_NOTA_CRED = 1 sin PRJ_PARQUES_DE_CHILE) el descuento de las cuotas sin
+-- factura NO entra en la factura (no se llama a PROC_INSERT_DETCOMP_DESC_XDETFI ni se graba
+-- CUOTAS/CUOTAS_PERIODICAS.DESCUENTO): lo lleva la NC que genera PROC_PROCESAR_PAGOS_YF_GENNC despues.
+-- Cambio: las 4 condiciones "IF (:DESCUENTO >0 ) THEN" pasan a
+-- "IF (:DESCUENTO >0 AND COALESCE(:P_DESCUENTO_EN_NC, 0) = 0) THEN". Nada mas.
+-- Requiere aplicado el 10. Estado previo = script 10 (para volver, reaplicar el 10).
 
 SET TERM ^ ;
 
@@ -19,7 +23,8 @@ CREATE OR ALTER PROCEDURE PROC_PROCESAR_PAGOS_YF_DET_COMP (
     COD_GASTO_CUOTA VARCHAR(50),
     COD_CATEGORIA_DESCUENTO INTEGER,
     PGASTOS_AUX DOUBLE PRECISION,
-    PPUNITORIO_AUX DOUBLE PRECISION
+    PPUNITORIO_AUX DOUBLE PRECISION,
+    P_DESCUENTO_EN_NC SMALLINT = 0
 )
 RETURNS (
     RESULTADO INTEGER,
@@ -317,7 +322,7 @@ BEGIN
               END
             END
 
-            IF (:DESCUENTO >0 ) THEN
+            IF (:DESCUENTO >0 AND COALESCE(:P_DESCUENTO_EN_NC, 0) = 0) THEN
             BEGIN
               IF (:COD_CATEGORIA_DESCUENTO IS NULL) THEN
               BEGIN
@@ -449,7 +454,7 @@ BEGIN
                 VALUES(:FILTRO_DET_COMP, :COD_GASTO, :COD_TALONARIO_FC, :NRO_COMPROBANTE_FAC, :ORDEN_DET, :MONTO_IMPUTADO, 'DET_COMPROBANTES_GASTOS');
             END
 
-            IF (:DESCUENTO >0 ) THEN
+            IF (:DESCUENTO >0 AND COALESCE(:P_DESCUENTO_EN_NC, 0) = 0) THEN
             BEGIN
               IF (:COD_CATEGORIA_DESCUENTO IS NULL) THEN
               BEGIN
@@ -529,7 +534,7 @@ BEGIN
                       WHERE C.COD_CONFIGURACION = :CODIGO AND C.CUOTA = :CUOTA
                             AND C.PAGO = :PAGO;
 
-                IF (:DESCUENTO >0 ) THEN
+                IF (:DESCUENTO >0 AND COALESCE(:P_DESCUENTO_EN_NC, 0) = 0) THEN
                       UPDATE CUOTAS_PERIODICAS C SET C.DESCUENTO = cast(cast(:DESCUENTO as DOUBLE PRECISION)
                             / cast(:COTIZACION as DOUBLE PRECISION)as DOUBLE PRECISION)
                       WHERE C.COD_CONFIGURACION = :CODIGO AND C.CUOTA = :CUOTA
@@ -667,7 +672,7 @@ BEGIN
                   WHERE C.COD_CREDITO  = :CODIGO AND C.CUOTA = :CUOTA AND C.PAGO = :PAGO;
               END
 
-              IF (:DESCUENTO >0 ) THEN
+              IF (:DESCUENTO >0 AND COALESCE(:P_DESCUENTO_EN_NC, 0) = 0) THEN
               BEGIN
                   IF (:COD_CATEGORIA_DESCUENTO IS NULL) THEN
                   BEGIN

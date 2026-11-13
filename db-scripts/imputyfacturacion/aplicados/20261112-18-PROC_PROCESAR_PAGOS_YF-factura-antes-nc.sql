@@ -1,142 +1,120 @@
--- change openspec/changes/ap-imputyfacturacion-propuesta-y-observacion-comprobante
--- TERCER script del change sobre PROC_PROCESAR_PAGOS_YF. Cierra la task 5.5.
---
--- SOLO COMENTARIO: no toca ni una linea de logica. La unica diferencia contra el cuerpo que
--- hay hoy en la base es el bloque de comentario de encabezado del procedure, que gana una
--- segunda entrada de "Ultima modificacion" describiendo el segundo script y sus dos UPDATE
--- (MOVIMIENTOS_FONDOS y COMPROBANTES del comprobante de imputacion). Nombre y Descripcion
--- quedan como estaban.
---
--- Por que existe: el script de pendientes/ del segundo cambio traia esa linea, pero la version
--- que se aplico el 2026-09-22 no la incluyo, asi que el encabezado en base quedo describiendo
--- solo el primer cambio. Este script lo empareja con lo que el procedure realmente hace.
---
--- Costo/beneficio, para decidir si vale la pena: es un CREATE OR ALTER sobre el procedure
--- central de imputacion y facturacion, con el riesgo operativo que eso implica, a cambio de
--- documentacion en el cuerpo. Si se prefiere no recompilarlo por un comentario, la alternativa
--- valida es descartar este script y marcar la task 5.5 como no aplicable dejando la razon
--- escrita en tasks.md. Cualquiera de las dos cierra la task; lo que no corresponde es dejarla
--- abierta sin decision.
---
--- Firma SIN CAMBIOS: mismos 24 parametros de entrada y mismos campos de RETURNS.
---
--- Rollback: db-scripts/imputyfacturacion/rollback/encabezado-procesar-pagos-yf-rollback.sql
---   (cuerpo previo a ESTE script, byte-exacto, 39.659 caracteres, isql -ch ISO8859_1 -x).
---   Para volver al estado ORIGINAL, previo a todo el change, el respaldo es el del primer
---   script: rollback/20260922-procesar-pagos-yf-propuesta-rollback.sql.
---
--- ############################################################################
--- # ENCODING -- LEER ANTES DE EJECUTAR
--- # La base HONDURAS es ISO8859_1. Este archivo esta guardado en ISO-8859-1
--- # (latin-1) y arrastra del cuerpo 3 caracteres acentuados: la palabra
--- # "Imputacion" con tilde, DOS de ellas en literales comparados contra datos:
--- #     WHERE TIPO_SALIDA_CARGO='Imputacion' and PREDETERMINADO=1
--- #     WHERE TIPO_SALIDA_CARGO='Imputacion'
--- # NO reguardar como UTF-8: cambian los bytes, los literales dejan de matchear
--- # y el procedure deja de encontrar el motivo de salida de cargo.
--- # Ejecutar con charset de conexion ISO8859_1, por ejemplo:
--- #     isql -user SYSDBA -password <pass> -ch ISO8859_1 -i <este archivo> <base>
--- ############################################################################
+-- Change: ap-tarea-6768-nc-descuento-prorrateo-conceptos | Task: 3.5 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-12
+-- Change: ap-tarea-6768-nc-descuento-prorrateo-conceptos (Tarea JKmate #6768) | Task 3.5
+-- PROC_PROCESAR_PAGOS_YF: parte del script 13 (version vigente + COD_PROPUESTA_CUOTAS restaurado). Misma firma.
+-- Cambios:
+--   * flag DESCUENTO_EN_NC = 1 si GENERA_NOTA_CRED = 1 y no hay PRJ_PARQUES_DE_CHILE
+--   * IMPORTE_FACTURAR suma CANCELA + DESCUENTO cuando el descuento va en la NC (la factura sale por el bruto)
+--   * el bloque de NC (PROC_PROCESAR_PAGOS_YF_GENNC) pasa de antes de la ND a despues de la factura y antes de
+--     los cargos; recibe la factura de la corrida, el flag y COD_PROPUESTA_CUOTAS; si no genero NC,
+--     NOTA_CREDITO = 0
+--   * PROC_PROCESAR_PAGOS_YF_DET_COMP recibe el flag (no mete el descuento en la factura)
+--   * DESCUENTO = 0 del pago imputado tambien para cuotas facturadas en la corrida con descuento en la NC
+-- Requiere aplicados 15 (DET_COMP con 12 parametros) y 17 (GENNC con 24 parametros).
+-- Estado previo = script 13 (para volver, reaplicar el 13).
 
 SET TERM ^ ;
 
-CREATE OR ALTER PROCEDURE PROC_PROCESAR_PAGOS_YF (COD_TRANSACCION INTEGER,
-COD_GASTO INTEGER,
-COD_CATEGORIA_DESCUENTO INTEGER,
-COD_TALONARIO_FC INTEGER,
-COD_TALONARIO_NC INTEGER,
-COD_TALONARIO_ND INTEGER,
-COD_TIPO_COMPROBANTE_FC INTEGER,
-COD_TIPO_COMPROBANTE_NC INTEGER,
-COD_TIPO_COMPROBANTE_ND INTEGER,
-FECHA VARCHAR(12) CHARACTER SET ISO8859_1,
-COD_CLIENTE INTEGER,
-COD_USUARIO INTEGER,
-COD_CONFIGURACION INTEGER,
-COD_PROPUESTA INTEGER,
-COD_MOVIMIENTO_FONDO INTEGER,
-COD_COBRADOR INTEGER,
-COD_CATEGORIA_EMISION INTEGER,
-GENERA_NOTA_CRED INTEGER,
-COD_PERFIL_IMP_FACT INTEGER,
-PAGRUPAR_CUOTAS SMALLINT,
-COD_TALONARIO_RENDICION INTEGER,
-NRO_COMPROBANTE_RENDICION VARCHAR(15) CHARACTER SET ISO8859_1,
-COD_MOTIVO_NC INTEGER,
-COD_MOTIVO_ND INTEGER)
-RETURNS (RESULTADO INTEGER,
-SALIDA VARCHAR(100) CHARACTER SET ISO8859_1,
-SELECCION INTEGER,
-CODIGO INTEGER,
-CUOTA INTEGER,
-PAGO INTEGER,
-DESCRIPCION VARCHAR(80) CHARACTER SET ISO8859_1,
-FECHA_EMISION DATE,
-FECHA_VENCIMIENTO DATE,
-FECHA_CUOTA DATE,
-FECHA_PAGO DATE,
-FECHA_RENDICION DATE,
-COD_MEDIO_COBRO INTEGER,
-MONTO NUMERIC(18, 2),
-CANCELA NUMERIC(18, 2),
-CAPITAL NUMERIC(18, 2),
-INTERES NUMERIC(18, 2),
-PUNITORIO NUMERIC(18, 2),
-GASTOS NUMERIC(18, 2),
-DESCUENTO NUMERIC(18, 2),
-TOTAL NUMERIC(18, 2),
-COD_TALONARIO_EMISION INTEGER,
-TABLA VARCHAR(50) CHARACTER SET ISO8859_1,
-NRO_COMPROBANTE_EMISION VARCHAR(15) CHARACTER SET ISO8859_1,
-INTERES_MORA NUMERIC(18, 5),
-TIEMPO_INTERES VARCHAR(10) CHARACTER SET ISO8859_1,
-TIPO_INTERES VARCHAR(20) CHARACTER SET ISO8859_1,
-COD_TALONARIO_FACTURACION INTEGER,
-NRO_COMPROBANTE_FACTURACION VARCHAR(15) CHARACTER SET ISO8859_1,
-CALC_PUNITORIO NUMERIC(18, 5),
-DIAS INTEGER,
-COD_TALONARIO_PREIMPRESION INTEGER,
-EN_DEBITO_TARJ INTEGER,
-EN_DEBITO_CBU INTEGER,
-COTIZACION NUMERIC(18, 5),
-COD_MONEDA INTEGER,
-FECHA_HASTA DATE,
-COD_TIPOCOMP_FACT_ASOCIADA INTEGER,
-NRO_COMPROBANTE_FAC VARCHAR(15) CHARACTER SET ISO8859_1,
-NRO_COMPROBANTE_ND VARCHAR(15) CHARACTER SET ISO8859_1,
-NRO_COMPROBANTE_NC VARCHAR(15) CHARACTER SET ISO8859_1,
-ERROR VARCHAR(1000) CHARACTER SET ISO8859_1,
-COD_PLAN_VENTA INTEGER,
-COD_DETALLE INTEGER,
-TIPO_DETALLE VARCHAR(100) CHARACTER SET ISO8859_1,
-TIPO_COMPROBANTE_EMISION VARCHAR(25) CHARACTER SET ISO8859_1,
-COD_PERFIL_FACTURACION INTEGER,
-PROP_PUNI DOUBLE PRECISION,
-PROP_GASTO_COB DOUBLE PRECISION,
-PROP_INTERES DOUBLE PRECISION,
-PROP_CAPITAL DOUBLE PRECISION,
-PROP_PAGO DOUBLE PRECISION,
-NRO_FAC_CUOTA VARCHAR(20) CHARACTER SET ISO8859_1,
-COD_TALONARIO_CUOTA INTEGER,
-PROP_PUNITORIOS DOUBLE PRECISION,
-PROP_GASTO_TOT DOUBLE PRECISION,
-COD_MOTIVO INTEGER,
-FACTURAR INTEGER,
-IMPORTE_FACTURAR DOUBLE PRECISION,
-NOTA_DEBITO INTEGER,
-NOTA_CREDITO INTEGER,
-PAGO_PARCIAL INTEGER,
-GASTOS_AUX DOUBLE PRECISION,
-PUNITORIO_AUX DOUBLE PRECISION,
-GASTOS_AUX_TOT DOUBLE PRECISION,
-PUNITORIO_AUX_TOT DOUBLE PRECISION,
-GASTOS_AUX_SAL DOUBLE PRECISION,
-PUNITORIO_AUX_SAL DOUBLE PRECISION,
-PASO SMALLINT,
-PASO_INTERNO VARCHAR(20) CHARACTER SET ISO8859_1,
-COD_CAT_IVA INTEGER,
-COD_GASTO_CUOTA VARCHAR(50) CHARACTER SET ISO8859_1)
-AS 
+CREATE OR ALTER PROCEDURE PROC_PROCESAR_PAGOS_YF (
+    COD_TRANSACCION INTEGER,
+    COD_GASTO INTEGER,
+    COD_CATEGORIA_DESCUENTO INTEGER,
+    COD_TALONARIO_FC INTEGER,
+    COD_TALONARIO_NC INTEGER,
+    COD_TALONARIO_ND INTEGER,
+    COD_TIPO_COMPROBANTE_FC INTEGER,
+    COD_TIPO_COMPROBANTE_NC INTEGER,
+    COD_TIPO_COMPROBANTE_ND INTEGER,
+    FECHA VARCHAR(12),
+    COD_CLIENTE INTEGER,
+    COD_USUARIO INTEGER,
+    COD_CONFIGURACION INTEGER,
+    COD_PROPUESTA INTEGER,
+    COD_MOVIMIENTO_FONDO INTEGER,
+    COD_COBRADOR INTEGER,
+    COD_CATEGORIA_EMISION INTEGER,
+    GENERA_NOTA_CRED INTEGER,
+    COD_PERFIL_IMP_FACT INTEGER,
+    PAGRUPAR_CUOTAS SMALLINT,
+    COD_TALONARIO_RENDICION INTEGER,
+    NRO_COMPROBANTE_RENDICION VARCHAR(15),
+    COD_MOTIVO_NC INTEGER,
+    COD_MOTIVO_ND INTEGER
+)
+RETURNS (
+    RESULTADO INTEGER,
+    SALIDA VARCHAR(100),
+    SELECCION INTEGER,
+    CODIGO INTEGER,
+    CUOTA INTEGER,
+    PAGO INTEGER,
+    DESCRIPCION VARCHAR(80),
+    FECHA_EMISION DATE,
+    FECHA_VENCIMIENTO DATE,
+    FECHA_CUOTA DATE,
+    FECHA_PAGO DATE,
+    FECHA_RENDICION DATE,
+    COD_MEDIO_COBRO INTEGER,
+    MONTO NUMERIC(18, 2),
+    CANCELA NUMERIC(18, 2),
+    CAPITAL NUMERIC(18, 2),
+    INTERES NUMERIC(18, 2),
+    PUNITORIO NUMERIC(18, 2),
+    GASTOS NUMERIC(18, 2),
+    DESCUENTO NUMERIC(18, 2),
+    TOTAL NUMERIC(18, 2),
+    COD_TALONARIO_EMISION INTEGER,
+    TABLA VARCHAR(50),
+    NRO_COMPROBANTE_EMISION VARCHAR(15),
+    INTERES_MORA NUMERIC(18, 5),
+    TIEMPO_INTERES VARCHAR(10),
+    TIPO_INTERES VARCHAR(20),
+    COD_TALONARIO_FACTURACION INTEGER,
+    NRO_COMPROBANTE_FACTURACION VARCHAR(15),
+    CALC_PUNITORIO NUMERIC(18, 5),
+    DIAS INTEGER,
+    COD_TALONARIO_PREIMPRESION INTEGER,
+    EN_DEBITO_TARJ INTEGER,
+    EN_DEBITO_CBU INTEGER,
+    COTIZACION NUMERIC(18, 5),
+    COD_MONEDA INTEGER,
+    FECHA_HASTA DATE,
+    COD_TIPOCOMP_FACT_ASOCIADA INTEGER,
+    NRO_COMPROBANTE_FAC VARCHAR(15),
+    NRO_COMPROBANTE_ND VARCHAR(15),
+    NRO_COMPROBANTE_NC VARCHAR(15),
+    ERROR VARCHAR(1000),
+    COD_PLAN_VENTA INTEGER,
+    COD_DETALLE INTEGER,
+    TIPO_DETALLE VARCHAR(100),
+    TIPO_COMPROBANTE_EMISION VARCHAR(25),
+    COD_PERFIL_FACTURACION INTEGER,
+    PROP_PUNI DOUBLE PRECISION,
+    PROP_GASTO_COB DOUBLE PRECISION,
+    PROP_INTERES DOUBLE PRECISION,
+    PROP_CAPITAL DOUBLE PRECISION,
+    PROP_PAGO DOUBLE PRECISION,
+    NRO_FAC_CUOTA VARCHAR(20),
+    COD_TALONARIO_CUOTA INTEGER,
+    PROP_PUNITORIOS DOUBLE PRECISION,
+    PROP_GASTO_TOT DOUBLE PRECISION,
+    COD_MOTIVO INTEGER,
+    FACTURAR INTEGER,
+    IMPORTE_FACTURAR DOUBLE PRECISION,
+    NOTA_DEBITO INTEGER,
+    NOTA_CREDITO INTEGER,
+    PAGO_PARCIAL INTEGER,
+    GASTOS_AUX DOUBLE PRECISION,
+    PUNITORIO_AUX DOUBLE PRECISION,
+    GASTOS_AUX_TOT DOUBLE PRECISION,
+    PUNITORIO_AUX_TOT DOUBLE PRECISION,
+    GASTOS_AUX_SAL DOUBLE PRECISION,
+    PUNITORIO_AUX_SAL DOUBLE PRECISION,
+    PASO SMALLINT,
+    PASO_INTERNO VARCHAR(20),
+    COD_CAT_IVA INTEGER,
+    COD_GASTO_CUOTA VARCHAR(50)
+)
+AS
 /* Nombre: PROC_PROCESAR_PAGOS_YF
      Descripcion: motor de imputacion y facturacion del formulario web abm/imputyfacturacion
        (proceso 1111111704). Recorre las cuotas seleccionadas en SEMI_PAGOS_MOSTRADOR para la
@@ -149,7 +127,13 @@ AS
        encima de IF (:FACTURAR = 1) y el mismo valor se graba tambien en
        MOVIMIENTOS_FONDOS.COD_PROPUESTA del movimiento de fondo de la corrida y en
        COMPROBANTES.COD_PROPUESTA del comprobante de imputacion asociado a ese movimiento,
-       emita o no factura la corrida (ver design.md, Decision 4). */
+       emita o no factura la corrida (ver design.md, Decision 4).
+     Ultima modificacion: 2026-11-12 -- change ap-tarea-6768-nc-descuento-prorrateo-conceptos,
+       se restaura el calculo de COD_PROPUESTA_CUOTAS que se habia perdido.
+     Ultima modificacion: 2026-11-12 -- mismo change, segundo script: la factura se emite ANTES de la NC
+       por descuento (la NC reparte el descuento entre los conceptos de la factura de origen). Flag
+       DESCUENTO_EN_NC (GENERA_NOTA_CRED = 1 sin PRJ_PARQUES_DE_CHILE): la factura sale sin el descuento y
+       la NC lo lleva; el pago imputado queda con DESCUENTO = 0. La NC usa COD_PROPUESTA_CUOTAS. */
 DECLARE VARIABLE MONTO_REND DOUBLE PRECISION ;
 DECLARE VARIABLE COD_TALONARIO_EMISIONR INTEGER;
 DECLARE VARIABLE NRO_COMPROBANTE_EMISIONR VARCHAR(15);
@@ -176,6 +160,11 @@ DECLARE VARIABLE HACER_FACTURA_EN_CERO SMALLINT;
 /* change ap-imputyfacturacion-propuesta-y-observacion-comprobante */
 DECLARE VARIABLE COD_PROPUESTA_CUOTAS INTEGER;
 DECLARE VARIABLE CANT_PROPUESTAS_CUOTAS INTEGER;
+
+DECLARE VARIABLE USA_FECHA_MOV_COMO_RENDICION SMALLINT;
+
+/* change ap-tarea-6768-nc-descuento-prorrateo-conceptos */
+DECLARE VARIABLE DESCUENTO_EN_NC SMALLINT;
 BEGIN
   PASO=0;
   ERROR=NULL;
@@ -187,6 +176,17 @@ BEGIN
   HACER_FACTURA_EN_CERO = 0;
   IF (EXISTS(SELECT 1 FROM TABLA_PRECOMPILADORES T WHERE T.PRECOMPILADOR IN ('PRJ_NN'))) THEN -- Agregar los casos donde se permita facturas en 0
     HACER_FACTURA_EN_CERO = 1;
+
+  USA_FECHA_MOV_COMO_RENDICION = 0;
+  IF (EXISTS(SELECT 1 FROM TABLA_PRECOMPILADORES T WHERE T.PRECOMPILADOR IN ('PRJ_PLENITUD'))) THEN -- Agregar los casos donde la fecha de rendici贸n es la fecha del mov
+    USA_FECHA_MOV_COMO_RENDICION = 1;
+
+  /* ap-tarea-6768: con "Genera nota de credito" el descuento de las cuotas sin factura va en la NC (no en la
+     factura). En PRJ_PARQUES_DE_CHILE no: su GENNC ignora las cuotas sin factura previa. */
+  DESCUENTO_EN_NC = 0;
+  IF (COALESCE(:GENERA_NOTA_CRED, 0) = 1
+      AND NOT EXISTS(SELECT 1 FROM TABLA_PRECOMPILADORES T WHERE T.PRECOMPILADOR = 'PRJ_PARQUES_DE_CHILE')) THEN
+    DESCUENTO_EN_NC = 1;
 
 --Aplico el descuento ganado por promocion si corresponde
 
@@ -213,7 +213,7 @@ BEGIN
 
   IF (:FACTURAR = 1) THEN
   BEGIN
-    SELECT SUM(S.CANCELA)
+    SELECT SUM(S.CANCELA + IIF(:DESCUENTO_EN_NC = 1, S.DESCUENTO, 0))
     FROM SEMI_PAGOS_MOSTRADOR S
     WHERE S.SELECCION = 1
     AND S.COD_TRANSACCION = :COD_TRANSACCION
@@ -256,29 +256,29 @@ BEGIN
       EXIT;
     END
 
-    SELECT M.COD_TALONARIO, M.NRO_COMPROBANTE
+    SELECT M.COD_TALONARIO, M.NRO_COMPROBANTE, M.FECHA
     FROM MOVIMIENTOS_FONDOS M
     WHERE M.COD_MOVIMIENTO_FONDO = :COD_MOVIMIENTO_FONDO
-    INTO :COD_TAL_IMPUTACION, :NRO_COMPROBANTE_IMPU;
+    INTO :COD_TAL_IMPUTACION, :NRO_COMPROBANTE_IMPU, :FECHA_RENDICION;
   END
   ELSE IF (:COD_MOVIMIENTO_FONDO_SALDO IS NOT NULL) THEN
   BEGIN
-    SELECT M.COD_TALONARIO, M.NRO_COMPROBANTE
+    SELECT M.COD_TALONARIO, M.NRO_COMPROBANTE, M.FECHA
     FROM MOVIMIENTOS_FONDOS M
     WHERE M.COD_MOVIMIENTO_FONDO = :COD_MOVIMIENTO_FONDO_SALDO
-    INTO :COD_TAL_IMPUTACION, :NRO_COMPROBANTE_IMPU;
+    INTO :COD_TAL_IMPUTACION, :NRO_COMPROBANTE_IMPU, :FECHA_RENDICION;
   END
 
-  /* change ap-imputyfacturacion-propuesta-y-observacion-comprobante:
+  IF (:USA_FECHA_MOV_COMO_RENDICION = 0) THEN
+    FECHA_RENDICION = :FECHA;
+
+  /* change ap-imputyfacturacion-propuesta-y-observacion-comprobante (restaurado por
+     ap-tarea-6768-nc-descuento-prorrateo-conceptos):
      la propuesta que se graba en COMPROBANTES.COD_PROPUESTA del comprobante emitido y en
      MOVIMIENTOS_FONDOS.COD_PROPUESTA del movimiento de fondo de esta corrida sale de las
-     cuotas efectivamente imputadas, no del parametro de entrada :COD_PROPUESTA (que se
-     conserva en la firma pero ya no decide el valor).
+     cuotas efectivamente imputadas, no del parametro de entrada :COD_PROPUESTA.
      Una sola propuesta distinta => esa; ninguna o mas de una => NULL.
-     COUNT(DISTINCT ...) ignora los NULL, asi que cuotas sin propuesta dan 0.
-     Se resuelve ACA, antes de la generacion de NC/ND y de la rama IF (:FACTURAR = 1),
-     porque el movimiento de fondo existe en toda corrida, tambien en las que no emiten
-     factura (ver design.md, Decision 4). */
+     COUNT(DISTINCT ...) ignora los NULL, asi que cuotas sin propuesta dan 0. */
   COD_PROPUESTA_CUOTAS = NULL;
 
   SELECT COUNT(DISTINCT S.COD_PROPUESTA)
@@ -377,22 +377,8 @@ BEGIN
   END
 
 
-  IF (:NOTA_CREDITO = 1) THEN
-  BEGIN
-      SELECT NRO_COMPROBANTE_NC_SAL, COD_TALONARIO_NC_SAL, COD_TIPO_COMPROBANTE_NC_SAL, ERROR
-      FROM PROC_PROCESAR_PAGOS_YF_GENNC(:COD_TRANSACCION
-          ,:COD_GASTO,:COD_CATEGORIA_DESCUENTO,:COD_TALONARIO_FC,:COD_TALONARIO_NC
-          ,:COD_TALONARIO_ND,:COD_TIPO_COMPROBANTE_FC,:COD_TIPO_COMPROBANTE_NC
-          ,:COD_TIPO_COMPROBANTE_ND,:FECHA,:COD_CLIENTE,:COD_USUARIO,:COD_CONFIGURACION
-          ,:COD_PROPUESTA,:COD_MOVIMIENTO_FONDO,:COD_COBRADOR,:COD_CATEGORIA_EMISION
-          ,:GENERA_NOTA_CRED,:COD_PERFIL_IMP_FACT, :COD_CAT_IVA, :COD_MOTIVO_NC)
-      INTO :NRO_COMPROBANTE_NC, :COD_TALONARIO_NC, :COD_TIPO_COMPROBANTE_NC, :ERROR;
-      IF (:ERROR IS NOT NULL) THEN
-      BEGIN
-          SUSPEND;
-          EXIT;
-      END
-  END
+  /* ap-tarea-6768: la generacion de la NC por descuento se movio despues de la factura
+     (ver "-- NC por descuento" mas abajo). */
 
   IF (:NOTA_DEBITO = 1) THEN
   BEGIN
@@ -655,7 +641,8 @@ cambio seaba 8-6-2018
             , GASTOS_AUX_SAL, PUNITORIO_AUX_SAL,ERROR
         FROM PROC_PROCESAR_PAGOS_YF_DET_COMP (:COD_TRANSACCION, :PAGRUPAR_CUOTAS
             , :COD_TALONARIO_FC, :NRO_COMPROBANTE_FAC, :COD_PROPUESTA, :COD_CAT_IVA
-            , :COD_GASTO, :COD_GASTO_CUOTA, :COD_CATEGORIA_DESCUENTO, :GASTOS_AUX_SAL, :PUNITORIO_AUX_SAL)
+            , :COD_GASTO, :COD_GASTO_CUOTA, :COD_CATEGORIA_DESCUENTO, :GASTOS_AUX_SAL, :PUNITORIO_AUX_SAL
+            , :DESCUENTO_EN_NC)
         INTO :RESULTADO, :SALIDA, :CODIGO, :CUOTA, :PAGO
             , :MONTO, :CANCELA, :CAPITAL, :INTERES, :PUNITORIO
             , :GASTOS, :DESCUENTO, :TOTAL
@@ -670,6 +657,30 @@ cambio seaba 8-6-2018
         END
 
     END  --fin si hay que facturar
+
+    -- NC por descuento (ap-tarea-6768: despues de la factura, para que toda cuota con descuento tenga
+    -- factura de origen; antes de los cargos, que usan NRO_COMPROBANTE_NC)
+    IF (:NOTA_CREDITO = 1) THEN
+    BEGIN
+        SELECT NRO_COMPROBANTE_NC_SAL, COD_TALONARIO_NC_SAL, COD_TIPO_COMPROBANTE_NC_SAL, ERROR
+        FROM PROC_PROCESAR_PAGOS_YF_GENNC(:COD_TRANSACCION
+            ,:COD_GASTO,:COD_CATEGORIA_DESCUENTO,:COD_TALONARIO_FC,:COD_TALONARIO_NC
+            ,:COD_TALONARIO_ND,:COD_TIPO_COMPROBANTE_FC,:COD_TIPO_COMPROBANTE_NC
+            ,:COD_TIPO_COMPROBANTE_ND,:FECHA,:COD_CLIENTE,:COD_USUARIO,:COD_CONFIGURACION
+            ,:COD_PROPUESTA_CUOTAS,:COD_MOVIMIENTO_FONDO,:COD_COBRADOR,:COD_CATEGORIA_EMISION
+            ,:GENERA_NOTA_CRED,:COD_PERFIL_IMP_FACT, :COD_CAT_IVA, :COD_MOTIVO_NC
+            ,IIF(:FACTURAR = 1, :COD_TALONARIO_FC, NULL), IIF(:FACTURAR = 1, :NRO_COMPROBANTE_FAC, NULL)
+            ,:DESCUENTO_EN_NC)
+        INTO :NRO_COMPROBANTE_NC, :COD_TALONARIO_NC, :COD_TIPO_COMPROBANTE_NC, :ERROR;
+        IF (:ERROR IS NOT NULL) THEN
+        BEGIN
+            SUSPEND;
+            EXIT;
+        END
+        -- sin cuotas que vayan en NC (todo el descuento quedo en la factura) no se genero NC
+        IF (:NRO_COMPROBANTE_NC IS NULL) THEN
+          NOTA_CREDITO = 0;
+    END
 
 
     PASO=4;
@@ -830,16 +841,16 @@ cambio seaba 8-6-2018
                   COALESCE(
                     (SELECT FIRST 1 COD_MOTIVO_SALIDA_CARGO
                       FROM MOTIVOS_SALIDA_CARGOS
-                      WHERE TIPO_SALIDA_CARGO='Imputaci髇' and PREDETERMINADO=1),
+                      WHERE TIPO_SALIDA_CARGO='Imputaci贸n' and PREDETERMINADO=1),
                     (SELECT FIRST 1 COD_MOTIVO_SALIDA_CARGO
                       FROM MOTIVOS_SALIDA_CARGOS
-                      WHERE TIPO_SALIDA_CARGO='Imputaci髇'))
+                      WHERE TIPO_SALIDA_CARGO='Imputaci贸n'))
                  FROM RDB$DATABASE
                  INTO :COD_MOTIVO;
 
                  IF (:COD_MOTIVO IS NULL) THEN
                  BEGIN
-                   ERROR = 'No hay creado un motivo de salida de cargo del tipo Imputaci髇';
+                   ERROR = 'No hay creado un motivo de salida de cargo del tipo Imputaci贸n';
                    SUSPEND;
                    EXIT;
                  END
@@ -971,7 +982,7 @@ cambio seaba 8-6-2018
         BEGIN
           UPDATE CUOTAS_PERIODICAS C SET
             C.COD_MOVIMIENTO_FONDO = COALESCE(:COD_MOVIMIENTO_FONDO_SALDO, :COD_MOVIMIENTO_FONDO ),
-            C.FECHA_PAGO = :FECHA, C.FECHA_RENDICION = :FECHA,
+            C.FECHA_PAGO = :FECHA, C.FECHA_RENDICION = :FECHA_RENDICION,
             C.NRO_COMPROBANTE_FACTURACION = :NRO_COMPROBANTE_FAC,
             C.COD_TALONARIO_FACTURACION = :COD_TALONARIO_FC,
             C.COD_TALONARIO_IMPUTACION = COALESCE(:COD_TALONARIO_NC_SALDO, :COD_TAL_IMPUTACION),
@@ -984,7 +995,7 @@ cambio seaba 8-6-2018
         BEGIN
           UPDATE CUOTAS_PERIODICAS C SET
             C.COD_MOVIMIENTO_FONDO = COALESCE(:COD_MOVIMIENTO_FONDO_SALDO, :COD_MOVIMIENTO_FONDO ),
-            C.FECHA_PAGO = :FECHA, C.FECHA_RENDICION = :FECHA,
+            C.FECHA_PAGO = :FECHA, C.FECHA_RENDICION = :FECHA_RENDICION,
             C.COD_TALONARIO_IMPUTACION =  COALESCE(:COD_TALONARIO_NC_SALDO, :COD_TAL_IMPUTACION),
             C.NRO_COMPROBANTE_IMPUTACION = COALESCE( :NRO_COMPROBANTE_NC_SALDO, :NRO_COMPROBANTE_IMPU)
           WHERE C.COD_CONFIGURACION = :CODIGO
@@ -1002,7 +1013,7 @@ cambio seaba 8-6-2018
         BEGIN
           UPDATE CUOTAS C SET
             C.COD_MOVIMIENTO_FONDO =  COALESCE(:COD_MOVIMIENTO_FONDO_SALDO, :COD_MOVIMIENTO_FONDO ),
-            C.FECHA_PAGO = :FECHA, C.FECHA_RENDICION = :FECHA,
+            C.FECHA_PAGO = :FECHA, C.FECHA_RENDICION = :FECHA_RENDICION,
             C.NRO_COMPROBANTE_FACTURACION = :NRO_COMPROBANTE_FAC,
             C.COD_TALONARIO_FACTURACION = :COD_TALONARIO_FC ,
             C.COD_TALONARIO_IMPUTACION = COALESCE(:COD_TALONARIO_NC_SALDO, :COD_TAL_IMPUTACION),
@@ -1015,7 +1026,7 @@ cambio seaba 8-6-2018
         BEGIN
           UPDATE CUOTAS C SET
             C.COD_MOVIMIENTO_FONDO =  COALESCE(:COD_MOVIMIENTO_FONDO_SALDO, :COD_MOVIMIENTO_FONDO ),
-            C.FECHA_PAGO = :FECHA, C.FECHA_RENDICION = :FECHA,
+            C.FECHA_PAGO = :FECHA, C.FECHA_RENDICION = :FECHA_RENDICION,
             C.COD_TALONARIO_IMPUTACION = COALESCE(:COD_TALONARIO_NC_SALDO, :COD_TAL_IMPUTACION),
             C.NRO_COMPROBANTE_IMPUTACION = COALESCE( :NRO_COMPROBANTE_NC_SALDO, :NRO_COMPROBANTE_IMPU)
           WHERE C.COD_CREDITO = :CODIGO
@@ -1032,7 +1043,8 @@ cambio seaba 8-6-2018
         FROM SEMI_PAGOS_MOSTRADOR S
         WHERE S.SELECCION = 1
         AND S.COD_TRANSACCION = :COD_TRANSACCION
-        AND S.NRO_COMPROBANTE_FACTURACION IS NOT NULL
+        -- ap-tarea-6768: tambien las cuotas facturadas en esta corrida cuyo descuento fue a la NC
+        AND (S.NRO_COMPROBANTE_FACTURACION IS NOT NULL OR (:DESCUENTO_EN_NC = 1 AND S.DESCUENTO > 0))
         INTO  :TABLA, :CODIGO, :CUOTA, :PAGO ,:PUNITORIO, :COTIZACION
       DO
       BEGIN
@@ -1129,6 +1141,6 @@ cambio seaba 8-6-2018
    END
 
   SUSPEND;
-END ^
+END^
 
 SET TERM ; ^

@@ -1,11 +1,9 @@
--- Change: ap-tarea-6768-nc-descuento-prorrateo-conceptos
--- PROC_INSERT_DETCOMP: copia textual de tepic-prod al 2026-11-11 (encabezado armado desde
--- RDB$PROCEDURE_PARAMETERS de tepic-prod; cuerpo = RDB$PROCEDURE_SOURCE sin cambios).
--- Existe en DESARROLLO con 7 parámetros de entrada; tepic-prod agrega el 8vo TEXTO_DETALLE
--- (texto libre del detalle: si viene vacío se usa ARTICULOS.DESCRIPCION).
--- Única diferencia con tepic-prod: DEFAULT NULL en TEXTO_DETALLE para no romper
--- PROC_GEN_FACTURA_CONVENIO_CTACT, que pasa 7 argumentos. El cuerpo es textual.
--- Rollback: rollback\02-PROC_INSERT_DETCOMP-rollback.sql
+-- Change: ap-tarea-6768-nc-descuento-prorrateo-conceptos | Task: 1.2 | Base: desarrollo | Modo: manual | Aplicado: 2026-11-12
+-- Change: ap-tarea-6768-nc-descuento-prorrateo-conceptos (Tarea JKmate #6768) | Ajuste del script 02
+-- PROC_INSERT_DETCOMP: version vigente en DESARROLLO y tepic-test, recompilada a mano por el desarrollador con
+-- SQLHammer (auditoria 1284). Respecto del 02, TEXTO_DETALLE queda sin DEFAULT NULL (SQLHammer no reconoce
+-- parametros con DEFAULT); queda igual a tepic-prod. Cuerpo sin cambios (mismo largo y hash que tepic-prod).
+-- Estado previo = script 02.
 
 SET TERM ^ ;
 
@@ -17,7 +15,7 @@ CREATE OR ALTER PROCEDURE PROC_INSERT_DETCOMP (
     COD_PROPUESTA INTEGER,
     CANTIDAD DOUBLE PRECISION,
     COD_CAT_IVA INTEGER,
-    TEXTO_DETALLE BLOB SUB_TYPE 1 SEGMENT SIZE 80 = NULL
+    TEXTO_DETALLE BLOB SUB_TYPE 1 SEGMENT SIZE 80
 )
 RETURNS (
     ORDEN INTEGER

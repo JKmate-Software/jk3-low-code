@@ -1,3 +1,4 @@
+-- Change: ap-tarea-6768-nc-descuento-prorrateo-conceptos | Task: 3.3 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-12
 -- Change: ap-tarea-6768-nc-descuento-prorrateo-conceptos (Tarea JKmate #6768) | Task 3.3
 -- PROC_PROCESAR_PAGOS_YF_NCCUOTA: parte de la version de tepic-prod (script 11) y agrega al final de la firma
 -- P_COD_TALONARIO_FAC INTEGER = NULL y P_NRO_COMPROBANTE_FAC VARCHAR(15) = NULL (factura emitida en la corrida).
