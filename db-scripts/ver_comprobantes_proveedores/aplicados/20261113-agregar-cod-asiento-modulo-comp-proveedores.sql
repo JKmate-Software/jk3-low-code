@@ -1,3 +1,4 @@
+-- Change: rg-ticket-73621-ver-asiento-comp-prov | Task: 1.2 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-13
 /* Change OpenSpec: rg-ticket-73621-ver-asiento-comp-prov (Ticket JKmate #73621)
    Agrega COD_ASIENTO_MODULO a la salida de PROC_GET_COMP_PROVEEDORES_FIL para que el boton
    "Ver Asiento" (BTN_VER_ASIENTO) de abm/ver_comprobantes_proveedores (1002011707) pueda abrir
