@@ -1,9 +1,6 @@
-/* Change: ap-costos-parcelas-rango-sin-costos
-   Objeto: PROC_INS_COSTOS_PARCELAS (existente; CREATE OR ALTER, misma firma)
-   Cambio: si el rango (zona/manzana/letras/números) no encuentra ninguna parcela, devuelve
-           RESULTADO = 0 y MENSAJE_ERROR = 'No hay parcelas en el rango indicado', en vez de
-           RESULTADO = 1 sin grabar nada.
-   Rollback: rollback/proc-ins-costos-parcelas-rango-vacio-rollback.sql (cuerpo previo). */
+/* Rollback del change ap-costos-parcelas-rango-sin-costos
+   Objeto: PROC_INS_COSTOS_PARCELAS - cuerpo previo al change (sin el control de rango vacío)
+   Extraído de DESARROLLO (extract_ddl, coincide con RDB$PROCEDURE_SOURCE de firebird-desarrollo) el 2026-11-12. */
 
 SET TERM ^ ;
 
@@ -23,10 +20,6 @@ RETURNS (
     MENSAJE_ERROR VARCHAR(100)
 )
 AS
-/* Nombre: PROC_INS_COSTOS_PARCELAS
-   Descripción: graba un costo variable (fecha desde, costo, obra finalizada) en todas las parcelas
-                del rango zona/manzana/letra/número. Rechaza el rango si no tiene parcelas.
-   Última modificación: 2026-11-12 - change ap-costos-parcelas-rango-sin-costos (rango vacío) */
 DECLARE VARIABLE COD_PARCELA INTEGER;
 DECLARE VARIABLE BUSCAR_LETRA SMALLINT;
 DECLARE VARIABLE BUSCAR_NUMERO SMALLINT;
@@ -42,19 +35,6 @@ BEGIN
   IF (:COD_ZONA_PARQUE IS NULL AND :COD_MANZANA IS NULL) THEN
   BEGIN
     MENSAJE_ERROR = 'Falta ingresar una zona o una manzana';
-    SUSPEND;
-    EXIT;
-  END
-
-  /* Rango sin parcelas: no informar éxito sin grabar */
-  IF (NOT EXISTS(SELECT 1 FROM PARCELA P
-    INNER JOIN MANZANA M ON M.COD_MANZANA = P.COD_MANZANA
-    WHERE P.COD_MANZANA = COALESCE(:COD_MANZANA, P.COD_MANZANA)
-    AND M.COD_ZONA_PARQUE = COALESCE(:COD_ZONA_PARQUE, M.COD_ZONA_PARQUE)
-    AND (:BUSCAR_LETRA = 0 OR P.UBICACION_LETRA BETWEEN :LETRA_DESDE AND :LETRA_HASTA)
-    AND (:BUSCAR_NUMERO = 0 OR P.UBICACION_NUMERO BETWEEN :NUMERO_DESDE AND :NUMERO_HASTA) )) THEN
-  BEGIN
-    MENSAJE_ERROR = 'No hay parcelas en el rango indicado';
     SUSPEND;
     EXIT;
   END
