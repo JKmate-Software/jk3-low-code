@@ -1,3 +1,4 @@
+-- Change: ap-fact-contratos-ss-redondeo-reparto-servicios | Task: 2.1 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-13
 /*
   Change:   ap-fact-contratos-ss-redondeo-reparto-servicios
   Objeto:   LIST_DET_CONTRATOS_SS_XSERV (CREATE OR ALTER, misma firma)
@@ -10,7 +11,7 @@
                (CUOTAS_PERIODICAS_SERVICIOS), en proporción al importe de cada servicio.
                Lo usa LIST_DET_TOTAL_CONTRATOS_SS (facturación de contratos SS).
   Última modificación: 2026-11-13 - Importes y descuentos por servicio redondeados a 2 decimales,
-               sin coeficiente intermedio truncado; la diferencia de redondeo la absorbe el
+               sin coeficiente intermedio truncado (producto en DOUBLE PRECISION); la diferencia de redondeo la absorbe el
                servicio de mayor importe (a igualdad, el de mayor COD_SERVICIO), para que la
                suma por configuración cuadre con la cuota.
 */
@@ -94,8 +95,10 @@ BEGIN
                   END
                   ELSE
                   BEGIN
-                    IMPORTE = ROUND(:IMPORTE_CONFIG * :IMPORTE_SERV / :TOTAL_SERV, 2);
-                    DESCUENTO_APLICADO = ROUND(:DESCUENTO_CONFIG * :IMPORTE_SERV / :TOTAL_SERV, 2);
+                    -- Producto en DOUBLE PRECISION: NUMERIC(18,3) * NUMERIC(18,3) desborda
+                    -- (Integer overflow) con montos de ~10^7.
+                    IMPORTE = ROUND(CAST(:IMPORTE_CONFIG AS DOUBLE PRECISION) * :IMPORTE_SERV / :TOTAL_SERV, 2);
+                    DESCUENTO_APLICADO = ROUND(CAST(:DESCUENTO_CONFIG AS DOUBLE PRECISION) * :IMPORTE_SERV / :TOTAL_SERV, 2);
                   END
 
                   ACUM_IMPORTE = :ACUM_IMPORTE + :IMPORTE;

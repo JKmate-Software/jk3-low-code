@@ -29,9 +29,14 @@ El SP es idéntico en DESARROLLO y en `plenitud-prod` (comparado el 2026-11-13).
    generan los decimales y es común a los dos facturadores. Redondear en
    `LIST_DET_TOTAL_CONTRATOS_SS` (después de agrupar) dejaría sin cuadrar cada configuración y
    habría que repetir el ajuste allí.
-2. **Sin coeficiente intermedio**: `ROUND(IMPORTE_CONFIG * IMPORTE_SERV / TOTAL_SERV, 2)`. El
-   `NUMERIC(8,6)` actual trunca y pierde centavos (0,021 en `M-0012-00765997`). Precisión: con montos
-   del orden de 10^6 el producto escalado entra holgado en `NUMERIC(18,x)`.
+2. **Sin coeficiente intermedio, producto en `DOUBLE PRECISION`**:
+   `ROUND(CAST(IMPORTE_CONFIG AS DOUBLE PRECISION) * IMPORTE_SERV / TOTAL_SERV, 2)`. El
+   `NUMERIC(8,6)` actual trunca y pierde centavos (0,021 en `M-0012-00765997`). El producto en
+   `NUMERIC(18,3) * NUMERIC(18,3)` queda en escala 6 y desborda (`Integer overflow`) por encima de
+   ~9,2·10^12: con los máximos de `plenitud-prod` (servicio 9.999.999, `MONTO` por configuración
+   12.549.460) eso ocurre. En `DOUBLE PRECISION` (15-16 dígitos significativos) los montos con 2
+   decimales entran sin pérdida y el `ROUND(..., 2)` vuelve a valores exactos; el residuo del último
+   servicio garantiza la suma exacta aun ante un empate de redondeo en x,xx5.
 3. **Residuo al servicio de mayor importe** (orden `IMPORTE, COD_SERVICIO`, el último del recorrido
    lo absorbe). Alternativa descartada: mayor `COD_SERVICIO` sin mirar el importe, porque podría
    generar una línea de ±0,01 en un servicio configurado en 0.
