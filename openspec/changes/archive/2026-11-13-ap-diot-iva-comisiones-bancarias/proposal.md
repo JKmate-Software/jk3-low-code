@@ -42,9 +42,9 @@ renglones nuevos)
 
 ## Impact
 
-- **Base destino**: base local `tepic` (`firebird-clientes`, `E:\Bases\JARDINESTEPIC20261013.fdb`),
-  por la misma excepción del change archivado `ap-diot-factor-iva-no-identificado` (design.md D1): los
-  SP de DIOT no existen en DESARROLLO.
+- **Base destino**: DESARROLLO (`firebird-desarrollo`), y después la base local `tepic`
+  (`E:\Bases\JARDINESTEPIC20261013.fdb`, a mano) para validar con datos (design.md D1, revisado el
+  2026-11-13).
 - **Código / formulario**: ningún formulario. Consumidores (búsqueda manual, `JKMT_DONDE_SE_USA` no
   existe en tepic; `RDB$DEPENDENCIES` en tepic):
   - `PROC_EXPORTAR_DIOT_BORRADOR`: lo usa solo `PROC_EXPORTAR_DIOT` (se ajusta en este change). Cambio:

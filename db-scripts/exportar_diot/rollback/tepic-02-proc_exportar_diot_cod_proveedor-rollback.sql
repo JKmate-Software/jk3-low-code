@@ -1,8 +1,8 @@
--- Change: ap-diot-iva-comisiones-bancarias | Tarea 6690 | Ticket 73822
--- Base destino: tepic (local, E:\Bases\JARDINESTEPIC20261013.fdb) - EXCEPCION a "solo DESARROLLO", ver design.md D1
--- Destructivo: CREATE OR ALTER de PROC_EXPORTAR_DIOT existente (misma firma, cambia el agrupamiento).
--- Respaldo: rollback/02-proc_exportar_diot_cod_proveedor-rollback.sql
--- Orden: aplicar DESPUES de 01-proc_exportar_diot_borrador_comisiones.sql (usa la columna B.COD_PROVEEDOR)
+-- Rollback de: 02-proc_exportar_diot_cod_proveedor.sql | Change: ap-diot-iva-comisiones-bancarias | Task: 1.1
+-- Estado previo de PROC_EXPORTAR_DIOT en tepic (E:\Bases\JARDINESTEPIC20261013.fdb), extraido 2026-11-13
+-- de RDB$PROCEDURES.RDB$PROCEDURE_SOURCE y RDB$PROCEDURE_PARAMETERS. 3 parametros de entrada, 54 de salida.
+-- Es la version del change ap-diot-factor-iva-no-identificado (INNER JOIN COMPROBANTES_PROVEEDORES).
+-- Orden de rollback: aplicar ANTES de 01-proc_exportar_diot_borrador_comisiones-rollback.sql (design.md, Migration Plan).
 
 SET TERM ^ ;
 
@@ -70,9 +70,8 @@ AS
   Nombre: PROC_EXPORTAR_DIOT
   Descripcion: Renglones DIOT por proveedor del periodo P_MES/P_ANIO. El IVA identificado va a la
     columna 22; el IVA no identificado se reparte entre la 23 (IVA x P_FACTOR) y la 36 (diferencia),
-    redondeado a 2 decimales. Agrupa por el COD_PROVEEDOR del borrador, que incluye las comisiones
-    bancarias con el banco como proveedor.
-  Ultima modificacion: 2026-11-12 - ap-diot-iva-comisiones-bancarias (agrupa por B.COD_PROVEEDOR)
+    redondeado a 2 decimales.
+  Ultima modificacion: 2026-11-10 - ap-diot-factor-iva-no-identificado (P_FACTOR, columnas 22/23/36)
 */
 DECLARE VARIABLE COD_PROVEEDOR INTEGER;
 DECLARE VARIABLE V_TIPO_TERCERO VARCHAR(2);
@@ -93,16 +92,16 @@ BEGIN
     EXCEPTION EX_DIOT_FACTOR_INVALIDO;
 
   FOR
-    SELECT B.COD_PROVEEDOR,
+    SELECT C.COD_PROVEEDOR,
       SUM(IIF(B.IMPORTE_IVA <> 0, B.IMPORTE_BASE, 0)),
       SUM(IIF(B.IMPORTE_IVA <> 0 AND B.TIPO_IVA IS DISTINCT FROM 'IVA NO IDENTIFICADO ACREDITABLE', B.IMPORTE_IVA, 0)),
       SUM(IIF(B.IMPORTE_IVA <> 0 AND B.TIPO_IVA = 'IVA NO IDENTIFICADO ACREDITABLE', B.IMPORTE_IVA, 0)),
       SUM(IIF(B.IMPORTE_IVA <> 0, 0, B.IMPORTE_BASE)),
       -SUM(COALESCE(B.IMPORTE_RETENCION_IVA, 0))
     FROM PROC_EXPORTAR_DIOT_BORRADOR(:P_MES, :P_ANIO) B
-    WHERE B.COD_PROVEEDOR IS NOT NULL
-    AND NOT EXISTS(SELECT 1 FROM VENDEDOR V WHERE V.COD_PROVEEDOR = B.COD_PROVEEDOR)
-    GROUP BY B.COD_PROVEEDOR
+    INNER JOIN COMPROBANTES_PROVEEDORES C ON C.COD_COMPROBANTE_PROVEEDOR = B.COD_COMPROBANTE_PROVEEDOR
+    WHERE NOT EXISTS(SELECT 1 FROM VENDEDOR V WHERE V.COD_PROVEEDOR = C.COD_PROVEEDOR)
+    GROUP BY C.COD_PROVEEDOR
     INTO :COD_PROVEEDOR, :V_VALOR_ACTOS, :V_IVA_IDENTIFICADO, :V_IVA_NO_IDENTIFICADO, :V_EXENTO, :V_IVA_RETENIDO
   DO
   BEGIN

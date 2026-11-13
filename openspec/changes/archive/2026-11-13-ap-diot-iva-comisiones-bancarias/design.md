@@ -35,10 +35,22 @@ difieren solo en espacios):
 
 ## Decisions
 
-**D1. Base destino: tepic local, por la misma excepción del change anterior.**
-Ver `ap-diot-factor-iva-no-identificado`, design.md D1. Lo corre el desarrollador a mano o el agente
-con `firebird-clientes` (`base: "tepic"`), con ok explícito sobre los scripts mostrados. Los
-encabezados de `aplicados/` dicen `Base: tepic`. No hay migración para adoptar al archivar.
+**D1. Base destino: DESARROLLO primero, después tepic local para validar con datos.**
+(Revisado el 2026-11-13: el desarrollador actualizó DESARROLLO con los SP de DIOT, codScript 2 y 8 del
+repositorio central, pero DESARROLLO no tiene datos de Tepic.)
+- DESARROLLO: el agente aplica los dos scripts con `firebird-desarrollo` y `change`, con ok explícito
+  sobre el grupo (flujo normal de `db-scripts/`). Los encabezados de `aplicados/` dicen
+  `Base: desarrollo`, y al archivar se adoptan y suben como migración.
+- tepic local: el desarrollador corre a mano los mismos scripts (desde `aplicados/`), para las
+  validaciones numéricas. Esa corrida no mueve archivos. Los respaldos de tepic quedan en
+  `rollback/tepic-*`.
+- DESARROLLO tiene `PROC_EXPORTAR_DIOT` del codScript 8 ("se incluyen los proveedores vendedores", sin
+  filtro `VENDEDOR`). El script 02 respeta esa versión: no excluye vendedores (decisión del
+  desarrollador). En tepic, que no tiene el codScript 8, eso suma al proveedor 10575 (vendedor) en la
+  DIOT de septiembre.
+- DESARROLLO no tenía `ENTIDADES.COD_PROVEEDOR` (tepic sí). El script `00-entidades_cod_proveedor.sql`
+  la crea igual que en tepic (`T_CLAVE_UNICA`, `FK_ENTIDADES_PROV` a `PROVEEDORES`, `ON UPDATE
+  CASCADE`). Solo se corre en DESARROLLO.
 
 **D2. Criterio de identificación con códigos fijos, declarados como constantes al inicio del bloque.**
 El criterio es tipo 10701, cuenta 13748 al debe y cuenta 14413 presente. Con eso salen exactamente los
@@ -81,8 +93,8 @@ de reparto, con el mismo criterio que usan las facturas.
 **D6. `COD_PROVEEDOR` como columna nueva al final del borrador.**
 Va al final para no correr las posiciones de las 33 existentes (riesgo BAJO). En los bloques de
 facturas se carga con `CP.COD_PROVEEDOR`. `PROC_EXPORTAR_DIOT` deja el `INNER JOIN
-COMPROBANTES_PROVEEDORES` y agrupa por `B.COD_PROVEEDOR`; el filtro de `VENDEDOR` pasa a
-`B.COD_PROVEEDOR`. Para las facturas da el mismo resultado, porque `B.COD_PROVEEDOR` =
+COMPROBANTES_PROVEEDORES` y agrupa por `B.COD_PROVEEDOR`, sin filtro de `VENDEDOR` (D1,
+codScript 8). Para las facturas da el mismo resultado, porque `B.COD_PROVEEDOR` =
 `C.COD_PROVEEDOR`.
 Alternativa descartada: en `PROC_EXPORTAR_DIOT`, `LEFT JOIN` + `COALESCE` con una subconsulta al banco.
 Duplicaría el criterio del proveedor en dos SP.
@@ -111,8 +123,9 @@ dataset que llama otro SP o un webservice (firebird-conventions).
 
 ## Migration Plan
 
-1. Respaldo del DDL actual de los dos SP (task 1.1).
-2. Datos de prueba en tepic local (task 1.2).
-3. Scripts en tepic local: el borrador y después `PROC_EXPORTAR_DIOT` (D7).
-4. Rollback: correr los dos `rollback/` en orden inverso (primero `PROC_EXPORTAR_DIOT`, después el
-   borrador) y revertir los datos de prueba con el inverso de su encabezado.
+1. Respaldo del DDL actual de los dos SP, de DESARROLLO (`rollback/0*`) y de tepic
+   (`rollback/tepic-0*`), y línea base de tepic (tasks 1.1 y 1.2).
+2. Scripts en DESARROLLO: el borrador y después `PROC_EXPORTAR_DIOT` (D7).
+3. Los mismos scripts en tepic local, a mano, y datos de prueba para validar.
+4. Rollback: correr los dos respaldos de la base en orden inverso (primero `PROC_EXPORTAR_DIOT`,
+   después el borrador) y, en tepic, revertir los datos de prueba con el inverso de su encabezado.
