@@ -47,7 +47,9 @@ hay exactamente una coincidencia.
 #### Scenario: Más de un proveedor encontrado
 - **WHEN** el usuario sale del control `CUIT` con un CUIT que coincide con más de un proveedor
 - **THEN** el sistema abre el browser `getProveedoresXCuit` prefiltrado por ese CUIT, para que el
-  usuario elija manualmente entre las coincidencias
+  usuario elija manualmente entre las coincidencias, y al elegir una fila completa el control
+  `PROVEEDOR` con su `RAZON_SOCIAL`, el control `CUIT` con su `CUIT` y la variable `COD_PROVEEDOR`
+  con su `COD_PROVEEDOR`
 
 #### Scenario: Proveedor inactivo encontrado por CUIT
 - **WHEN** el usuario sale del control `CUIT` con un CUIT que coincide con un proveedor inactivo
@@ -63,7 +65,21 @@ filtrada por CUIT parcial.
 #### Scenario: Click en la lupa del control CUIT
 - **WHEN** el usuario hace click en el botón de búsqueda del control `CUIT`
 - **THEN** el sistema abre el browser `getProveedoresXCuit`, y al elegir una fila completa el
-  control `PROVEEDOR` y la variable `COD_PROVEEDOR` igual que la resolución automática
+  control `PROVEEDOR` con su `RAZON_SOCIAL`, el control `CUIT` con su `CUIT` y la variable
+  `COD_PROVEEDOR` con su `COD_PROVEEDOR`, igual que la resolución automática
+
+### Requirement: Sincronización del control CUIT al resolver proveedor por razón social
+El control `CUIT` SHALL quedar sincronizado con el proveedor resuelto también cuando la resolución
+ocurre por el filtro existente de razón social (control `PROVEEDOR`, evento
+`PROVEEDOR_CLICKBUSCAR`, browser `BrowserProveedores`), no solo cuando se resuelve por el filtro de
+CUIT.
+
+#### Scenario: Selección de proveedor por razón social vía lupa
+- **WHEN** el usuario hace click en el botón de búsqueda del control `PROVEEDOR` y elige una fila
+  del browser `BrowserProveedores`
+- **THEN** el sistema completa el control `PROVEEDOR` con su `RAZON_SOCIAL`, el control `CUIT` con
+  su `CUIT` y la variable `COD_PROVEEDOR` con su `COD_PROVEEDOR`, igual que al resolver un proveedor
+  por el filtro de CUIT
 
 ### Requirement: Limpieza del filtro por CUIT
 El control `CUIT` SHALL exponer el mismo mecanismo de limpieza (botón de escoba / `CLICKLIMPIAR`)
