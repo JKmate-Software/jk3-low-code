@@ -9,16 +9,25 @@
   `PROC_ALTA_BASICA_EXTINTO` (10 entradas), `PROC_GRABAR_ORDEN_SERVICIO` (25) y `PROC_INGRESO_ARTS_SERVICIO_SEP` (21), que
   en DESARROLLO tienen 9, 24 y 15. Por decisión del desarrollador, la base del cambio es la versión de Plenitud y
   DESARROLLO se nivela.
-- Todas las columnas que usa el SP de Plenitud ya existen en DESARROLLO. La única brecha de esquema es
-  `SERVICIO_SEPELIO_ARTICULOS.COD_CONFIGURACION/COD_CLIENTE_SS/ORDEN_SS` (las escribe `PROC_INGRESO_ARTS_SERVICIO_SEP`).
+- Brechas de esquema entre DESARROLLO y Plenitud: `SERVICIO_SEPELIO_ARTICULOS.COD_CONFIGURACION/COD_CLIENTE_SS/ORDEN_SS`
+  (las escribe `PROC_INGRESO_ARTS_SERVICIO_SEP`) y `CALL_CENTER_LLAMADAS_ARTICULOS.ORDEN_ASOCIADO` (la lee el SP
+  principal; se detectó recién al compilarlo en DESARROLLO, el resto de las columnas y SPs que usa existen).
 - En Plenitud las solicitudes individuales tienen sus integrantes en `CONFIG_CUOTA_PER_CLIENTES` (muchas con un único
   TITULAR). `CONFIG_CUOTA_PER_PROTEGIDOS` se usa en solicitudes colectivas (miles de protegidos por configuración).
 - `PROC_GET_TODOS_BAJA_CONFIG(COD_CONFIGURACION)` existe en ambas bases con igual código: devuelve 1 si no queda ningún
   `CONFIG_CUOTA_PER_CLIENTES` con `FECHA_SALIDA` nula y la cabecera no tiene `FECHA_BAJA`.
-- En el formulario, el click 330121 lee `#lblCodLla` (no existe en el formulario: el código de la llamada está en
-  `#lblCodSerSep`, como en todo `FORM_SCRIPTS`), así que `Set_Cliente_Nuevo_SS_Llamada` recibe `COD_LLAMADA` vacío y
-  `logicaConvertir()` corre sin argumento. Los 6 callbacks de éxito de `Insertar_Llamada_a_Ser_Sep` en `FORM_SCRIPTS`
-  (líneas ~1693, 1763, 1819, 1873, 1943, 1998) no miran `COD_ERROR`.
+- **Base del JS: la versión vigente de hoy, idéntica a `plenitud-test`.** Al tomar el formulario (2026-11-12) quedaron
+  vigentes en DESARROLLO `FORM_SCRIPTS` 172791 y los 23 eventos de controles, iguales (largo y `HASH`) a los de Plenitud
+  (`FORM_SCRIPTS` 42435, del 2026-06-06). La versión de DESARROLLO del 2026-09-03 (`FORM_SCRIPTS` 166036: `async
+  logicaConvertir`, `BSConfirmAsync`, chequeo `PROC_CANT_ART_X_SERV_CALL_LLAM`) nunca llegó a Plenitud y, por decisión
+  del desarrollador, no se usa como base: queda en el historial de `PROCESOS_SISTEMAS_EVENTOS`.
+- En el formulario, el click del control 100382891 (evento 353423) lee `#lblCodLla`, que no existe (el hidden del
+  código de llamada es `#lblCodLLamada`, control 11253253, que hoy solo setea `finalizarLlamada`), y además
+  `convertirLlamada()` abre el modal `MODTIT` sin guardar el código de la llamada en ningún lado. Así
+  `Set_Cliente_Nuevo_SS_Llamada` recibe `COD_LLAMADA` vacío y `logicaConvertir()` corre sin argumento. Los 7 callbacks de éxito de
+  `Insertar_Llamada_a_Ser_Sep` en `FORM_SCRIPTS` (`insertarLlamadaModal`, línea ~443, y 6 dentro de `logicaConvertir`,
+  líneas ~611, 682, 739, 794, 865, 921) no miran `COD_ERROR`: muestran el `BSAlert` de éxito y llaman a
+  `buscarLlamadas()`.
 
 ## Goals / Non-Goals
 
@@ -67,10 +76,13 @@
 
    Consumidores en DESARROLLO: `abm/retiro_finado` y `abm/funeraria_reg_civ`, que no leen la salida.
    *Alternativa descartada:* llamada posicional sin nivelar, que dejaba las dos bases divergentes.
-7. **JS:** el click 330121 usa `$("#lblCodSerSep").val()` para el parámetro y para `logicaConvertir(codLlamada)`, y
-   `BSAlert` en el error. En `FORM_SCRIPTS` se agrega una función `mostrarResultadoConversion(resultados)` que centraliza
-   el chequeo de `COD_ERROR` y la usan los 6 callbacks de `Insertar_Llamada_a_Ser_Sep`. También se cambian sus
-   `alert(error)` por `BSAlert`.
+7. **JS:** `convertirLlamada()` guarda `data[seleccionado].COD_LLAMADA` en el hidden `#lblCodLLamada` antes de abrir
+   `MODTIT`, y el click del control 100382891 lo lee con `$("#lblCodLLamada").val()` para el parámetro y para
+   `logicaConvertir(codLlamada)`, con `BSAlert` en el error (decisión del desarrollador: reusar el hidden existente en
+   vez de una variable global). `CambioTitularNuevo()` tiene el mismo defecto pero nadie la llama: queda fuera. En `FORM_SCRIPTS` se agrega una función
+   `mostrarResultadoConversion(resultados)` que centraliza el chequeo de `COD_ERROR` y la usan los 7 callbacks de
+   `Insertar_Llamada_a_Ser_Sep`. También se cambian los `alert(error)` de esos 7 callbacks por `BSAlert`. El resto de
+   los `alert` del evento no se toca.
 
 ## Risks / Trade-offs
 

@@ -1,10 +1,12 @@
+# consulta_llamadas_cc/conversion-llamada-baja-solicitud-ss Specification
+
 ## Purpose
 
 Al convertir una llamada de call center en servicio de sepelio, dar de baja automáticamente la solicitud de servicio
 social (`CONFIG_CUOTAS_PERIODICAS`) que queda sin integrantes activos, y permitir completar la conversión desde el modal
 de titular nuevo de `abm/consulta_llamadas_cc`.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: Baja automática de la solicitud sin integrantes activos
 Al convertir una llamada con solicitud de servicio social asociada (`CALL_CENTER_LLAMADAS.COD_CONFIGURACION_SS`,
@@ -54,10 +56,11 @@ mensaje con `BSAlert`.
 - **THEN** la conversión se completa normalmente
 
 ### Requirement: Errores de la conversión visibles al usuario
-Los callbacks de éxito de `Insertar_Llamada_a_Ser_Sep` en `abm/consulta_llamadas_cc` SHALL revisar `COD_ERROR` de la
-respuesta: con `COD_ERROR` informado MUST mostrar `MSG_ERROR_OS` (o un texto genérico con el código, si viene vacío) en un
-`BSAlert` y no abrir el servicio; sin `COD_ERROR`, MUST mantener el comportamiento actual (alerta con
-`CODIGO_SER_SEP` y apertura del servicio).
+Los 7 callbacks de éxito de `Insertar_Llamada_a_Ser_Sep` en `FORM_SCRIPTS` de `abm/consulta_llamadas_cc`
+(`insertarLlamadaModal` y los 6 de `logicaConvertir`) SHALL revisar `COD_ERROR` de la respuesta mediante
+`mostrarResultadoConversion(resultados)`: con `COD_ERROR` informado MUST mostrar `MSG_ERROR_OS` (o un texto genérico con
+el código, si viene vacío) en un `BSAlert` y no mostrar el mensaje de éxito; sin `COD_ERROR`, MUST mantener el
+comportamiento actual (alerta con `CODIGO_SER_SEP` y `buscarLlamadas()`). Sus callbacks de error MUST usar `BSAlert`.
 
 #### Scenario: Conversión con error del SP
 - **WHEN** `PROC_LLAMADA_A_SERVICIO_SEP` devuelve cualquier `COD_ERROR` (por ejemplo -15 o -17)
@@ -65,18 +68,20 @@ respuesta: con `COD_ERROR` informado MUST mostrar `MSG_ERROR_OS` (o un texto gen
 
 #### Scenario: Conversión exitosa
 - **WHEN** `PROC_LLAMADA_A_SERVICIO_SEP` no devuelve `COD_ERROR`
-- **THEN** se muestra "Se genero el servicio sepelio exitosamente con nro: <CODIGO_SER_SEP>" y se abre el servicio
+- **THEN** se muestra "Se genero el servicio sepelio exitosamente con nro: <CODIGO_SER_SEP>" y se refresca la lista de
+  llamadas
 
 ### Requirement: Conversión desde el modal de titular nuevo
 El click del control 100382891 "Actualizar y convertir" (modal `MODTIT`) SHALL enviar a `Set_Cliente_Nuevo_SS_Llamada` y
-a `logicaConvertir` el código de la llamada en edición (`#lblCodSerSep`), y MUST informar errores con `BSAlert`.
+a `logicaConvertir` el código de la llamada seleccionada, que `convertirLlamada()` guarda en el hidden `#lblCodLLamada` al
+abrir el modal, y MUST informar errores con `BSAlert`.
 
 #### Scenario: Fallece el titular y se elige titular nuevo
 - **WHEN** en el modal `MODTIT` se selecciona en `GRIDTIT` un integrante distinto del titular y se pulsa "Actualizar y
   convertir"
 - **THEN** `CALL_CENTER_LLAMADAS.COD_CLIENTE_NUEVO_SS` de esa llamada queda con el integrante elegido
-- **AND** la conversión se completa: se genera el servicio de sepelio con su número y, si al titular le quedaban otros
-  integrantes, `CONFIG_CUOTAS_PERIODICAS.COD_CLIENTE` pasa al titular nuevo
+- **AND** la conversión se completa: se genera el servicio de sepelio con su número y, si la llamada tiene
+  `ES_TITULAR_SS = 1`, `PROC_CAMBIO_TIT_CONFIG` pasa `CONFIG_CUOTAS_PERIODICAS.COD_CLIENTE` al titular nuevo
 
 #### Scenario: Error del webservice de titular nuevo
 - **WHEN** `Set_Cliente_Nuevo_SS_Llamada` falla

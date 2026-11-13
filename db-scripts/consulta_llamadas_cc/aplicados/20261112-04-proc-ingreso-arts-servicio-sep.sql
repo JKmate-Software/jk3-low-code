@@ -1,4 +1,4 @@
--- Change: dm-ticket-73413-baja-solicitud-sin-integrantes | Task: 2.4
+-- Change: dm-ticket-73413-baja-solicitud-sin-integrantes | Task: 2.4 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-12
 -- Nivelación con plenitud-test: 6 parámetros nuevos (al final, DEFAULT NULL) y graba COD_PLAN_VENTA_MODELO,
 -- COD_CONFIGURACION, COD_CLIENTE_SS, ORDEN_SS y ORDEN_ASOCIADO en SERVICIO_SEPELIO_ARTICULOS.
 -- Si llega ORDEN_ARTICULO lo usa como ORDEN; si no, calcula MAX + 1 como antes.

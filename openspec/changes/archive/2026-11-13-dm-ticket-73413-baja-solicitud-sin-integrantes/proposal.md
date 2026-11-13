@@ -27,7 +27,8 @@ En `plenitud-test`, las 425 solicitudes que quedaron sin integrantes después de
   combinando ambas versiones (misma lógica): devuelve `RESULTADO` (Plenitud) y `OUTPUT_PARAM` (DESARROLLO) con el mismo
   valor.
 - **Bug del botón "Actualizar y convertir"** (control 100382891): el click lee `#lblCodLla`, que no existe, y llama a
-  `logicaConvertir()` sin argumento. Pasa a usar `#lblCodSerSep` en ambas llamadas y `BSAlert` en vez de `alert()`.
+  `logicaConvertir()` sin argumento. `convertirLlamada()` pasa a guardar el código de la llamada en el hidden
+  `#lblCodLLamada` al abrir el modal, y el click lo usa en ambas llamadas, con `BSAlert` en vez de `alert()`.
 - **Manejo de `COD_ERROR`** en los callbacks de `Insertar_Llamada_a_Ser_Sep` de `abm/consulta_llamadas_cc`: hoy muestran
   "Se generó el servicio ... nro: undefined" ante cualquier error del SP.
 
@@ -44,9 +45,12 @@ _(ninguna)_
 ## Impact
 
 **Formulario / código**
-- `JK3-ADA/Forms/100384984-consulta_llamadas_cc/` (no montado en esta instancia: hay que tomarlo antes de aplicar).
-  - Click del control 100382891 "Actualizar y convertir" (evento `CONTROL_FORM_100382891_CLICK`, versión vigente 330121).
-  - `FORM_SCRIPTS` (versión vigente 166036): `logicaConvertir` y los 6 callbacks de `Insertar_Llamada_a_Ser_Sep`.
+- `JK3-ADA/Forms/100384984-consulta_llamadas_cc/` (tomado el 2026-11-12; sus eventos vigentes son idénticos a los de
+  `plenitud-test`, y esa es la base del cambio).
+  - Click del control 100382891 "Actualizar y convertir" (evento `CONTROL_FORM_100382891_CLICK`, versión vigente 353423).
+  - `FORM_SCRIPTS` (versión vigente 172791): `insertarLlamadaModal`, `logicaConvertir` y los 7 callbacks de
+    `Insertar_Llamada_a_Ser_Sep`.
+  - La versión de DESARROLLO del 2026-09-03 (`FORM_SCRIPTS` 166036, nunca desplegada en Plenitud) queda fuera del cambio.
 
 **Tools MCP**: `tomar_formulario_inspeccion`; edición de eventos existentes (`.js` o `crear_evento_*` con código
 completo); `compilar_y_previsualizar`. Sin cambios de estructura (controles/columnas).
@@ -80,3 +84,11 @@ completo); `compilar_y_previsualizar`. Sin cambios de estructura (controles/colu
 otros caminos; corrección de solicitudes que hoy ya están sin integrantes; anulación de cuotas emitidas posteriores a la
 baja (`PROC_BAJA_CERTIFICADO`); nivelación de `PROC_CAMBIO_TIT_CONFIG`; recálculo de
 cuota cuando quedan integrantes.
+
+**Fuera de alcance, decidido al aplicar (2026-11-13)**:
+- Grabar `ES_TITULAR_SS` en el alta del preservicio y devolverlo (junto con `COD_CONFIGURACION_SS`) en
+  `Get_Llamadas_Estado`: sin eso, el modal de titular nuevo no se abre desde la pantalla y el SP no cambia el titular de
+  la cabecera. Falla previa, anotada en la tarea #6720.
+- Manejo de `COD_ERROR`/`MSG_ERROR_OS` en `abm/llamada_art` y `abm/llamada_cob_paq` (task 5.1).
+- Pruebas de regresión en DESARROLLO de la nivelación (tasks 4.5 a 4.8): no afectan el objetivo en Plenitud. Si la
+  migración se sube para otros clientes, convertir antes la llamada 7 de DESARROLLO.

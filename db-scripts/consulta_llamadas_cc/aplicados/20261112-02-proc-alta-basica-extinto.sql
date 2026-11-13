@@ -1,4 +1,4 @@
--- Change: dm-ticket-73413-baja-solicitud-sin-integrantes | Task: 2.2
+-- Change: dm-ticket-73413-baja-solicitud-sin-integrantes | Task: 2.2 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-12
 -- Nivelación con plenitud-test: agrega NOMBRE_DOS_EXTINTO (-> EXTINTOS.NOMBRE_SOLO_DOS).
 -- Parámetro nuevo al final y con DEFAULT NULL para no romper llamadores con 9 argumentos.
 -- Rollback: rollback/02-proc-alta-basica-extinto-rollback.sql

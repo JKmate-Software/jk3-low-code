@@ -1,4 +1,4 @@
--- Change: dm-ticket-73413-baja-solicitud-sin-integrantes | Task: 2.6
+-- Change: dm-ticket-73413-baja-solicitud-sin-integrantes | Task: 2.6 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-12
 -- Macro SOLEDOBAJA: estado de deuda (ESTADOS_DEUDAS, ACTIVA = 0) con el que PROC_LLAMADA_A_SERVICIO_SEP da de baja la
 -- solicitud de servicio social (CONFIG_CUOTAS_PERIODICAS) que queda sin integrantes activos.
 -- Se da de alta SIN valor: se configura por base desde Configuración General (Plenitud: 5000).
