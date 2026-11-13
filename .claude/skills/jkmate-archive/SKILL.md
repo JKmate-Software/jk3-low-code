@@ -3,8 +3,8 @@ name: jkmate-archive
 description: >-
   Archiva un change de OpenSpec ya implementado en este repo JKmate: corre openspec-sync-specs y
   después openspec-archive-change en un solo flujo, avisa si quedan scripts en
-  db-scripts/<Formulario>/pendientes/ sin aplicar, ofrece comentar o editar la tarea y comentar o
-  cerrar el ticket asociados en proposal.md, ofrece adoptar y subir al repositorio central de
+  db-scripts/<Formulario>/pendientes/ sin aplicar, deja un comentario técnico de cierre en la tarea
+  asociada en proposal.md y propone un mensaje para el cliente en el ticket (se publica con ok), ofrece adoptar y subir al repositorio central de
   migraciones los DDL que el change aplicó en DESARROLLO (ClienteFlutterMigraciones, con
   previsualización), y ofrece el commit y el push de solo ese change, siempre con confirmación. Usar ante "archivá / cerrá /
   dá por terminado el change", aunque no se nombre este skill.
@@ -49,14 +49,18 @@ re-verificación y que maneje con el usuario cualquier artifact o task incomplet
 
 ## 6. Cerrar el loop con la tarea y el ticket
 
-Solo si hay tarea o ticket y el archive terminó bien. Preguntá qué hacer y usá "Acciones sobre tareas
-y tickets" de `_shared/tickets-y-tareas.md`:
+Solo si hay tarea o ticket y el archive terminó bien. Seguí "Mensajes de inicio y cierre" de
+`_shared/tickets-y-tareas.md` (parte **Cierre**), redactando a partir del change archivado
+(proposal, specs, tasks, scripts aplicados):
 
-- **Tarea:** comentar que el change quedó implementado y archivado, o editarla. Marcarla como
-  terminada no tiene tool: queda manual.
-- **Ticket:** comentarlo, cambiarle el estado, ambas cosas o nada.
+- **Tarea:** el comentario técnico de cierre se guarda sin preguntar. Si el paso 7 sube una
+  migración, comentá después de él para incluir el `codScript`. Marcarla como terminada no tiene
+  tool: queda manual.
+- **Ticket:** mostrá el mensaje público (≤ 2000 caracteres) y publicalo solo con ok o tras el ajuste
+  que pida el desarrollador. Junto con ese pedido, ofrecé cambiarle el estado (código con
+  `listar_resultados_reclamo`, va en la misma llamada); si no lo quiere, solo el mensaje.
 
-Si el usuario no quiere tocarlos, no insistas.
+Editar la tarea (`editar_tarea`) sigue siendo una acción aparte, solo a pedido y con confirmación.
 
 ## 7. Migración
 
@@ -193,8 +197,8 @@ quedaron adoptadas, y seguí con 7.3 con lo que haya. Es la única escritura sob
 ## 8. Resultado
 
 Al resumen de `openspec-archive-change` (sin recortarlo) sumale el aviso de SQL pendiente o de rollback faltante, si hubo, y
-qué se hizo con la tarea y el ticket (comentado / editado / estado cambiado / sin acción / MCP no
-disponible). Si el paso 7 corrió, sumá la migración: filas adoptadas (`COD_AUDITORIA`), y subida con
+qué se hizo con la tarea y el ticket (tarea comentada / ticket publicado, ajustado o no publicado /
+estado cambiado / MCP no disponible, con el texto para cargarlo a mano). Si el paso 7 corrió, sumá la migración: filas adoptadas (`COD_AUDITORIA`), y subida con
 su `codScript`, o no subida y por qué (declinada, sin cambios, conflictos, herramienta no
 disponible o error, con las filas pendientes con su change). Si el change no tenía DDL, no lo
 menciones.

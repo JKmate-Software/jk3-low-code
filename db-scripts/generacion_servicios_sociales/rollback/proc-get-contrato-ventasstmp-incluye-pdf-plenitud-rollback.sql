@@ -1,8 +1,9 @@
--- ROLLBACK de proc-get-contrato-ventasstmp-incluye-pdf-plenitud.sql
+-- ROLLBACK de proc-get-contrato-ventasstmp-incluye-pdf-plenitud.sql (version 3)
 -- Change: rg-contrato-plenitud-incluye-pdf | Ticket #75202
--- Base: PLENITUD (version del SP en plenitud-test, extraida 2026-11-04 con firebird-clientes:
---   RDB$PROCEDURE_SOURCE + RDB$PROCEDURE_PARAMETERS/RDB$FIELDS). NO aplicar en DESARROLLO: alli el SP es otro.
--- Antes de aplicar el pendiente, re-extraer el SP de la base destino y comparar con este archivo (task 1.2).
+-- Contenido: version 2 del SP (INCLUYE_PDF por ABREVIATURA), vigente en plenitud-test y plenitud-or-test
+--   al 2026-11-11 (RDB$PROCEDURE_SOURCE de 12835 caracteres, igual al pendiente version 2).
+-- Estado previo al change (version original): rollback/proc-get-contrato-ventasstmp-incluye-pdf-plenitud-rollback-original.sql
+-- Base: PLENITUD. NO aplicar en DESARROLLO.
 
 SET TERM ^ ;
 
@@ -77,6 +78,12 @@ RETURNS (
     NRO_DOCUMENTO_DEBITAR VARCHAR(30),
     INCLUYE_HADA VARCHAR(1))
 AS
+/*
+  Nombre: PROC_GET_CONTRATO_VENTASSTMP
+  Descripcion: datos del contrato de una solicitud de servicios sociales en tablas temporales
+    (webservice ws_crm_mostrar_datos_contrato_tmp; reporte ReportePedidoPlenitud, entre otros).
+  Ultima modificacion: 2026-11-04 - rg - INCLUYE_PDF por ABREVIATURA del plan principal o adicional (ticket #75202).
+*/
 DECLARE VARIABLE COD_PLAN_SS INTEGER;
 DECLARE VARIABLE PLAN_SS VARCHAR(100);
 DECLARE VARIABLE DETALLE_PLAN_SS BLOB SUB_TYPE 1 SEGMENT SIZE 80;
@@ -267,11 +274,24 @@ BEGIN
 
 
 
---    CONFIG_CUOTA_PER_SERV_ADIC
-    select first 1 'X' from CONFIG_CLIENTE_SERV_ADIC_TEMP ad
-    inner join PLAN_SERVICIOS_SOCIALES pl on ad.COD_PLAN_SERVICIO_SOCIAL=pl.COD_PLAN_SERVICIO_SOCIAL
-    where pl.DESCRIPCION CONTAINING 'PDF' and ad.COD_CONFIGURACION= :COD_CONFIGURACION
-    into :incluye_pdf;
+    -- INCLUYE_PDF: plan PDF (ABREVIATURA contiene 'PDF') como plan principal, adicional de la solicitud o de un integrante.
+    INCLUYE_PDF = NULL;
+    IF (EXISTS (SELECT 1
+                FROM CONFIG_CUOTA_PER_CLI_TEMP C
+                INNER JOIN PLAN_SERVICIOS_SOCIALES PS ON PS.COD_PLAN_SERVICIO_SOCIAL = C.COD_PLAN_SERVICIO
+                WHERE C.COD_CONFIGURACION = :COD_CONFIGURACION
+                AND PS.ABREVIATURA CONTAINING 'PDF')
+        OR EXISTS (SELECT 1
+                   FROM CONFIG_CUO_PER_SERV_ADIC_TEMP AS2
+                   INNER JOIN PLAN_SERVICIOS_SOCIALES PS ON PS.COD_PLAN_SERVICIO_SOCIAL = AS2.COD_PLAN_SERVICIO_SOCIAL
+                   WHERE AS2.COD_CONFIGURACION = :COD_CONFIGURACION
+                   AND PS.ABREVIATURA CONTAINING 'PDF')
+        OR EXISTS (SELECT 1
+                   FROM CONFIG_CLIENTE_SERV_ADIC_TEMP AD
+                   INNER JOIN PLAN_SERVICIOS_SOCIALES PS ON PS.COD_PLAN_SERVICIO_SOCIAL = AD.COD_PLAN_SERVICIO_SOCIAL
+                   WHERE AD.COD_CONFIGURACION = :COD_CONFIGURACION
+                   AND PS.ABREVIATURA CONTAINING 'PDF')) THEN
+      INCLUYE_PDF = 'X';
 
 --    CONFIG_CUOTA_PER_SERV_ADIC
     select first 1 'X' from CONFIG_CLIENTE_SERV_ADIC_TEMP ad
