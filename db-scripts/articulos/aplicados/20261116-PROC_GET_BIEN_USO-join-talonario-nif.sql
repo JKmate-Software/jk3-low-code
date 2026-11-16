@@ -1,3 +1,4 @@
+-- Change: rg-tarea-6813-talonario-nif-bien-uso | Task: 1.2 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-16
 -- Change: rg-tarea-6813-talonario-nif-bien-uso | Task: 1.2 | Tarea D-6813
 -- DESTRUCTIVO: CREATE OR ALTER de un SP existente. Respaldo previo (task 1.1):
 --   rollback/PROC_GET_BIEN_USO-join-talonario-nif-rollback.sql
