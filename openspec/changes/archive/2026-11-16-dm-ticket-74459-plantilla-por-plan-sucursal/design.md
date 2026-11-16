@@ -90,6 +90,11 @@ como en las demás llamadas, se manda `undefined` si viene vacío.
   desarrollador si no está registrada); si no se cumple, se frena y se decide con el desarrollador.
 - [Con `PRJ_FUTURO`, el SP aplica filtros fijos por plantilla (631; 615 y 616) que hoy no se aplican en
   este formulario por el bug] → es el comportamiento que el SP ya pretendía; se menciona en Impact.
+- [La corrección cambia el listado de productos para todos los clientes, no solo Ramón Oviedo.
+  Verificado en DESARROLLO (`PRJ_FUTURO`, plantilla de `CRMPLNTDEF` 573 con `COD_ENTIDAD_XDEF = 1`):
+  `PROC_GET_PRODUCTOS_SERV2` pasa de los productos 12, 9, 10, 3, 2, 5 a 12, 4, 2, 5, 8] → decisión del
+  desarrollador (2026-11-16): se mantiene la corrección para todos, como comportamiento correcto. No se
+  limita a `PRJ_ROVIEDO`.
 - [`UNIR_PLAN_SS` no copia la plantilla al unificar planes] → fuera de alcance, anotado en proposal.md.
 - [El `ALTER TABLE` no es idempotente (falla si la columna ya existe)] → script corto de dos sentencias;
   si falla la primera porque ya existe, se revisa a mano antes de seguir.
@@ -100,6 +105,12 @@ como en las demás llamadas, se manda `undefined` si viene vacío.
 1. Respaldo del DDL actual de `PLAN_SERV_SOC_SUCURSALES` en `rollback/`.
 2. Aplicar el `ALTER` (columna + FK) y el SP en DESARROLLO (con ok, vía `jkmate-apply`).
 3. Alta del webservice, columna de grilla, evento y JS; compilar ambos formularios.
-4. Rollback: `ALTER TABLE PLAN_SERV_SOC_SUCURSALES DROP CONSTRAINT FK_PLAN_SERV_SOC_SUC_PLANTILLA`,
+4. Despliegue en el cliente (Ramón Oviedo), en orden: columna + FK de `PLAN_SERV_SOC_SUCURSALES`, SP y
+   webservice `PROC_GET_PLANT_X_SUC_PLAN_SS`, ABM `100841039` (columna de grilla) y CRM `111741626`
+   (evento `onSelectItem` de `selSucursal` y `FORM_SCRIPTS`). Requisito previo verificado en la prueba
+   (2026-11-16): los SPs del flujo de cotización del cliente tienen que grabar `COD_SUCURSAL` en
+   `PRE_CONFIG_CUOTAS_PERIODICAS` como en DESARROLLO (en Oviedo había uno desactualizado y lo actualizó el
+   desarrollador); sin eso `PROC_INSERT_PRE_CONFIG` no encuentra el talonario por sucursal.
+5. Rollback: `ALTER TABLE PLAN_SERV_SOC_SUCURSALES DROP CONSTRAINT FK_PLAN_SERV_SOC_SUC_PLANTILLA`,
    `ALTER TABLE PLAN_SERV_SOC_SUCURSALES DROP COD_PLANTILLA_CUOTA_PERIODICA`, `DROP PROCEDURE
    PROC_GET_PLANT_X_SUC_PLAN_SS` (antes, quitar la columna de la grilla y el evento).

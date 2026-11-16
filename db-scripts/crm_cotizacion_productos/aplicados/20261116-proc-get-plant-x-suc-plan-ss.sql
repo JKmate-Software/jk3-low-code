@@ -1,3 +1,4 @@
+-- Change: dm-ticket-74459-plantilla-por-plan-sucursal | Task: 1.3 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-16
 -- Change: dm-ticket-74459-plantilla-por-plan-sucursal | Ticket JKmate #74459
 -- SP nuevo. Requiere aplicado antes: db-scripts/plan_servicios_sociales/pendientes/plan-serv-soc-sucursales-plantilla.sql
 -- Inverso: DROP PROCEDURE PROC_GET_PLANT_X_SUC_PLAN_SS;
