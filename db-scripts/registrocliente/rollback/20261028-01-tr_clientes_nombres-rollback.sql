@@ -1,0 +1,17 @@
+-- Rollback de pendientes/01-tr_clientes_nombres.sql
+-- Estado previo de TR_CLIENTES_NOMBRES en DESARROLLO, extraido el 2026-10-28 de RDB$TRIGGERS
+-- (RDB$TRIGGER_TYPE 17 = BEFORE INSERT OR UPDATE, RDB$TRIGGER_SEQUENCE 1, activo; cuerpo =
+-- RDB$TRIGGER_SOURCE tal cual, ASCII). No se uso extract_ddl: devuelve mal el encabezado de este trigger.
+
+SET TERM ^ ;
+
+CREATE OR ALTER TRIGGER TR_CLIENTES_NOMBRES FOR CLIENTES
+ACTIVE BEFORE INSERT OR UPDATE POSITION 1
+AS
+BEGIN
+  NEW.NOMBRE = TRIM(COALESCE ( TRIM(NEW.APELLIDO_SOLO),'') || COALESCE (' '|| TRIM(NEW.APELLIDO_MATERNO_SOLO),'') ||
+               COALESCE(' '|| TRIM(NEW.NOMBRE_SOLO), '')) || COALESCE(' ' || TRIM(NEW.NOMBRE_SOLO_DOS), '');
+
+END^
+
+SET TERM ; ^
