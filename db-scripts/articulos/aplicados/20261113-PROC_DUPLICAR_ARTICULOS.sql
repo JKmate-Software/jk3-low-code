@@ -1,3 +1,4 @@
+-- Change: rg-tarea-6804-duplicar-articulo | Task: 1.2 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-13
 -- Change: rg-tarea-6804-duplicar-articulo | Task: 1.2 | Tarea D-6804
 -- SP nuevo en DESARROLLO (no existe al proponer): CREATE OR ALTER no pisa nada existente.
 -- En Tepic reemplaza una version previa sin consumidores (otra firma de salida, sin RESULTADO/MENSAJE_ERROR).

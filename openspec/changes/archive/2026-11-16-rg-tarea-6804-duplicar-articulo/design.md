@@ -88,6 +88,15 @@ que el reemplazo en esa base sea directo. El webservice se registra con el mismo
 - `MODAL_DUPLICAR` (tipo 33), con `txtDupCodigo` (INPUT TEXT, LONGITUD 50, `col-md-6`),
   `txtDupDescripcion` (INPUT TEXT, LONGITUD 100, `col-md-6`), `BTN_DUP_CANCELAR` y `BTN_DUP_ACEPTAR`.
   Los inputs no tienen `CAMPO` (no se graban con el ABM).
+- En navegación (`"1"`) el ABM deja deshabilitados todos los controles del formulario, incluidos los
+  de `MODAL_DUPLICAR`: los inputs (prueba manual del 2026-11-16) y también `BTN_DUP_ACEPTAR`/
+  `BTN_DUP_CANCELAR` (segunda prueba del mismo día). `abrirModalDuplicar()` destraba todos los
+  controles de la modal (`$("#MODAL_DUPLICAR").find("input, button")` con `prop("disabled", false)` y
+  `prop("readonly", false)`) antes de abrirla, el mismo recurso que ya usa el formulario con
+  `dar_baja_amort` y `COD_ARTICULO`.
+  - *Alternativa descartada*: mostrar el botón en edición (`"3"`). El SP copia lo guardado en la base,
+    no lo que hay en pantalla: los cambios sin guardar no se copiarían, y el submit al artículo nuevo
+    los descartaría sin aviso. Además obligaría a apretar Modificar solo para duplicar.
 - Lógica en `FORM_SCRIPTS` (funciones `actualizarBotonDuplicar`, `abrirModalDuplicar`,
   `aceptarDuplicar`); los eventos `click` solo llaman a esas funciones. `FORM_ONLOADRECORD` llama a
   `actualizarBotonDuplicar()` (visible solo con `ABMForm.estado == "1"`).

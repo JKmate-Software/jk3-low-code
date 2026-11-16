@@ -1,3 +1,4 @@
+-- Change: rg-tarea-6804-duplicar-articulo | Task: 1.1 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-13
 -- Change: rg-tarea-6804-duplicar-articulo | Task: 1.1 | Tarea D-6804
 -- SP nuevo (no existe en DESARROLLO al proponer): CREATE OR ALTER no pisa nada existente.
 -- Aplicar ANTES de PROC_DUPLICAR_ARTICULOS.sql (que lo llama).

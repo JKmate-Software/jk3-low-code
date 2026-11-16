@@ -1,10 +1,12 @@
+# articulos/duplicar-articulo Specification
+
 ## Purpose
 
 Permitir, desde el ABM Artículos (`abm/articulos`), crear un artículo nuevo a partir de uno existente
 con un código y una descripción nuevos, copiando su configuración (tablas satélite), en todas las
 bases de clientes.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: Botón "Duplicar Artículo" disponible solo con un artículo guardado
 El formulario `abm/articulos` SHALL mostrar el botón `BTN_DUPLICAR_ARTICULO` ("Duplicar Artículo") en
@@ -30,12 +32,19 @@ de la plataforma (`FORM_ONBEFORDUPLICATE`) MUST seguir funcionando como hasta ah
 Al hacer click en `BTN_DUPLICAR_ARTICULO`, el sistema SHALL abrir la modal `MODAL_DUPLICAR` con el
 título "Duplicar artículo <COD_ARTICULO origen>", los campos `txtDupCodigo` ("Nuevo código") y
 `txtDupDescripcion` ("Nueva descripción") vacíos, y los botones `BTN_DUP_CANCELAR` y
-`BTN_DUP_ACEPTAR`. Si alguno de los dos campos está vacío al aceptar, el formulario MUST mostrar un
-`BSAlert` y MUST NOT llamar al webservice. Cancelar MUST cerrar la modal sin cambios.
+`BTN_DUP_ACEPTAR`. Los campos `txtDupCodigo` y `txtDupDescripcion` y los botones `BTN_DUP_CANCELAR` y
+`BTN_DUP_ACEPTAR` MUST poder usarse aunque el ABM esté en navegación. Si alguno de los dos campos está
+vacío al aceptar, el formulario MUST mostrar un `BSAlert` y MUST NOT llamar al webservice. Cancelar
+MUST cerrar la modal sin cambios.
 
 #### Scenario: Abrir la modal
 - **WHEN** el usuario hace click en `BTN_DUPLICAR_ARTICULO` con el artículo `A1` cargado
 - **THEN** se abre `MODAL_DUPLICAR` con el título "Duplicar artículo A1" y los dos campos vacíos
+
+#### Scenario: Modal utilizable con el artículo en consulta
+- **WHEN** el usuario abre `MODAL_DUPLICAR` con el artículo cargado en navegación (`ABMForm.estado == "1"`)
+- **THEN** `txtDupCodigo`, `txtDupDescripcion`, `BTN_DUP_CANCELAR` y `BTN_DUP_ACEPTAR` están habilitados:
+  se puede escribir en los campos y los botones responden al click
 
 #### Scenario: Aceptar con un campo vacío
 - **WHEN** el usuario hace click en `BTN_DUP_ACEPTAR` con `txtDupCodigo` o `txtDupDescripcion` vacío
