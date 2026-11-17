@@ -1,13 +1,9 @@
--- Change: apt-diot-omitir-articulos (sin tarea ni ticket)
--- Base destino: tepic-prod (firebird-clientes, base "tepic-prod"), con ok puntual del desarrollador.
---   Excepcion acordada (design.md D1): no pasa por DESARROLLO; el desarrollador lo sube al repositorio
---   de migraciones al terminar los cambios de DIOT.
--- Destructivo: CREATE OR ALTER de PROC_EXPORTAR_DIOT existente (misma firma: 3 entradas, 54 salidas;
---   solo cambia la logica).
--- Respaldo: rollback/tepic-prod-03-proc_exportar_diot_omitir_articulos-rollback.sql
--- Orden: aplicar DESPUES de 01-articulos_omitir_en_diot.sql (usa ARTICULOS.OMITIR_EN_DIOT).
--- Parte de aplicados/20261116-04-proc_exportar_diot_no_objeto_por_categoria.sql, igual a la version
---   vigente en tepic-prod (encabezado "2026-11-16 - ap-diot-tasa-cero-no-objeto"); tasks.md 1.1 lo verifica.
+-- Rollback de: 03-proc_exportar_diot_omitir_articulos.sql | Change: apt-diot-omitir-articulos | Task: 1.2
+-- Estado previo de PROC_EXPORTAR_DIOT en tepic-prod (firebird-clientes, solo lectura), verificado 2026-11-17:
+--   RDB$PROCEDURE_SOURCE sin CR = 5853 caracteres, identico al cuerpo de
+--   aplicados/20261116-04-proc_exportar_diot_no_objeto_por_categoria.sql; 3 entradas y 54 salidas.
+-- Orden de rollback: aplicar ANTES de quitar la columna (ALTER TABLE ARTICULOS DROP OMITIR_EN_DIOT),
+--   porque la version nueva de PROC_EXPORTAR_DIOT depende de ella.
 
 SET TERM ^ ;
 
@@ -79,9 +75,7 @@ AS
     bancarias con el banco como proveedor. Incluye a los proveedores que son vendedores (codScript 8).
     De los renglones sin IVA: si el proveedor es no objeto de IVA (COD_CAT_IVA = V_CAT_IVA_NO_OBJETO),
     toda la base va a la columna 52; si no, la tasa 0% va a la 51 y el resto a la 50 (exento).
-    Excluye los renglones cuyo articulo tiene ARTICULOS.OMITIR_EN_DIOT = 1: siguen en el borrador
-    pero no suman a ninguna columna (si un proveedor solo tiene renglones omitidos, no sale).
-  Ultima modificacion: 2026-11-17 - apt-diot-omitir-articulos (articulos omitidos en la DIOT)
+  Ultima modificacion: 2026-11-16 - ap-diot-tasa-cero-no-objeto (columna 52 por categoria de IVA)
 */
 DECLARE VARIABLE COD_PROVEEDOR INTEGER;
 DECLARE VARIABLE V_TIPO_TERCERO VARCHAR(2);
@@ -120,10 +114,6 @@ BEGIN
       MAX(B.COD_CAT_IVA)
     FROM PROC_EXPORTAR_DIOT_BORRADOR(:P_MES, :P_ANIO) B
     WHERE B.COD_PROVEEDOR IS NOT NULL
-    -- Articulos marcados para no informar en la DIOT (los renglones sin articulo, como las comisiones, siguen)
-    AND NOT EXISTS(SELECT 1 FROM ARTICULOS A
-      WHERE A.COD_ARTICULO = B.ARTICULO
-      AND A.OMITIR_EN_DIOT = 1)
     GROUP BY B.COD_PROVEEDOR
     INTO :COD_PROVEEDOR, :V_VALOR_ACTOS, :V_IVA_IDENTIFICADO, :V_IVA_NO_IDENTIFICADO, :V_EXENTO, :V_IVA_RETENIDO,
       :V_TASA_0, :V_COD_CAT_IVA
