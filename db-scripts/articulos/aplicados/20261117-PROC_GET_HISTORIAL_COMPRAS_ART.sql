@@ -1,3 +1,4 @@
+-- Change: pg-articulos-historial-precios-nro-comprobante | Task: 1.2 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-17
 -- Change: pg-articulos-historial-precios-nro-comprobante
 -- Modifica PROC_GET_HISTORIAL_COMPRAS_ART (existente, usado por el webservice getHistorialComprasArt
 -- de abm/articulos): agrega la salida NRO_COMPROBANTE, filtra por el parametro :COD_ARTICULO

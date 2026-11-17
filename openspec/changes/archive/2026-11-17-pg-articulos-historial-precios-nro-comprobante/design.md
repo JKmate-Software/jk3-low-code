@@ -40,6 +40,10 @@ comprobante.
   `FORM_ONLOADRECORD` la invoca en "1" y "3" y en "2" llama a
   `FuncionesGrillas.limpiarGrilla('selgrid_historial')`. El bloque viejo se comenta con fecha, no se
   borra.
+- **Formato del precio** (decidido en la implementación, a pedido del desarrollador): la columna
+  Precio compra $ (`CONTROL_GRID_100012995_3`) lleva `CLASE` `jk_Numero` y el JS deja de formatear
+  `PRECIO` con `formatearValor` (preferencias EVT-01 / GRID-02: el separador decimal lo resuelve la clase
+  según el cliente).
 - **Columna**: `agregar_columna_grilla` con `POSICION` 2; `modificar_columna_grilla` pasa Fecha compra
   a 3 y Precio compra $ a 4. Mismo patrón de propiedades que las existentes (`EDITABLE` 0, `GRABAR` 1).
 
