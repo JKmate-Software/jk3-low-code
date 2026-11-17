@@ -3,8 +3,8 @@
 ## Purpose
 
 Separa en la DIOT los actos sin IVA en tasa 0% (columna 51), exento (columna 50) y no objeto de IVA
-(columna 52), a partir de la alícuota de cada renglón del comprobante de proveedor y de su importe no
-gravado.
+(columna 52). La columna 52 depende de la categoría de IVA del proveedor (no objeto = `COD_CAT_IVA`
+2); en los proveedores que liquidan IVA, la 51 y la 50 dependen de la alícuota de cada renglón.
 
 ## ADDED Requirements
 
@@ -28,32 +28,57 @@ que `IMPORTE_BASE`.
 - **THEN** `IMPORTE_TASA_0` = 0 e `IMPORTE_NO_GRAVADO` = 0
 
 ### Requirement: No gravado en el borrador
-`PROC_EXPORTAR_DIOT_BORRADOR` SHALL devolver la columna `IMPORTE_NO_GRAVADO NUMERIC(18,3)` como última
-columna de salida, con `DET_COMPROBANTES_PROVEEDORES.NO_GRAVADO` del renglón. En los renglones de
-cuotas se multiplica por el coeficiente de pago. `IMPORTE_BASE` sigue siendo `NETO + NO_GRAVADO +
-EXENTO`, y las 34 columnas anteriores conservan nombre, orden y tipo.
+`PROC_EXPORTAR_DIOT_BORRADOR` SHALL devolver la columna `IMPORTE_NO_GRAVADO NUMERIC(18,3)` después de
+`IMPORTE_TASA_0`, con `DET_COMPROBANTES_PROVEEDORES.NO_GRAVADO` del renglón. Es informativa: la DIOT
+no la usa. En los renglones de cuotas se multiplica por el coeficiente de pago. `IMPORTE_BASE` sigue
+siendo `NETO + NO_GRAVADO + EXENTO`, y las 34 columnas anteriores conservan nombre, orden y tipo.
 
 #### Scenario: Donativo no objeto
 - **WHEN** se ejecuta `PROC_EXPORTAR_DIOT_BORRADOR(10, 2026)` en tepic-prod
 - **THEN** el renglón de A-0000-00000480 tiene `IMPORTE_BASE` = 25000, `IMPORTE_IVA` = 0 e `IMPORTE_NO_GRAVADO` = 25000
 
+### Requirement: Categoría de IVA en el borrador
+`PROC_EXPORTAR_DIOT_BORRADOR` SHALL devolver, después de `IMPORTE_NO_GRAVADO`, la columna
+`COD_CAT_IVA INTEGER` con `PROVEEDORES.COD_CAT_IVA` del proveedor del renglón, y como última columna
+de salida `CAT_IVA VARCHAR(25)` con el texto `CAT_IVA.CAT_IVA` de esa categoría, para que quien
+controla el borrador vea la categoría del proveedor. En los renglones de comisión bancaria, las dos
+son las del proveedor del banco.
+
+#### Scenario: Categoría del proveedor no objeto
+- **WHEN** se ejecuta `PROC_EXPORTAR_DIOT_BORRADOR(10, 2026)` en tepic-prod
+- **THEN** el renglón de A-0000-00000480 (FAN900512SD5) tiene `COD_CAT_IVA` = 2 y `CAT_IVA` = 'NO OBJETO DE IVA', y los renglones de 0-0000-05816242 tienen `COD_CAT_IVA` = 1 y `CAT_IVA` = 'LIQUIDA IVA'
+
+#### Scenario: Categoría en comisiones
+- **WHEN** el borrador devuelve un renglón de comisión bancaria
+- **THEN** `COD_CAT_IVA` y `CAT_IVA` son las del proveedor del banco (no nulas)
+
 #### Scenario: Firma del borrador
 - **WHEN** se consulta `RDB$PROCEDURE_PARAMETERS` de `PROC_EXPORTAR_DIOT_BORRADOR`
-- **THEN** hay 36 salidas: las 34 anteriores sin cambios, seguidas por `IMPORTE_TASA_0` e `IMPORTE_NO_GRAVADO`, las dos `NUMERIC(18,3)`
+- **THEN** hay 38 salidas: las 34 anteriores sin cambios, seguidas por `IMPORTE_TASA_0` e `IMPORTE_NO_GRAVADO` (`NUMERIC(18,3)`), `COD_CAT_IVA` (`INTEGER`) y `CAT_IVA` (`VARCHAR(25)`)
 
 ### Requirement: Columnas 50, 51 y 52 de la DIOT
 Por proveedor, `PROC_EXPORTAR_DIOT` SHALL calcular sobre los renglones del borrador con `IMPORTE_IVA` =
-0: T = suma de `IMPORTE_TASA_0`, N = suma de `IMPORTE_NO_GRAVADO` y E = suma de `IMPORTE_BASE` - T - N.
-`P_COL_51` = T, `NO_OBJETO_IVA_NACIONAL` = N y `P_COL_50` = E, todas truncadas a entero como la
-columna 50 actual. Los renglones con IVA no suman en ninguna de las tres.
+0: B = suma de `IMPORTE_BASE` y T = suma de `IMPORTE_TASA_0`. Si el proveedor tiene `COD_CAT_IVA` = 2
+(no objeto de IVA), `NO_OBJETO_IVA_NACIONAL` = B, `P_COL_51` = 0 y `P_COL_50` = 0. Si no (liquida
+IVA), `P_COL_51` = T, `P_COL_50` = B - T y `NO_OBJETO_IVA_NACIONAL` = 0. Todas truncadas a entero como
+la columna 50 actual. Los renglones con IVA no suman en ninguna de las tres, cualquiera sea la
+categoría.
 
 #### Scenario: Proveedor con tasa 0%
 - **WHEN** se ejecuta `PROC_EXPORTAR_DIOT(10, 2026, 1)` en tepic-prod, después de la corrección de datos
-- **THEN** en el renglón de RFC 'ENA831219N64', `P_COL_51` incluye los 738 de 0-0000-05816242, y `P_COL_50` + `P_COL_51` es igual al `P_COL_50` previo a la corrección (salvo diferencia de truncado de ±1)
+- **THEN** en el renglón de RFC 'ENA831219N64', `P_COL_51` = 3485 (incluye los 738 de 0-0000-05816242), `NO_OBJETO_IVA_NACIONAL` = 0, y `P_COL_50` + `P_COL_51` es igual al `P_COL_50` de la línea base, 12810 (salvo diferencia de truncado de ±1)
 
 #### Scenario: Proveedor no objeto
 - **WHEN** se ejecuta `PROC_EXPORTAR_DIOT(10, 2026, 1)` en tepic-prod
-- **THEN** el renglón de RFC 'FAN900512SD5' tiene `NO_OBJETO_IVA_NACIONAL` = 25000, `P_COL_50` = 0 y `P_COL_51` = 0
+- **THEN** el renglón de RFC 'FAN900512SD5' tiene `NO_OBJETO_IVA_NACIONAL` = 25000, `P_COL_50` = 0 y `P_COL_51` = 0, y el de 'PHA550227NT9' tiene `NO_OBJETO_IVA_NACIONAL` = 1600, `P_COL_50` = 0 y `P_COL_51` = 0
+
+#### Scenario: Proveedor que liquida IVA con no gravado
+- **WHEN** se ejecuta `PROC_EXPORTAR_DIOT(10, 2026, 1)` en tepic-prod
+- **THEN** el renglón de RFC 'CCO8605231N4' tiene `NO_OBJETO_IVA_NACIONAL` = 0 y `P_COL_50` = 1287, igual que en la línea base
+
+#### Scenario: Columna 52 solo para no objeto
+- **WHEN** se ejecuta `PROC_EXPORTAR_DIOT(10, 2026, 1)` y `(11, 2026, 1)` en tepic-prod
+- **THEN** los únicos renglones con `NO_OBJETO_IVA_NACIONAL` distinto de 0 son los de proveedores con `COD_CAT_IVA` = 2 ('FAN900512SD5', 'PHA550227NT9' y 'SAD091223KK7' en octubre, 'FAN900512SD5' en noviembre)
 
 #### Scenario: Comprobante mixto tasa 0% y exento
 - **WHEN** se ejecuta `PROC_EXPORTAR_DIOT(11, 2026, 1)` en tepic-prod, después de la corrección de datos

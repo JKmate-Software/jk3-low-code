@@ -27,11 +27,21 @@ Ver proposal.md (Why). Estado relevado en tepic-prod el 2026-11-16:
 - `COMPROBANTES_PROVEEDORES` solo tiene triggers BEFORE INSERT. `DET_COMPROBANTES_PROVEEDORES` y
   `DET_COMPROBANTES_PROV_ALICUOTAS` no tienen triggers. Un `UPDATE` no dispara recálculos ni asientos.
 - La base es Firebird 3.0.10.
+- `PROVEEDORES.COD_CAT_IVA` es `INTEGER NOT NULL`. En tepic-prod, después del ajuste de configuración
+  del desarrollador (2026-11-16), hay 2960 proveedores con 1 y 3 con 2 ("No responsable"):
+  FAN900512SD5, PHA550227NT9 y SAD091223KK7 (este último lo agregó la contadora durante la
+  validación del 2026-11-16).
+- Regla de la contadora (proposal.md, Why): el proveedor no objeto va entero a la columna 52; el que
+  liquida IVA reparte por artículo entre 16%, 0% (alícuota 102) y exento (sin fila de alícuota).
+- La primera versión de este change (columna 52 = `NO_GRAVADO` del renglón) ya está aplicada en
+  DESARROLLO y en tepic-prod (codScript 25, auditorías 1339 y 1340). Con ella, en octubre 34
+  proveedores tenían columna 52, casi todos de los que liquidan IVA.
 
 ## Goals / Non-Goals
 
 **Goals:**
-- Que la DIOT reparta los actos sin IVA en las columnas 50, 51 y 52 según el dato del renglón.
+- Que la DIOT reparta los actos sin IVA en las columnas 50, 51 y 52: la 52 según la categoría de IVA
+  del proveedor, y la 51 y la 50 según la alícuota del renglón.
 - Dejar los comprobantes de octubre y noviembre igual que una carga nueva con la alícuota 102.
 
 **Non-Goals:**
@@ -48,8 +58,9 @@ Ver proposal.md (Why). Estado relevado en tepic-prod el 2026-11-16:
 Lo decidió el desarrollador el 2026-11-16. La copia local de tepic es del 13/10 y no tiene los casos.
 - Los dos SP se aplican en DESARROLLO con `firebird-desarrollo`, el parámetro `change` y ok
   explícito.
-- El desarrollador corre a mano en tepic-prod los mismos scripts desde `aplicados/`, más la
-  corrección de datos, y el agente valida con `SELECT` por `firebird-clientes` (solo lectura).
+- El desarrollador corre a mano en tepic-prod la corrección de datos. Los SP llegan a tepic-prod por
+  migración de ClienteFlutterMigraciones (forma vigente de propagar cambios, decidida el
+  2026-11-16), que él aplica desde la GUI. El agente valida con `SELECT` por `firebird-clientes`.
 - Los respaldos de tepic-prod van en `rollback/tepic-prod-*`.
 
 **D2. Tasa 0% = fila de la alícuota 102 en el renglón, con el código como constante del SP.**
@@ -62,29 +73,59 @@ Alternativas descartadas:
 - Leer el porcentaje de la alícuota: `ALICUOTAS` no tiene columna de porcentaje.
 - Leer el XML: Firebird 3 no tiene `BASE64_DECODE`, y el cliente eligió el criterio por artículo.
 
-Se toma `NETO` y no `IMPORTE_BASE`: un renglón tasa 0% puede tener también `NO_GRAVADO`, y ese importe
-va a la columna 52.
+Se toma `NETO` y no `IMPORTE_BASE`: un renglón tasa 0% puede tener también `NO_GRAVADO`, que es
+exento si el proveedor liquida IVA.
 
 **D3. Columnas nuevas al final del borrador.**
-`IMPORTE_TASA_0` e `IMPORTE_NO_GRAVADO`, `NUMERIC(18,3)`, después de `COD_PROVEEDOR`, para no correr
-posiciones (riesgo BAJO). `IMPORTE_BASE` no cambia.
-- Bloque de contado: se toman directo del renglón.
-- Bloque de crédito: se multiplican por `:COEFICIENTE`, como la base.
-- Bloque de comisiones: valen 0. Antes de cada `SUSPEND` se asignan explícitamente en los tres
-  bloques, porque las salidas conservan el valor del renglón anterior.
+En dos tandas, siempre al final para no correr posiciones (riesgo BAJO). `IMPORTE_BASE` no cambia.
+- Primera versión (script 01): `IMPORTE_TASA_0` e `IMPORTE_NO_GRAVADO`, `NUMERIC(18,3)`, después de
+  `COD_PROVEEDOR`.
+  - Bloque de contado: se toman directo del renglón.
+  - Bloque de crédito: se multiplican por `:COEFICIENTE`, como la base.
+  - Bloque de comisiones: valen 0.
+- Regla por categoría (script 03): `COD_CAT_IVA INTEGER` como columna 37, con
+  `PROVEEDORES.COD_CAT_IVA`, y `CAT_IVA VARCHAR(25)` como columna 38, con `CAT_IVA.CAT_IVA` ('LIQUIDA
+  IVA', 'NO OBJETO DE IVA'). El texto es para el usuario que controla el borrador; la DIOT usa solo el
+  código. En contado y crédito salen del `JOIN PROVEEDORES P` que ya existe, más un
+  `INNER JOIN CAT_IVA CI ON CI.COD_CAT_IVA = P.COD_CAT_IVA` (`PROVEEDORES.COD_CAT_IVA` es `NOT NULL`
+  con FK a `CAT_IVA`, así que el `INNER` no pierde renglones); en comisiones, del proveedor del banco
+  que ya se busca (`ENTIDADES.COD_PROVEEDOR`), con el mismo `JOIN`.
+  Se eligió `CAT_IVA` y no `CATEGORIA_IVA` ('Responsable inscripto', 'No responsable'): es el texto que
+  Tepic adaptó y el que coincide con la regla de la columna 52 (decisión del desarrollador, 2026-11-16).
 
-**D4. Reparto en `PROC_EXPORTAR_DIOT` solo sobre renglones sin IVA.**
-El `GROUP BY` suma `IIF(B.IMPORTE_IVA <> 0, 0, B.IMPORTE_TASA_0)` (T) e
-`IIF(B.IMPORTE_IVA <> 0, 0, B.IMPORTE_NO_GRAVADO)` (N). El exento pasa a ser
-`SUM(IIF(B.IMPORTE_IVA <> 0, 0, B.IMPORTE_BASE))` - T - N. Así:
-- un renglón con IVA conserva toda su base en la columna 12, como hoy;
-- la suma de 50 + 51 + 52 de un proveedor es igual a la columna 50 anterior (±1 por truncado).
+Antes de cada `SUSPEND` las columnas nuevas se asignan explícitamente en los tres bloques, porque las
+salidas conservan el valor del renglón anterior.
 
+`IMPORTE_NO_GRAVADO` queda aunque la DIOT ya no lo use: está aplicado en las dos bases y sacarlo
+cambiaría otra vez la firma. Sirve para revisar el borrador.
+
+**D4. Reparto en `PROC_EXPORTAR_DIOT` por categoría del proveedor, solo sobre renglones sin IVA.**
+El `GROUP BY B.COD_PROVEEDOR` toma `MAX(B.COD_CAT_IVA)` (es la misma en todos los renglones del
+proveedor) y suma sobre los renglones con `IMPORTE_IVA` = 0:
+- B = `IMPORTE_BASE`;
+- T = `IMPORTE_TASA_0`.
+
+Después reparte:
+- `COD_CAT_IVA` = 2 (no objeto): N = B, T = 0 y E = 0;
+- cualquier otra categoría (liquida IVA): N = 0 y E = B - T.
+
+Así:
+- un renglón con IVA conserva toda su base en la columna 12, como hoy, también si el proveedor es no
+  objeto (sería un error de carga, y no se esconde);
+- la suma de 50 + 51 + 52 de un proveedor es igual a la columna 50 anterior al change (±1 por
+  truncado).
+
+La categoría 2 va en la variable `V_CAT_IVA_NO_OBJETO` con un comentario, como `V_ALICUOTA_TASA_0`.
 `P_NO_GRAVADO` recibe N, y `PRV_FORMATEAR_RENGLON_DIOT` arma la columna 52 sin cambios. `P_COL_51` se
 pisa después de la llamada con `CAST(TRUNC(COALESCE(T, 0)) AS INTEGER)`, como ya se hace con las
 columnas 22, 23 y 36. Así no se modifica el formateador.
-Se descartó agregar un parámetro a `PRV_FORMATEAR_RENGLON_DIOT`, que también usan los changes
-anteriores: hubiera sido un cambio de firma, de riesgo ALTO.
+Alternativas descartadas:
+- Agregar un parámetro a `PRV_FORMATEAR_RENGLON_DIOT`, que también usan los changes anteriores:
+  hubiera sido un cambio de firma, de riesgo ALTO.
+- Columna 52 = `NO_GRAVADO` del renglón (primera versión, 2026-11-16): mandaba a "no objeto" consumos
+  de proveedores que liquidan IVA (OXXO, gasolineras, Facebook). La contadora la descartó.
+- Leer `COD_CAT_IVA` desde `PROC_EXPORTAR_DIOT` con un `JOIN PROVEEDORES`: el desarrollador pidió
+  exponerla en el borrador, que es donde se revisa el detalle.
 
 **D5. Corrección de datos idempotente y reversible, con un `DETALLE` propio.**
 `EXECUTE BLOCK` en `db-scripts/exportar_diot/otras-bases/`. Por cada renglón que cumple el
@@ -133,6 +174,9 @@ scripts (trigger `DDL_AUDITAR_DB`).
   conteo previo (task 3.1), con reversión probada por diseño (D5).
 - [Truncado] → 50 + 51 + 52 puede diferir en ±1 de la columna 50 anterior, por truncar cada columna
   por separado.
+- [Proveedor mal categorizado] → Un no objeto sin `COD_CAT_IVA` = 2 sale como exento, y uno que
+  liquida IVA con 2 sale entero en la 52. Es configuración del cliente; se avisa en el ticket.
+- [Código fijo de categoría 2] → Va en una constante comentada, como la alícuota 102.
 
 ## Migration Plan
 
@@ -140,5 +184,13 @@ scripts (trigger `DDL_AUDITAR_DB`).
 2. DESARROLLO: borrador y después `PROC_EXPORTAR_DIOT`.
 3. tepic-prod, a mano: conteo previo, corrección de datos, los dos SP en el mismo orden y validación de
    octubre y noviembre.
-4. Rollback en tepic-prod: los SP en orden inverso desde `rollback/tepic-prod-*` y después el script
-   de reversión de datos. En DESARROLLO: los SP en orden inverso.
+4. Regla por categoría (segunda tanda):
+   1. Respaldo de los dos SP como quedaron el 2026-11-16 (`rollback/03-*` y `04-*`, desde
+      `aplicados/20261116-01/02`, confirmando por hash que DESARROLLO y tepic-prod coinciden).
+   2. DESARROLLO: script 03 (borrador) y después 04 (`PROC_EXPORTAR_DIOT`).
+   3. Migración nueva a ClienteFlutterMigraciones, con ok del desarrollador; él la aplica en
+      tepic-prod.
+   4. Validación de octubre y noviembre.
+5. Rollback en tepic-prod: hasta la primera versión, 04 → 03 desde `rollback/`; completo, además 02 →
+   01 desde `rollback/tepic-prod-*` y después el script de reversión de datos. En DESARROLLO: los SP
+   en orden inverso.

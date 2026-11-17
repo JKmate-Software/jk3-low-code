@@ -1,9 +1,8 @@
--- Change: ap-diot-tasa-cero-no-objeto | Tarea 6818 | Ticket 73822
--- Base destino: DESARROLLO (firebird-desarrollo); despues tepic-prod a mano (design.md D1)
--- Destructivo: CREATE OR ALTER de PROC_EXPORTAR_DIOT existente (misma firma, cambia la logica).
--- Respaldo: rollback/02-proc_exportar_diot_tasa0_no_objeto-rollback.sql (DESARROLLO) y
---           rollback/tepic-prod-02-proc_exportar_diot_tasa0_no_objeto-rollback.sql (tepic-prod)
--- Orden: aplicar DESPUES de 01-proc_exportar_diot_borrador_tasa0.sql
+-- Rollback de: 02-proc_exportar_diot_tasa0_no_objeto.sql | Change: ap-diot-tasa-cero-no-objeto | Task: 1.1
+-- Estado previo de PROC_EXPORTAR_DIOT en tepic-prod (firebird-clientes, solo lectura), extraido 2026-11-16 de RDB$PROCEDURES.RDB$PROCEDURE_SOURCE
+-- y RDB$PROCEDURE_PARAMETERS. 3 parametros de entrada, 54 de salida. Cuerpo y firma identicos a aplicados/20261113-02-proc_exportar_diot_cod_proveedor.sql
+-- (tepic-prod difiere solo en CR/LF).
+-- Orden de rollback: aplicar ANTES de tepic-prod-01-proc_exportar_diot_borrador_tasa0-rollback.sql (design.md, Migration Plan).
 
 SET TERM ^ ;
 
@@ -73,9 +72,7 @@ AS
     columna 22; el IVA no identificado se reparte entre la 23 (IVA x P_FACTOR) y la 36 (diferencia),
     redondeado a 2 decimales. Agrupa por el COD_PROVEEDOR del borrador, que incluye las comisiones
     bancarias con el banco como proveedor. Incluye a los proveedores que son vendedores (codScript 8).
-    De los renglones sin IVA, la tasa 0% va a la columna 51, el no gravado a la 52 (no objeto) y el
-    resto a la 50 (exento).
-  Ultima modificacion: 2026-11-16 - ap-diot-tasa-cero-no-objeto (columnas 51 y 52)
+  Ultima modificacion: 2026-11-12 - ap-diot-iva-comisiones-bancarias (agrupa por B.COD_PROVEEDOR)
 */
 DECLARE VARIABLE COD_PROVEEDOR INTEGER;
 DECLARE VARIABLE V_TIPO_TERCERO VARCHAR(2);
@@ -90,8 +87,6 @@ DECLARE VARIABLE V_IVA_IDENTIFICADO DECIMAL(18,3);
 DECLARE VARIABLE V_IVA_NO_IDENTIFICADO DECIMAL(18,3);
 DECLARE VARIABLE V_EXENTO DECIMAL(18,3);
 DECLARE VARIABLE V_IVA_RETENIDO DECIMAL(18,3);
-DECLARE VARIABLE V_TASA_0 DECIMAL(18,3);
-DECLARE VARIABLE V_NO_GRAVADO DECIMAL(18,3);
 DECLARE VARIABLE V_COL_22 INTEGER;
 BEGIN
   IF (P_FACTOR IS NULL OR P_FACTOR < 0 OR P_FACTOR > 1) THEN
@@ -103,19 +98,13 @@ BEGIN
       SUM(IIF(B.IMPORTE_IVA <> 0 AND B.TIPO_IVA IS DISTINCT FROM 'IVA NO IDENTIFICADO ACREDITABLE', B.IMPORTE_IVA, 0)),
       SUM(IIF(B.IMPORTE_IVA <> 0 AND B.TIPO_IVA = 'IVA NO IDENTIFICADO ACREDITABLE', B.IMPORTE_IVA, 0)),
       SUM(IIF(B.IMPORTE_IVA <> 0, 0, B.IMPORTE_BASE)),
-      -SUM(COALESCE(B.IMPORTE_RETENCION_IVA, 0)),
-      SUM(IIF(B.IMPORTE_IVA <> 0, 0, COALESCE(B.IMPORTE_TASA_0, 0))),
-      SUM(IIF(B.IMPORTE_IVA <> 0, 0, COALESCE(B.IMPORTE_NO_GRAVADO, 0)))
+      -SUM(COALESCE(B.IMPORTE_RETENCION_IVA, 0))
     FROM PROC_EXPORTAR_DIOT_BORRADOR(:P_MES, :P_ANIO) B
     WHERE B.COD_PROVEEDOR IS NOT NULL
     GROUP BY B.COD_PROVEEDOR
-    INTO :COD_PROVEEDOR, :V_VALOR_ACTOS, :V_IVA_IDENTIFICADO, :V_IVA_NO_IDENTIFICADO, :V_EXENTO, :V_IVA_RETENIDO,
-      :V_TASA_0, :V_NO_GRAVADO
+    INTO :COD_PROVEEDOR, :V_VALOR_ACTOS, :V_IVA_IDENTIFICADO, :V_IVA_NO_IDENTIFICADO, :V_EXENTO, :V_IVA_RETENIDO
   DO
   BEGIN
-    -- Exento = base sin IVA menos tasa 0% (columna 51) y no gravado (columna 52)
-    V_EXENTO = COALESCE(V_EXENTO, 0) - COALESCE(V_TASA_0, 0) - COALESCE(V_NO_GRAVADO, 0);
-
     SELECT P_TIPO_TERCERO, P_TIPO_OPERACION, P_RFC, P_RFC, P.RAZON_SOCIAL,
            P_PAIS, P_EXPORTABLE
     FROM PRV_CLASIFICAR_TERCERO(:COD_PROVEEDOR) P
@@ -137,7 +126,7 @@ BEGIN
              P_COL_51, P_COL_52, P_COL_53, P_COL_54
       FROM PRV_FORMATEAR_RENGLON_DIOT(:V_TIPO_TERCERO, :V_TIPO_OPERACION, :V_RFC,
              :V_NUM_ID_FISCAL, :V_NOMBRE_EXTRANJERO, :V_PAIS, :V_VALOR_ACTOS, 0,
-             :V_IVA_IDENTIFICADO, :V_EXENTO, :V_NO_GRAVADO, :V_IVA_RETENIDO)
+             :V_IVA_IDENTIFICADO, :V_EXENTO, 0, :V_IVA_RETENIDO)
       INTO :TIPO_TERCERO, :TIPO_OPERACION, :REGISTRO_FEDERAL_CONTRIBUYENTES, :NUMERO_FISCAL, :NOMBRE_EXTRANJERO,
            :PAIS_RESIDENCIA, :NACIONALIDAD, :VALOR_TOTAL_ACTOS_NORTE, :DESCUENTOS_NORTE, :VALOR_TOTAL_ACTOS_SUR,
            :DESCUENTOS_SUR, :VALOR_TOTAL_ACTOS_16, :P_COL_13, :P_COL_14, :P_COL_15,
@@ -149,9 +138,6 @@ BEGIN
            :P_COL_41, :P_COL_42, :P_COL_43, :P_COL_44, :P_COL_45,
            :P_COL_46, :P_COL_47, :IVA_RETENIDO, :P_COL_49, :P_COL_50,
            :P_COL_51, :NO_OBJETO_IVA_NACIONAL, :P_COL_53, :MANIFIESTO;
-
-      -- Columna 51: tasa 0% (PRV_FORMATEAR_RENGLON_DIOT la devuelve fija en 0)
-      P_COL_51 = CAST(TRUNC(COALESCE(V_TASA_0, 0)) AS INTEGER);
 
       -- Columnas 22, 23 y 36 con 2 decimales (la 22 de PRV_FORMATEAR_RENGLON_DIOT viene truncada a entero)
       IF (VALOR_TOTAL_ACTOS_16 > 0) THEN

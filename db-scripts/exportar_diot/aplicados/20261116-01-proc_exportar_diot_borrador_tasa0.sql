@@ -1,3 +1,4 @@
+-- Change: ap-diot-tasa-cero-no-objeto | Task: 2.1 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-16
 -- Change: ap-diot-tasa-cero-no-objeto | Tarea 6818 | Ticket 73822
 -- Base destino: DESARROLLO (firebird-desarrollo); despues tepic-prod a mano (design.md D1)
 -- Destructivo: CREATE OR ALTER de PROC_EXPORTAR_DIOT_BORRADOR existente (agrega 2 salidas al final).
