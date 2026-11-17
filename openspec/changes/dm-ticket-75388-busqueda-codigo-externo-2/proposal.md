@@ -23,6 +23,12 @@ Certificado queda vacío porque toma `fila.CODIGO`, una columna que ese browser 
   `CODIGO` correctamente. Se agrega al lado "Código Externo 2" (`codigoExterno2`, `col-md-6`), que
   muestra `CODIGO_EXTERNO_2`.
 - No se modifica `CONSULTA_CO_TITULAR_FILTRO_JK3`: toda la lógica nueva va en objetos nuevos.
+- Textos para México (`PRJ_MEXICO`, pedido del cliente): en `FORM_SCRIPTS`, como ya se hace con RFC,
+  el buscador se muestra como "Código ISSSTE / Contrato Planes", `codigoExterno` como "Código ISSSTE"
+  y `codigoExterno2` como "Contrato Planes". La estructura conserva las etiquetas genéricas para el
+  resto de los clientes. Las columnas del browser `BROW_PROC_LIST_CONFIG_X_COD_EXTERNO` se titulan
+  "Contrato Planes" y "Código ISSSTE" para todos: un browser no admite textos por cliente desde el JS
+  y esos datos son propios de México.
 
 ## Capabilities
 
@@ -40,12 +46,13 @@ _Ninguna._
   (`abm/ConsultaMostradorServiciosSociales`, proceso del ticket 100139036).
   - `eventos/1000010134-111748328-SEARCH_COD_EXT_CLICKBUSCAR.js`: reescrito.
   - `eventos/1000010134-FORM_SCRIPTS.js`: función nueva `buscarPorCodigoExterno`; `llenarcampos`
-    carga los dos códigos.
+    carga los dos códigos; bloque `PRJ_MEXICO` con los textos del cliente.
 - **Tools MCP para el cambio estructural:**
   - `modificar_control`: `SEARCH_COD_EXT` (título y `RESPONSIVE`) y `codigoExterno` (`RESPONSIVE`).
   - `crear_control` + `mover_control`: control nuevo `codigoExterno2`.
   - `crear_webservice_desde_procedure`: los dos SPs nuevos.
   - `crear_browser` + `linkear_browser_formulario`: browser nuevo.
+  - `modificar_columna_salida_browser`: títulos de las columnas `CODIGO_EXTERNO_2` y `CODIGO`.
   - `compilar_y_previsualizar`.
 - **Cambios de BD (scripts en `db-scripts/ConsultaMostradorServiciosSociales/pendientes/`):**
   - `IDX_CONFIG_CUOTAS_PERIODICASCOD.sql`: índice sobre `CONFIG_CUOTAS_PERIODICAS.CODIGO`, solo si

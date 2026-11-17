@@ -1,4 +1,4 @@
--- Change: dm-ticket-75388-busqueda-codigo-externo-2 | Task: 1.2
+-- Change: dm-ticket-75388-busqueda-codigo-externo-2 | Task: 1.2 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-16
 -- SP nuevo (no existe en DESARROLLO). Inverso: DROP PROCEDURE PROC_LIST_CONFIG_X_COD_EXTERNO;
 
 SET TERM ^ ;

@@ -1,4 +1,4 @@
--- Change: dm-ticket-75388-busqueda-codigo-externo-2 | Task: 1.1
+-- Change: dm-ticket-75388-busqueda-codigo-externo-2 | Task: 1.1 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-16
 -- Crea el índice sobre CONFIG_CUOTAS_PERIODICAS.CODIGO solo si la tabla no tiene ya un índice
 -- cuyo primer segmento sea CODIGO. Plenitud México ya lo tiene (IDX_CONFIG_CUOTAS_PERIODICASCOD);
 -- DESARROLLO no. Es idempotente: si el índice existe, no hace nada.

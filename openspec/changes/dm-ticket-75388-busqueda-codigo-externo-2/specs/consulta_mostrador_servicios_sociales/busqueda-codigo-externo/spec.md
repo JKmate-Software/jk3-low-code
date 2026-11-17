@@ -71,8 +71,8 @@ MUST mostrarla con `BSAlert`.
 Si la búsqueda devuelve un único contrato, el formulario SHALL cargarlo invocando
 `BuscaDatos({COD_CONFIGURACION_ING: <COD_CONFIGURACION>})`, igual que la búsqueda por Solicitud
 (`TXTCOD_CONFIG`). Si devuelve más de uno, SHALL abrir el browser
-`BROW_PROC_LIST_CONFIG_X_COD_EXTERNO` con estas columnas: Cód. Externo 2, Código, Solicitud, Titular,
-Nro. Doc. y Baja. Al elegir una fila, invoca `BuscaDatos` con el `COD_CONFIGURACION` de esa fila.
+`BROW_PROC_LIST_CONFIG_X_COD_EXTERNO` con estas columnas: Contrato Planes (`CODIGO_EXTERNO_2`),
+Código ISSSTE (`CODIGO`), Solicitud, Titular, Nro. Doc. y Baja. Al elegir una fila, invoca `BuscaDatos` con el `COD_CONFIGURACION` de esa fila.
 
 #### Scenario: Un solo contrato encontrado
 - **WHEN** la búsqueda devuelve una sola fila con `RESULTADO = 1`
@@ -111,3 +111,17 @@ Al limpiar el buscador `SEARCH_COD_EXT` (evento `SEARCH_COD_EXT_CLICKLIMPIAR`) o
 #### Scenario: Limpiar después de una búsqueda
 - **WHEN** hay un contrato cargado y el usuario limpia el buscador `SEARCH_COD_EXT`
 - **THEN** `SEARCH_COD_EXT`, `codigoExterno` y `codigoExterno2` quedan vacíos
+
+### Requirement: Textos para México
+Con el precompilador `PRJ_MEXICO` activo, `FORM_SCRIPTS` SHALL mostrar la etiqueta del buscador
+`SEARCH_COD_EXT` como "Código ISSSTE / Contrato Planes", la de `codigoExterno` como "Código ISSSTE" y
+la de `codigoExterno2` como "Contrato Planes". Sin `PRJ_MEXICO`, las etiquetas MUST seguir siendo las
+de la estructura: "Código / Cód. Externo 2", "Código Externo" y "Código Externo 2".
+
+#### Scenario: Instalación de México
+- **WHEN** se abre la consulta en una instalación con `PRJ_MEXICO`
+- **THEN** se ven "Código ISSSTE / Contrato Planes", "Código ISSSTE" y "Contrato Planes"
+
+#### Scenario: Otra instalación
+- **WHEN** se abre la consulta en una instalación sin `PRJ_MEXICO`
+- **THEN** se ven "Código / Cód. Externo 2", "Código Externo" y "Código Externo 2"

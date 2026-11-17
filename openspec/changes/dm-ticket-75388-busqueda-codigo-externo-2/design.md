@@ -78,6 +78,16 @@
    - `codigoExterno2` se crea como tipo 6 igual a `codigoExterno`, y los dos van en `col-md-6`.
    - `mover_control` deja el control **antes** del indicado, así que se mueve antes de
      `txtFechaRenovado`.
+8. **Textos por cliente (pedido de Plenitud México).**
+   - La estructura conserva las etiquetas genéricas ("Código / Cód. Externo 2", "Código Externo",
+     "Código Externo 2").
+   - Con `existePrecompilador("PRJ_MEXICO")`, `FORM_SCRIPTS` las reemplaza por "Código ISSSTE /
+     Contrato Planes", "Código ISSSTE" y "Contrato Planes", junto al bloque que ya cambia RUC por RFC.
+     Selector: `$("#<id>").closest(".form-group").find("label").first()`, porque en el buscador
+     (tipo 34) el `label` es hermano del `.input-group`, no padre directo del `input`.
+   - El browser `BROW_PROC_LIST_CONFIG_X_COD_EXTERNO` lleva títulos globales "Contrato Planes"
+     (`CODIGO_EXTERNO_2`) y "Código ISSSTE" (`CODIGO`): sus títulos no se cambian por cliente desde el
+     JS, y el desarrollador decidió que el dato es propio de México.
 
 ## Risks / Trade-offs
 
@@ -106,3 +116,4 @@
   - Restaurar el evento `SEARCH_COD_EXT_CLICKBUSCAR` anterior y la última línea de `llenarcampos`
     (`$("#codigoExterno").val(fila.CODIGO);`). El evento anterior era:
     `parametros = {}; parametros.ENTRADA_CODIGO_EXTERNO = $("#SEARCH_COD_EXT").val(); BuscaDatos(parametros);`
+  - Quitar el bloque `PRJ_MEXICO` de textos de `FORM_SCRIPTS`.
