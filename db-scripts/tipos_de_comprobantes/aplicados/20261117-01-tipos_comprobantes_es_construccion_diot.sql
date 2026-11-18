@@ -1,3 +1,4 @@
+-- Change: apt-tipos-comprobantes-es-construccion-diot | Task: 1.1 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-17
 -- Change: apt-tipos-comprobantes-es-construccion-diot | Tarea 6834 | Ticket 73822
 -- Base destino: DESARROLLO (firebird-desarrollo). No se aplica en bases de cliente.
 -- Que hace: agrega a TIPOS_COMPROBANTES la marca ES_CONSTRUCCION_DIOT (dominio T_BOOLEAN_NULL: SMALLINT
