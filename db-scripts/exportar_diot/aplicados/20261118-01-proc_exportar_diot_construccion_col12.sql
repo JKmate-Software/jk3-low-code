@@ -1,3 +1,4 @@
+-- Change: apt-diot-construccion-neto-columna-12 | Task: 1.3 | Base: tepic-prod | Modo: firebird-clientes | Aplicado: 2026-11-18
 -- Change: apt-diot-construccion-neto-columna-12 | Ticket 73822
 -- Base destino: tepic-prod (firebird-clientes, base "tepic-prod"), con ok puntual del desarrollador.
 --   Excepcion DIOT acordada (design.md D3): no pasa por DESARROLLO; el desarrollador lo sube al
