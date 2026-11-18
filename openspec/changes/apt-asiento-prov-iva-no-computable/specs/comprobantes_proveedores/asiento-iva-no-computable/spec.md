@@ -30,8 +30,8 @@ Para tipos con `IVA_NO_COMPUTABLE` en 0 o nulo, `GENERAR_ASIENTO_PROV` SHALL gen
 (cuenta, Debe, Haber, leyenda) que antes del change.
 
 #### Scenario: Factura deducible
-- **WHEN** se regenera en DESARROLLO el asiento de un comprobante de "Factura Comprobacion" (tipo 10704, modelo 71) antes y después del change
-- **THEN** los renglones de `DET_ASIENTOS_MODULOS` coinciden
+- **WHEN** se regenera en DESARROLLO el asiento de un comprobante de "Factura Comprobacion" (tipo 10704, modelo 71, con reglas condicionales de IVA por artículo) antes y después del change
+- **THEN** los renglones de `DET_ASIENTOS_MODULOS` coinciden, incluidas las cuentas de IVA resueltas por `PROC_GET_CUENTA_X_COND_REG_PROV`
 
 ### Requirement: Tercero en el detalle del asiento
 Al terminar, `GENERAR_ASIENTO_PROV` SHALL ejecutar `PROC_ACT_TERCERO(:COD_ASIENTO_MODULO)`, que completa
@@ -40,17 +40,3 @@ Al terminar, `GENERAR_ASIENTO_PROV` SHALL ejecutar `PROC_ACT_TERCERO(:COD_ASIENT
 #### Scenario: Asiento de compras
 - **WHEN** se genera el asiento de un comprobante de proveedor
 - **THEN** sus renglones en `DET_ASIENTOS_MODULOS` tienen `TERCERO = PROVEEDORES.RAZON_SOCIAL` y `NRO_DOCUMENTO = PROVEEDORES.CUIT`
-
-### Requirement: Resolución condicional compatible con la llamada sin renglón
-`PROC_GET_CUENTA_X_COND_REG_PROV` SHALL recibir `ORDEN` como último parámetro, con `DEFAULT NULL`. Con
-`ORDEN` informado SHALL filtrar las condiciones de detalle por ese renglón (comportamiento actual de
-DESARROLLO); con `ORDEN` nulo u omitido SHALL considerar todos los renglones del artículo (comportamiento
-de la versión de 5 parámetros).
-
-#### Scenario: Llamada de 5 parámetros
-- **WHEN** se invoca `PROC_GET_CUENTA_X_COND_REG_PROV(<comprobante>, <articulo>, NULL, <aplicador>, 0)` sin `ORDEN`
-- **THEN** compila y devuelve la cuenta resuelta igual que la versión anterior
-
-#### Scenario: Llamada con renglón
-- **WHEN** `GENERAR_ASIENTO_PROV` regenera el asiento de un comprobante de tipo 10704 con reglas condicionales de IVA por artículo
-- **THEN** las cuentas de IVA coinciden con las del asiento generado antes del change

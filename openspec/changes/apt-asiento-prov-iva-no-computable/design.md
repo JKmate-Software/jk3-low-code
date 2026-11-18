@@ -29,8 +29,8 @@
 **Goals**
 - En tipos con `IVA_NO_COMPUTABLE = 1`, el IVA de cada renglón va sumado a su neto, en la cuenta del
   gasto, y las retenciones en renglones propios.
-- Un único `GENERAR_ASIENTO_PROV` (el de tepic + `PROC_ACT_TERCERO`) que pueda migrar a Plenitud y
-  Honduras sin romper.
+- Un único `GENERAR_ASIENTO_PROV` (el de tepic + `PROC_ACT_TERCERO`) que migre a Plenitud y Honduras
+  junto con el `PROC_GET_CUENTA_X_COND_REG_PROV` de tepic.
 
 **Non-Goals**
 - `CU_IVA_ART`, `CP_TOTIMPU`, `CP_SDETIMP`, `CP_TOTDETA` y `CP_TOTGRAV` no cambian: son macros de totales
@@ -70,16 +70,18 @@ AND (:IVA_NO_COMPUTABLE = 0 OR COALESCE(DC.ES_IVA, 0) = 0 OR DCP.ORDEN IS NULL)
 dónde sumarse, así que se sigue asentando aparte para no desbalancear. En `CP_DARTIMP`/`CP_DCONIMP` el
 join es `INNER` y esa rama no aplica.
 
-### D4. `ORDEN` al final de `PROC_GET_CUENTA_X_COND_REG_PROV`, con `DEFAULT NULL`
-Firebird 3 solo admite valores por defecto en los parámetros finales. La firma queda
-`(COD_COMPROBANTE_PROVEEDOR, COD_ARTICULO, COD_ALICUOTA, COD_APLICADOR_REGLA, ES_IVA, ORDEN DEFAULT NULL)`:
-coincide con la de 5 parámetros de Plenitud/Honduras más `ORDEN` al final. El filtro pasa a
-`AND (:ORDEN IS NULL OR DC.ORDEN = :ORDEN)`. Las 8 llamadas de `GENERAR_ASIENTO_PROV` pasan `ORDEN` último.
+### D4. `PROC_GET_CUENTA_X_COND_REG_PROV` sin cambios de firma ni lógica
+Se mantiene la versión de DESARROLLO/tepic tal cual (`ORDEN` en 2º lugar, `AND DC.ORDEN = :ORDEN`,
+`ORDER BY D.ORDEN`) y solo se le agrega un comentario de encabezado que explica el SP (para qué sirve, sus
+parámetros y el orden de resolución: aplicador, artículo sin alícuota, artículo con IVA y alícuota,
+alícuota). Así queda registrado como modificado en la auditoría de DDL y viaja en la migración: el
+`GENERAR_ASIENTO_PROV` nuevo llama con 6 parámetros y no compila contra la versión de 5 de Plenitud y
+Honduras.
 
-Orden de migración en los clientes: primero `PROC_GET_CUENTA_X_COND_REG_PROV` (su `GENERAR_ASIENTO_PROV`
-viejo sigue llamando con 5 parámetros, y `ORDEN` toma `NULL`), después `GENERAR_ASIENTO_PROV`. En
-DESARROLLO/tepic, entre los dos scripts la llamada vieja queda desalineada (pasa `ORDEN` donde ahora va
-`COD_ARTICULO`): se aplican uno detrás del otro, sin generar asientos en el medio.
+Orden de migración en los clientes: primero `PROC_GET_CUENTA_X_COND_REG_PROV`, después
+`GENERAR_ASIENTO_PROV`, en la misma migración y seguidos. Entre los dos, el `GENERAR_ASIENTO_PROV` viejo del
+cliente (5 parámetros) queda incompatible con el SP nuevo. En DESARROLLO/tepic no hay ventana: la firma no
+cambia.
 
 ### D5. `ARTICULOS_REGLAS_CONDICIONALES.ORDEN` idempotente
 `EXECUTE BLOCK` que consulta `RDB$RELATION_FIELDS` y solo si falta corre
@@ -112,7 +114,10 @@ tepic-prod; confirmarlos en DESARROLLO antes de probar.
   columna en la DIOT. Hay que confirmarlo con contabilidad antes de configurarlo en tepic-prod.
 - **Plenitud sin verificar en prod**: la comparación usó la copia local del 2026-08-15. Antes de migrar,
   revisar en `plenitud-prod` la firma de `PROC_GET_CUENTA_X_COND_REG_PROV` y la columna `ORDEN`.
-- **Ventana entre scripts (D4)**: en DESARROLLO y tepic, aplicar los dos SPs seguidos.
+- **Migración a clientes (D4)**: `PROC_GET_CUENTA_X_COND_REG_PROV` y `GENERAR_ASIENTO_PROV` van seguidos y
+  en ese orden. Sin verificar: si Firebird rechaza el `ALTER` de `PROC_GET_CUENTA_X_COND_REG_PROV` porque
+  el `GENERAR_ASIENTO_PROV` viejo del cliente depende de él, habrá que dropear y recrear (o alterar primero
+  `GENERAR_ASIENTO_PROV` a una versión sin la llamada). Probarlo en una copia del cliente antes de migrar.
 - **Comportamiento nuevo en los clientes**: al migrar, Plenitud y Honduras pasan a usar el
   `RESUELVE_CONDICIONAL` de la alícuota y el `ORDER BY D.ORDEN` de las reglas por artículo, como tepic. Si
   tienen alícuotas con `RESUELVE_CONDICIONAL = 1` o reglas con `ORDEN` distinto, sus asientos pueden

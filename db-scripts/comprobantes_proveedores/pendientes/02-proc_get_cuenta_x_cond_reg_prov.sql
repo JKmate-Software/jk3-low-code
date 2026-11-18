@@ -1,29 +1,46 @@
 -- Change: apt-asiento-prov-iva-no-computable | Task 2.2
--- Destructivo: CREATE OR ALTER de PROC_GET_CUENTA_X_COND_REG_PROV existente.
---   Firma: ORDEN pasa del 2º lugar al último, con DEFAULT NULL (compatible con la llamada de 5 parámetros
---   de Plenitud/Honduras). Con ORDEN nulo no filtra por renglón.
+-- Destructivo: CREATE OR ALTER de PROC_GET_CUENTA_X_COND_REG_PROV existente. Misma firma y lógica que la
+--   versión de DESARROLLO/tepic (6.138 caracteres); solo agrega el comentario de encabezado, para que el
+--   SP quede registrado como modificado y viaje en la migración junto con GENERAR_ASIENTO_PROV (Plenitud y
+--   Honduras tienen una versión de 5 parámetros, sin ORDEN).
 -- Respaldo: rollback/02-proc_get_cuenta_x_cond_reg_prov-rollback.sql
--- Aplicar inmediatamente antes de 03-generar_asiento_prov.sql (único consumidor; entre los dos la llamada
---   vieja queda desalineada).
+-- En la migración a clientes: antes de 03-generar_asiento_prov.sql y seguido de él (design D4).
 
 SET TERM ^ ;
 
 CREATE OR ALTER PROCEDURE PROC_GET_CUENTA_X_COND_REG_PROV (
   COD_COMPROBANTE_PROVEEDOR INTEGER,
+  ORDEN INTEGER,
   COD_ARTICULO VARCHAR(50),
   COD_ALICUOTA INTEGER,
   COD_APLICADOR_REGLA INTEGER,
-  ES_IVA SMALLINT,
-  ORDEN INTEGER DEFAULT NULL)
+  ES_IVA SMALLINT)
 RETURNS (
   COD_REGLA INTEGER,
   COD_CUENTA INTEGER)
 AS
   /*
     Nombre: PROC_GET_CUENTA_X_COND_REG_PROV
-    Descripción: cuenta contable resuelta por reglas condicionales (aplicador, artículo, alícuota)
-      para un comprobante de proveedor. ORDEN (renglón del detalle) es opcional.
-    Última modificación: 2026-11-17 - apt-asiento-prov-iva-no-computable (ORDEN último y opcional)
+    Descripción: devuelve la cuenta contable (y la regla que la resolvió) de un renglón del asiento de
+      un comprobante de proveedor, según las reglas condicionales cuyas condiciones cumple el comprobante
+      (COMPROBANTES_PROV_CONDICIONALES, cargadas por PROC_ACT_CONDICIONAL_COMP_PROV) o el renglón del
+      detalle (DET_COMPRO_PROV_COND_CC). Una regla se cumple cuando el comprobante/renglón tiene todas
+      sus condiciones (DET_REGLAS_COND_ASIENTOS). La invoca GENERAR_ASIENTO_PROV.
+    Parámetros:
+      COD_COMPROBANTE_PROVEEDOR: comprobante.
+      ORDEN: renglón de DET_COMPROBANTES_PROVEEDORES; limita las condiciones de detalle a ese renglón.
+      COD_ARTICULO: artículo del renglón (nulo en conceptos).
+      COD_ALICUOTA: alícuota, cuando se resuelve la cuenta de un impuesto; nula para el neto.
+      COD_APLICADOR_REGLA: aplicador del renglón del asiento modelo; si viene, tiene prioridad.
+      ES_IVA: 1 si el importe es IVA, 0 si es neto u otro impuesto.
+    Orden de resolución (la primera regla que se cumple gana):
+      1. Aplicador (DET_APLICADOR_REGLAS).
+      2. Artículo sin alícuota (neto): ARTICULOS_REGLAS_CONDICIONALES por ORDEN.
+      3. Artículo con alícuota de IVA: ARTICULOS_REGLAS_CONDICIONALES con ES_IVA = 1, por ORDEN.
+      4. Alícuota (ALICUOTAS_REGLAS_COND).
+      Si ninguna se cumple, devuelve COD_CUENTA y COD_REGLA nulos.
+    Última modificación: 2026-11-17 - apt-asiento-prov-iva-no-computable (solo documentación; se migra
+      junto con GENERAR_ASIENTO_PROV, que lo llama con 6 parámetros)
   */
   DECLARE VARIABLE RESOLVIO INTEGER;
   DECLARE VARIABLE CANT_COND_REGLA INTEGER;
@@ -99,7 +116,7 @@ BEGIN
       AND NOT EXISTS (SELECT 1 FROM COMPROBANTES_PROV_CONDICIONALES C
         WHERE C.COD_COMPROBANTE_PROVEEDOR = CC.COD_COMPROBANTE_PROVEEDOR
         AND C.COD_CONDICIONAL = CC.COD_CONDICIONAL)
-      AND (:ORDEN IS NULL OR DC.ORDEN = :ORDEN)
+      AND DC.ORDEN = :ORDEN
       INTO :CANT_COND_REGLA_EXIST_DET;
 
       IF ((:CANT_COND_REGLA_EXIST + :CANT_COND_REGLA_EXIST_DET) = :CANT_COND_REGLA) THEN
@@ -145,7 +162,7 @@ BEGIN
       AND NOT EXISTS (SELECT 1 FROM COMPROBANTES_PROV_CONDICIONALES C
         WHERE C.COD_COMPROBANTE_PROVEEDOR = CC.COD_COMPROBANTE_PROVEEDOR
         AND C.COD_CONDICIONAL = CC.COD_CONDICIONAL)
-      AND (:ORDEN IS NULL OR DC.ORDEN = :ORDEN)
+      AND DC.ORDEN = :ORDEN
       INTO :CANT_COND_REGLA_EXIST_DET;
 
       IF((:CANT_COND_REGLA_EXIST + :CANT_COND_REGLA_EXIST_DET) = :CANT_COND_REGLA) THEN

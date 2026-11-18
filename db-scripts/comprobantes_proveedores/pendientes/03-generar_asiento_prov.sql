@@ -3,11 +3,10 @@
 --   DESARROLLO/tepic-prod (34.908 caracteres) y cambia:
 --   - Lee TIPOS_COMPROBANTES.IVA_NO_COMPUTABLE. Con 1: CP_DARTNET y CP_DCONNET suman el IVA (ES_IVA = 1)
 --     del renglón; CP_DARTIMP, CP_DCONIMP y CP_DETIMPU omiten el IVA que tiene renglón.
---   - Llama a PROC_GET_CUENTA_X_COND_REG_PROV con ORDEN como último parámetro (script 02).
 --   - Llama a PROC_ACT_TERCERO al final (como Plenitud).
 -- Prerrequisito: PROC_ACT_TERCERO y DET_ASIENTOS_MODULOS.TERCERO/NRO_DOCUMENTO creados (task 1.1).
 -- Respaldo: rollback/03-generar_asiento_prov-rollback.sql
--- Aplicar inmediatamente después de 02-proc_get_cuenta_x_cond_reg_prov.sql.
+-- En la migración a clientes: después de 02-proc_get_cuenta_x_cond_reg_prov.sql (versión de 6 parámetros).
 
 SET TERM ^ ;
 
@@ -25,7 +24,7 @@ AS
   Nombre: GENERAR_ASIENTO_PROV
   Descripción: genera el asiento de módulo de un comprobante de proveedor según su asiento modelo.
   Última modificación: 2026-11-17 - apt-asiento-prov-iva-no-computable (IVA no computable sumado al
-    renglón, ORDEN último en PROC_GET_CUENTA_X_COND_REG_PROV, PROC_ACT_TERCERO)
+    renglón, PROC_ACT_TERCERO)
 */
 DECLARE VARIABLE COD_PROVEEDOR INTEGER;
 DECLARE VARIABLE COD_CENTRO_COSTO INTEGER;
@@ -173,8 +172,8 @@ BEGIN
               COD_CUENTA= NULL;
 
               SELECT COD_CUENTA
-              FROM PROC_GET_CUENTA_X_COND_REG_PROV(:COMPROBANTE_PROV,
-                :COD_ARTICULO, :COD_ALICUOTA, :COD_APLICADOR_REGLA, :ES_IVA, :ORDEN_DET_COMP)
+              FROM PROC_GET_CUENTA_X_COND_REG_PROV(:COMPROBANTE_PROV, :ORDEN_DET_COMP,
+                :COD_ARTICULO, :COD_ALICUOTA, :COD_APLICADOR_REGLA, :ES_IVA)
               INTO :COD_CUENTA;
             END
 
@@ -238,8 +237,8 @@ BEGIN
               COD_CUENTA= NULL;
 
               SELECT COD_CUENTA
-              FROM PROC_GET_CUENTA_X_COND_REG_PROV(:COMPROBANTE_PROV,
-                :COD_ARTICULO, NULL, :COD_APLICADOR_REGLA, 0, :ORDEN_DET_COMP)
+              FROM PROC_GET_CUENTA_X_COND_REG_PROV(:COMPROBANTE_PROV, :ORDEN_DET_COMP,
+                :COD_ARTICULO, NULL, :COD_APLICADOR_REGLA, 0)
               INTO :COD_CUENTA;
             END
 
@@ -282,8 +281,8 @@ BEGIN
               COD_CUENTA= NULL;
 
               SELECT COD_CUENTA
-              FROM PROC_GET_CUENTA_X_COND_REG_PROV(:COMPROBANTE_PROV,
-                :COD_ARTICULO, NULL, :COD_APLICADOR_REGLA, 0, :ORDEN_DET_COMP)
+              FROM PROC_GET_CUENTA_X_COND_REG_PROV(:COMPROBANTE_PROV, :ORDEN_DET_COMP,
+                :COD_ARTICULO, NULL, :COD_APLICADOR_REGLA, 0)
               INTO :COD_CUENTA;
             END
 
@@ -327,8 +326,8 @@ BEGIN
               COD_CUENTA= NULL;
 
               SELECT COD_CUENTA
-              FROM PROC_GET_CUENTA_X_COND_REG_PROV(:COMPROBANTE_PROV,
-                :COD_ARTICULO, NULL, :COD_APLICADOR_REGLA, 0, :ORDEN_DET_COMP)
+              FROM PROC_GET_CUENTA_X_COND_REG_PROV(:COMPROBANTE_PROV, :ORDEN_DET_COMP,
+                :COD_ARTICULO, NULL, :COD_APLICADOR_REGLA, 0)
               INTO :COD_CUENTA;
             END
 
@@ -365,8 +364,8 @@ BEGIN
               COD_CUENTA= NULL;
 
               SELECT COD_CUENTA
-              FROM PROC_GET_CUENTA_X_COND_REG_PROV(:COMPROBANTE_PROV,
-                :COD_ARTICULO, NULL, :COD_APLICADOR_REGLA, 0, :ORDEN_DET_COMP)
+              FROM PROC_GET_CUENTA_X_COND_REG_PROV(:COMPROBANTE_PROV, :ORDEN_DET_COMP,
+                :COD_ARTICULO, NULL, :COD_APLICADOR_REGLA, 0)
               INTO :COD_CUENTA;
             END
 
@@ -408,8 +407,8 @@ BEGIN
               COD_CUENTA= NULL;
 
               SELECT COD_CUENTA
-              FROM PROC_GET_CUENTA_X_COND_REG_PROV(:COMPROBANTE_PROV,
-                :COD_ARTICULO, :COD_ALICUOTA, :COD_APLICADOR_REGLA, :ES_IVA, :ORDEN_DET_COMP)
+              FROM PROC_GET_CUENTA_X_COND_REG_PROV(:COMPROBANTE_PROV, :ORDEN_DET_COMP,
+                :COD_ARTICULO, :COD_ALICUOTA, :COD_APLICADOR_REGLA, :ES_IVA)
               INTO :COD_CUENTA;
             END
 
@@ -513,8 +512,8 @@ BEGIN
               COD_CUENTA= NULL;
 
               SELECT COD_CUENTA
-              FROM PROC_GET_CUENTA_X_COND_REG_PROV(:COMPROBANTE_PROV,
-                :COD_ARTICULO, :COD_ALICUOTA, :COD_APLICADOR_REGLA, :ES_IVA, :ORDEN_DET_COMP)
+              FROM PROC_GET_CUENTA_X_COND_REG_PROV(:COMPROBANTE_PROV, :ORDEN_DET_COMP,
+                :COD_ARTICULO, :COD_ALICUOTA, :COD_APLICADOR_REGLA, :ES_IVA)
               INTO :COD_CUENTA;
             END
 
@@ -592,8 +591,8 @@ BEGIN
               COD_CUENTA= NULL;
 
               SELECT COD_CUENTA
-              FROM PROC_GET_CUENTA_X_COND_REG_PROV(:COMPROBANTE_PROV,
-                :COD_ARTICULO, :COD_ALICUOTA, :COD_APLICADOR_REGLA, :ES_IVA, :ORDEN_DET_COMP)
+              FROM PROC_GET_CUENTA_X_COND_REG_PROV(:COMPROBANTE_PROV, :ORDEN_DET_COMP,
+                :COD_ARTICULO, :COD_ALICUOTA, :COD_APLICADOR_REGLA, :ES_IVA)
               INTO :COD_CUENTA;
             END
 

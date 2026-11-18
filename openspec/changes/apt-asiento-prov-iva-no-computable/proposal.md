@@ -22,10 +22,10 @@ artículo) afectaba también a las facturas deducibles del modelo 71 o exigía m
 - `GENERAR_ASIENTO_PROV` llama a `PROC_ACT_TERCERO(:COD_ASIENTO_MODULO)` al terminar, como ya hace la
   versión de Plenitud. Prerrequisito: el desarrollador crea antes `PROC_ACT_TERCERO` y las columnas
   `DET_ASIENTOS_MODULOS.TERCERO` / `NRO_DOCUMENTO` en DESARROLLO, fuera de este change.
-- **BREAKING** (firma): `PROC_GET_CUENTA_X_COND_REG_PROV` pasa `ORDEN` del segundo lugar al último, con
-  `DEFAULT NULL`, y con `ORDEN` nulo no filtra por renglón. Así la llamada de 5 parámetros de los
-  clientes que tienen la versión anterior (Plenitud, Honduras) sigue funcionando cuando migre este SP.
-  Su único consumidor es `GENERAR_ASIENTO_PROV`, que se actualiza en el mismo change.
+- `PROC_GET_CUENTA_X_COND_REG_PROV`: misma firma y lógica que en DESARROLLO/tepic (`ORDEN` en 2º lugar);
+  solo se le agrega un comentario de encabezado que lo explica, para que quede registrado como modificado
+  y viaje en la migración junto con `GENERAR_ASIENTO_PROV`. Plenitud y Honduras tienen la versión de 5
+  parámetros, con la que el `GENERAR_ASIENTO_PROV` nuevo no compila.
 - `ARTICULOS_REGLAS_CONDICIONALES.ORDEN` se agrega, si falta, con un bloque idempotente (en DESARROLLO
   ya existe; falta en la copia de Plenitud), porque `PROC_GET_CUENTA_X_COND_REG_PROV` ordena por esa
   columna.
@@ -47,12 +47,12 @@ artículo) afectaba también a las facturas deducibles del modelo 71 o exigía m
 - **Tools MCP de estructura**: ninguna.
 - **Base de datos** (scripts en `db-scripts/comprobantes_proveedores/`):
   - `ARTICULOS_REGLAS_CONDICIONALES.ORDEN`: alta idempotente (no-op en DESARROLLO).
-  - `PROC_GET_CUENTA_X_COND_REG_PROV`: `CREATE OR ALTER`, firma reordenada (ver arriba).
+  - `PROC_GET_CUENTA_X_COND_REG_PROV`: `CREATE OR ALTER`, solo comentario de encabezado.
   - `GENERAR_ASIENTO_PROV`: `CREATE OR ALTER`, misma firma.
 - **Consumidores** (`JKMT_DONDE_SE_USA` + `RDB$DEPENDENCIES` en DESARROLLO):
-  - `PROC_GET_CUENTA_X_COND_REG_PROV` (riesgo ALTO, cambia el orden de los parámetros): solo
-    `GENERAR_ASIENTO_PROV`, actualizado en este change. `JKMT_DONDE_SE_USA` no devuelve webservices ni
-    formularios.
+  - `PROC_GET_CUENTA_X_COND_REG_PROV` (sin cambio de firma ni de lógica en DESARROLLO): solo
+    `GENERAR_ASIENTO_PROV`. `JKMT_DONDE_SE_USA` no devuelve webservices ni formularios. En los clientes
+    con la versión de 5 parámetros sí cambia la firma: ver `design.md`, D4.
   - `GENERAR_ASIENTO_PROV` (riesgo MEDIO, solo lógica interna): `GENERAR_ASIENTO_PROV_AGRUPADO` (webservice
     homónimo usado por `abm/ordenescompra`), `PROC_GENERAR_ASIENTOS_MASIVOS`,
     `PROC_GENERAR_ASIENTOS_MASIVOS1`, `PROC_GEN_ASIENTOSCOMPRAS_MASIVO`, `PROC_GEN_ASNTSCMPS_MASS_CAM`,
