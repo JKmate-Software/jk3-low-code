@@ -1,4 +1,4 @@
-# Spec Delta
+# imputyfacturacion/pago-parcial-con-descuento Specification
 
 ## Purpose
 
@@ -6,7 +6,7 @@ Definir cómo queda una cuota, de crédito (`CUOTAS`) o periódica (`CUOTAS_PERI
 (`abm/imputyfacturacion`) la cobra en parte y con descuento. Cubre el pago saldado, el pago pendiente nuevo y su
 coherencia con la NC o la factura que lleva el descuento.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: Saldo pendiente igual a total menos cancelado menos descuento
 En un pago parcial (`SEMI_PAGOS_MOSTRADOR.CANCELA` menor que capital + interés + gastos + punitorio - descuento),
@@ -55,3 +55,17 @@ descuento; y el pendiente nuevo, sin descuento.
 - **WHEN** se imputa la cuota 32 del crédito 131442 con cancela 300 y descuento 26,73
 - **THEN** la NC es por 26,73 y existe el pago de la NC con `DESCUENTO = 26,73`
 - **AND** 534,56 - 300 - 26,73 coincide con el pago pendiente nuevo
+
+### Requirement: Checkbox de NC por descuento identificable
+El formulario `abm/imputyfacturacion` SHALL mostrar como "Generar nota de crédito" el único checkbox que manda
+`GENERA_NOTA_CRED` a `setProcesarPagosYF` (control 11228, `chkGeneraNotaCredito`), y SHALL NOT mostrar otro checkbox
+de NC que no tenga efecto.
+
+#### Scenario: Checkbox tildado
+- **WHEN** el cajero tilda "Generar nota de crédito" y registra un cobro
+- **THEN** `PROC_PROCESAR_PAGOS_YF` recibe `GENERA_NOTA_CRED = 1`
+
+#### Scenario: Sin checkboxes engañosos
+- **WHEN** se abre el formulario
+- **THEN** no aparece el texto "Generar nota de débito" en el control 11228
+- **AND** el control 11230 (`CONTROL_FORM_11231`) no se muestra

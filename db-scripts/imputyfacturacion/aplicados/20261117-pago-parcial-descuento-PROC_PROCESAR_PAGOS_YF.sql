@@ -1,3 +1,4 @@
+-- Change: ap-tarea-6768-pago-parcial-descuento | Task: 2.2 | Base: desarrollo | Modo: manual | Aplicado: 2026-11-17
 -- Change: ap-tarea-6768-pago-parcial-descuento (Tarea JKmate #6768) | Task 2.2
 -- PROC_PROCESAR_PAGOS_YF: parte de la version del script 18 de ap-tarea-6768-nc-descuento-prorrateo-conceptos
 -- (aplicado en DESARROLLO y tepic-test). Misma firma. Solo cambia el bloque de pago parcial (IF :PAGO_PARCIAL = 1):

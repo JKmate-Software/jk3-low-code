@@ -37,6 +37,12 @@ en la NC (cuota facturada, o `GENERA_NOTA_CRED = 1`). Por eso el saldo del pago 
 - Sin descuento, el resultado es el mismo que hoy.
 - Se repite la matriz después de la corrección.
 - Misma firma del SP: el webservice `setProcesarPagosYF` y el JS del formulario no cambian.
+- Se corrige el checkbox de NC de `abm/imputyfacturacion` (hallazgo de la matriz previa, 2026-11-17):
+  - El control 11228 (`chkGeneraNotaCredito`) es el único que el JS manda como `GENERA_NOTA_CRED`, pero dice
+    "Generar nota de débito". Pasa a decir "Generar nota de crédito".
+  - El control 11230 (`CONTROL_FORM_11231`, "Generar nota de credito") no lo usa ningún evento: queda con
+    `ACTIVO = 0`.
+  - Sin cambios de JS ni de SP. Igual en tepic-prod.
 
 ## Capabilities
 
@@ -51,8 +57,11 @@ en la NC (cuota facturada, o `GENERA_NOTA_CRED = 1`). Por eso el saldo del pago 
 
 ## Impact
 
-- **Formulario**: `abm/imputyfacturacion` (proceso 1111111704). Sin cambios de controles ni de eventos JS, y sin
-  tools MCP estructurales.
+- **Formulario**: `abm/imputyfacturacion` (proceso 1111111704).
+  - Cambio de estructura con `modificar_control` en dos controles (título del 11228, `ACTIVO = 0` del 11230) y
+    `compilar_y_previsualizar`. Sin cambios de eventos JS.
+  - **Aviso a los cajeros**: el checkbox que hoy tildan para obtener la NC ("Generar nota de débito") pasa a decir
+    "Generar nota de crédito", y el otro ("Generar nota de credito") desaparece.
 - **BD**: `CREATE OR ALTER PROCEDURE PROC_PROCESAR_PAGOS_YF`, solo con cambios de lógica interna y la misma firma.
   - Script: `db-scripts/imputyfacturacion/pendientes/pago-parcial-descuento-PROC_PROCESAR_PAGOS_YF.sql`.
   - Respaldo: `db-scripts/imputyfacturacion/rollback/pago-parcial-descuento-PROC_PROCESAR_PAGOS_YF-rollback.sql`.
@@ -62,6 +71,9 @@ en la NC (cuota facturada, o `GENERA_NOTA_CRED = 1`). Por eso el saldo del pago 
     la lógica interna con la misma firma, y afecta a todo pago parcial con descuento de ese formulario.
 - **Dependencias**: parte de la versión de `PROC_PROCESAR_PAGOS_YF` del script 18 de
   `ap-tarea-6768-nc-descuento-prorrateo-conceptos`. Esa versión ya está aplicada en DESARROLLO y en tepic-test (hash
-  idéntico, verificado el 2026-11-12). Hay que archivarlo después de 6768, o junto con él, para que el repositorio de
-  migraciones reciba las dos versiones en orden.
+  idéntico, verificado el 2026-11-12). En la instancia TEPIC, DESARROLLO es tepic-dev (`JARDINESTEPICDEV`): el
+  2026-11-17 `PROC_PROCESAR_PAGOS_YF` tenía el mismo hash en tepic-dev, tepic-test y tepic-prod. Hay que archivarlo
+  después de 6768, o junto con él, para que el repositorio de migraciones reciba las dos versiones en orden.
+- **Entorno de pruebas**: tepic-dev, desde la app web `http://192.168.70.19:7200`. Es la base más actualizada: tiene
+  todo el circuito igual a tepic-prod, mientras que tepic-test conserva `PRV_INS_DET_NC_DESC_PRORR` anterior a 6788.
 - **Dependencias nuevas en `dependencias.json`**: ninguna.
