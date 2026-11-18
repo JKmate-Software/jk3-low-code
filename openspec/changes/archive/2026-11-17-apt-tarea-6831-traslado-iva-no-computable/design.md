@@ -28,6 +28,7 @@ Generar  -> PROC_INS_SEMI_MOVIMIENTOS_TRAS -> PROC_GEN_MOVI_FONDOS_IVA_TRAS (por
 **Non-Goals:**
 - Revertir traslados ya generados: hoy ningún tipo tiene la marca, así que no hay ninguno.
 - La DIOT y el tipo de comprobante (change `apt-tarea-6831-diot-comprobante-construccion`).
+- Restringir la marca a tipos de compras en el ABM: el checkbox se muestra para cualquier tipo.
 
 ## Decisions
 
@@ -53,6 +54,17 @@ arrastre las versiones intermedias de los SP de la DIOT.
 En DESARROLLO ningún tipo tiene la marca. `datos-prueba/traslado_iva_no_computable_pago_mixto.sql` crea un
 tipo de prueba 'TFCN' (copia de 10432 con la marca) y se lo asigna a 22607, del pago 718337. Así se
 prueba el pago mixto sin tocar tipos reales. La limpieza lo deja como estaba.
+
+### D4. Checkbox en `abm/tipos_de_comprobantes`
+`TIPOS_COMPROBANTES.IVA_NO_COMPUTABLE` ya existe en DESARROLLO (`SMALLINT`, admite nulos, sin default),
+pero el formulario 100841006 no la muestra: la marca solo se podía cargar por SQL. Se agrega un control:
+
+- `COD_TIPO_CONTROL` 2 (checkbox), `CAMPO` `IVA_NO_COMPUTABLE`, `TITULO` "IVA no computable";
+- padre `CONTROL_FORM_10084112` (DIV de opciones, junto a `IVA_COMPRAS` y `LIBRO_HONORARIOS`),
+  `RESPONSIVE` `col-md-6 no-label no-br`, `ORDEN` 14.
+
+El formulario está ligado a la tabla, así que no hacen falta eventos. Un nulo equivale a 0 (los SP usan
+`COALESCE`). A tepic-prod llega subiéndolo al repositorio de formularios y descargándolo en producción.
 
 ## Risks / Trade-offs
 

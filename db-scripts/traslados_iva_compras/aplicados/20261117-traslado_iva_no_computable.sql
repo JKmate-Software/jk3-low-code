@@ -1,3 +1,4 @@
+-- Change: apt-tarea-6831-traslado-iva-no-computable | Task: 1.2 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-17
 -- Change: apt-tarea-6831-traslado-iva-no-computable | Tarea 6831 | Ticket 73822
 -- Base destino: DESARROLLO (firebird-desarrollo). Llega a tepic-prod por el repositorio de migraciones (o a mano
 --   por el desarrollador si lo necesita antes; tasks.md 2.1).

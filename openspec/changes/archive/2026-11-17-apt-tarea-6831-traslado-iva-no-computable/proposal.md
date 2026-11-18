@@ -22,12 +22,17 @@ DESARROLLO y el repositorio de migraciones, y el de la DIOT se aplica directo en
 - `PROC_GEN_MOVI_FONDOS_IVA_TRAS`: no marca sus cuotas con `COD_MOVIMIENTO_TRAS_IVA`.
 - Los tres SP mantienen su firma. Para los tipos sin la marca (todos los actuales), el comportamiento no
   cambia.
+- Formulario `abm/tipos_de_comprobantes` (100841006): checkbox "IVA no computable" ligado a
+  `TIPOS_COMPROBANTES.IVA_NO_COMPUTABLE`, para ver y editar la marca desde el ABM. Hoy la columna existe
+  pero el formulario no la muestra.
 
 ## Capabilities
 
 ### New Capabilities
 - `traslados_iva_compras/traslado-iva-no-computable`: exclusión del traslado de IVA de pendiente a pagado
   para los comprobantes de proveedores de tipos con `IVA_NO_COMPUTABLE` = 1.
+- `tipos_de_comprobantes/iva-no-computable`: edición de la marca `IVA_NO_COMPUTABLE` desde el ABM de tipos
+  de comprobantes.
 
 ### Modified Capabilities
 <!-- Ninguna: traslados_iva_compras no tiene specs previas. -->
@@ -37,6 +42,11 @@ DESARROLLO y el repositorio de migraciones, y el de la DIOT se aplica directo en
 - **Formulario afectado**: `abm/traslados_iva_compras` (proceso 111741547), vía los webservices
   `PROC_GEN_SEMI_MOVIMIENTOS_TRAS` (111741394) e `PROC_INS_SEMI_MOVIMIENTOS_TRAS` (111741403). No hay
   cambios estructurales ni de eventos, ni tools MCP de estructura.
+- **Formulario afectado**: `abm/tipos_de_comprobantes` (proceso 100841006), ligado a `TIPOS_COMPROBANTES`.
+  Un control nuevo (`crear_control`, checkbox) y compilación. Sin eventos nuevos: la columna
+  `IVA_NO_COMPUTABLE` ya existe (`SMALLINT`, admite nulos) y se graba por el binding del formulario, igual
+  que `IVA_COMPRAS` o `LIBRO_HONORARIOS`. Llega a tepic-prod subiéndolo al repositorio de formularios y
+  descargándolo en producción.
 - **Base de datos (DESARROLLO -> repositorio de migraciones -> tepic-prod)**: `CREATE OR ALTER` de
   `PROC_GEN_SEMI_MOVIMIENTOS_TRAS`, `PROC_GET_CUENTAS_A_TRASLADAR` y `PROC_GEN_MOVI_FONDOS_IVA_TRAS`, con
   la misma firma. Sin cambios de esquema.
