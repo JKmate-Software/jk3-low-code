@@ -1,10 +1,4 @@
--- Change: apt-asiento-prov-iva-no-computable | Task 2.2
--- Destructivo: CREATE OR ALTER de PROC_GET_CUENTA_X_COND_REG_PROV existente. Misma firma y lógica que la
---   versión de DESARROLLO/tepic (6.138 caracteres); solo agrega el comentario de encabezado, para que el
---   SP quede registrado como modificado y viaje en la migración junto con GENERAR_ASIENTO_PROV (Plenitud y
---   Honduras tienen una versión de 5 parámetros, sin ORDEN).
--- Respaldo: rollback/02-proc_get_cuenta_x_cond_reg_prov-rollback.sql
--- En la migración a clientes: antes de 03-generar_asiento_prov.sql y seguido de él (design D4).
+-- Rollback de pendientes/04-proc_get_cuenta_x_cond_reg_prov-sin-acentos.sql: estado previo de PROC_GET_CUENTA_X_COND_REG_PROV (= aplicados/20261117-02-proc_get_cuenta_x_cond_reg_prov.sql)
 
 SET TERM ^ ;
 

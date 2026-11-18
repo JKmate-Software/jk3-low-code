@@ -20,15 +20,16 @@ artículo) afectaba también a las facturas deducibles del modelo 71 o exigía m
     aparte.
   - Sin la marca (todos los tipos hoy, en todas las bases) el asiento no cambia.
 - `GENERAR_ASIENTO_PROV` llama a `PROC_ACT_TERCERO(:COD_ASIENTO_MODULO)` al terminar, como ya hace la
-  versión de Plenitud. Prerrequisito: el desarrollador crea antes `PROC_ACT_TERCERO` y las columnas
-  `DET_ASIENTOS_MODULOS.TERCERO` / `NRO_DOCUMENTO` en DESARROLLO, fuera de este change.
+  versión de Plenitud. `PROC_ACT_TERCERO` y las columnas `DET_ASIENTOS_MODULOS.TERCERO` /
+  `NRO_DOCUMENTO` los crea el desarrollador a mano en DESARROLLO (copia de Plenitud). `PROC_ACT_TERCERO` se
+  adopta a este change y viaja en la migración; las columnas, como prerequisito en tepic-prod.
 - `PROC_GET_CUENTA_X_COND_REG_PROV`: misma firma y lógica que en DESARROLLO/tepic (`ORDEN` en 2º lugar);
   solo se le agrega un comentario de encabezado que lo explica, para que quede registrado como modificado
   y viaje en la migración junto con `GENERAR_ASIENTO_PROV`. Plenitud y Honduras tienen la versión de 5
   parámetros, con la que el `GENERAR_ASIENTO_PROV` nuevo no compila.
-- `ARTICULOS_REGLAS_CONDICIONALES.ORDEN` se agrega, si falta, con un bloque idempotente (en DESARROLLO
-  ya existe; falta en la copia de Plenitud), porque `PROC_GET_CUENTA_X_COND_REG_PROV` ordena por esa
-  columna.
+- Las columnas que los SPs necesitan y falten en un cliente (`ALICUOTAS.RESUELVE_CONDICIONAL` en Plenitud
+  y Honduras, las de tercero en tepic-prod) se agregan como prerequisitos del sistema de migraciones
+  (`SPDB_EJECUTAR_PREREQUISITO`), no con scripts del change.
 
 ## Capabilities
 
@@ -46,7 +47,8 @@ artículo) afectaba también a las facturas deducibles del modelo 71 o exigía m
   compras, masivos).
 - **Tools MCP de estructura**: ninguna.
 - **Base de datos** (scripts en `db-scripts/comprobantes_proveedores/`):
-  - `ARTICULOS_REGLAS_CONDICIONALES.ORDEN`: alta idempotente (no-op en DESARROLLO).
+  - `PROC_ACT_TERCERO`: creado a mano, adoptado al change (la migración lo pasa a `CREATE OR ALTER`).
+  - Columnas faltantes en clientes: prerequisitos al migrar (`design.md`, D5).
   - `PROC_GET_CUENTA_X_COND_REG_PROV`: `CREATE OR ALTER`, solo comentario de encabezado.
   - `GENERAR_ASIENTO_PROV`: `CREATE OR ALTER`, misma firma.
 - **Consumidores** (`JKMT_DONDE_SE_USA` + `RDB$DEPENDENCIES` en DESARROLLO):
@@ -62,5 +64,5 @@ artículo) afectaba también a las facturas deducibles del modelo 71 o exigía m
   de IVA de compras (`traslados_iva_compras`) y la DIOT pendiente lo informa en `P_COL_16`/`P_COL_38`
   (`db-scripts/exportar_diot/pendientes/04-...`).
 - **Configuración en tepic-prod** (después de migrar, fuera de `db-scripts/`): tildar la marca en los
-  tipos 10731, 10939 y 10940 y cambiar el modelo 88 (ver `design.md`).
+  tipos 10731, 10939 y 10940, pasarlos al modelo 71 y borrar el modelo 88 (ver `design.md`).
 - **Dependencias nuevas en `dependencias.json`**: ninguna.

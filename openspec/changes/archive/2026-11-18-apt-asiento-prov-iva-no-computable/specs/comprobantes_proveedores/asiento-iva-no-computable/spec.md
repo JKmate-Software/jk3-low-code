@@ -8,7 +8,7 @@ Cuando el tipo del comprobante (`COMPROBANTES_PROVEEDORES.COD_TIPO_COMPROBANTE`)
 `ORDEN_DETALLE` igual al `ORDEN` del renglón, en la misma cuenta que resuelve hoy la macro.
 
 #### Scenario: Factura no deducible con IVA 16%
-- **WHEN** se genera el asiento de 0-0000-00009999 (`COD_COMPROBANTE_PROVEEDOR` 23054, tipo 10939) con el tipo marcado y el modelo 88 configurado con `CP_DARTNET` + `CP_DETIMPU` (Debe) y `CP_TOTAL` (Haber)
+- **WHEN** se genera el asiento de 0-0000-00009999 (`COD_COMPROBANTE_PROVEEDOR` 23054, tipo 10939) con el tipo marcado y el modelo 71 (`CP_DARTNET` + `CP_DETIMPU` al Debe, `CP_TOTAL` al Haber)
 - **THEN** el renglón de `COME-0004` va al Debe de la cuenta 5123 por 232 (200 + 32 de IVA) y el de `ND-0001` al Debe de la 5053 por 116 (100 + 16)
 
 #### Scenario: Renglón sin IVA

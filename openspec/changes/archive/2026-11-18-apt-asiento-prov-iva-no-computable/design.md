@@ -36,8 +36,10 @@
 - `CU_IVA_ART`, `CP_TOTIMPU`, `CP_SDETIMP`, `CP_TOTDETA` y `CP_TOTGRAV` no cambian: son macros de totales
   o de IVA por concepto que ningún modelo de tipos no deducibles usa. Un modelo de un tipo marcado no
   debe combinarlas con `CP_DARTNET`/`CP_DCONNET`.
-- No se crean `PROC_ACT_TERCERO` ni las columnas de tercero: los crea el desarrollador antes, por fuera
-  del sistema de migraciones.
+- No hay scripts en `db-scripts/` para `PROC_ACT_TERCERO` ni para columnas. `PROC_ACT_TERCERO` lo creó el
+  desarrollador a mano en DESARROLLO (copia idéntica de plenitud-prod) y su fila de auditoría (804) se adoptó
+  a este change: viaja en la migración, que lo convierte en `CREATE OR ALTER` (no falla donde ya existe).
+  Las columnas van como prerequisitos (D5).
 - No se toca `GENERAR_ASIENTO_PROV_AGRUPADO` ni los SPs masivos.
 
 ## Decisions
@@ -83,37 +85,55 @@ Orden de migración en los clientes: primero `PROC_GET_CUENTA_X_COND_REG_PROV`, 
 cliente (5 parámetros) queda incompatible con el SP nuevo. En DESARROLLO/tepic no hay ventana: la firma no
 cambia.
 
-### D5. `ARTICULOS_REGLAS_CONDICIONALES.ORDEN` idempotente
-`EXECUTE BLOCK` que consulta `RDB$RELATION_FIELDS` y solo si falta corre
-`EXECUTE STATEMENT 'ALTER TABLE ARTICULOS_REGLAS_CONDICIONALES ADD ORDEN INTEGER'`. En DESARROLLO es no-op,
-así que la auditoría de DDL no lo registra: al archivar hay que sumar este bloque a la migración a mano.
+### D5. Columnas faltantes en clientes: prerequisitos del sistema de migraciones
+Decisión del desarrollador (2026-11-17): se respeta el esquema de migraciones. La migración del change lleva
+solo los SPs (`PROC_ACT_TERCERO`, `PROC_GET_CUENTA_X_COND_REG_PROV`, `GENERAR_ASIENTO_PROV`, filas 804-806
+de `DB_AUDITORIA_CAMBIOS`). Las columnas que falten en un cliente se capturan, al fallar la migración ahí,
+con `SPDB_EJECUTAR_PREREQUISITO(<COD_SCRIPT>, 'TABLE', '<tabla>', '<campo>', 'ALTER TABLE <tabla> ADD ...')`;
+la app las sube y el Repositorio las agrega al script como `EJECUTAR_SI_NO_EXISTE`, condicionales para todo
+cliente pendiente:
+
+| Columna | Falta en | DDL del prerequisito |
+|---|---|---|
+| `DET_ASIENTOS_MODULOS.TERCERO` / `NRO_DOCUMENTO` | tepic-prod | `ALTER TABLE DET_ASIENTOS_MODULOS ADD TERCERO VARCHAR(100)` / `ADD NRO_DOCUMENTO VARCHAR(35)` |
+| `ALICUOTAS.RESUELVE_CONDICIONAL` | plenitud-prod, Honduras | `ALTER TABLE ALICUOTAS ADD RESUELVE_CONDICIONAL T_BOOLEAN_NULL` |
+| `ARTICULOS_REGLAS_CONDICIONALES.ORDEN` | ninguna base verificada (solo la copia local vieja de Plenitud) | `ALTER TABLE ARTICULOS_REGLAS_CONDICIONALES ADD ORDEN INTEGER` |
+
+`SPDB_EJECUTAR_PREREQUISITO` exige un campo por llamada, el script ya subido y que el objeto no exista en esa
+base (no sirve en DESARROLLO). La fila 803 (`ALTER TABLE DET_ASIENTOS_MODULOS`) la borró el desarrollador
+para que no viaje en el cuerpo de la migración. Sin `ALICUOTAS.RESUELVE_CONDICIONAL`, `GENERAR_ASIENTO_PROV`
+no compila en Plenitud/Honduras: en esos clientes la columna queda nula y las macros de alícuota no resuelven
+por regla condicional hasta que se configure.
 
 ### D6. `PROC_ACT_TERCERO` al final
 Se agrega después de `JKMT_CHECAR_DIST_ASIENTO`, igual que en Plenitud. El script de
 `GENERAR_ASIENTO_PROV` no compila en DESARROLLO hasta que el desarrollador cree `PROC_ACT_TERCERO` y las
-columnas (prerrequisito, task 1.1).
+columnas (prerrequisito, task 1.1). Orden en la migración: prerequisitos de columnas (D5),
+`PROC_ACT_TERCERO`, `PROC_GET_CUENTA_X_COND_REG_PROV`, `GENERAR_ASIENTO_PROV`.
 
 ## Configuración posterior en tepic-prod
 
 Fuera de `db-scripts/` (que solo apunta a DESARROLLO), con ok puntual del desarrollador y después de que
-los SPs lleguen a tepic-prod:
+los SPs lleguen a tepic-prod. Decisión del desarrollador (2026-11-17): el modelo 88 se borra y los tipos no
+deducibles usan el modelo 71 (idéntico en tepic-prod y DESARROLLO: `CP_DARTNET` + `CP_DETIMPU` al Debe,
+`CP_TOTAL` a la 3964 al Haber); la marca es lo que suma el IVA al gasto.
 ```sql
-UPDATE TIPOS_COMPROBANTES SET IVA_NO_COMPUTABLE = 1 WHERE COD_TIPO_COMPROBANTE IN (10731, 10939, 10940);
-UPDATE DET_ASIENTOS_MODELOS_MODULOS SET COD_VARIABLE = 43            -- CP_DARTTOT -> CP_DARTNET
- WHERE COD_ASIENTO_MODELO = 88 AND ORDEN = 1 AND COD_VARIABLE = 44;
-INSERT INTO DET_ASIENTOS_MODELOS_MODULOS (COD_ASIENTO_MODELO, ORDEN, COD_VARIABLE, TIPO_IMPUTACION,
-  NRO_CUENTA, COEFICIENTE, RESUELVE_CONDICIONAL)
-VALUES (88, 3, 45, 'Debe', 'CTA 1', 1, 0);                           -- CP_DETIMPU
+UPDATE TIPOS_COMPROBANTES SET IVA_NO_COMPUTABLE = 1, COD_ASIENTO_ASOCIADO = 71
+ WHERE COD_TIPO_COMPROBANTE IN (10731, 10939, 10940);
 ```
-Y regenerar los 2 asientos ya generados con el modelo 88. Los `COD_VARIABLE` (43, 44, 45) son los de
-tepic-prod; confirmarlos en DESARROLLO antes de probar.
+Después, regenerar con el modelo 71 los 2 asientos ya generados con el 88 y recién entonces borrar el
+modelo 88 (`DET_ASIENTOS_MODELOS_MODULOS` y `ASIENTOS_MODELOS_MODULOS`), una vez confirmado que ningún tipo
+ni asiento lo referencia.
 
 ## Risks / Trade-offs
 
 - **Marca compartida**: tildar `IVA_NO_COMPUTABLE` también saca el tipo del traslado de IVA y cambia su
   columna en la DIOT. Hay que confirmarlo con contabilidad antes de configurarlo en tepic-prod.
-- **Plenitud sin verificar en prod**: la comparación usó la copia local del 2026-08-15. Antes de migrar,
-  revisar en `plenitud-prod` la firma de `PROC_GET_CUENTA_X_COND_REG_PROV` y la columna `ORDEN`.
+- **Plenitud verificado en prod (2026-11-17)**: `PROC_GET_CUENTA_X_COND_REG_PROV` de 5 parámetros,
+  `ARTICULOS_REGLAS_CONDICIONALES.ORDEN` presente (13.925 reglas), `ALICUOTAS.RESUELVE_CONDICIONAL`
+  ausente (prerequisito, D5). El modelo 75 (`CP_DARTNET` con `RESUELVE_CONDICIONAL = 1`, 23 tipos, 1.322 asientos en
+  2026) pasa a resolver con `ORDER BY D.ORDEN` y el filtro por renglón: comparar asientos antes y después
+  en una copia antes de migrar.
 - **Migración a clientes (D4)**: `PROC_GET_CUENTA_X_COND_REG_PROV` y `GENERAR_ASIENTO_PROV` van seguidos y
   en ese orden. Sin verificar: si Firebird rechaza el `ALTER` de `PROC_GET_CUENTA_X_COND_REG_PROV` porque
   el `GENERAR_ASIENTO_PROV` viejo del cliente depende de él, habrá que dropear y recrear (o alterar primero
