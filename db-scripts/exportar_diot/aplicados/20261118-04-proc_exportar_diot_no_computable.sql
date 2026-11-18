@@ -1,12 +1,13 @@
+-- Change: apt-tarea-6831-diot-comprobante-construccion | Task: 2.3 | Base: tepic-prod | Modo: firebird-clientes | Aplicado: 2026-11-18
 -- Change: apt-tarea-6831-diot-comprobante-construccion | Tarea 6831 | Ticket 73822
 -- Base destino: tepic-prod (firebird-clientes, base "tepic-prod"), con ok puntual del desarrollador.
 --   Excepcion DIOT acordada (design.md D1): no pasa por DESARROLLO; el desarrollador lo sube al
 --   repositorio de migraciones al terminar los cambios de DIOT.
 -- Destructivo: CREATE OR ALTER de PROC_EXPORTAR_DIOT existente. Mismas 3 entradas y 54 salidas; P_COL_38 pasa
---   de INTEGER a NUMERIC(18,2). Los renglones con IVA de comprobantes con IVA_NO_COMPUTABLE = 1 van a
+--   de INTEGER a NUMERIC(18,2). Los renglones con IVA de comprobantes con ES_CONSTRUCCION_DIOT = 1 van a
 --   P_COL_16 (neto) y P_COL_38 (IVA), fuera de 12/22/23/36 y sin factor (design.md D5).
 -- Respaldo: rollback/tepic-prod-04-proc_exportar_diot_no_computable-rollback.sql
--- Orden: aplicar DESPUES de 03-proc_exportar_diot_borrador_no_computable.sql (lee B.IVA_NO_COMPUTABLE).
+-- Orden: aplicar DESPUES de 03-proc_exportar_diot_borrador_no_computable.sql (lee B.ES_CONSTRUCCION_DIOT).
 -- Parte de aplicados/20261117-03-proc_exportar_diot_omitir_articulos.sql, igual a la version vigente en
 --   tepic-prod (6270 caracteres, encabezado "2026-11-17 - apt-diot-omitir-articulos"); task 2.1 lo verifica.
 
@@ -82,7 +83,7 @@ AS
     toda la base va a la columna 52; si no, la tasa 0% va a la 51 y el resto a la 50 (exento).
     Excluye los renglones cuyo articulo tiene ARTICULOS.OMITIR_EN_DIOT = 1: siguen en el borrador
     pero no suman a ninguna columna (si un proveedor solo tiene renglones omitidos, no sale).
-    Los renglones con IVA de comprobantes de tipos con IVA_NO_COMPUTABLE = 1 (facturas de construccion)
+    Los renglones con IVA de comprobantes de tipos con ES_CONSTRUCCION_DIOT = 1 (facturas de construccion)
     van aparte: la base a la columna 16 (entera) y el IVA a la 38 (2 decimales). No suman en las
     columnas 12, 22, 23 ni 36 y no se les aplica P_FACTOR. Sus renglones sin IVA van a la 50/51/52
     como los demas.
@@ -106,8 +107,8 @@ DECLARE VARIABLE V_NO_GRAVADO DECIMAL(18,3);
 DECLARE VARIABLE V_COD_CAT_IVA INTEGER;
 DECLARE VARIABLE V_CAT_IVA_NO_OBJETO INTEGER;
 DECLARE VARIABLE V_COL_22 INTEGER;
-DECLARE VARIABLE V_BASE_NO_COMP DECIMAL(18,3);
-DECLARE VARIABLE V_IVA_NO_COMP DECIMAL(18,3);
+DECLARE VARIABLE V_BASE_CONSTRUCCION DECIMAL(18,3);
+DECLARE VARIABLE V_IVA_CONSTRUCCION DECIMAL(18,3);
 BEGIN
   /* Categoria de IVA 2 = No responsable (no objeto de IVA). Sus renglones sin IVA van enteros a la
      columna 52 (NO_OBJETO_IVA_NACIONAL). */
@@ -118,16 +119,16 @@ BEGIN
 
   FOR
     SELECT B.COD_PROVEEDOR,
-      -- Renglones con IVA de comprobantes con IVA no computable: fuera de 12/22/23/36 (van a 16 y 38)
-      SUM(IIF(B.IMPORTE_IVA <> 0 AND B.IVA_NO_COMPUTABLE = 0, B.IMPORTE_BASE, 0)),
-      SUM(IIF(B.IMPORTE_IVA <> 0 AND B.IVA_NO_COMPUTABLE = 0 AND B.TIPO_IVA IS DISTINCT FROM 'IVA NO IDENTIFICADO ACREDITABLE', B.IMPORTE_IVA, 0)),
-      SUM(IIF(B.IMPORTE_IVA <> 0 AND B.IVA_NO_COMPUTABLE = 0 AND B.TIPO_IVA = 'IVA NO IDENTIFICADO ACREDITABLE', B.IMPORTE_IVA, 0)),
+      -- Renglones con IVA de comprobantes de construccion: fuera de 12/22/23/36 (van a 16 y 38)
+      SUM(IIF(B.IMPORTE_IVA <> 0 AND B.ES_CONSTRUCCION_DIOT = 0, B.IMPORTE_BASE, 0)),
+      SUM(IIF(B.IMPORTE_IVA <> 0 AND B.ES_CONSTRUCCION_DIOT = 0 AND B.TIPO_IVA IS DISTINCT FROM 'IVA NO IDENTIFICADO ACREDITABLE', B.IMPORTE_IVA, 0)),
+      SUM(IIF(B.IMPORTE_IVA <> 0 AND B.ES_CONSTRUCCION_DIOT = 0 AND B.TIPO_IVA = 'IVA NO IDENTIFICADO ACREDITABLE', B.IMPORTE_IVA, 0)),
       SUM(IIF(B.IMPORTE_IVA <> 0, 0, B.IMPORTE_BASE)),
       -SUM(COALESCE(B.IMPORTE_RETENCION_IVA, 0)),
       SUM(IIF(B.IMPORTE_IVA <> 0, 0, COALESCE(B.IMPORTE_TASA_0, 0))),
       MAX(B.COD_CAT_IVA),
-      SUM(IIF(B.IMPORTE_IVA <> 0 AND B.IVA_NO_COMPUTABLE = 1, B.IMPORTE_BASE, 0)),
-      SUM(IIF(B.IMPORTE_IVA <> 0 AND B.IVA_NO_COMPUTABLE = 1, B.IMPORTE_IVA, 0))
+      SUM(IIF(B.IMPORTE_IVA <> 0 AND B.ES_CONSTRUCCION_DIOT = 1, B.IMPORTE_BASE, 0)),
+      SUM(IIF(B.IMPORTE_IVA <> 0 AND B.ES_CONSTRUCCION_DIOT = 1, B.IMPORTE_IVA, 0))
     FROM PROC_EXPORTAR_DIOT_BORRADOR(:P_MES, :P_ANIO) B
     WHERE B.COD_PROVEEDOR IS NOT NULL
     -- Articulos marcados para no informar en la DIOT (los renglones sin articulo, como las comisiones, siguen)
@@ -136,7 +137,7 @@ BEGIN
       AND A.OMITIR_EN_DIOT = 1)
     GROUP BY B.COD_PROVEEDOR
     INTO :COD_PROVEEDOR, :V_VALOR_ACTOS, :V_IVA_IDENTIFICADO, :V_IVA_NO_IDENTIFICADO, :V_EXENTO, :V_IVA_RETENIDO,
-      :V_TASA_0, :V_COD_CAT_IVA, :V_BASE_NO_COMP, :V_IVA_NO_COMP
+      :V_TASA_0, :V_COD_CAT_IVA, :V_BASE_CONSTRUCCION, :V_IVA_CONSTRUCCION
   DO
   BEGIN
     -- Reparto de la base sin IVA (V_EXENTO) segun la categoria de IVA del proveedor
@@ -191,10 +192,10 @@ BEGIN
       -- Columna 51: tasa 0% (PRV_FORMATEAR_RENGLON_DIOT la devuelve fija en 0)
       P_COL_51 = CAST(TRUNC(COALESCE(V_TASA_0, 0)) AS INTEGER);
 
-      -- Columnas 16 y 38: facturas de construccion (IVA no computable). PRV_FORMATEAR_RENGLON_DIOT las
+      -- Columnas 16 y 38: facturas de construccion (ES_CONSTRUCCION_DIOT = 1). PRV_FORMATEAR_RENGLON_DIOT las
       -- devuelve fijas en 0. La 16 entera, como la 12; la 38 con 2 decimales y sin factor.
-      P_COL_16 = CAST(TRUNC(COALESCE(V_BASE_NO_COMP, 0)) AS INTEGER);
-      P_COL_38 = ROUND(COALESCE(V_IVA_NO_COMP, 0), 2);
+      P_COL_16 = CAST(TRUNC(COALESCE(V_BASE_CONSTRUCCION, 0)) AS INTEGER);
+      P_COL_38 = ROUND(COALESCE(V_IVA_CONSTRUCCION, 0), 2);
 
       -- Columnas 22, 23 y 36 con 2 decimales (la 22 de PRV_FORMATEAR_RENGLON_DIOT viene truncada a entero)
       IF (VALOR_TOTAL_ACTOS_16 > 0) THEN

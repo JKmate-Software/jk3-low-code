@@ -17,6 +17,12 @@ Ver proposal.md (Why). Estado relevado en tepic-prod el 2026-11-17:
 - **Tipo base**: "Factura Gastos" (10700, `CODIGO` 'FACG', asiento modelo 71). Tiene 18 usuarios
   autorizados, 1 módulo, 1 talonario y 1 tipo asociado. Ningún tipo tiene hoy `IVA_NO_COMPUTABLE` = 1, y
   no existen el código 'FCON' ni una descripción con "construc".
+- **`TIPOS_COMPROBANTES.ES_CONSTRUCCION_DIOT`** (dominio `T_BOOLEAN_NULL`, `SMALLINT` nullable) ya existe en
+  tepic-prod, con los 378 tipos en NULL. La creó el change `apt-tipos-comprobantes-es-construccion-diot`, junto
+  con su checkbox en el ABM (solo con `PRJ_TEPIC`).
+- **`IVA_NO_COMPUTABLE`** ya lo leen el traslado de IVA de compras (change archivado
+  `apt-tarea-6831-traslado-iva-no-computable`, que excluye esos tipos) y `GENERAR_ASIENTO_PROV` (change
+  `apt-asiento-prov-iva-no-computable`, que suma el IVA al gasto).
 - **Asiento modelo 88** (`ASIENTOS_MODELOS_MODULOS`, código 110, "FAC COMPRAS NO DEDUCIBLES",
   `MOD_COMPRA`): debe con la variable 44 y haber con la 19, sin renglón de IVA. El 71 tiene además la
   variable 45 (IVA) al debe.
@@ -38,7 +44,7 @@ Ver proposal.md (Why). Estado relevado en tepic-prod el 2026-11-17:
 ## Goals / Non-Goals
 
 **Goals:**
-- La marca es un dato del tipo (`IVA_NO_COMPUTABLE`), no un código en el SQL.
+- La marca es un dato del tipo (`ES_CONSTRUCCION_DIOT`), no un código en el SQL.
 - La corrección es idempotente y se puede reejecutar a medida que se pasen comprobantes al tipo nuevo.
 
 **Non-Goals:**
@@ -60,18 +66,29 @@ IBExpert/isql, porque hay que revisar antes del `COMMIT` y `execute-query` confi
 tipo de comprobante, la configuración de artículos y los datos corregidos son datos del cliente: no
 van a DESARROLLO.
 
-### D2. Marca por `IVA_NO_COMPUTABLE`, no por código de tipo
-La DIOT, el SP de corrección y el change del traslado leen `TIPOS_COMPROBANTES.IVA_NO_COMPUTABLE` = 1.
-Hoy ningún tipo la tiene, y el campo no lo usa ninguna lógica: solo lo copian y listan
-`PROC_DUPLIC_TIPOS_COMPROBANTES` y `PROC_GET_TIPOS_COMP_X_TAL`. Alternativa descartada: una constante
-con el código del tipo nuevo, como 10701 en comisiones. Se descartó porque el código recién se conoce
-al dar el alta, y el traslado necesita la misma marca. Si algún día otro tipo se marca, recibe el
-mismo tratamiento en la DIOT, y es lo esperado.
+### D2. Una marca por regla: `ES_CONSTRUCCION_DIOT` para la DIOT, `IVA_NO_COMPUTABLE` para la contabilidad
+- **`ES_CONSTRUCCION_DIOT` = 1**: decide las columnas 16 y 38 de la DIOT (D5), la salida nueva del
+  borrador (D4) y qué comprobantes corrige el SP descartable (D6).
+- **`IVA_NO_COMPUTABLE` = 1**: es una regla contable (IVA neteado, sin traslado). La usan el traslado de
+  IVA y el asiento (otros changes); la DIOT no la lee.
+- **FCON lleva las dos en 1** (D3).
+
+Alternativas descartadas:
+- **Reusar `IVA_NO_COMPUTABLE` también para la DIOT**: así estaba antes este change. Ataba dos reglas que
+  pueden divergir; por ejemplo, un tipo "Factura Gastos No Deducible" es no computable pero no es
+  construcción. Es el mismo motivo de D1 en `apt-tipos-comprobantes-es-construccion-diot`.
+- **Una constante con el código del tipo**, como 10701 en comisiones: el código recién se conoce al dar
+  el alta.
+
+Si algún día otro tipo se marca con `ES_CONSTRUCCION_DIOT`, recibe el mismo tratamiento en la DIOT, y es
+lo esperado.
 
 ### D3. Alta del tipo con `EXECUTE BLOCK` propio
 Se copia 10700 con un `INSERT ... SELECT` de las mismas columnas que `PROC_DUPLIC_TIPOS_COMPROBANTES`,
 con estos cambios: nuevo código de `GEN_TIPOS_COMPROBANTES`, `CODIGO` 'FCON', `DESCRIPCION` 'Factura
-Construccion', `COD_ASIENTO_ASOCIADO` 88 e `IVA_NO_COMPUTABLE` 1.
+Construccion', `COD_ASIENTO_ASOCIADO` 88, `IVA_NO_COMPUTABLE` 1 y `ES_CONSTRUCCION_DIOT` 1.
+`ES_CONSTRUCCION_DIOT` no está en la lista de columnas de `PROC_DUPLIC_TIPOS_COMPROBANTES`, así que se
+agrega de forma explícita al `INSERT`.
 
 También se copian, con el código nuevo, las filas de `TIPOCOMPROB_USUARIOSAUTORIZADOS`,
 `TIPOS_COMPROBANTES_MODULOS`, `TALONARIOS_TIPOS_COMPROBANTES` y `TIPOS_COMPROBANTES_ASOCIADOS`.
@@ -82,35 +99,36 @@ Se parte de 10700 y no de 10432 porque las facturas de construcción se cargan h
 Gastos": así hereda los mismos usuarios, talonario y asociados. El código y la descripción se pueden
 cambiar después desde el ABM de tipos.
 
-### D4. Borrador: salida `IVA_NO_COMPUTABLE` y sin `PRV_ACT_CTAS_PROV_ALI`
-En las dos ramas de facturas se lee `COALESCE(TC.IVA_NO_COMPUTABLE, 0)` al principio del cursor (en
-cuotas, por comprobante) y:
+### D4. Borrador: salida `ES_CONSTRUCCION_DIOT`
+En las dos ramas de facturas se lee `COALESCE(TC.ES_CONSTRUCCION_DIOT, 0)` al principio del cursor (en
+cuotas, por comprobante) y sale como última columna. En la rama de comisiones vale 0.
 
-- la llamada a `PRV_ACT_CTAS_PROV_ALI` queda dentro de `IF (:IVA_NO_COMPUTABLE = 0)`;
-- la marca sale como última columna;
-- en la rama de comisiones vale 0.
+La llamada a `PRV_ACT_CTAS_PROV_ALI` no cambia: se ejecuta sobre todo comprobante con filas de IVA sin
+`COD_CUENTA_TRASLADO_IVA_1`, también en los no computables. El traslado de IVA es el otro lugar que la llama,
+y el borrador puede correrse antes de generarlo (decisión del desarrollador, 2026-11-18). Alternativa
+descartada: saltearla si `IVA_NO_COMPUTABLE` = 1, porque dejaría el dato incompleto.
 
 Agregar la columna al final no rompe a `PROC_EXPORTAR_DIOT`, que lee por nombre.
 
 ### D5. DIOT: dos sumas nuevas y `P_COL_38` decimal
 En el `SELECT ... GROUP BY` se agregan:
 
-- `V_BASE_NO_COMP` = suma de `IMPORTE_BASE` y `V_IVA_NO_COMP` = suma de `IMPORTE_IVA`, ambas de los
-  renglones con `IMPORTE_IVA` <> 0 e `IVA_NO_COMPUTABLE` = 1.
+- `V_BASE_CONSTRUCCION` = suma de `IMPORTE_BASE` y `V_IVA_CONSTRUCCION` = suma de `IMPORTE_IVA`, ambas de los
+  renglones con `IMPORTE_IVA` <> 0 y `ES_CONSTRUCCION_DIOT` = 1.
 
 Las sumas existentes de valor de actos e IVA (identificado y no identificado) pasan a exigir
-`IVA_NO_COMPUTABLE` = 0. La suma de la base sin IVA (`V_EXENTO`) y la de tasa 0% no cambian.
+`ES_CONSTRUCCION_DIOT` = 0. La suma de la base sin IVA (`V_EXENTO`) y la de tasa 0% no cambian.
 
 Después de `PRV_FORMATEAR_RENGLON_DIOT`:
 
-- `P_COL_16 = CAST(TRUNC(V_BASE_NO_COMP) AS INTEGER)`, entero como la 12;
-- `P_COL_38 = ROUND(V_IVA_NO_COMP, 2)`, con 2 decimales como la 22, la 23 y la 36.
+- `P_COL_16 = CAST(TRUNC(V_BASE_CONSTRUCCION) AS INTEGER)`, entero como la 12;
+- `P_COL_38 = ROUND(V_IVA_CONSTRUCCION, 2)`, con 2 decimales como la 22, la 23 y la 36.
 
 `P_COL_38` pasa a `NUMERIC(18,2)`. No se toca `PRV_FORMATEAR_RENGLON_DIOT`: se pisa su valor, como ya se
 hace con la 51.
 
 ### D6. SP descartable `TMP_CORREGIR_IVA_CONSTRUCCION(P_FECHA_DESDE)`
-Recorre los renglones de comprobantes no anulados con `IVA_NO_COMPUTABLE` = 1, cuya fecha o la de algún
+Recorre los renglones de comprobantes no anulados de tipos con `ES_CONSTRUCCION_DIOT` = 1, cuya fecha o la de algún
 pago (contado o cuota) sea >= `P_FECHA_DESDE`. El criterio de fecha es el mismo de T6818, porque la
 DIOT agrupa por fecha de pago. Solo toma renglones con `IVA` = 0, sin filas de alícuota de IVA, con
 `NETO + EXENTO + NO_GRAVADO` > 0 y artículo "Gravado" con una fila en `ARTICULOS_TIPOS_ALICUOTAS`.
@@ -150,14 +168,18 @@ para los 11 artículos al 16% y (55, 102, 102, 1) para CPRO-0003. El estado prev
   generar traslados de octubre mientras tanto.
 - **[Redondeo]** `ROUND(T / 1.16, 2)` puede diferir en un centavo del CFDI. -> Es la misma regla de
   2 decimales de la DIOT. Si el cliente compara contra el XML, se ajusta a mano.
-- **[Cambio de tipo de `P_COL_38`]** Riesgo ALTO por la tabla de `JKMT_DONDE_SE_USA` para el formulario
-  `exportar_diot`. -> El precedente de 20261110 (22, 23 y 36 a decimal) se exportó sin cambios en el
+- **[Cambio de tipo de `P_COL_38`]** Riesgo ALTO por la tabla de `JKMT_DONDE_SE_USA`: el archivo
+  se genera con el exportador genérico `abm/exportador_excel` sobre el webservice `PROC_EXPORTAR_DIOT`. -> El precedente de 20261110 (22, 23 y 36 a decimal) se exportó sin cambios en el
   formulario. Se verifica generando la DIOT de octubre.
 - **[CPRO-0003 en cargas nuevas]** Si el 10352 no tiene el tipo de alícuota 55, la carga podría no
   generar la fila 102. -> El SP la corrige en la próxima corrida. Si se repite, se asocia el 55 al
   proveedor como en T6818 (fuera de este change).
-- **[Marca compartida]** Si otro tipo se marca con `IVA_NO_COMPUTABLE`, entra en las columnas 16 y 38.
+- **[Marca compartida]** Si otro tipo se marca con `ES_CONSTRUCCION_DIOT`, entra en las columnas 16 y 38.
   -> Es intencional (D2) y queda en la spec.
+- **[Marcas inconsistentes]** Un tipo con `ES_CONSTRUCCION_DIOT` = 1 e `IVA_NO_COMPUTABLE` = 0 iría a las
+  columnas 16 y 38, pero tendría traslado de IVA, cuentas de traslado y asiento con IVA aparte. -> Es un
+  error de configuración del ABM. FCON se da de alta con las dos marcas, y la verificación de 1.1 lo
+  controla.
 
 ## Migration Plan
 

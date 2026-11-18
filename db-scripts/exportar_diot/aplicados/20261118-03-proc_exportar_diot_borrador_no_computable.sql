@@ -1,10 +1,12 @@
+-- Change: apt-tarea-6831-diot-comprobante-construccion | Task: 2.2 | Base: tepic-prod | Modo: firebird-clientes | Aplicado: 2026-11-18
 -- Change: apt-tarea-6831-diot-comprobante-construccion | Tarea 6831 | Ticket 73822
 -- Base destino: tepic-prod (firebird-clientes, base "tepic-prod"), con ok puntual del desarrollador.
 --   Excepcion DIOT acordada (design.md D1): no pasa por DESARROLLO; el desarrollador lo sube al
 --   repositorio de migraciones al terminar los cambios de DIOT.
--- Destructivo: CREATE OR ALTER de PROC_EXPORTAR_DIOT_BORRADOR existente. Agrega la salida IVA_NO_COMPUTABLE
---   al final (39 salidas) y no ejecuta PRV_ACT_CTAS_PROV_ALI en comprobantes de tipos con
---   IVA_NO_COMPUTABLE = 1 (design.md D4). Las 38 salidas anteriores no cambian.
+-- Destructivo: CREATE OR ALTER de PROC_EXPORTAR_DIOT_BORRADOR existente. Agrega la salida
+--   ES_CONSTRUCCION_DIOT al final (39 salidas) (design.md D2 y D4). Las 38 salidas anteriores y la llamada
+--   a PRV_ACT_CTAS_PROV_ALI no cambian.
+-- Requiere la columna TIPOS_COMPROBANTES.ES_CONSTRUCCION_DIOT (ya existente en tepic-prod).
 -- Respaldo: rollback/tepic-prod-03-proc_exportar_diot_borrador_no_computable-rollback.sql
 -- Parte de aplicados/20261116-proc_exportar_diot_borrador_tipo_iva.sql, igual a la version vigente en
 --   tepic-prod (18713 caracteres, encabezado "2026-11-16 - apt-tarea-6818-tasa0-proveedor"); task 2.1 lo verifica.
@@ -53,7 +55,7 @@ RETURNS (
   IMPORTE_NO_GRAVADO NUMERIC(18,3),
   COD_CAT_IVA INTEGER,
   CAT_IVA VARCHAR(25),
-  IVA_NO_COMPUTABLE SMALLINT)
+  ES_CONSTRUCCION_DIOT SMALLINT)
 AS
 /*
   Nombre: PROC_EXPORTAR_DIOT_BORRADOR
@@ -67,11 +69,10 @@ AS
     En los renglones sin IVA, TIPO_IVA indica como se cargo el renglon (control del usuario):
     'IVA TASA 0%' si tiene la alicuota V_ALICUOTA_TASA_0, 'EXENTO' si tiene EXENTO > 0; el resto,
     como antes (cuenta de traslado de IVA o NULL).
-    IVA_NO_COMPUTABLE es TIPOS_COMPROBANTES.IVA_NO_COMPUTABLE del tipo del comprobante (0 en comisiones):
-    PROC_EXPORTAR_DIOT informa esos renglones con IVA en las columnas 16 y 38 (facturas de construccion).
-    En esos comprobantes no se ejecuta PRV_ACT_CTAS_PROV_ALI: su contabilidad esta neteada y no se
-    traslada el IVA.
-  Ultima modificacion: 2026-11-17 - apt-tarea-6831-diot-comprobante-construccion (IVA no computable)
+    ES_CONSTRUCCION_DIOT es TIPOS_COMPROBANTES.ES_CONSTRUCCION_DIOT del tipo del comprobante (0 si es
+    nulo y en comisiones): PROC_EXPORTAR_DIOT informa esos renglones con IVA en las columnas 16 y 38
+    (facturas de construccion).
+  Ultima modificacion: 2026-11-17 - apt-tarea-6831-diot-comprobante-construccion (construccion DIOT)
 */
 DECLARE VARIABLE ORDEN INTEGER;
 DECLARE VARIABLE COD_MOVIMIENTO_TRAS_IVA INTEGER;
@@ -103,7 +104,7 @@ BEGIN
       P.CUIT, P.RAZON_SOCIAL, DC.NETO + DC.NO_GRAVADO + DC.EXENTO, DC.IVA, DC.TOTAL,
       CC.DESCRIPCION, CP.CONCEPTO, A.COD_ARTICULO, DC.DETALLE, SG.DESCRIPCION,
       CP.NRO_CAI, CP.COD_COMPROBANTE_PROVEEDOR, DC.ORDEN, AM.COD_ASIENTO, CP.COD_PROVEEDOR,
-      DC.NETO, DC.NO_GRAVADO, P.COD_CAT_IVA, CI.CAT_IVA, DC.EXENTO, COALESCE(TC.IVA_NO_COMPUTABLE, 0)
+      DC.NETO, DC.NO_GRAVADO, P.COD_CAT_IVA, CI.CAT_IVA, DC.EXENTO, COALESCE(TC.ES_CONSTRUCCION_DIOT, 0)
     FROM COMPROBANTES_PROVEEDORES CP
     INNER JOIN TIPOS_COMPROBANTES TC ON TC.COD_TIPO_COMPROBANTE = CP.COD_TIPO_COMPROBANTE
     INNER JOIN MOVIMIENTOS_FONDOS MF ON MF.COD_MOVIMIENTO_FONDO = CP.COD_MOVIMIENTO_FONDO
@@ -122,11 +123,10 @@ BEGIN
       :RFC, :RAZON_SOCIAL, :IMPORTE_BASE, :IMPORTE_IVA, :TOTAL_FACTURA,
       :CENTRO_COSTO, :CONCEPTO, :ARTICULO, :DESCRIPCION, :SUBGRUPO,
       :UUID_XML, :COD_COMPROBANTE_PROVEEDOR, :ORDEN, :COD_ASIENTO, :COD_PROVEEDOR,
-      :V_NETO, :V_NO_GRAVADO, :COD_CAT_IVA, :CAT_IVA, :V_EXENTO, :IVA_NO_COMPUTABLE
+      :V_NETO, :V_NO_GRAVADO, :COD_CAT_IVA, :CAT_IVA, :V_EXENTO, :ES_CONSTRUCCION_DIOT
   DO
   BEGIN
-    -- Sin cuentas de traslado en comprobantes de IVA no computable (contabilidad neteada)
-    IF (:IVA_NO_COMPUTABLE = 0 AND EXISTS(SELECT 1 FROM DET_COMPROBANTES_PROV_ALICUOTAS D
+    IF (EXISTS(SELECT 1 FROM DET_COMPROBANTES_PROV_ALICUOTAS D
       WHERE D.COD_COMPROBANTE_PROVEEDOR = :COD_COMPROBANTE_PROVEEDOR
       AND D.COD_CUENTA_TRASLADO_IVA_1 IS NULL
       AND D.ES_IVA = 1)) THEN
@@ -235,7 +235,7 @@ FECHA_EMISION_XML UUID_XML RFC_XML PROVEEDOR_XML
     SELECT CP.FECHA, CU.FECHA_PAGO, TC.DESCRIPCION, CP.NRO_COMPROBANTE, COALESCE(MF.NRO_COMPROBANTE_FONDO, MF.NRO_COMPROBANTE),
       CU.MONTO_PAGADO, P.CUIT, P.RAZON_SOCIAL, CP.CONCEPTO, CP.TOTAL,
       CP.NRO_CAI, CP.COD_COMPROBANTE_PROVEEDOR, CU.COD_MOVIMIENTO_TRAS_IVA, AM.COD_ASIENTO, CP.COD_PROVEEDOR,
-      P.COD_CAT_IVA, CI.CAT_IVA, COALESCE(TC.IVA_NO_COMPUTABLE, 0)
+      P.COD_CAT_IVA, CI.CAT_IVA, COALESCE(TC.ES_CONSTRUCCION_DIOT, 0)
     FROM COMPROBANTES_PROVEEDORES CP
     INNER JOIN TIPOS_COMPROBANTES TC ON TC.COD_TIPO_COMPROBANTE = CP.COD_TIPO_COMPROBANTE
     INNER JOIN CREDITOS_PROVEEDORES CR ON CR.COD_CREDITO_PROVEEDOR = CP.COD_CREDITO_PROVEEDOR
@@ -252,7 +252,7 @@ FECHA_EMISION_XML UUID_XML RFC_XML PROVEEDOR_XML
     INTO :FECHA, :FECHA_PAGO, :TIPO_COMPROBANTE, :NRO_COMPROBANTE, :NRO_COMPROBANTE_PAGO, :IMPORTE_PAGADO,
       :RFC, :RAZON_SOCIAL, :CONCEPTO, :TOTAL_REAL_FACTURA,
       :UUID_XML, :COD_COMPROBANTE_PROVEEDOR, :COD_MOVIMIENTO_TRAS_IVA, :COD_ASIENTO, :COD_PROVEEDOR,
-      :COD_CAT_IVA, :CAT_IVA, :IVA_NO_COMPUTABLE
+      :COD_CAT_IVA, :CAT_IVA, :ES_CONSTRUCCION_DIOT
   DO
   BEGIN
     COEFICIENTE = IIF(:TOTAL_REAL_FACTURA > 0, :IMPORTE_PAGADO / :TOTAL_REAL_FACTURA, 1);
@@ -272,8 +272,7 @@ FECHA_EMISION_XML UUID_XML RFC_XML PROVEEDOR_XML
         :V_NETO, :V_NO_GRAVADO, :V_EXENTO
     DO
     BEGIN
-      -- Sin cuentas de traslado en comprobantes de IVA no computable (contabilidad neteada)
-      IF (:IVA_NO_COMPUTABLE = 0 AND EXISTS(SELECT 1 FROM DET_COMPROBANTES_PROV_ALICUOTAS D
+      IF (EXISTS(SELECT 1 FROM DET_COMPROBANTES_PROV_ALICUOTAS D
         WHERE D.COD_COMPROBANTE_PROVEEDOR = :COD_COMPROBANTE_PROVEEDOR
         AND D.COD_CUENTA_TRASLADO_IVA_1 IS NULL
         AND D.ES_IVA = 1)) THEN
@@ -481,7 +480,7 @@ FECHA_EMISION_XML UUID_XML RFC_XML PROVEEDOR_XML
 
       IMPORTE_TASA_0 = 0;
       IMPORTE_NO_GRAVADO = 0;
-      IVA_NO_COMPUTABLE = 0;
+      ES_CONSTRUCCION_DIOT = 0;
 
       SUSPEND;
     END

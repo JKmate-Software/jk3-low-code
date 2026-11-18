@@ -1,3 +1,4 @@
+-- Change: apt-tarea-6831-diot-comprobante-construccion | Task: 1.2 | Base: tepic-prod | Modo: firebird-clientes | Aplicado: 2026-11-18
 -- Change: apt-tarea-6831-diot-comprobante-construccion | Tarea 6831 | Ticket 73822
 -- Base destino: tepic-prod (firebird-clientes, base "tepic-prod"), con ok puntual del desarrollador
 --   (design.md D1). No se aplica en DESARROLLO.

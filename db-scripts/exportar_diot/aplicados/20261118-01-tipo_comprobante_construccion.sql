@@ -1,9 +1,12 @@
+-- Change: apt-tarea-6831-diot-comprobante-construccion | Task: 1.1 | Base: tepic-prod | Modo: firebird-clientes | Aplicado: 2026-11-18
 -- Change: apt-tarea-6831-diot-comprobante-construccion | Tarea 6831 | Ticket 73822
 -- Base destino: tepic-prod (firebird-clientes, base "tepic-prod"), con ok puntual del desarrollador
 --   (design.md D1). No se aplica en DESARROLLO.
 -- Que hace: alta del tipo de comprobante "Factura Construccion" (CODIGO 'FCON') copiado de
---   "Factura Gastos" (10700), con asiento modelo 88 (FAC COMPRAS NO DEDUCIBLES) e IVA_NO_COMPUTABLE = 1
---   (design.md D3). Copia con el codigo nuevo los usuarios autorizados, modulos, talonarios y tipos
+--   "Factura Gastos" (10700), con asiento modelo 88 (FAC COMPRAS NO DEDUCIBLES), IVA_NO_COMPUTABLE = 1
+--   (fuera del traslado de IVA, asiento neteado) y ES_CONSTRUCCION_DIOT = 1 (columnas 16/38 de la DIOT)
+--   (design.md D2 y D3). Requiere la columna TIPOS_COMPROBANTES.ES_CONSTRUCCION_DIOT (change
+--   apt-tipos-comprobantes-es-construccion-diot), ya existente en tepic-prod. Copia con el codigo nuevo los usuarios autorizados, modulos, talonarios y tipos
 --   asociados de 10700. Idempotente: si ya existe un tipo con CODIGO 'FCON', no hace nada.
 --   Devuelve COD_TIPO_COMPROBANTE del tipo (nuevo o existente) y CREADO (1/0).
 -- Inverso (solo si el tipo no tiene comprobantes):
@@ -45,7 +48,8 @@ BEGIN
       FILTRA_CUENTAS, COD_CUENTA_PUNITORIOS, LIBRO_HONORARIOS, CODIGO_AFIP,
       IVA_NO_COMPUTABLE, NUMERA_AUTOMATICO, TIPO_MOVIMIENTO, IMPRESORA,
       COD_REGLA_APROPIACION, NO_VER_DATOS_EMPRESA, ES_ENTREGA, TIPO_COMPROBANTE_TITULO,
-      SOLO_NIF, ES_RECIBO_FACTURA, OBSERVACIONES, NO_MOSTRAR_REND_VALORES)
+      SOLO_NIF, ES_RECIBO_FACTURA, OBSERVACIONES, NO_MOSTRAR_REND_VALORES,
+      ES_CONSTRUCCION_DIOT)
     SELECT :COD_TIPO_COMPROBANTE, 88, COD_CUENTA, 'FCON',
       'Factura Construccion', TIPO_COMPROBANTE, PASAJE_CONTABLE, IVA_COMPRAS,
       IVA_VENTAS, ACTUALIZA_STOCK, PERMITE_COMISION, DETALLE_LIBRE,
@@ -59,7 +63,8 @@ BEGIN
       FILTRA_CUENTAS, COD_CUENTA_PUNITORIOS, LIBRO_HONORARIOS, CODIGO_AFIP,
       1, NUMERA_AUTOMATICO, TIPO_MOVIMIENTO, IMPRESORA,
       COD_REGLA_APROPIACION, NO_VER_DATOS_EMPRESA, ES_ENTREGA, TIPO_COMPROBANTE_TITULO,
-      SOLO_NIF, ES_RECIBO_FACTURA, OBSERVACIONES, NO_MOSTRAR_REND_VALORES
+      SOLO_NIF, ES_RECIBO_FACTURA, OBSERVACIONES, NO_MOSTRAR_REND_VALORES,
+      1
     FROM TIPOS_COMPROBANTES T
     WHERE T.COD_TIPO_COMPROBANTE = :V_ORIGEN;
 
