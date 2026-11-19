@@ -148,6 +148,31 @@ _Sin reglas todavía._
   llamada.
 - Alcance: candidata a plugin
 
+### EVT-03 — Fechas: se muestran DD/MM/YYYY y se envían YYYY-MM-DD
+- Regla: una fecha que llega de un webservice se muestra con
+  `moment(valor).format("DD/MM/YYYY")`, siempre controlando antes que haya valor: sin fecha, la
+  celda o el control quedan vacíos (nunca "Invalid date"). En grillas se formatea por defecto en
+  `ONPINTARCELDA` (`if (valor) return moment(valor).format("DD/MM/YYYY");`), que cambia solo lo
+  que se ve y deja intacto el dato de la fila. Una fecha que se envía a un SP va siempre como
+  `moment($("#CONTROL").val(), "DD/MM/YYYY").format("YYYY-MM-DD")`.
+- Por qué: el webservice devuelve fechas ISO (`2026-01-01T00:00:00`), ilegibles para el usuario.
+  Si se formatea el dato de la fila en vez de lo que se ve, la fila queda con un texto: ordenar
+  por la columna ordena como texto (`01/12` antes que `02/01`) y quien lea el valor para
+  mandarlo a un SP o exportarlo recibe la fecha formateada.
+- Ejemplo real: `1002011621-movimientosfondos`: para mostrar,
+  `eventos/1002011621-111122718-GRIDCHEQUECUENTA_ONPINTARCELDA.js`; para enviar,
+  `eventos/1002011621-FORM_SCRIPTS.js:2816` (`FECHA: moment($("#FECHA").val(), 'DD/MM/YYYY').format('YYYY-MM-DD')`).
+- Excepción: en una grilla de solo lectura que no se ordena por fecha ni devuelve sus valores,
+  se pueden formatear los `resultados` antes de llenarla, en una función que también controle
+  el vacío. Ejemplo: `111161051-consultaDeParcelas`, `prepararResultadosParcelas` en
+  `eventos/111161051-FORM_SCRIPTS.js` (tarea #6855), que sirve para las dos ramas de
+  `BTN_BUSCAR_CLICK`.
+- Cómo verificar: en `eventos/*.js`, todo `moment(valor).format(` para mostrar está precedido
+  por un control de valor (`if (valor)` o ternario); en una grilla que se ordena o devuelve
+  valores, las fechas se formatean en `ONPINTARCELDA` y no sobre `resultados`; los parámetros de
+  fecha de `WebserviceJKMT.Ejecutar` se arman con `.format("YYYY-MM-DD")`.
+- Alcance: candidata a plugin
+
 ## Grillas
 
 ### GRID-01 — DATAGRID solo en ABM; SELGRID en cualquier formulario
