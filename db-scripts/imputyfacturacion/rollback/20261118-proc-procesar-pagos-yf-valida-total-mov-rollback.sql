@@ -1,12 +1,6 @@
--- Change: apt-movfondos-total-exacto | Task 1.2
--- PROC_PROCESAR_PAGOS_YF: valida, antes de cualquier escritura, que el movimiento de fondos semi de la
--- corrida (SEMI_MOVIMIENTOS_FONDOS / SEMI_DET_MOVIMIENTOS_FONDOS) tenga SUM(DEBE) = SUM(HABER) = SUM(CANCELA)
--- de SEMI_PAGOS_MOSTRADOR (SELECCION = 1, COD_TRANSACCION). Si no coincide (tolerancia 0.005) devuelve
--- RESULTADO = 0 y ERROR, y sale sin grabar nada.
--- No valida: COD_MOVIMIENTO_FONDO nulo, movimiento sin semi (pago con saldo a favor) o precompilador
--- PRJ_SANAGUS_TUC (promociones: el descuento no se registra en SEMI_PAGOS_MOSTRADOR).
--- Parte de aplicados/20261117-pago-parcial-descuento-PROC_PROCESAR_PAGOS_YF.sql. Misma firma.
--- Estado previo: rollback/proc-procesar-pagos-yf-valida-total-mov-rollback.sql (task 1.1).
+-- Rollback de apt-movfondos-total-exacto (task 1.1): estado de PROC_PROCESAR_PAGOS_YF en DESARROLLO al 2026-11-18,
+-- antes de aplicar pendientes/proc-procesar-pagos-yf-valida-total-mov.sql. Extraido con extract_ddl; cuerpo identico
+-- (HASH Firebird 8440532943574727332) a aplicados/20261117-pago-parcial-descuento-PROC_PROCESAR_PAGOS_YF.sql.
 
 SET TERM ^ ;
 
@@ -133,10 +127,7 @@ AS
      Ultima modificacion: 2026-11-12 -- change ap-tarea-6768-pago-parcial-descuento, en el pago parcial el
        saldo pendiente es total - cancelado - descuento en CUOTAS y CUOTAS_PERIODICAS con cualquier
        GENERA_NOTA_CRED (antes los creditos prorrateaban el descuento y las periodicas con GENERA_NOTA_CRED = 1
-       no lo restaban).
-     Ultima modificacion: 2026-11-18 -- change apt-movfondos-total-exacto, antes de cualquier escritura se
-       valida que el movimiento de fondos semi de la corrida coincida con SUM(CANCELA) de las cuotas
-       seleccionadas (Debe y Haber). Exceptuado: sin semi (saldo a favor) y PRJ_SANAGUS_TUC. */
+       no lo restaban). */
 DECLARE VARIABLE MONTO_REND DOUBLE PRECISION ;
 DECLARE VARIABLE COD_TALONARIO_EMISIONR INTEGER;
 DECLARE VARIABLE NRO_COMPROBANTE_EMISIONR VARCHAR(15);
@@ -168,11 +159,6 @@ DECLARE VARIABLE USA_FECHA_MOV_COMO_RENDICION SMALLINT;
 
 /* change ap-tarea-6768-nc-descuento-prorrateo-conceptos */
 DECLARE VARIABLE DESCUENTO_EN_NC SMALLINT;
-
-/* change apt-movfondos-total-exacto */
-DECLARE VARIABLE IMPORTE_IMPUTAR DECIMAL(18,3);
-DECLARE VARIABLE TOTAL_DEBE_MOV DECIMAL(18,3);
-DECLARE VARIABLE TOTAL_HABER_MOV DECIMAL(18,3);
 BEGIN
   PASO=0;
   ERROR=NULL;
@@ -195,38 +181,6 @@ BEGIN
   IF (COALESCE(:GENERA_NOTA_CRED, 0) = 1
       AND NOT EXISTS(SELECT 1 FROM TABLA_PRECOMPILADORES T WHERE T.PRECOMPILADOR = 'PRJ_PARQUES_DE_CHILE')) THEN
     DESCUENTO_EN_NC = 1;
-
-  /* change apt-movfondos-total-exacto: el movimiento de fondos del cobro debe coincidir exactamente
-     con lo que se imputa a las cuotas. Va antes de cualquier escritura para que el rechazo no deje
-     nada grabado. Sin semi (saldo a favor, reutiliza un movimiento ya grabado) o con PRJ_SANAGUS_TUC
-     (promociones: el descuento no esta en SEMI_PAGOS_MOSTRADOR) no se valida. */
-  IF (:COD_MOVIMIENTO_FONDO IS NOT NULL
-      AND EXISTS(SELECT 1 FROM SEMI_MOVIMIENTOS_FONDOS SM WHERE SM.COD_MOVIMIENTO_FONDO = :COD_MOVIMIENTO_FONDO)
-      AND NOT EXISTS(SELECT 1 FROM TABLA_PRECOMPILADORES T WHERE T.PRECOMPILADOR = 'PRJ_SANAGUS_TUC')) THEN
-  BEGIN
-    SELECT COALESCE(SUM(S.CANCELA), 0)
-    FROM SEMI_PAGOS_MOSTRADOR S
-    WHERE S.SELECCION = 1
-    AND S.COD_TRANSACCION = :COD_TRANSACCION
-    INTO :IMPORTE_IMPUTAR;
-
-    SELECT COALESCE(SUM(D.DEBE), 0), COALESCE(SUM(D.HABER), 0)
-    FROM SEMI_DET_MOVIMIENTOS_FONDOS D
-    WHERE D.COD_MOVIMIENTO_FONDO = :COD_MOVIMIENTO_FONDO
-    INTO :TOTAL_DEBE_MOV, :TOTAL_HABER_MOV;
-
-    IF (ABS(:TOTAL_DEBE_MOV - :IMPORTE_IMPUTAR) > 0.005
-        OR ABS(:TOTAL_HABER_MOV - :IMPORTE_IMPUTAR) > 0.005) THEN
-    BEGIN
-      RESULTADO = 0;
-      ERROR = 'El total del movimiento de fondos (Debe ' || CAST(:TOTAL_DEBE_MOV AS DECIMAL(18,2))
-        || ' / Haber ' || CAST(:TOTAL_HABER_MOV AS DECIMAL(18,2))
-        || ') no coincide con el importe a imputar a las cuotas (' || CAST(:IMPORTE_IMPUTAR AS DECIMAL(18,2))
-        || '). No se grabo el cobro.';
-      SUSPEND;
-      EXIT;
-    END
-  END
 
 --Aplico el descuento ganado por promocion si corresponde
 

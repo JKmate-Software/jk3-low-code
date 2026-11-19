@@ -1,0 +1,35 @@
+# Tasks
+
+## 1. Validación en `PROC_PROCESAR_PAGOS_YF` (BD)
+
+- [x] 1.1 Extraer el estado actual de `PROC_PROCESAR_PAGOS_YF` con `extract_ddl` de `jk3-TEPIC` a `db-scripts/imputyfacturacion/rollback/proc-procesar-pagos-yf-valida-total-mov-rollback.sql`, en formato ejecutable (`SET TERM` + `CREATE OR ALTER`). Verificación: el cuerpo extraído coincide con el de `db-scripts/imputyfacturacion/aplicados/20261117-pago-parcial-descuento-PROC_PROCESAR_PAGOS_YF.sql`, que es la base del script nuevo. Si difiere, rehacer el script de 1.2 sobre lo vigente antes de seguir.
+- [x] 1.2 Revisar `db-scripts/imputyfacturacion/pendientes/proc-procesar-pagos-yf-valida-total-mov.sql`. Es un `CREATE OR ALTER` con la misma firma; solo agrega `IMPORTE_IMPUTAR`/`TOTAL_DEBE_MOV`/`TOTAL_HABER_MOV` `DECIMAL(18,3)` y el bloque de validación antes de `--Aplico el descuento ganado por promocion`, más la línea de "Ultima modificacion". Verificación: el diff contra la base de 1.1 muestra solo esas líneas y el archivo no tiene caracteres fuera de `ISO8859_1`. Se aplica en DESARROLLO con `jkmate-apply` y la confirmación del programador.
+  (Hecho 2026-11-18: aplicado por el agente con `firebird-desarrollo` → `aplicados/20261118-proc-procesar-pagos-yf-valida-total-mov.sql`; respaldo en `rollback/20261118-proc-procesar-pagos-yf-valida-total-mov-rollback.sql`. `RDB$VALID_BLR = 1` y el `HASH()` del fuente en la base coincide con el del archivo.)
+- [x] 1.3 Verificar el rechazo en DESARROLLO con una corrida de prueba de `abm/imputyfacturacion`. Forzar el movimiento semi a un total distinto de Σ `CANCELA` (por ejemplo, con la versión vieja del JS antes de la task 2.1, o ajustando a mano `SEMI_DET_MOVIMIENTOS_FONDOS` de esa corrida). Verificación: `setProcesarPagosYF` devuelve `RESULTADO = 0` con el `ERROR` "El total del movimiento de fondos (Debe … / Haber …) no coincide con el importe a imputar a las cuotas (…). No se grabo el cobro.", y no aparece fila nueva en `MOVIMIENTOS_FONDOS` ni cambios en `CUOTAS`/`CUOTAS_PERIODICAS` para esa corrida.
+  (Hecho 2026-11-18 con Claude in Chrome, EFRAILES / CAJA FRESNOS 3: cliente 677, crédito 131443 cuota 34, Σ CANCELA 1700.29. Se forzó `movFondo.Total = 1800` en el iframe para que el JS dejara grabar Debe = Haber = 1800 en las semi. El SP devolvió "El total del movimiento de fondos (Debe 1800.00 / Haber 1800.00) no coincide con el importe a imputar a las cuotas (1700.29). No se grabo el cobro." `MAX(COD_MOVIMIENTO_FONDO)` siguió en 720214 y la cuota 34 quedó sin pago ni imputación.)
+- [x] 1.4 Verificar en DESARROLLO que no hay regresión. Un cobro por el total exacto sigue grabando el movimiento, factura e imputa. Un pago con saldo a favor (`COD_MOVIMIENTO_FONDO_A_FAVOR`, sin semi) se procesa sin el error nuevo.
+  (Cobro exacto hecho 2026-11-18: cuota 33 del crédito 131443, total 1700.29 repartido en EFECTIVO 1000 + BBVA BANCOMER 700.29 → movimiento 720214 (Debe = Haber = 1700.29), factura C-0001-00131443, recibo R-0002-00008602 y NC de descuento N-0002-00006641 por 89.49. Saldo a favor, 2026-11-18: cliente 20377 (BARRAGAN CASAS JOSE DE JESUS), crédito 140361 cuota 14 (cancela 1622.69) contra el saldo a favor 907 (movimiento 234381, sin semi) → "El proceso fue realizado con éxito", sin el error nuevo; la cuota quedó imputada al movimiento 234381 con R-0001-00006002, el saldo 907 bajó de 2905 a 1282.31 y no se creó movimiento nuevo.)
+
+## 2. Igualdad exacta en `abm/movimientosfondos` (JS)
+
+- [x] 2.1 En `JK3-ADA/Forms/1002011621-movimientosfondos/eventos/1002011621-FORM_SCRIPTS.js`, función `DatosValidosParaGrabar()`: reemplazar `sumaDebe < totalEsperado` y `sumaHaber < totalEsperado` por `!==` y ordenar los chequeos Debe contra total, Haber contra total, Debe contra Haber, con `BSAlert` y el monto correcto. Las líneas viejas quedan comentadas con `// 2026-11-18 apt-movfondos-total-exacto` y se reescribe el comentario "permitir guardar aunque el saldo no sea 0". Es edición de un evento existente sobre el VFS: no hace falta tool MCP de estructura. Verificación: se escribe el código completo del evento y se relee en frío contra el original, sin pérdida de código fuera de la función.
+  (Hecho: diff en frío contra la copia previa muestra solo cambios dentro de `DatosValidosParaGrabar`, líneas 2617-2645.)
+- [x] 2.2 `compilar_y_previsualizar` de `abm/movimientosfondos` con `exitoso: true`. Verificación: lectura fresca de `form.html` buscando `DatosValidosParaGrabar` con la comparación `!==` y sin `< totalEsperado`.
+  (Hecho: `exitoso: true`. `form.html` no embebe el código de `FORM_SCRIPTS` (tampoco antes del cambio), así que la verificación se hizo con la relectura fresca de `eventos/1002011621-FORM_SCRIPTS.js` desde el VFS tras compilar: `!== totalEsperado` en 2620 y 2624, los `< totalEsperado` solo comentados; el evento `FORM_SCRIPTS` sigue en `form.json`.)
+- [x] 2.3 Verificar en `abm/imputyfacturacion` contra DESARROLLO los escenarios de `specs/movimientos_fondos/total-movimiento-exacto/spec.md`. Con total 1000: Debe/Haber 1200 se rechaza, 800 se rechaza, Debe 1000 con Haber 900 se rechaza, 1000 repartido en dos cuentas graba. Y `abm/movimientosfondos` abierto desde el menú sigue exigiendo saldo 0.
+  (Hecho 2026-11-18 con Claude in Chrome, total 1700.29 (cuota 33 del cliente 677): Debe = Haber = 1800 → "La suma de los importes del Debe no coincide con el Total del movimiento de fondo. El monto correcto debe ser: 1700.29"; Debe = Haber = 1600 → mismo mensaje; Debe 1700.29 / Haber 1600 → "La suma de los importes del Haber no coincide…: 1700.29"; 1000 + 700.29 en dos cuentas → grabó (movimiento 720214). Desde el menú, sin `movFondo.Total`, Debe 100 / Haber 50 → "El movimiento de fondo no esta balanceado".)
+
+## 3. Testing automatizado (Playwright)
+
+- [x] 3.1 Correr el smoke de los dos formularios, que ya están en `playwright/formularios.json`: `npm test -- -g "movimientosfondos"` y `npm test -- -g "imputyfacturacion"`. No hace falta spec nuevo: el cambio no agrega controles ni pasos previos. Verificación: ambos en verde. Un verde es solo smoke y no reemplaza las verificaciones de 1.3, 1.4 y 2.3.
+  (Hecho 2026-11-18 en DESARROLLO: `movimientosfondos` 3/3 (incluye V2 y RevertirMovimientosFondos por el filtro) e `imputyfacturacion` 1/1 en verde.)
+
+## 4. Verificación manual
+
+- [x] 4.1 El desarrollador confirma, con captura o descripción de lo visto, los mensajes de 1.3 y 2.3 tal como los ve el usuario: el `BSAlert` del formulario de movimientos y el `ERROR` del SP en `abm/imputyfacturacion`. Se pide confirmación manual porque son importes y estado de caja reales de la corrida, que el smoke no ejercita.
+  (Confirmado por el desarrollador 2026-11-18 sobre las capturas de las corridas de 1.3 y 2.3.)
+
+## Workflow follow-up
+
+- Avisar a los responsables de los formularios llamadores listados en el Impact del proposal (en particular Promed, origen del `<` en la versión VCS 27893) que dejan de poder grabar un movimiento por un importe distinto del informado.
+- Archivar con `jkmate-archive` una vez verificado.
