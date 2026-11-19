@@ -33,7 +33,7 @@ Skills relevantes (usar el Skill tool, no reinventar el flujo a mano):
   análisis si existe, pero nunca invocan este skill.
 - **`jkmate-explore`**: dado un número de ticket de soporte JKmate (o una descripción libre de un
   problema, si no hay ticket), lo trae completo (detalle + historial) vía el MCP
-  `mcp-tickets-jakemate` y arranca `openspec-explore` con ese contexto ya cargado. Punto de entrada
+  `tickets-jkmate-mcp` y arranca `openspec-explore` con ese contexto ya cargado. Punto de entrada
   típico cuando el pedido viene de un ticket real o de un reclamo sin ticket todavía.
 - **`openspec-explore`**: modo de pensar/investigar antes de comprometerse a un change.
 - **`openspec-propose`**: genera todos los artefactos de planificación de un change (proposal, specs,
@@ -67,19 +67,15 @@ pero no deberían sorprenderte):
   un evento **ya existente**, sí se puede editar directamente el `.js` en `eventos/` — el nombre de
   archivo codifica el ámbito (formulario/control/columna) y los IDs. Cómo escribirlo sin perder código
   y qué evento admite cada tipo de control: ver "Escritura sobre el VFS".
-- **Escritura sobre el VFS**:
-  - **Nunca append por shell** (`>>`, `Add-Content`, `Out-File -Append`, `tee -a`) sobre archivos de
-    `JK3-ADA/` o de la unidad virtual `Z:`: el VFS no respeta el modo append y reemplaza el archivo
-    entero con solo lo escrito, sin error. Así se perdieron `cargarGrid()` y las variables
-    `sucursal_sep`/`empresa_sep` de `eventos/100385023-FORM_SCRIPTS.js` en
-    `100385023-reasignar_articulos` (2026-10-01). El hook `PreToolUse`
-    `.claude/hooks/bloquear-append-vfs.js` lo bloquea en `Bash`/`PowerShell` (requiere `node` en el
-    PATH; sin `node` el hook no corre y solo queda esta regla).
+- **Escritura sobre el VFS** (estas reglas asumen ADA-JK3-FS ≥ 1.5.1; la versión instalada se
+  consulta con `Get-Content "C:\jakemate\ADA_VFS\ada-release.json"`):
   - Un evento existente se modifica **escribiendo el código completo** y **releyéndolo en frío**
     contra el original: la compilación sale OK aunque falte código. Vale Edit/Write sobre el `.js` o
     volver a llamar `crear_evento_*` con el código entero (`PROC_SET_EVENTO_PROC_SIST_CTRL` no
     duplica: inserta una nueva versión, `COD_MODIFICACION + 1`, del mismo control y tipo de evento).
-  - El VFS recorta el salto de línea final: una diferencia de 1 byte que avisa Write es normal.
+  - Con ADA ≥ 1.5.1 el VFS conserva el salto de línea final: una diferencia de bytes que avisa Write
+    es un cambio real y se investiga. Los eventos guardados con `\n` final aparecen 1 byte más largos
+    que sus copias leídas con un ADA anterior (`databases/`, capturas, snapshots); eso sí es esperable.
   - Antes de `crear_evento_control`/`crear_evento_columna_grilla`, confirmar que el tipo de evento
     figura en `relaciones_controles` de `skills/esquema-eventos.json` para ese tipo de control (en
     SELECTDATASET, `COD_TIPO_CONTROL` 17, se usa `onSelectItem`, no `change`): la tool no lo valida
@@ -111,7 +107,16 @@ pero no deberían sorprenderte):
   - Nunca se reescribe SQL para esquivar el filtro `validateSql` ni se activa
     `MCP_FIREBIRD_SKIP_SAFETY_CHECK`. Las passwords de base van en variables de entorno del usuario
     (`FIREBIRD_PASSWORD` o el `passwordEnv` de cada base), nunca en archivos versionados ni en el
-    registro de bases.
+    registro de bases. El login de sesión de `firebird-desarrollo` (`FIREBIRD_LOGIN_*`) va en el
+    `.env` gitignorado.
+  - Al aplicar, cada sentencia de un script del change lleva el parámetro `change` de
+    `execute-query` (trazabilidad en `DB_AUDITORIA_CAMBIOS`); los `SELECT` no.
+  - **Migración al archivar** (`jkmate-archive`): adoptar filas de auditoría sin change con
+    `SPDB_ADOPTAR_CAMBIOS_CHANGE` de FirebirdMigraciones es la **única** escritura sobre DESARROLLO
+    fuera de `db-scripts/`, y requiere su propia confirmación sobre las filas mostradas (nunca un
+    `UPDATE` directo). Subir la migración al repositorio central (ClienteFlutterMigraciones) es una
+    operación con efecto externo: requiere un ok explícito sobre la previsualización, distinto del ok
+    de los scripts y de la aprobación del change o del archive.
 - **Exploración acotada**: `listar_webservices`/`listar_browsers`/`listar_reportes` exigen `filtro`
   obligatorio (máx. 20 resultados); no existe forma de listar el catálogo completo. Ante algo sin
   pista clara: máximo 1-2 búsquedas puntuales con la mejor hipótesis (o revisar
@@ -155,16 +160,28 @@ de todos modos es la BD vía MCP, no el archivo en el worktree.
 
 La unidad virtual (`Z:\<Instancia>`, montada con WinFsp) proyecta en vivo la carpeta real del repo
 (p. ej. `D:\Desarrollo\_Repos\Jk3OpenSpec`; la ruta exacta depende de cada desarrollador). **Todo
-comando git va contra la carpeta real, nunca a través de `Z:`**: la capa de escritura de WinFsp
-corrompe archivos (el mismo bug que rompe `npm install`, ver `playwright/README.md`), y `git status`
-reescribe `.git/index` aunque solo se quiera leer. Así quedó corrupto el índice el 2026-10-13
-(`fatal: index file corrupt` / `unknown index entry format` vistos desde `Z:`, mientras desde `D:`
-estaba sano).
+comando git va contra la carpeta real, nunca a través de `Z:`**. Con ADA-JK3-FS ≥ 1.5.1, `.git`
+no se ve en `Z:` y git desde ahí falla con "not a git repository". Con un ADA anterior, `.git` sí se
+veía y `git status` reescribía `.git/index` a través del VFS: así quedó corrupto el índice el
+2026-10-13 (`fatal: index file corrupt` / `unknown index entry format` vistos desde `Z:`, mientras
+desde `D:` estaba sano).
 
 - Lecturas desde un agente: `GIT_OPTIONAL_LOCKS=0 git -C "<carpeta real>" status --short` (igual
   para `diff`/`log`), así git no reescribe el índice.
 - Escrituras (`add`, `commit`, `reset`, `stash`, `pull`...): solo con la carpeta real como directorio
   de trabajo. Si no sabés cuál es, preguntale al desarrollador; no la adivines ni caigas en `Z:`.
+- La carpeta real sale de `REPO_REAL_PATH` en `.env` (ver `.env.example`). Con eso, una sesión que
+  corre en `Z:` igual usa git con `git -C "<REPO_REAL_PATH>"`: así `jkmate-propose` y
+  `jkmate-archive` ofrecen el commit y el push de solo su change (`.claude/skills/_shared/git-commit.md`).
+- El hook `PreToolUse` `.claude/hooks/bloquear-git-vfs.js` bloquea cualquier git cuyo directorio
+  efectivo (cwd, `cd` previo, `-C`, `--git-dir`, `--work-tree`) caiga en `Z:` (requiere `node`).
+  Con ADA ≥ 1.5.1 su función es dar un mensaje más claro que "not a git repository", apuntando a
+  `git -C "<REPO_REAL_PATH>"`.
+- Solo necesario con ADA < 1.5.1: el panel Source Control de VS Code corre git por su cuenta
+  (`git status` en background) y, con una ventana abierta sobre `Z:`, escribía `.git/index` a través
+  del VFS. Eso se evita con `git.ignoredRepositories` en los settings de **usuario** de VS Code (no
+  en `.vscode/settings.json`, que `Z:` comparte con `D:`); ver "Setup inicial" en `README.md`. Si
+  el desarrollador reporta un índice corrupto, revisá su versión de ADA y recordáselo.
 - Si git falla con un índice corrupto: no lo repares por tu cuenta. Pedile al desarrollador que, en la
   carpeta real, respalde y borre `.git\index` y corra `git reset` (no toca los archivos de trabajo), y
   que confirme con `git ls-files` que la cantidad coincide con `git ls-tree -r HEAD --name-only`.
@@ -194,5 +211,6 @@ puntual de un formulario va dentro de la carpeta `docs/` en la raíz del repo, n
   sin fallback. Escritura solo a pedido explícito del desarrollador, con su ok y fuera de
   `db-scripts/`. Las tools de metadatos de `jk3-*` (`get_dependencies`, `search_objects`,
   `extract_ddl`...) se siguen usando ahí. Detalle de ambos en `.claude/skills/_shared/firebird-mcp.md`.
-- **`mcp-tickets-jakemate`**: tickets de soporte JKmate (`detalle_ticket`, `historial_ticket`,
-  `listar_tickets*`), usado por el skill `jkmate-explore`.
+- **`tickets-jkmate-mcp`** (conector de claude.ai): tickets de soporte y tareas JKmate
+  (`detalle_ticket`, `historial_ticket`, `listar_tickets*`, `crear_tarea`...), usado por los skills
+  `jkmate-explore` y `crear-tarea-dev`.

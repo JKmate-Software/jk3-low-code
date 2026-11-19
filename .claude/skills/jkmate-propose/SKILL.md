@@ -4,8 +4,9 @@ description: >-
   Genera la propuesta de un change de OpenSpec en este repo JKmate sobre openspec-propose, agregando:
   prefijo DEV_INITIALS en el nombre, trazabilidad con la tarea de desarrollador y/o el ticket de origen
   en proposal.md, SQL completo de cada task de BD en db-scripts/<Formulario>/pendientes/, impacto con
-  riesgo vía JKMT_DONDE_SE_USA cuando se modifica un objeto existente, y las convenciones de
-  convenciones-jkmate. Usar ante "proponé un change", "armame la propuesta", un número de tarea para
+  riesgo vía JKMT_DONDE_SE_USA cuando se modifica un objeto existente, las convenciones de
+  convenciones-jkmate, un comentario técnico de inicio en la tarea y un mensaje para el cliente en el
+  ticket (se publica con ok), y ofrece el commit y el push de solo esa propuesta. Usar ante "proponé un change", "armame la propuesta", un número de tarea para
   proponer, o al pasar de una exploración a una propuesta formal, aunque no se nombre este skill.
 ---
 
@@ -31,6 +32,11 @@ Si hay ticket y existe `docs/explorations/<ticket>-*-validacion.md` (de `jkmate-
 sumalo al brief: la propuesta resuelve la necesidad y la alternativa recomendada o confirmada, no el
 pedido literal, y las preguntas que sigan abiertas en "Pendiente" son ambigüedades de alcance (paso 7).
 Si no existe, seguí sin él y no invoques `jkmate-ticket-validate`.
+
+**Migraciones pendientes**: consultá sin filtros según `_shared/migraciones-pendientes.md`, aunque
+`jkmate-explore` ya lo haya hecho en la sesión (la base pudo cambiar). Si hay pendientes, mostrá el
+aviso junto al contexto de origen, sin esperar respuesta; si la base está al día, no lo menciones; si
+la herramienta no está disponible, una línea.
 
 ## 2. Nombre e invocación
 
@@ -59,7 +65,8 @@ base o inserte datos:
 - Clasificá cada script (criterio en `db-scripts/README.md`):
   - **Destructivo sobre algo existente** (`ALTER`/`DROP`/`CREATE OR ALTER` de un objeto existente,
     `UPDATE`/`DELETE`): sumá una task **previa** que extraiga el estado actual a
-    `rollback/<nombre>-rollback.sql`.
+    `rollback/<nombre>-rollback.sql`, con `extract_ddl` de `jk3-*` o un `SELECT` por
+    `firebird-desarrollo` (nunca `isql`; detalle en `db-scripts/README.md`, Rollback).
   - **Datos de prueba**: la task apunta a `datos-prueba/<nombre>.sql`, no a `pendientes/`.
   - **Resto** (`CREATE` nuevo, `INSERT` de catálogo): `pendientes/`, con el `DROP`/`DELETE` inverso en
     el encabezado.
@@ -72,6 +79,14 @@ base o inserte datos:
   no hay rollback.
 - No agregues una task de "ejecutar el script": ejecutarlo, con la confirmación del programador, es
   parte de `jkmate-apply`.
+
+## 4b. Pendientes que tocan el change
+
+Con los artifacts y los scripts ya escritos, consultá de nuevo según `_shared/migraciones-pendientes.md`
+con los filtros derivados del change (procesos de sus formularios; tablas y SPs de sus scripts en
+`pendientes/`; sin nada derivable, sin filtros). Guardá los coincidentes y los filtros usados para el
+Resultado (paso 8). Si el desarrollador corrige los filtros, repetí la consulta. Si no hay
+coincidentes (código `2`), el Resultado no agrega marcas.
 
 ## 5. Impacto de objetos existentes modificados (obligatorio si aplica)
 
@@ -102,12 +117,31 @@ podría solapar con lo pedido. Verificalo con evidencia (`AGENTS.md` del formula
 ambiguo reusar o crear, pausá y preguntá; no lo resuelvas con una nota ni con una task de "confirmar
 después".
 
+## 7b. Mensajes de inicio en la tarea y el ticket
+
+Solo si hay tarea y/o ticket (paso 1; el ticket puede venir del `NRO_TICKET` de la tarea) y los
+artifacts quedaron escritos. Seguí "Mensajes de inicio y cierre" de `_shared/tickets-y-tareas.md`
+(parte **Inicio**): el comentario técnico en la tarea se guarda sin preguntar; el mensaje público del
+ticket se muestra al desarrollador y se publica solo con su ok (o tras el ajuste que pida). Si este
+change ya tenía su mensaje de inicio (se está re-proponiendo), no lo dupliques.
+
 ## 8. Resultado
 
 Al resumen de `openspec-propose` (sin recortarlo) sumale:
 
 - Tarea y/o ticket agregados a `proposal.md`.
+- Mensajes de inicio (paso 7b): tarea comentada / ticket publicado, ajustado o no publicado / MCP no
+  disponible (con el texto para cargarlo a mano).
 - Scripts dejados en `pendientes/`, `rollback/` y `datos-prueba/`, aclarando que `jkmate-apply` va a pedir confirmación antes de
   aplicarlos.
 - Convenciones consultadas.
 - Consumidores agregados a `Impact` por `JKMT_DONDE_SE_USA`, destacando los de riesgo ALTO.
+- **Migraciones pendientes que tocan el change** (paso 4b, solo si hubo coincidentes): el aviso con los
+  filtros usados, cada `codScript` con sus objetos coincidentes y el total de pendientes, y la
+  recomendación de aplicarlos desde la GUI de ClienteFlutterMigraciones antes de implementar y de
+  revisar si el SQL propuesto parte de la versión vigente del objeto. Ofrecé corregir los filtros.
+- **git, solo esta propuesta**: ofrecé commitearla y subirla para que el equipo vea en qué está cada
+  uno y quede respaldada, siguiendo `_shared/git-commit.md` (acción `proponer`). Rutas:
+  `openspec/changes/<name>/`, los scripts de este change en `db-scripts/` y los `.md` de `docs/` de
+  este ticket o change generados en la conversación (validación, exploración, cotización). Si dice
+  que no, no insistas: el commit del archive se los lleva igual.

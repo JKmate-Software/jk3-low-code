@@ -69,6 +69,16 @@ un cliente lo corre él a mano. Esa ejecución no mueve el archivo a `aplicados/
 
 ### 3.2 Confirmación explícita, una por grupo
 
+- **Migraciones pendientes, antes de mostrar el grupo**: consultá según
+  `_shared/migraciones-pendientes.md`, cada vez que vayas a pedir un ok (sin reutilizar resultados de
+  la sesión), con los SPs y tablas de los scripts del grupo y los procesos del change. Si hay
+  coincidentes, incluí en el mismo pedido de ok una **alerta destacada** con los filtros usados, cada
+  `codScript` y su objeto, y que aplicar esa migración después pisaría el cambio del change (o que el
+  cambio puede salir en conflicto de hash al archivar). El desarrollador puede dar el ok igual,
+  aplicar antes la migración desde la GUI de ClienteFlutterMigraciones o no confirmar. Sin
+  coincidentes pero con pendientes (`scriptsTotal > 0`), una línea con la cantidad total; al día, nada;
+  herramienta no disponible, una línea. La alerta no bloquea ni cambia qué se confirma ni cómo: todo lo
+  de abajo sigue igual. Sin scripts del change en `pendientes/`, no se consulta.
 - Mostrá todos los `.sql` del change en `pendientes/`, releídos del disco (no de memoria), completos y
   en el orden de las tasks, indicando que el destino es DESARROLLO y el modo (agente con
   `firebird-desarrollo` o manual).
@@ -88,10 +98,25 @@ un cliente lo corre él a mano. Esa ejecución no mueve el archivo a `aplicados/
 
 - Scripts en el orden de las tasks y, dentro de cada uno, sentencias en orden. `SET TERM` y el
   terminador final (`^` o `;`) no se envían: solo marcan dónde termina cada sentencia. Es el único
-  tratamiento permitido del texto.
+  tratamiento permitido del texto, junto con descartar los comentarios y líneas vacías entre
+  sentencias.
+- Partí cada script con `scripts/partir-sql.ps1` (no a mano), y enviá cada sentencia tal como sale:
+  `powershell -NoProfile -ExecutionPolicy Bypass -File .claude\skills\jkmate-apply\scripts\partir-sql.ps1 -Script <ruta>`
+  (con `-Sentencia i` devuelve solo esa). Usá su numeración (`i/N`) para reportar. Si termina con
+  exit 2, no ejecutes nada de ese script. `ENCODING: latin-1` no cambia nada: el script ya sale
+  decodificado y `firebird-desarrollo` translitera los acentos a `ISO8859_1`.
 - Una sentencia por llamada a `mcp__firebird-desarrollo__execute-query` (sin `base`: el server es
   de base única), esperando cada resultado. Nunca `execute-batch-queries` para DDL: en el fork corre en paralelo, con commit por
   sentencia y sin cortar ante un error.
+- **Etiqueta del change**: cada `execute-query` que aplica una sentencia de un script del change
+  (incluidos los rollback que se ejecuten) lleva `change: "<nombre-change>"`, así la auditoría de
+  DESARROLLO (`DB_AUDITORIA_CAMBIOS.NOMBRE_CHANGE`) registra a qué change pertenece cada DDL. Los
+  `SELECT` de verificación y cualquier otra consulta **no** lo llevan. Detalle en
+  `_shared/firebird-mcp.md` ("Parámetro `change`").
+- **Server sin soporte del parámetro**: si el schema de `execute-query` (ToolSearch) no declara
+  `change`, aplicá igual sin él (no lo mandes: la llamada fallaría) y avisá una sola vez por sesión
+  que esas filas quedan sin change y se podrán adoptar al archivar con `jkmate-archive`. No es un
+  bloqueo.
 - Ante el primer error: detenete (ni sentencias ni scripts restantes), no reintentes, y reportá qué
   quedó aplicado, qué sentencia falló y el error textual. No hay rollback: decí explícitamente que
   DESARROLLO puede haber quedado aplicada en parte. Corregir el script vuelve a 3.2.
@@ -116,6 +141,17 @@ ya aplicados quedan como están.
 
 Si tiene respaldo, renombralo a `rollback/<AAAAMMDD>-<nombre>-rollback.sql` (misma fecha) sin sacarlo
 de `rollback/`. La task se marca `- [x]` recién después del movimiento.
+
+Hacelo con `scripts/registrar-aplicado.ps1`, no a mano: copia el resto del archivo byte a byte
+(encoding, BOM y saltos de línea intactos), reemplaza la primera línea solo si es la mínima
+`-- Change: <change> | Task: <n.m>` (si no, agrega el encabezado arriba) y renombra el respaldo:
+
+```
+powershell -NoProfile -ExecutionPolicy Bypass -File .claude\skills\jkmate-apply\scripts\registrar-aplicado.ps1 -Script db-scripts\<Formulario>\pendientes\<nombre>.sql -Change <nombre-change> -Task <n.m> -Modo <firebird-desarrollo|manual> [-Fecha AAAA-MM-DD]
+```
+
+Con exit 2 no movió nada: leé el error (destino existente, otro change/task en la línea mínima...)
+y resolvelo antes de marcar la task.
 
 ### 3.5 Ejecución manual
 

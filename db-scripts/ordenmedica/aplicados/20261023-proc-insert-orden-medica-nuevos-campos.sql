@@ -1,0 +1,72 @@
+-- Change: gr-ordenmedica-ws-nuevos-campos | Task: 2.1 | Server: firebird-escritura | Aplicado: 2026-10-23
+-- Change: gr-ordenmedica-ws-nuevos-campos | Tarea JKmate #6434
+-- PROC_INSERT_ORDEN_MEDICA (webservice setInsertaOrdenMed): agrega 8 parámetros opcionales al final
+-- y los graba en ORDENES_MEDICAS. El resto del cuerpo queda igual al actual.
+-- Destructivo sobre objeto existente: respaldo previo en
+--   db-scripts/ordenmedica/rollback/proc-insert-orden-medica-nuevos-campos-rollback.sql
+-- Idempotente (CREATE OR ALTER).
+
+SET TERM ^ ;
+
+CREATE OR ALTER PROCEDURE PROC_INSERT_ORDEN_MEDICA (
+    COD_TIPO_ORDEN_MEDICA INTEGER,
+    FECHA TIMESTAMP,
+    COD_COBERTURA_MEDICA INTEGER,
+    COD_CONFIGURACION INTEGER,
+    COD_CLIENTE INTEGER,
+    ORDEN INTEGER,
+    COD_SANATORIO INTEGER,
+    COD_PROVEEDOR INTEGER,
+    OBSERVACIONES BLOB SUB_TYPE 1 SEGMENT SIZE 80,
+    COD_USUARIO INTEGER,
+    COD_ATENCION INTEGER,
+    COD_SUCURSAL INTEGER,
+    COD_CONSULTA_MEDICA INTEGER,
+    COD_OBRA_SOCIAL INTEGER,
+    COD_PLAN_OBRA_SOCIAL INTEGER,
+    COD_MATRICULA_MEDICO INTEGER,
+    NRO_AFILIADO VARCHAR(50),
+    DIAGNOSTICO VARCHAR(200),
+    COD_DIAGNOSTICO INTEGER,
+    INDICACIONES VARCHAR(200),
+    CONFIDENCIAL SMALLINT)
+RETURNS (
+    COD_ORDEN_MEDICA INTEGER,
+    RESULTADO INTEGER)
+AS
+DECLARE VARIABLE VAR_PARAM INTEGER;
+BEGIN
+
+  COD_ORDEN_MEDICA = GEN_ID(GEN_ORDENES_MEDICAS,1);
+  RESULTADO = -1 ;
+
+  INSERT INTO  ORDENES_MEDICAS ( COD_ORDEN_MEDICA,
+  COD_TIPO_ORDEN_MEDICA     ,  FECHA                ,
+  COD_COBERTURA_MEDICA ,  COD_CONFIGURACION    ,
+  COD_CLIENTE          ,  ORDEN                ,
+  COD_SANATORIO        ,  COD_PROVEEDOR        ,
+  OBSERVACIONES        ,  COD_USUARIO          ,
+  COD_ATENCION         ,  COD_SUCURSAL      , COD_CONSULTA_MEDICA,
+  COD_OBRA_SOCIAL      ,  COD_PLAN_OBRA_SOCIAL ,
+  COD_MATRICULA_MEDICO ,  NRO_AFILIADO         ,
+  DIAGNOSTICO          ,  COD_DIAGNOSTICO      ,
+  INDICACIONES         ,  CONFIDENCIAL         )    VALUEs(
+  :COD_ORDEN_MEDICA,
+  :COD_TIPO_ORDEN_MEDICA  , CURRENT_TIMESTAMP, -- :FECHA                ,
+  :COD_COBERTURA_MEDICA ,  :COD_CONFIGURACION    ,
+  :COD_CLIENTE          ,  :ORDEN                ,
+  :COD_SANATORIO        ,  :COD_PROVEEDOR        ,
+  :OBSERVACIONES        ,  :COD_USUARIO          ,
+  :COD_ATENCION         ,  :COD_SUCURSAL       ,:COD_CONSULTA_MEDICA,
+  :COD_OBRA_SOCIAL      ,  :COD_PLAN_OBRA_SOCIAL ,
+  :COD_MATRICULA_MEDICO ,  :NRO_AFILIADO         ,
+  :DIAGNOSTICO          ,  :COD_DIAGNOSTICO      ,
+  :INDICACIONES         ,  COALESCE(:CONFIDENCIAL, 0) );
+
+  RESULTADO = 1;
+
+  SUSPEND;
+
+END^
+
+SET TERM ; ^

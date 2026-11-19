@@ -49,6 +49,23 @@ Las tools son diferidas: cargalas con ToolSearch
   `ALLOW_RAW_SQL`), informalo y no busques otra vía.
 - Nunca reescribas SQL para esquivar un `SECURITY_ERROR` ni actives `MCP_FIREBIRD_SKIP_SAFETY_CHECK`.
 
+## Parámetro `change` de `execute-query` (trazabilidad de DDL)
+
+`mcp__firebird-desarrollo__execute-query` acepta un parámetro opcional `change` (kebab-case en
+minúscula, máx. 100). El fork lo fija como `USER_SESSION.OPENSPEC_CHANGE` en la conexión que corre la
+sentencia, y el trigger `DDL_AUDITAR_DB` de FirebirdMigraciones lo graba en
+`DB_AUDITORIA_CAMBIOS.NOMBRE_CHANGE`. Sin el parámetro, el contexto queda en `NULL`.
+
+- **Cuándo se usa**: solo al aplicar una sentencia de un script de `db-scripts/` de un change
+  (incluidos los rollback), con el nombre de ese change (`jkmate-apply` §3.3). Nunca en un `SELECT`, ni
+  en consultas sueltas, ni en `firebird-clientes`.
+- **Cómo saber si el server lo soporta**: mirá el schema de la tool que devuelve ToolSearch. Si
+  `properties` incluye `change`, se manda; si no, no se manda (la tool tiene
+  `additionalProperties: false` y la llamada fallaría). Sin soporte se aplica igual sin el parámetro y
+  las filas quedan sin change, adoptables al archivar (`jkmate-archive`, paso Migración).
+- El autor de la fila sale del login de sesión del fork (`FIREBIRD_LOGIN_*` en `.env`, ver
+  `README.md`); sin login, queda como ANONIMO aunque lleve change.
+
 ## Comparar objetos entre DESARROLLO y un cliente
 
 Ante "qué diferencias hay en los SP del formulario X entre desarrollo y Plenitud" o similar:
