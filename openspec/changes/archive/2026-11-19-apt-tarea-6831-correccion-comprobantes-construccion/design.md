@@ -45,7 +45,7 @@ Relevado en tepic-prod el 2026-11-18 (ver proposal.md, Why):
 
 **Non-Goals:**
 - Asientos: no se regeneran. El modelo del tipo es el mismo (71) y el SP no los toca.
-- Cambiar el concepto (artículo) de un renglón. Ver Risks: 0-0000-1BDA3BD.
+- Cambiar el concepto (artículo) de un renglón, salvo 0-0000-1BDA3BD (D7).
 - Modificar `TMP_CORREGIR_IVA_CONSTRUCCION`, la DIOT o el traslado de IVA.
 - Aplicar en DESARROLLO ni en otras bases de Tepic.
 
@@ -87,14 +87,18 @@ renglón: 0-0000-9FA08BE1, con total 32480, trae 368935.91 / 59029.75, y el SP d
 0-0000-72A3AE20, con total 10933, trae 18850 / 3016, y el SP da 9425.00 / 1508.00. Se respeta el total del
 comprobante y se aplica `ROUND(T / 1.16, 2)`, como en las facturas ya corregidas.
 
+**D7. 0-0000-1BDA3BD pasa a `CPRO-0009` (agregado el 2026-11-19 a pedido del desarrollador).** El renglón
+(`COD_COMPROBANTE_PROVEEDOR` 10187, orden 1) usa `CPRO-0004` (cuenta 4243, construcción), pero la planilla
+lo imputa a supervisión. Su asiento (582068) ya debita la 4244 (supervisión), así que el cambio alinea el
+detalle con la contabilidad sin tocar el asiento. Los dos conceptos van al 16%: NETO, IVA y alícuota no
+cambian. Se actualiza también `DETALLE` con la descripción de `CPRO-0009`. Script
+`pendientes/03-concepto_1bda3bd_supervision.sql`, con guarda de artículo origen y su respaldo.
+
 ## Risks / Trade-offs
 
 - [Alguien volvió a dejar `CPRO-0004` en 'No gravado' después de la corrida del 2026-11-18] → La task 1.1
   lo releva de nuevo antes de aplicar. Si alguien lo cambió adrede (otra necesidad del cliente), se frena y
   se consulta. El respaldo deja la configuración actual.
-- [La planilla imputa 0-0000-1BDA3BD ("Supervision Jardin Jordan Febrero") a la cuenta 291 (supervisión),
-  pero el renglón usa `CPRO-0004` (cuenta 290)] → No afecta el IVA (los dos van al 16%). Queda fuera de
-  alcance y se informa al desarrollador, sin tocar el concepto.
 - [DIOT de meses ya presentados (enero a octubre)] → Cambian las columnas 12 y 38 de esos proveedores. Se
   avisa al cliente en el cierre. Regenerar o presentar complementarias es decisión suya.
 - [Asiento del tipo 10941 cambiado de 88 a 71] → Fuera de alcance. Se informa como hallazgo, porque el
