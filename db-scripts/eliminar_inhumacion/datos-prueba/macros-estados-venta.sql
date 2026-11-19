@@ -1,0 +1,8 @@
+-- DATOS DE PRUEBA — NO EJECUTAR EN PRODUCCIÓN
+-- Base destino: DESARROLLO | Change: openspec/changes/rg-eliminar-inhumacion-libera-lugar
+-- Limpieza: UPDATE CONFIGURACION_GENERAL SET VALOR_NUMERICO = NULL WHERE MACRO IN ('ESTLUGVENT','ESTPARVENT');
+-- Configura en DESARROLLO las macros que PROC_ELIMINAR_INHUMACION exige (hoy en NULL), con los mismos
+-- valores que Mater Terra: lugar 2 = VENDIDA, parcela 2 = VEND DESOCUPADA. Idempotente: reejecutable.
+
+UPDATE CONFIGURACION_GENERAL SET VALOR_NUMERICO = 2 WHERE MACRO = 'ESTLUGVENT';
+UPDATE CONFIGURACION_GENERAL SET VALOR_NUMERICO = 2 WHERE MACRO = 'ESTPARVENT';

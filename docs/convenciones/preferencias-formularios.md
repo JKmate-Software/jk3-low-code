@@ -128,6 +128,51 @@ _Sin reglas todavía._
   `jk_Numero`/`jk_Moneda`. Un `toFixed` que solo redondea no se señala.
 - Alcance: proyecto
 
+### EVT-02 — Un objeto de parámetros por cada llamada (webservice / browser)
+- Regla: nunca reutilizar el mismo objeto de parámetros en dos llamadas distintas
+  (`WebserviceJKMT.Ejecutar`, `CallWebService`, `BrowsersJKMT.Iniciar`). Cada llamada recibe su
+  propio objeto, armado solo con los parámetros que declara ese webservice o browser. Si la
+  segunda llamada necesita los mismos valores que la primera (p. ej. un browser que se abre en el
+  callback de un webservice), se copian del objeto de la primera llamada, no se vuelven a leer de
+  la pantalla.
+- Por qué: el objeto que se pasa a una llamada puede volver con propiedades agregadas, y la
+  siguiente llamada termina enviando valores que no declara; además, releer la pantalla en el
+  callback puede tomar un valor que el usuario cambió mientras corría la primera llamada.
+- Ejemplo real: `1000010134-ConsultaMostradorServiciosSociales`, `eventos/1000010134-FORM_SCRIPTS.js`,
+  `buscarPorCodigoExterno()`: `parametrosBusqueda` para el webservice
+  `PROC_LIST_CONFIG_X_COD_EXTERNO` y `parametrosBrowser` (copiado de `parametrosBusqueda`) para el
+  browser `BROW_PROC_LIST_CONFIG_X_COD_EXTERNO` (ticket 75388).
+- Excepción: ninguna.
+- Cómo verificar: en `eventos/*.js`, que la variable pasada como segundo argumento a
+  `WebserviceJKMT.Ejecutar`/`CallWebService`/`BrowsersJKMT.Iniciar` no se pase también a otra
+  llamada.
+- Alcance: candidata a plugin
+
+### EVT-03 — Fechas: se muestran DD/MM/YYYY y se envían YYYY-MM-DD
+- Regla: una fecha que llega de un webservice se muestra con
+  `moment(valor).format("DD/MM/YYYY")`, siempre controlando antes que haya valor: sin fecha, la
+  celda o el control quedan vacíos (nunca "Invalid date"). En grillas se formatea por defecto en
+  `ONPINTARCELDA` (`if (valor) return moment(valor).format("DD/MM/YYYY");`), que cambia solo lo
+  que se ve y deja intacto el dato de la fila. Una fecha que se envía a un SP va siempre como
+  `moment($("#CONTROL").val(), "DD/MM/YYYY").format("YYYY-MM-DD")`.
+- Por qué: el webservice devuelve fechas ISO (`2026-01-01T00:00:00`), ilegibles para el usuario.
+  Si se formatea el dato de la fila en vez de lo que se ve, la fila queda con un texto: ordenar
+  por la columna ordena como texto (`01/12` antes que `02/01`) y quien lea el valor para
+  mandarlo a un SP o exportarlo recibe la fecha formateada.
+- Ejemplo real: `1002011621-movimientosfondos`: para mostrar,
+  `eventos/1002011621-111122718-GRIDCHEQUECUENTA_ONPINTARCELDA.js`; para enviar,
+  `eventos/1002011621-FORM_SCRIPTS.js:2816` (`FECHA: moment($("#FECHA").val(), 'DD/MM/YYYY').format('YYYY-MM-DD')`).
+- Excepción: en una grilla de solo lectura que no se ordena por fecha ni devuelve sus valores,
+  se pueden formatear los `resultados` antes de llenarla, en una función que también controle
+  el vacío. Ejemplo: `111161051-consultaDeParcelas`, `prepararResultadosParcelas` en
+  `eventos/111161051-FORM_SCRIPTS.js` (tarea #6855), que sirve para las dos ramas de
+  `BTN_BUSCAR_CLICK`.
+- Cómo verificar: en `eventos/*.js`, todo `moment(valor).format(` para mostrar está precedido
+  por un control de valor (`if (valor)` o ternario); en una grilla que se ordena o devuelve
+  valores, las fechas se formatean en `ONPINTARCELDA` y no sobre `resultados`; los parámetros de
+  fecha de `WebserviceJKMT.Ejecutar` se arman con `.format("YYYY-MM-DD")`.
+- Alcance: candidata a plugin
+
 ## Grillas
 
 ### GRID-01 — DATAGRID solo en ABM; SELGRID en cualquier formulario
@@ -178,6 +223,36 @@ _Sin reglas todavía._
   debieran salir de un SP; en `form.json`, desplegables con datos de la BD sin `DATASET`.
 - Alcance: proyecto. (`firebird-conventions` ya pide acceder a datos siempre vía SP; esta regla
   agrega que la lógica no se resuelve en el JS.)
+
+### BD-02 — Imagenes/firmas: BLOB SUB_TYPE 1 (texto) y SQL directo en el webservice, nunca via procedure
+- Regla: una columna que guarda una imagen o firma (base64 capturado por `canvas.toDataURL()` u
+  similar) se crea como `BLOB SUB_TYPE 1` (texto), nunca `SUB_TYPE 0` (binario) - se guarda el
+  string base64 tal cual, sin decodificar a bytes. El webservice que la lee o la escribe se arma
+  con SQL directo (`SELECT`/`UPDATE`/`INSERT` sobre la tabla, tipo `DATASET_SQL`), nunca
+  `SELECT * FROM PROC(...)` ni `EXECUTE PROCEDURE PROC(...)` - es la única excepción a BD-01 en todo
+  el proyecto, y es deliberada, no un atajo.
+- Por qué: el motor de webservices dinámicos de JK3 no castea un string base64 a `byte[]` al pasar
+  por un *stored procedure* (tira `Unable to cast object of type 'System.String' to type
+  'System.Byte[]'` al escribir), y un `BLOB` de tamaño real devuelto por un procedure puede volver
+  `null` al leer (un `BLOB` chico, de pocos caracteres, sí vuelve bien - el tamaño parece ser lo que
+  rompe la lectura vía procedure). Confirmado probando las dos variantes de invocación de procedure
+  (`SELECT * FROM`/`EXECUTE PROCEDURE`) contra un formulario real compilado: ninguna de las dos
+  funciona para un BLOB de varios KB.
+- Ejemplo real: `1125813958-observacionesRetiroExtinto`, columnas `SERVICIO_SEPELIO.
+  IMAGEN_MARCAS_CUERPO`/`IMAGEN_FIRMA_RETIRA` (`BLOB SUB_TYPE 1`), webservices
+  `PROC_UPD_RETIRO_SEPELIO`/`PROC_GET_ENCAB_RETIRO_SEPELIO` con SQL directo pese a existir
+  *stored procedures* del mismo nombre con la lógica completa (quedaron sin usar por los
+  webservices, ver `openspec/changes/fl-control-retiro-obito/design.md` Decisión 6, o su spec
+  archivada una vez cerrado el change). Patrón ya usado antes en `CONFIG_CUOTAS_PER_TEMP.FIRMA`
+  (webservice
+  `ws_crm_agregar_firma_a_configuracion`, formulario `abm/crm_paso5`).
+- Excepción: ninguna conocida - si aparece un caso que SÍ necesita invocar un procedure con un BLOB
+  grande, documentarlo acá con cómo se resolvió.
+- Cómo verificar: en la base, `RDB$RELATION_FIELDS`/`RDB$FIELDS` de la columna (`RDB$FIELD_TYPE`
+  261, `RDB$FIELD_SUB_TYPE` debe ser 1, nunca 0, para una columna de imagen/firma). En
+  `METODOS_WEBSERVICES`, el `SSQL` de un webservice que lea/escriba esa columna no debe tener la
+  forma `SELECT * FROM <proc>(...)` ni `EXECUTE PROCEDURE <proc>(...)`.
+- Alcance: proyecto
 
 ## Mensajes/UX
 

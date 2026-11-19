@@ -1,0 +1,40 @@
+-- Change: ap-ticket-74402-importacion-mov-fondos-nro-y-reporte | Task: 1.4 | Base: desarrollo | Modo: firebird | Aplicado: 2026-10-21
+-- Change: ap-ticket-74402-importacion-mov-fondos-nro-y-reporte | Task: 1.4
+-- Base destino: DESARROLLO.
+-- Crea PROC_GET_IMPORTA_MOV_FONDO_CC (no existe en DESARROLLO; el webservice homonimo si).
+-- Copia sin cambios de Plenitud (PLENITUD20260815.fdb). Llena grillaResultados.
+-- Inverso (rollback): DROP PROCEDURE PROC_GET_IMPORTA_MOV_FONDO_CC;
+-- No aplicar en Plenitud (ya existe).
+
+SET TERM ^ ;
+
+CREATE OR ALTER PROCEDURE PROC_GET_IMPORTA_MOV_FONDO_CC (
+    FILTRO INTEGER
+)
+RETURNS (
+    RUT VARCHAR(100),
+    CODIGO VARCHAR(15),
+    CONCEPTO VARCHAR(100),
+    DEBE NUMERIC(18,3),
+    HABER NUMERIC(18,3),
+    SUCURSAL VARCHAR(50),
+    CENTRO_COSTO VARCHAR(50),
+    MENSAJE_ERROR VARCHAR(400)
+)
+AS
+BEGIN
+  FOR
+    SELECT S.RUT, S.CODIGO, S.CONCEPTO, S.DEBE, S.HABER, S.MENSAJE_ERROR,
+      (SELECT SU.NOMBRE FROM SUCURSALES SU WHERE SU.COD_SUCURSAL = S.COD_SUCURSAL),
+      (SELECT CC.DESCRIPCION FROM CENTROS_COSTOS CC WHERE CC.COD_CENTRO_COSTO = S.COD_CENTRO_COSTO)
+    FROM SEMI_IMPORT_RDO_MOV_FONDO_CC S
+    WHERE S.FILTRO = :FILTRO
+    INTO :RUT, :CODIGO, :CONCEPTO, :DEBE, :HABER, :MENSAJE_ERROR,
+      :SUCURSAL, :CENTRO_COSTO
+  DO
+  BEGIN
+    SUSPEND;
+  END
+END^
+
+SET TERM ; ^

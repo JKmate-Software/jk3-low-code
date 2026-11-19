@@ -3,6 +3,28 @@
   "generadoEl": "2026-10-13",
   "formularios": [
     {
+      "codProcesoSistema": 1125813957,
+      "proceso": "retirosFuneraria",
+      "nombre": "Retiros Funeraria",
+      "modulos": [
+        "FUNERARIA"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 1125813958,
+      "proceso": "observacionesRetiroExtinto",
+      "nombre": "Observaciones Retiro Extinto",
+      "modulos": [
+        "FUNERARIA"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 100841229,
       "proceso": "05a1",
       "nombre": "05a1",
@@ -8361,6 +8383,15 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 1125813956,
+      "proceso": "encuestasConfSerFut",
+      "nombre": "Encuestas Conformidad Servicio Futuro",
+      "modulos": [],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 1123910238,
       "proceso": "encuestasOdontos",
       "nombre": "Encuestas Odontos",
@@ -9179,7 +9210,7 @@
       ],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
-      "specPuntual": null
+      "specPuntual": "specs/facturacion_serv_sepelio.spec.js"
     },
     {
       "codProcesoSistema": 1000010135,
@@ -10164,7 +10195,7 @@
       ],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
-      "specPuntual": null
+      "specPuntual": "specs/funeraria_art.spec.js"
     },
     {
       "codProcesoSistema": 100395008,
@@ -13696,7 +13727,7 @@
       ],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
-      "specPuntual": null
+      "specPuntual": "specs/llamada_art.spec.js"
     },
     {
       "codProcesoSistema": 100384995,

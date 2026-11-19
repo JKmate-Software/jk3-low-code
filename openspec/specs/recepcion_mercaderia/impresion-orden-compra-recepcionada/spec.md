@@ -16,9 +16,9 @@ Al confirmar el `BSAlert` de "El proceso fue realizado con éxito" en
 `COD_EMPRESA_ENTRADA` cuando corre bajo el precompilador `PRJ_AMSA`), y MUST completar esa apertura
 antes de navegar a `/abm/circuitosposibles`.
 
-La navegación a `/abm/circuitosposibles` MUST estar encadenada al resultado de
+La navegación a `/abm/circuitosposibles` MUST estar encadenada a la finalización de
 `ReporteJKMT.stimulsoft(...)`, nunca ejecutarse de forma independiente en el mismo turno de
-ejecución.
+ejecución, y MUST ocurrir tanto si `stimulsoft` devuelve una promesa como si no devuelve nada.
 
 #### Scenario: Recepción de mercadería generada con éxito
 
@@ -36,6 +36,13 @@ ejecución.
   `COD_EMPRESA_ENTRADA`
 - **AND** recién después el navegador va a `/abm/circuitosposibles` con `VCODPERFIL` y `VDESPERFIL`
 
+#### Scenario: Librería de reportes síncrona
+
+- **WHEN** la instancia corre una versión de `api/cReporteJKMT.js` en la que
+  `ReporteJKMT.stimulsoft('ReporteNotaPedido', ...)` abre el visor y devuelve `undefined` (DESARROLLO)
+- **THEN** la consola no muestra `TypeError` al confirmar el `BSAlert` de éxito
+- **AND** el navegador va a `/abm/circuitosposibles` con `VCODPERFIL` y `VDESPERFIL`
+
 ### Requirement: El operador vuelve a circuitosposibles aunque el reporte falle
 
 Si la apertura del reporte falla, `BTNGENERARORDENCOMPRA` SHALL navegar igualmente a
@@ -44,6 +51,6 @@ operador en un formulario cuya recepción de mercadería ya se generó.
 
 #### Scenario: La apertura del visor termina en error
 
-- **WHEN** `ReporteJKMT.stimulsoft('ReporteNotaPedido', ...)` rechaza su promesa
+- **WHEN** `ReporteJKMT.stimulsoft('ReporteNotaPedido', ...)` rechaza su promesa o lanza una excepción
 - **THEN** el navegador va igualmente a `/abm/circuitosposibles` con `VCODPERFIL` y `VDESPERFIL`
 - **AND** el formulario no queda bloqueado esperando una navegación que nunca ocurre

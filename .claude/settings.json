@@ -1,20 +1,21 @@
 {
-  "extraKnownMarketplaces": {
-    "Jk3PluginClaude": {
-      "source": {
-        "source": "github",
-        "repo": "JKmate-Software/Jk3-plugin-claude"
-      }
-    }
-  },
-  "enabledPlugins": {
-    "convenciones-jkmate@Jk3PluginClaude": true
-  },
   "permissions": {
-    "deny": ["EnterWorktree"]
-  },
-  "worktree": {
-    "bgIsolation": "none"
+    "allow": [
+      "PowerShell($c = @\\(\"$env:ProgramFiles\\\\GitHub CLI\\\\gh.exe\", \"${env:ProgramFiles\\(x86\\)}\\\\GitHub CLI\\\\gh.exe\", \"$env:LOCALAPPDATA\\\\Programs\\\\GitHub CLI\\\\gh.exe\", \"$env:USERPROFILE\\\\scoop\\\\shims\\\\gh.exe\", \"$env:ProgramData\\\\chocolatey\\\\bin\\\\gh.exe\"\\); $c | ForEach-Object { \"$_ -> $\\(Test-Path $_\\)\" }; \\(Get-Command gh -ErrorAction SilentlyContinue\\).Source; \"USER PATH: \" + [Environment]::GetEnvironmentVariable\\('Path','User'\\))",
+      "PowerShell(openspec instructions apply --change \"amo-saldos-pasivos-fecha-corte\" --json)",
+      "PowerShell(Remove-Item \"E:\\\\JKCarpeta\\\\JK3\\\\playwright\\\\specs\\\\zz_tmp_exportar_check.spec.js\" -Confirm:$false)",
+      "PowerShell($c = Get-Content -Raw \"Z:\\\\DESARROLLO\\\\JK3-ADA\\\\Forms\\\\111741710-consulta_saldos_pasivos\\\\eventos\\\\111741710-FORM_SCRIPTS.js\"; \"Largo: $\\($c.Length\\)\"; foreach \\($f in 'let ultimoResultado','let ultimosFiltros','function botonCargando','function mostrarTotales','function limpiarResultado','function fechaParaWebservice','function obtenerFiltros','function buscarSaldos','function exportarExcel','WebapiJKMT.exportar','ultimosFiltros = filtros'\\) { \"{0}: {1}\" -f $f, $c.Contains\\($f\\) }; \\($c -split \"`n\"\\)[-6..-1])",
+      "PowerShell(Remove-Item \"E:\\\\JKCarpeta\\\\JK3\\\\playwright\\\\specs\\\\zz_tmp_spinner_check.spec.js\" -Confirm:$false)",
+      "Skill(openspec-sync-specs)",
+      "Skill(openspec-sync-specs:*)",
+      "PowerShell($s = openspec status --change \"amo-saldos-pasivos-fecha-corte\" --json | ConvertFrom-Json; $s.planningHome | ConvertTo-Json -Compress; $s.artifactPaths.specs | ConvertTo-Json -Compress; Test-Path \"Z:\\\\DESARROLLO\\\\openspec\\\\specs\\\\consulta_saldos_pasivos\\\\saldos-pasivos-fecha-corte\\\\spec.md\")",
+      "PowerShell(openspec instructions specs --change \"amo-saldos-pasivos-fecha-corte\" --json)",
+      "PowerShell(Get-ChildItem \"Z:\\\\DESARROLLO\\\\openspec\\\\specs\\\\pagos_pasivos_financieros\" -Recurse -Filter spec.md | ForEach-Object { $_.FullName; Get-Content $_.FullName -TotalCount 4 })",
+      "PowerShell($src = \"Z:\\\\DESARROLLO\\\\openspec\\\\changes\\\\amo-saldos-pasivos-fecha-corte\\\\specs\\\\consulta_saldos_pasivos\\\\saldos-pasivos-fecha-corte\\\\spec.md\"; $dstDir = \"Z:\\\\DESARROLLO\\\\openspec\\\\specs\\\\consulta_saldos_pasivos\\\\saldos-pasivos-fecha-corte\"; New-Item -ItemType Directory -Force $dstDir | Out-Null; $t = [IO.File]::ReadAllText\\($src, [Text.Encoding]::UTF8\\); $t = $t.Replace\\(\"## ADDED Requirements\", \"## Requirements\"\\); $t = \"# saldos-pasivos-fecha-corte Specification`n`n\" + $t; [IO.File]::WriteAllText\\(\"$dstDir\\\\spec.md\", $t, \\(New-Object Text.UTF8Encoding $false\\)\\); Select-String -Path \"$dstDir\\\\spec.md\" -Pattern '^#{1,3} ' | ForEach-Object { $_.Line })"
+    ],
+    "deny": [
+      "EnterWorktree"
+    ]
   },
   "hooks": {
     "PreToolUse": [
@@ -23,10 +24,24 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/bloquear-append-vfs.js\""
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/bloquear-git-vfs.js\""
           }
         ]
       }
     ]
+  },
+  "worktree": {
+    "bgIsolation": "none"
+  },
+  "enabledPlugins": {
+    "convenciones-jkmate@Jk3PluginClaude": true
+  },
+  "extraKnownMarketplaces": {
+    "Jk3PluginClaude": {
+      "source": {
+        "source": "github",
+        "repo": "JKmate-Software/Jk3-plugin-claude"
+      }
+    }
   }
 }

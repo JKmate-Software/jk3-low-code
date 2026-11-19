@@ -1,0 +1,74 @@
+-- Change: ap-ticket-74402-importacion-mov-fondos-nro-y-reporte | Task: 1.3 | Base: desarrollo | Modo: firebird | Aplicado: 2026-10-21
+-- Change: ap-ticket-74402-importacion-mov-fondos-nro-y-reporte | Task: 1.3
+-- Base destino: DESARROLLO.
+-- Reemplaza la version de DESARROLLO (2 salidas: RESULTADO, MENSAJE_ERROR) por la de Plenitud
+-- (PLENITUD20260815.fdb), sin cambios: devuelve los totales que FORM_SCRIPTS.CargarArchivo
+-- muestra en stTotal, stTotalDebe, stTotalHaber, stCantTerceros, stCantDebe, stCantHaber.
+-- Diferencias con la version de DESARROLLO:
+--   - Salidas: RESULTADO + TOTAL_MOVIMIENTO, TOTAL_DEBE, TOTAL_HABER, CANTIDAD_DEBE, CANTIDAD_HABER,
+--     CANTIDAD_PERSONAS_ASOC (ya no devuelve MENSAJE_ERROR).
+--   - Inserta siempre (DESARROLLO omitia filas sin importe o sin cuenta; ahora las rechaza la
+--     validacion: "Falta ingresar el codigo de cuenta" / "El importe del DEBE o el HABER son
+--     incorrectos").
+-- Rollback (version previa de DESARROLLO): rollback/02-PROC_SET_IMPORTA_MOV_FONDO_CC-rollback.sql
+-- (task 1.2). Unico consumidor: webservice PROC_SET_IMPORTA_MOV_FONDO_CC (SELECT *) del formulario
+-- abm/importacion_movimientos_fondos.
+-- No aplicar en Plenitud (ya tiene esta version).
+
+SET TERM ^ ;
+
+CREATE OR ALTER PROCEDURE PROC_SET_IMPORTA_MOV_FONDO_CC (
+    FILTRO_ENTRA INTEGER,
+    RUT_ENTRA VARCHAR(100),
+    TIPO_PERSONA INTEGER,
+    CODIGO_ENTRA VARCHAR(15),
+    CONCEPTO_ENTRA VARCHAR(100),
+    DEBE_ENTRA NUMERIC(18,3),
+    HABER_ENTRA NUMERIC(18,3),
+    COD_SUCURSAL_ENTRA INTEGER,
+    COD_CENTRO_COSTO_ENTRA INTEGER,
+    BASE_RETENCION DOUBLE PRECISION
+)
+RETURNS (
+    RESULTADO INTEGER,
+    TOTAL_MOVIMIENTO NUMERIC(18,3),
+    TOTAL_DEBE NUMERIC(18,3),
+    TOTAL_HABER NUMERIC(18,3),
+    CANTIDAD_DEBE INTEGER,
+    CANTIDAD_HABER INTEGER,
+    CANTIDAD_PERSONAS_ASOC INTEGER
+)
+AS
+BEGIN
+  RESULTADO = 0;
+
+  COD_SUCURSAL_ENTRA = NULLIF(:COD_SUCURSAL_ENTRA, -1);
+  COD_CENTRO_COSTO_ENTRA = NULLIF(:COD_CENTRO_COSTO_ENTRA, -1);
+  TIPO_PERSONA = IIF(:TIPO_PERSONA BETWEEN 0 AND 2, :TIPO_PERSONA, NULL);
+  DEBE_ENTRA = COALESCE(:DEBE_ENTRA, 0);
+  HABER_ENTRA = COALESCE(:HABER_ENTRA, 0);
+  CODIGO_ENTRA = NULLIF(TRIM(:CODIGO_ENTRA), '');
+
+  INSERT INTO SEMI_IMPORTA_MOV_FONDO_CC (
+    FILTRO, RUT, TIPO_PERSONA, CODIGO, CONCEPTO,
+    DEBE, HABER, COD_SUCURSAL, COD_CENTRO_COSTO,
+    ITEM, BASE_RETENCION
+  )
+  VALUES(
+    :FILTRO_ENTRA, :RUT_ENTRA, :TIPO_PERSONA, :CODIGO_ENTRA, :CONCEPTO_ENTRA,
+    :DEBE_ENTRA, :HABER_ENTRA, :COD_SUCURSAL_ENTRA, :COD_CENTRO_COSTO_ENTRA,
+    GEN_ID(GEN_ITEM_MOV_TEMP, 1), :BASE_RETENCION
+  );
+
+  SELECT SUM(S.DEBE), SUM(S.HABER), COUNT(S.RUT), COUNT(NULLIF(S.DEBE, 0)), COUNT(NULLIF(S.HABER, 0))
+  FROM SEMI_IMPORTA_MOV_FONDO_CC S
+  WHERE S.FILTRO = :FILTRO_ENTRA
+  INTO :TOTAL_DEBE, :TOTAL_HABER, :CANTIDAD_PERSONAS_ASOC, :CANTIDAD_DEBE, :CANTIDAD_HABER;
+
+  TOTAL_MOVIMIENTO = IIF(:TOTAL_DEBE > :TOTAL_HABER, :TOTAL_DEBE, :TOTAL_HABER);
+
+  RESULTADO = 1;
+  SUSPEND;
+END^
+
+SET TERM ; ^

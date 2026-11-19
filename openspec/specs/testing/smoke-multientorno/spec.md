@@ -45,6 +45,8 @@ El ritual smoke SHALL verificar únicamente comportamiento, no datos: que el for
 
 Por "error de JavaScript" se entiende una excepción no capturada (`pageerror`) o un `console.error` emitido por el código del formulario. Los mensajes con que el browser reporta en consola una descarga de recurso fallida (`Failed to load resource: ... 404`) SHALL NOT contar como error: medidos contra un entorno real son idénticos en todos los formularios y provienen de assets de la plataforma ausentes en el servidor, así que no dicen nada del formulario bajo prueba. Un error del servidor se detecta por la vía de las respuestas HTTP 5xx.
 
+Tampoco SHALL contar como error, se registren como `console.error` o como `pageerror`, los mensajes que emite la propia plataforma y no el formulario: el aviso de versión de CKEditor 4 (`This CKEditor <versión> version is not secure...`) y la excepción `google is not defined` del helper de mapas de la plataforma cuando el script de Google Maps no está cargado. El filtro SHALL reconocer esos mensajes exactos: cualquier otra excepción, incluido cualquier otro `ReferenceError`, sigue contando como error.
+
 El ritual SHALL contabilizar, por tipo de control, cuántos encontró y cuántos llegó a accionar, y SHALL fallar si un formulario abrió correctamente y no se encontró ningún control de ningún tipo. El corte SHALL ser sobre los controles encontrados, no sobre los accionados: un ABM abre en modo consulta con sus controles deshabilitados, y accionar cero ahí es el comportamiento correcto.
 
 #### Scenario: El mismo ritual pasa en bases con datos distintos
@@ -66,6 +68,21 @@ El ritual SHALL contabilizar, por tipo de control, cuántos encontró y cuántos
 
 - **WHEN** el browser registra en consola `Failed to load resource` por un asset estático que el servidor no tiene, sin que haya ningún error de JavaScript
 - **THEN** el test no falla por ese mensaje
+
+#### Scenario: El aviso de versión de CKEditor no falla el test
+
+- **WHEN** un formulario que inicializa un editor con `CKEDITOR.replace` (p. ej. `1111111731-articulos`, campo `INFORMACION`) emite por `console.error` `This CKEditor 4.16.0 version is not secure...`, sin ningún otro error de JavaScript
+- **THEN** el test no falla por ese mensaje
+
+#### Scenario: La excepción "google is not defined" de la plataforma no falla el test
+
+- **WHEN** al abrir un formulario la página lanza la excepción no capturada `google is not defined` (registrada como `pageerror: google is not defined`) porque el script de Google Maps no está cargado, sin ningún otro error de JavaScript
+- **THEN** el test no falla por esa excepción
+
+#### Scenario: Otra excepción no capturada sigue fallando el test
+
+- **WHEN** la página lanza una excepción no capturada distinta de `google is not defined`, por ejemplo `ReferenceError: miVariable is not defined` o `google.maps is undefined`, aunque también se haya registrado `google is not defined`
+- **THEN** el test falla e informa esa otra excepción
 
 #### Scenario: Un formulario sin ningún control reconocible falla el test
 
