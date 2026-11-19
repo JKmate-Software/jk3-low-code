@@ -58,7 +58,8 @@ const SEL_GRILLA = 'table.dataTable';
 
 // Lo que el ritual cuenta como "error de consola" son errores de JavaScript: los
 // `pageerror` (excepción no capturada) y los `console.error` que emite el propio
-// código del formulario.
+// código del formulario. El filtro de ruido de abajo (esErrorDeJavaScript) se aplica
+// a ambos por igual.
 //
 // Quedan afuera los mensajes con que Chromium reporta en consola una descarga de
 // recurso fallida ("Failed to load resource: ... 404"). Medido contra DESARROLLO,
@@ -76,9 +77,22 @@ const RUIDO_CARGA_DE_RECURSO = /^Failed to load resource\b/i;
 // INFORMACION).
 const RUIDO_AVISO_VERSION_CKEDITOR = /^This CKEditor [\d.]+(?:-lts)? version is not secure\b/i;
 
+// Y la excepción no capturada "google is not defined": la lanza el helper de mapas
+// de la plataforma (api/cMapJKMT.js, que hace `new google.maps.Geocoder()`) cuando el
+// script de Google Maps no está cargado, como pasa siempre en el entorno de prueba.
+// Vista en 1111111704-imputyfacturacion, pero el helper está en varios formularios:
+// no dice nada del formulario bajo prueba. El patrón es el mensaje exacto, así que
+// "google.maps is undefined", "googleX is not defined" o cualquier otro
+// ReferenceError siguen contando.
+const RUIDO_GOOGLE_NO_DEFINIDO = /^google is not defined$/;
+
 function esErrorDeJavaScript(texto) {
   const mensaje = String(texto).trim();
-  return !RUIDO_CARGA_DE_RECURSO.test(mensaje) && !RUIDO_AVISO_VERSION_CKEDITOR.test(mensaje);
+  return (
+    !RUIDO_CARGA_DE_RECURSO.test(mensaje) &&
+    !RUIDO_AVISO_VERSION_CKEDITOR.test(mensaje) &&
+    !RUIDO_GOOGLE_NO_DEFINIDO.test(mensaje)
+  );
 }
 
 /**
@@ -96,7 +110,10 @@ function observarErrores(page) {
     }
   });
   page.on('pageerror', (error) => {
-    erroresConsola.push(`pageerror: ${error.message || error}`);
+    const mensaje = error.message || error;
+    if (esErrorDeJavaScript(mensaje)) {
+      erroresConsola.push(`pageerror: ${mensaje}`);
+    }
   });
   page.on('response', (respuesta) => {
     if (respuesta.status() >= 500) {

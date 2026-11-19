@@ -1,0 +1,204 @@
+-- Change: flcd-asociar-factura-ticket-interno | Task: 1.5 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-10-23
+-- Rollback: CREATE nuevo, no lleva archivo aparte (ver db-scripts/README.md) -- para revertir:
+--   DROP PROCEDURE PROC_ASOCIAR_FACTURA_TICKET;
+--
+-- Motivo (ver openspec/changes/flcd-asociar-factura-ticket-interno/{proposal,design}.md): el botón
+-- "Asociar Factura" de detalleTicketInterno vincula una Factura ya emitida a un ticket y lo cierra
+-- como facturado. SP público invocado directo desde el webservice (contrato RESULTADO/MENSAJE_ERROR
+-- de firebird-conventions, no un OK/ERROR_MSG como el SP hermano PROC_CERRAR_TICKET_PORTAL -- esa
+-- inconsistencia de naming ya existente no se corrige retroactivamente acá).
+--
+-- COD_RESULTADO_RECLAMO = 16 ("FACTURADO") ya existe y ya está mapeado a
+-- ESTADOS_RECLAMOS.FINALIZADO = 1 (confirmado por query directa) -- no se crea ningún resultado ni
+-- estado nuevo. Se resuelve vía el macro TICKFACTDO (ver
+-- db-scripts/detalleTicketInterno/pendientes/20261023-insert-config-ticket-facturado.sql, aplicar
+-- ANTES que este script), mismo patrón que ya usa PRV_CERRAR_RECLAMO con TICKFACT/TICKCIERRE -- no
+-- hardcodeado, a diferencia de SPs mas viejos del sistema (p. ej. PROC_GET_CONTEO_MIS_PENDIENTES con
+-- COD_RESULTADO_RECLAMO IN (5, 16)) que sí usan el literal directo.
+--
+-- Resuelve el "resultado actual" y el "último destinatario" del ticket con FIRST 1 ... ORDER BY
+-- FECHA_ORDEN DESC, COD_MENSAJE_CLIENTE DESC en vez del patrón NOT EXISTS + PLAN de
+-- PROC_GET_TICKETS_ADMIN_PORTAL: acá la consulta ya está acotada a un único COD_RECLAMO, así que trae
+-- una sola fila por reclamo sin necesidad de armar el anti-join (mismo criterio de rendimiento que
+-- PROC_GET_DASH_TICKETS_RESUMEN, ver db-scripts/dashboardTicketsInterno/).
+
+SET TERM ^ ;
+
+CREATE OR ALTER PROCEDURE PROC_ASOCIAR_FACTURA_TICKET (
+    P_COD_RECLAMO INTEGER,
+    P_COD_TALONARIO INTEGER,
+    P_NRO_COMPROBANTE CHAR(15),
+    P_COD_USUARIO INTEGER
+)
+RETURNS (
+    RESULTADO SMALLINT,
+    MENSAJE_ERROR VARCHAR(500),
+    COD_MENSAJE_CLIENTE INTEGER
+)
+AS
+DECLARE VARIABLE V_COD_CLIENTE INTEGER;
+DECLARE VARIABLE V_PERMITE_FACTURAR SMALLINT;
+DECLARE VARIABLE V_ALIAS VARCHAR(50);
+DECLARE VARIABLE V_TIPO_COMPROBANTE VARCHAR(25);
+DECLARE VARIABLE V_COD_RESULTADO_ACTUAL INTEGER;
+DECLARE VARIABLE V_FINALIZADO SMALLINT;
+DECLARE VARIABLE V_COD_USUARIO_DESTINO INTEGER;
+DECLARE VARIABLE V_COD_CATEGORIA_MENSAJE INTEGER;
+DECLARE VARIABLE V_MENSAJE BLOB SUB_TYPE TEXT;
+DECLARE VARIABLE V_FECHA_HORA TIMESTAMP;
+DECLARE VARIABLE V_COD_RESULTADO_FACTURADO INTEGER;
+BEGIN
+  RESULTADO = 0;
+  MENSAJE_ERROR = NULL;
+  COD_MENSAJE_CLIENTE = NULL;
+  V_FECHA_HORA = CURRENT_TIMESTAMP;
+
+  SELECT R.COD_CLIENTE
+  FROM RECLAMOS R
+  WHERE R.COD_RECLAMO = :P_COD_RECLAMO
+  INTO :V_COD_CLIENTE;
+
+  IF (V_COD_CLIENTE IS NULL) THEN
+  BEGIN
+    MENSAJE_ERROR = 'No existe el ticket indicado.';
+    SUSPEND;
+    EXIT;
+  END
+
+  SELECT U.PERMITE_FACTURAR, U.ALIAS
+  FROM USUARIOS U
+  WHERE U.COD_USUARIO = :P_COD_USUARIO
+  INTO :V_PERMITE_FACTURAR, :V_ALIAS;
+
+  IF (COALESCE(:V_PERMITE_FACTURAR, 0) = 0) THEN
+  BEGIN
+    MENSAJE_ERROR = 'El usuario no tiene permiso para facturar.';
+    SUSPEND;
+    EXIT;
+  END
+
+  SELECT TC.TIPO_COMPROBANTE
+  FROM COMPROBANTES C
+  JOIN TIPOS_COMPROBANTES TC ON TC.COD_TIPO_COMPROBANTE = C.COD_TIPO_COMPROBANTE
+  WHERE C.COD_TALONARIO = :P_COD_TALONARIO
+    AND C.NRO_COMPROBANTE = :P_NRO_COMPROBANTE
+  INTO :V_TIPO_COMPROBANTE;
+
+  IF (V_TIPO_COMPROBANTE IS NULL) THEN
+  BEGIN
+    MENSAJE_ERROR = 'No existe el comprobante indicado.';
+    SUSPEND;
+    EXIT;
+  END
+
+  IF (V_TIPO_COMPROBANTE <> 'Factura') THEN
+  BEGIN
+    MENSAJE_ERROR = 'El comprobante seleccionado no es una Factura.';
+    SUSPEND;
+    EXIT;
+  END
+
+  SELECT FIRST 1 D.COD_RESULTADO_RECLAMO, ER.FINALIZADO, D.COD_USUARIO_DESTINO
+  FROM DET_RECLAMOS_CLIENTES D
+  JOIN RESULTADOS_RECLAMOS RR ON RR.COD_RESULTADO_RECLAMO = D.COD_RESULTADO_RECLAMO
+  JOIN ESTADOS_RECLAMOS ER ON ER.COD_ESTADO_RECLAMO = RR.COD_ESTADO_RECLAMO
+  WHERE D.COD_RECLAMO = :P_COD_RECLAMO
+  ORDER BY D.FECHA_ORDEN DESC, D.COD_MENSAJE_CLIENTE DESC
+  INTO :V_COD_RESULTADO_ACTUAL, :V_FINALIZADO, :V_COD_USUARIO_DESTINO;
+
+  IF (V_COD_RESULTADO_ACTUAL IS NULL) THEN
+  BEGIN
+    MENSAJE_ERROR = 'El ticket no tiene un resultado actual.';
+    SUSPEND;
+    EXIT;
+  END
+
+  IF (COALESCE(:V_FINALIZADO, 0) = 1) THEN
+  BEGIN
+    MENSAJE_ERROR = 'El ticket ya esta finalizado.';
+    SUSPEND;
+    EXIT;
+  END
+
+  SELECT VALOR_ENTERO
+  FROM PROC_GET_CONFIG_GENERAL_X_MACRO('TICKFACTDO')
+  INTO :V_COD_RESULTADO_FACTURADO;
+
+  IF (V_COD_RESULTADO_FACTURADO IS NULL) THEN
+  BEGIN
+    MENSAJE_ERROR = 'Falta configurar el resultado de ticket facturado (macro TICKFACTDO).';
+    SUSPEND;
+    EXIT;
+  END
+
+  IF (EXISTS (
+    SELECT 1 FROM RECLAMOS_COMPROBANTES RC
+    WHERE RC.COD_TALONARIO = :P_COD_TALONARIO
+      AND RC.NRO_COMPROBANTE = :P_NRO_COMPROBANTE
+      AND RC.COD_RECLAMO = :P_COD_RECLAMO
+  )) THEN
+  BEGIN
+    MENSAJE_ERROR = 'El comprobante ya esta asociado a este ticket.';
+    SUSPEND;
+    EXIT;
+  END
+
+  INSERT INTO RECLAMOS_COMPROBANTES (COD_TALONARIO, NRO_COMPROBANTE, COD_RECLAMO)
+  VALUES (:P_COD_TALONARIO, :P_NRO_COMPROBANTE, :P_COD_RECLAMO);
+
+  SELECT VALOR_ENTERO
+  FROM PROC_GET_CONFIG_GENERAL_X_MACRO('CATMENTICK')
+  INTO :V_COD_CATEGORIA_MENSAJE;
+
+  V_MENSAJE = 'Se asocio la Factura Nro. ' || TRIM(:P_NRO_COMPROBANTE) || ' (Talonario ' ||
+    CAST(:P_COD_TALONARIO AS VARCHAR(10)) || '). Usuario: ' || COALESCE(:V_ALIAS, '') ||
+    '. Fecha: ' || CAST(:V_FECHA_HORA AS VARCHAR(30)) || '.';
+
+  COD_MENSAJE_CLIENTE = GEN_ID(GEN_MENSAJES_CLIENTES, 1);
+
+  INSERT INTO MENSAJES_CLIENTES (
+    COD_CLIENTE,
+    FECHA_HORA,
+    COD_CATEGORIA_MENSAJE,
+    COD_USUARIO,
+    MENSAJE,
+    LEIDO,
+    COD_USUARIO_DESTINO,
+    COD_MENSAJE_CLIENTE,
+    FECHA_HORA_CREO
+  )
+  VALUES (
+    :V_COD_CLIENTE,
+    :V_FECHA_HORA,
+    :V_COD_CATEGORIA_MENSAJE,
+    :P_COD_USUARIO,
+    :V_MENSAJE,
+    0,
+    :V_COD_USUARIO_DESTINO,
+    :COD_MENSAJE_CLIENTE,
+    :V_FECHA_HORA
+  );
+
+  -- V_COD_RESULTADO_FACTURADO resuelto via macro TICKFACTDO = 16 "FACTURADO"
+  -- (ESTADOS_RECLAMOS.FINALIZADO = 1), ver encabezado.
+  INSERT INTO DET_RECLAMOS_CLIENTES (
+    COD_RECLAMO,
+    COD_RESULTADO_RECLAMO,
+    COD_MENSAJE_CLIENTE,
+    FECHA_ORDEN,
+    COD_USUARIO_DESTINO
+  )
+  VALUES (
+    :P_COD_RECLAMO,
+    :V_COD_RESULTADO_FACTURADO,
+    :COD_MENSAJE_CLIENTE,
+    :V_FECHA_HORA,
+    :V_COD_USUARIO_DESTINO
+  );
+
+  RESULTADO = 1;
+  SUSPEND;
+END
+^
+
+SET TERM ; ^

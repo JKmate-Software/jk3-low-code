@@ -1,4 +1,4 @@
-**Tarea JKmate:** #6671 -- Asignar período de pago de compras: presupuestar las OC con el monto con IVA
+**Tarea JKmate:** #6671 -- Corregir monto presupuestado sin IVA en asignar_periodo_pago_compras
 
 # Proposal
 

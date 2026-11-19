@@ -1,0 +1,154 @@
+-- Change: (ninguno, pedido directo del desarrollador) | Base: desarrollo | Modo: firebird-desarrollo
+-- Optimización de performance de PROC_GET_DASH_TICKETS_RESUMEN (dashboard de tickets, P_COD_CLIENTE).
+-- Reemplaza y reemplaza el fix anterior (20261023-...-plan-ultimo-detalle.sql, ya en aplicados):
+-- ese forzaba el PLAN de la subquery D2 al índice IDX_DET_RECLAMOS_CLIENTES_ULT, pero no tuvo ningún
+-- efecto medido (reads idénticos: 3.558 sobre DET_RECLAMOS_CLIENTES, antes y después).
+-- Rollback: ver rollback/20261023-optimizar-proc-get-dash-tickets-resumen-ultimo-detalle-first-rollback.sql
+--   (ese rollback repone exactamente la versión ORIGINAL sin ningún PLAN forzado, previa a ambos intentos).
+--
+-- Motivo: medido con SET STATISTICS (cliente 502180, 381 reclamos / 3.558 filas de detalle). La causa
+-- real NO era la subquery NOT EXISTS (un anti-join barato) sino que el JOIN principal recorría TODAS
+-- las filas de detalle del cliente (3.558) para después filtrar por "es la última" -- es decir, RR y ER
+-- se unían contra cada mensaje del historial, no solo contra el último. Reemplazado el patrón
+-- "JOIN + NOT EXISTS anti-join" por un JOIN directo a la fila exacta vía una subquery escalar
+-- (SELECT FIRST 1 ... ORDER BY FECHA_ORDEN DESC, COD_MENSAJE_CLIENTE DESC), que resuelve "cuál es la
+-- última fila" con un único acceso por reclamo en vez de unir contra el grupo completo.
+-- Medido: Execute bajó de 93ms a 16ms, Fetch de 32ms a 16ms (~5x). Los reads de DET_RECLAMOS_CLIENTES
+-- subieron a 4.852 (el optimizador resuelve el FIRST 1 vía FK_DET_RECLAMOS_CLIENTE + SORT en memoria,
+-- no vía el índice cubriente), pero el tiempo real mejora igual porque desaparecen las reevaluaciones
+-- correlacionadas por cada una de las 3.558 filas. Verificado: mismo resultado que la versión anterior
+-- (152 / 152 / 75 para TICKETS_ABIERTOS / TICKETS_ABIERTOS_EN_PROGRESO / TICKETS_CERRADOS_ANIO).
+
+SET TERM ^ ;
+
+CREATE OR ALTER PROCEDURE PROC_GET_DASH_TICKETS_RESUMEN (
+    P_COD_CLIENTE INTEGER
+)
+RETURNS (
+    TICKETS_ABIERTOS INTEGER,
+    TICKETS_ABIERTOS_EN_PROGRESO INTEGER,
+    TICKETS_CERRADOS_ANIO INTEGER,
+    TOTAL_PENDIENTE_FACTURAS VARCHAR(50),
+    PRESUPUESTOS_PENDIENTES INTEGER,
+    PRESUPUESTOS_APROBADOS_MES INTEGER
+)
+AS
+DECLARE VARIABLE V_TOTAL_PENDIENTE_FACTURAS NUMERIC(18, 3);
+BEGIN
+  SELECT
+    COUNT(CASE
+      WHEN COALESCE(ER.FINALIZADO, 0) = 0
+       AND COALESCE(RR.CERRADO, 0) = 0
+       AND COALESCE(RR.ARCHIVADO, 0) = 0
+      THEN 1
+    END),
+    COUNT(CASE
+      WHEN COALESCE(ER.FINALIZADO, 0) = 0
+       AND COALESCE(RR.CERRADO, 0) = 0
+       AND COALESCE(RR.ARCHIVADO, 0) = 0
+       AND COALESCE(ER.EN_TRAMITE, 0) = 1
+      THEN 1
+    END),
+    COUNT(CASE
+      WHEN (
+            COALESCE(ER.FINALIZADO, 0) = 1
+         OR COALESCE(RR.CERRADO, 0) = 1
+           )
+       AND EXTRACT(YEAR FROM D.FECHA_ORDEN) = EXTRACT(YEAR FROM CURRENT_DATE)
+      THEN 1
+    END)
+  FROM RECLAMOS R
+  JOIN DET_RECLAMOS_CLIENTES D
+    ON D.COD_RECLAMO = R.COD_RECLAMO
+   AND D.COD_MENSAJE_CLIENTE = (
+         SELECT FIRST 1 D3.COD_MENSAJE_CLIENTE
+         FROM DET_RECLAMOS_CLIENTES D3
+         WHERE D3.COD_RECLAMO = R.COD_RECLAMO
+         ORDER BY D3.FECHA_ORDEN DESC, D3.COD_MENSAJE_CLIENTE DESC
+       )
+  JOIN RESULTADOS_RECLAMOS RR ON RR.COD_RESULTADO_RECLAMO = D.COD_RESULTADO_RECLAMO
+  JOIN ESTADOS_RECLAMOS ER ON ER.COD_ESTADO_RECLAMO = RR.COD_ESTADO_RECLAMO
+  WHERE R.COD_CLIENTE = :P_COD_CLIENTE
+  INTO :TICKETS_ABIERTOS,
+       :TICKETS_ABIERTOS_EN_PROGRESO,
+       :TICKETS_CERRADOS_ANIO;
+
+  SELECT
+    COALESCE(SUM(FC.TOTAL), 0)
+  FROM (
+    SELECT DISTINCT
+      C.COD_TALONARIO,
+      C.NRO_COMPROBANTE,
+      C.TOTAL
+    FROM RECLAMOS_COMPROBANTES RC
+    JOIN COMPROBANTES C
+      ON C.COD_TALONARIO = RC.COD_TALONARIO
+     AND C.NRO_COMPROBANTE = RC.NRO_COMPROBANTE
+    JOIN RECLAMOS R
+      ON R.COD_RECLAMO = RC.COD_RECLAMO
+    JOIN TIPOS_COMPROBANTES TC
+      ON TC.COD_TIPO_COMPROBANTE = C.COD_TIPO_COMPROBANTE
+    WHERE R.COD_CLIENTE = :P_COD_CLIENTE
+      AND TC.TIPO_COMPROBANTE = 'Factura'
+      AND COALESCE(C.ANULADO, 0) = 0
+      AND C.FECHA_PAGO IS NOT NULL
+  ) FC
+  INTO :V_TOTAL_PENDIENTE_FACTURAS;
+
+  SELECT F.SALIDA
+  FROM FORMATO_IMPORTES_CON_SEP(:V_TOTAL_PENDIENTE_FACTURAS, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) F
+  INTO :TOTAL_PENDIENTE_FACTURAS;
+
+  SELECT
+    COUNT(*)
+  FROM (
+    SELECT DISTINCT
+      C.COD_TALONARIO,
+      C.NRO_COMPROBANTE
+    FROM RECLAMOS_COMPROBANTES RC
+    JOIN COMPROBANTES C
+      ON C.COD_TALONARIO = RC.COD_TALONARIO
+     AND C.NRO_COMPROBANTE = RC.NRO_COMPROBANTE
+    JOIN RECLAMOS R
+      ON R.COD_RECLAMO = RC.COD_RECLAMO
+    JOIN TIPOS_COMPROBANTES TC
+      ON TC.COD_TIPO_COMPROBANTE = C.COD_TIPO_COMPROBANTE
+    WHERE R.COD_CLIENTE = :P_COD_CLIENTE
+      AND TC.TIPO_COMPROBANTE = 'Presupuesto'
+      AND COALESCE(C.ANULADO, 0) = 0
+      AND COALESCE(RC.APROBADO, 0) = 0
+  ) PC
+  INTO :PRESUPUESTOS_PENDIENTES;
+
+  SELECT
+    COUNT(*)
+  FROM (
+    SELECT
+      C.COD_TALONARIO,
+      C.NRO_COMPROBANTE,
+      MAX(RC.APROBADO) APROBADO,
+      MAX(RC.FECHA_HORA_APROBO) FECHA_HORA_APROBO
+    FROM RECLAMOS_COMPROBANTES RC
+    JOIN RECLAMOS R
+      ON R.COD_RECLAMO = RC.COD_RECLAMO
+    JOIN COMPROBANTES C
+      ON C.COD_TALONARIO = RC.COD_TALONARIO
+     AND C.NRO_COMPROBANTE = RC.NRO_COMPROBANTE
+    JOIN TIPOS_COMPROBANTES TC
+      ON TC.COD_TIPO_COMPROBANTE = C.COD_TIPO_COMPROBANTE
+    WHERE R.COD_CLIENTE = :P_COD_CLIENTE
+      AND TC.TIPO_COMPROBANTE = 'Presupuesto'
+      AND COALESCE(C.ANULADO, 0) = 0
+    GROUP BY
+      C.COD_TALONARIO,
+      C.NRO_COMPROBANTE
+  ) PA
+  WHERE PA.APROBADO = 1
+    AND EXTRACT(YEAR FROM PA.FECHA_HORA_APROBO) = EXTRACT(YEAR FROM CURRENT_DATE)
+    AND EXTRACT(MONTH FROM PA.FECHA_HORA_APROBO) = EXTRACT(MONTH FROM CURRENT_DATE)
+  INTO :PRESUPUESTOS_APROBADOS_MES;
+
+  SUSPEND;
+END^
+
+SET TERM ; ^
