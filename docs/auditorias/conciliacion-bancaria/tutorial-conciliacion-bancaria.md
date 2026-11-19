@@ -234,23 +234,27 @@ no es la local, el cruce automático no funciona (compara contra el importe en m
 
 ## 3. Paso 2 — Abrir el período de conciliación
 
-Formulario **Períodos de Conciliaciones Bancarias**:
+Formulario **Períodos de Conciliaciones Bancarias**. Arriba hay una **guía rápida** plegable con un
+ejemplo de período mensual. La pantalla está dividida en cuatro secciones numeradas; en la primera se
+ve el estado del período (**Nuevo**, **Abierto** o **Cerrado el dd/mm/aaaa · saldo final**).
 
-| Campo | Qué poner |
-|---|---|
-| **Cuenta** | La cuenta de fondos (al elegirla se muestra el banco). |
-| **Extracto Desde / Hasta** | Las fechas que cubre la cartola del banco (normalmente el mes). |
-| **Saldo Inicial** | El saldo inicial **según la cartola del banco**. Hoy no se admiten saldos negativos (hallazgo **P-03**). |
-| **Pendientes Desde / Hasta** | Rango de fechas de los **movimientos de fondos del sistema** que la Pre Conciliación va a traer para cruzar (normalmente desde el movimiento no conciliado más antiguo hasta el fin del extracto). Los ya conciliados en cualquier período no vuelven a aparecer. |
-| **Acumula Saldo Cartola** | Dejar como lo indique soporte para el cliente. |
+| Sección | Campo | Qué poner |
+|---|---|---|
+| 1. Cuenta | **Cuenta bancaria** *(obligatorio)* | La cuenta de fondos. Al elegirla se muestra el **Banco**. |
+| 2. Extracto del banco | **Desde / Hasta (fecha inicial / final del extracto)** *(obligatorios)* | Las fechas que cubre el extracto o cartola del banco (normalmente el mes). |
+| 2. Extracto del banco | **Saldo inicial según el extracto** *(obligatorio)* | El saldo inicial del extracto. Si la cuenta está en sobregiro, con signo menos. |
+| 3. Movimientos del sistema a conciliar | **Desde / Hasta (movimientos del sistema)** *(Hasta obligatorio)* | Rango de los **movimientos de fondos del sistema** que la Pre Conciliación trae para cruzar (normalmente desde el movimiento no conciliado más antiguo hasta el fin del extracto). El "Hasta" se completa solo con el fin del extracto si está vacío. Los ya conciliados en cualquier período no vuelven a aparecer. |
+| 4. Opción avanzada | **Saldo final solo con la cartola importada** | Dejar sin marcar salvo indicación de soporte. Sin marcar, el saldo final de la cartola suma lo importado y los movimientos ya confirmados del período; marcada, solo lo importado. |
 
-Cuidados:
+Al guardar, el sistema valida y muestra **todos los problemas juntos** (`PROC_VAL_PERIODO_CONCILIACION`):
 
-- Completar **todos** los campos de fecha y la cuenta: la pantalla no los marca como obligatorios pero
-  la base los exige, y el error que aparece es técnico (**P-02**).
-- **No crear períodos que se superpongan** para la misma cuenta (por ejemplo, uno anual y otro
-  mensual): el sistema no lo impide (**P-01**) y los movimientos pueden quedar en dos períodos.
-- Un período **cerrado** ya no aparece para importar.
+- Fecha "desde" posterior a "hasta", en el extracto o en los movimientos del sistema.
+- **Extracto superpuesto** con otro período de la misma cuenta (por ejemplo, uno anual y otro
+  mensual): indica el número y las fechas del otro período. Los superpuestos que ya existían no se
+  modifican, pero no se pueden volver a guardar sin corregir las fechas.
+- **Período cerrado**: no se puede modificar.
+
+Un período **cerrado** ya no aparece para importar.
 
 ---
 

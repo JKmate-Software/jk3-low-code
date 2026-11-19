@@ -782,3 +782,22 @@ no cambia.
 Objetos nuevos: `PROC_LIST_FMT_FECHA_CARTOLA` (combo de formato de fecha con ejemplo) y
 `PROC_VAL_FORMATO_CARTOLA` con su webservice. Scripts en `db-scripts/formatos_cartolas_bancos/aplicados/`
 y respaldo en `rollback/` (ISO-8859-1).
+
+---
+
+## 11. Paso 2: ABM de períodos entendible (change `dreg-periodos-conciliacion-abm-entendible`, 2026-11-18)
+
+Pantalla de `abm/PeriodosConciliacionesBancarias` en cuatro secciones (Cuenta, Extracto del banco,
+Movimientos del sistema a conciliar, Opción avanzada), guía plegable con un ejemplo mensual y estado
+del período visible. `ACUMULA_SALDO_CARTOLA` mantiene su comportamiento (solo lo lee
+`PROC_GET_TOTAL_SEMI_CARTOLA_BA`); cambió el rótulo.
+
+| Hallazgo | Estado en DESARROLLO | Cómo |
+|---|---|---|
+| P-01 | Resuelto para altas y ediciones | `PROC_VAL_PERIODO_CONCILIACION` rechaza un extracto que se pise con otro período de la misma cuenta e indica cuál. Los 17 pares existentes no se modifican: no se pueden volver a guardar sin corregir fechas. |
+| P-02 | Resuelto | `REQUERIDO` en cuenta, extracto desde/hasta y pendientes hasta; el SP valida además los obligatorios y desde ≤ hasta en ambos rangos. |
+| P-03 | Resuelto (regla confirmada por el desarrollador) | Se admite el saldo inicial negativo: se quitó `validardts()` y el KEYPRESS admite un `-` inicial. |
+| P-04 | Resuelto, salvo EVT-01 | Período cerrado: el SP rechaza guardarlo modificado. Código muerto comentado; `CallWebService` reemplazado por `WebserviceJKMT.Ejecutar` con aviso de errores. Sigue el `formatearNumero` del saldo en los `ONBEFORE*` (EVT-01), fuera de alcance. |
+
+Objeto nuevo: `PROC_VAL_PERIODO_CONCILIACION` con su webservice. Script en
+`db-scripts/PeriodosConciliacionesBancarias/aplicados/` (ISO-8859-1, sin respaldo: es nuevo).
