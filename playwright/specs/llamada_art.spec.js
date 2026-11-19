@@ -1,7 +1,7 @@
 const { test, expect } = require('@playwright/test');
-const { abrirFormulario, loadConfig } = require('../helpers/login');
+const { abrirFormulario, entornoActivo } = require('../helpers/login');
+const { observarErrores } = require('../helpers/smoke');
 
-const INSTANCIA = 'PLENITEST';
 const FORMULARIO = '100384996-llamada_art';
 
 // COD_LLAMADA real de DESARROLLO: PreServicio sin convertir (COD_SERVICIO_SEPELIO IS NULL), con
@@ -70,10 +70,10 @@ async function mockearValidacion(page, { diferenciaNum, formatoLabelDistinto = f
 }
 
 async function abrirLlamadaArt(page) {
-  const { baseUrl } = loadConfig(INSTANCIA);
+  const { baseUrl } = entornoActivo();
   await sembrarSesion(page, baseUrl, 'COD_LLAMADA', COD_LLAMADA);
   await sembrarSesion(page, baseUrl, 'TIPO_ED', 'e');
-  await abrirFormulario({ page, instancia: INSTANCIA, formulario: FORMULARIO });
+  await abrirFormulario({ page, formulario: FORMULARIO });
 }
 
 test('sin diferencia entre Articulos y Coberturas permite continuar la conversion de PreServicio a Servicio', async ({ page }) => {
@@ -111,4 +111,54 @@ test('un formato de moneda distinto en el label de diferencia no afecta el resul
   const confirmacion = page.locator('#bsmsg-confirm');
   await expect(confirmacion).toBeVisible({ timeout: 10000 });
   await expect(confirmacion.locator('.bsmsg-mensaje')).toContainText('¿Desea convertir el PreServicio a un servicio de sepelio?');
+});
+
+// Smoke de fl-pesificar-articulos-sepelio-uf (task 7.1): "Agregar Plan" es el camino de alta
+// masiva de articulos por plan de venta modelo (CONTROL_FORM_10038949_CLICK.js -> webservice
+// Insertar_Art_Llamada), la via que ahora pesifica segun COD_MONEDA del plan. A nivel smoke SOLO
+// se verifica que el boton responda sin error de consola ni 5xx -- nunca que la moneda/cotizacion
+// guardada sea correcta (eso es verificacion manual, ver tasks.md 8.2).
+test('Agregar Plan responde sin error de consola ni 5xx (smoke)', async ({ page }) => {
+  const { erroresConsola, respuestas500 } = observarErrores(page);
+
+  // Get_Art_Llamada_Plan mockeado a vacio para que artGrillaPlan.length===0 y el click handler
+  // vaya directo a obtenerArticulosYInsertar() sin el BSConfirmAsync de "ya tiene articulos"
+  // (ese dialogo es otro flujo de UI, fuera del alcance de este smoke puntual).
+  await page.route('**/webservice/wsmetodo', async (route) => {
+    const postData = route.request().postData() || '';
+    const esMetodo = (nombre) => postData.includes(`_nombreMetodo_=${nombre}`);
+    if (esMetodo('Get_Art_Llamada_Plan')) {
+      await route.fulfill(respuestaDataset([]));
+      return;
+    }
+    if (esMetodo('Get_Art_Plan_Venta_Cond')) {
+      await route.fulfill(respuestaDataset([
+        { COD_ARTICULO: 'ART-TEST', CANTIDAD: 1, PRECIO_UNITARIO: 100, DESCUENTO_MONTO: 0 },
+      ]));
+      return;
+    }
+    if (esMetodo('Insertar_Art_Llamada')) {
+      await route.fulfill(respuestaDataset([{ RESULTADO: 0, MENSAJE_ERROR: '' }]));
+      return;
+    }
+    await route.continue();
+  });
+
+  await abrirLlamadaArt(page);
+
+  // #ddlPlan/#ddlConVen son SELECT AJAX: JK3 los reemplaza visualmente por un input de busqueda
+  // (#ddlPlan_JKSEARCH) + menu propio, pero el handler del boton lee el valor real con
+  // $(...).val() sobre el <select> oculto -- alcanza con setearlo ahi directo. El valor en si no
+  // importa para este smoke: los webservices de abajo estan mockeados sin mirar que
+  // PCOD_PLAN_VENTA/PCOD_COND_VENTA llegaron.
+  await page.evaluate(() => {
+    $('#ddlPlan').val('1').trigger('change');
+    $('#ddlConVen').val('1').trigger('change');
+  });
+
+  await page.locator('#CONTROL_FORM_10038949').click();
+  await page.waitForLoadState('networkidle');
+
+  expect(respuestas500).toEqual([]);
+  expect(erroresConsola).toEqual([]);
 });

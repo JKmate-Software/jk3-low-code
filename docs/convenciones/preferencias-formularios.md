@@ -224,6 +224,36 @@ _Sin reglas todavía._
 - Alcance: proyecto. (`firebird-conventions` ya pide acceder a datos siempre vía SP; esta regla
   agrega que la lógica no se resuelve en el JS.)
 
+### BD-02 — Imagenes/firmas: BLOB SUB_TYPE 1 (texto) y SQL directo en el webservice, nunca via procedure
+- Regla: una columna que guarda una imagen o firma (base64 capturado por `canvas.toDataURL()` u
+  similar) se crea como `BLOB SUB_TYPE 1` (texto), nunca `SUB_TYPE 0` (binario) - se guarda el
+  string base64 tal cual, sin decodificar a bytes. El webservice que la lee o la escribe se arma
+  con SQL directo (`SELECT`/`UPDATE`/`INSERT` sobre la tabla, tipo `DATASET_SQL`), nunca
+  `SELECT * FROM PROC(...)` ni `EXECUTE PROCEDURE PROC(...)` - es la única excepción a BD-01 en todo
+  el proyecto, y es deliberada, no un atajo.
+- Por qué: el motor de webservices dinámicos de JK3 no castea un string base64 a `byte[]` al pasar
+  por un *stored procedure* (tira `Unable to cast object of type 'System.String' to type
+  'System.Byte[]'` al escribir), y un `BLOB` de tamaño real devuelto por un procedure puede volver
+  `null` al leer (un `BLOB` chico, de pocos caracteres, sí vuelve bien - el tamaño parece ser lo que
+  rompe la lectura vía procedure). Confirmado probando las dos variantes de invocación de procedure
+  (`SELECT * FROM`/`EXECUTE PROCEDURE`) contra un formulario real compilado: ninguna de las dos
+  funciona para un BLOB de varios KB.
+- Ejemplo real: `1125813958-observacionesRetiroExtinto`, columnas `SERVICIO_SEPELIO.
+  IMAGEN_MARCAS_CUERPO`/`IMAGEN_FIRMA_RETIRA` (`BLOB SUB_TYPE 1`), webservices
+  `PROC_UPD_RETIRO_SEPELIO`/`PROC_GET_ENCAB_RETIRO_SEPELIO` con SQL directo pese a existir
+  *stored procedures* del mismo nombre con la lógica completa (quedaron sin usar por los
+  webservices, ver `openspec/changes/fl-control-retiro-obito/design.md` Decisión 6, o su spec
+  archivada una vez cerrado el change). Patrón ya usado antes en `CONFIG_CUOTAS_PER_TEMP.FIRMA`
+  (webservice
+  `ws_crm_agregar_firma_a_configuracion`, formulario `abm/crm_paso5`).
+- Excepción: ninguna conocida - si aparece un caso que SÍ necesita invocar un procedure con un BLOB
+  grande, documentarlo acá con cómo se resolvió.
+- Cómo verificar: en la base, `RDB$RELATION_FIELDS`/`RDB$FIELDS` de la columna (`RDB$FIELD_TYPE`
+  261, `RDB$FIELD_SUB_TYPE` debe ser 1, nunca 0, para una columna de imagen/firma). En
+  `METODOS_WEBSERVICES`, el `SSQL` de un webservice que lea/escriba esa columna no debe tener la
+  forma `SELECT * FROM <proc>(...)` ni `EXECUTE PROCEDURE <proc>(...)`.
+- Alcance: proyecto
+
 ## Mensajes/UX
 
 _Sin reglas todavía._
