@@ -1,3 +1,4 @@
+-- Change: apt-diot-borrador-tipo-iva-omitidos | Task: 2.1 | Base: tepic-prod | Modo: firebird-clientes | Aplicado: 2026-11-18
 -- Change: apt-diot-borrador-tipo-iva-omitidos | Ticket 73822
 -- Base destino: tepic-prod (firebird-clientes, base "tepic-prod"), con ok puntual del desarrollador.
 --   Excepcion DIOT acordada (design.md D1): no pasa por DESARROLLO; el desarrollador lo sube al
@@ -6,7 +7,7 @@
 --   39 salidas). En los renglones de articulos con ARTICULOS.OMITIR_EN_DIOT = 1 (ramas de contado y de
 --   cuotas a credito), TIPO_IVA sale NULL (design.md D2). Comisiones bancarias sin cambios.
 -- Requiere la columna ARTICULOS.OMITIR_EN_DIOT (ya existente en tepic-prod).
--- Respaldo: rollback/tepic-prod-01-proc_exportar_diot_borrador_tipo_iva_omitidos-rollback.sql
+-- Respaldo: rollback/20261118-tepic-prod-05-proc_exportar_diot_borrador_tipo_iva_omitidos-rollback.sql
 -- Parte de aplicados/20261118-03-proc_exportar_diot_borrador_no_computable.sql, la version vigente en
 --   tepic-prod (19105 caracteres, encabezado "2026-11-17 - apt-tarea-6831-diot-comprobante-construccion");
 --   task 1.1 lo verifica.

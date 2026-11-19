@@ -182,19 +182,23 @@ Antes de ejecutar el SP para un proveedor, SHALL guardarse un respaldo con el es
 - **THEN** sus renglones, cabeceras, artículos, filas de `ARTICULOS_TIPOS_ALICUOTAS` y `PROVEEDORES_TIPOS_ALICUOTAS` vuelven a los valores previos, y no quedan filas 'IVA 0% AJUSTE T6818 PROV' de sus comprobantes
 
 ### Requirement: TIPO_IVA de control en los renglones sin IVA del borrador
-`PROC_EXPORTAR_DIOT_BORRADOR` SHALL devolver en `TIPO_IVA`, para cada renglón con `IMPORTE_IVA` = 0, 'IVA TASA 0%' si el renglón del comprobante tiene una fila en `DET_COMPROBANTES_PROV_ALICUOTAS` con la alícuota 102 y `ES_IVA` = 1, o 'EXENTO' si no la tiene y su `EXENTO` es > 0. En los demás renglones, `TIPO_IVA` SHALL seguir como antes. El criterio SHALL tomarse del comprobante y no de la configuración actual del artículo.
+`PROC_EXPORTAR_DIOT_BORRADOR` SHALL devolver en `TIPO_IVA`, para cada renglón con `IMPORTE_IVA` = 0, 'IVA TASA 0%' si el renglón del comprobante tiene una fila en `DET_COMPROBANTES_PROV_ALICUOTAS` con la alícuota 102 y `ES_IVA` = 1, o 'EXENTO' si no la tiene y su `EXENTO` es > 0. En los demás renglones, `TIPO_IVA` SHALL seguir como antes. El criterio SHALL tomarse del comprobante y no de la configuración actual del artículo. Excepción: en los renglones cuyo artículo tiene `ARTICULOS.OMITIR_EN_DIOT` = 1, `TIPO_IVA` SHALL ser NULL (requisito "El borrador sigue mostrando los artículos omitidos" de `exportar_diot/articulos-omitidos-diot`).
 
 #### Scenario: Renglón a tasa 0%
 - **WHEN** se genera el borrador de octubre de 2026 y un renglón del proveedor 10258 tiene la fila de la alícuota 102
 - **THEN** sale con `TIPO_IVA` = 'IVA TASA 0%' e `IMPORTE_TASA_0` igual a su base
 
 #### Scenario: Renglón exento
-- **WHEN** un renglón sin IVA tiene `EXENTO` > 0 y no tiene la alícuota 102
+- **WHEN** un renglón sin IVA de un artículo no omitido tiene `EXENTO` > 0 y no tiene la alícuota 102
 - **THEN** sale con `TIPO_IVA` = 'EXENTO', aunque su artículo hoy esté configurado como tasa 0%
 
 #### Scenario: Renglón con IVA
-- **WHEN** un renglón tiene `IMPORTE_IVA` distinto de 0
+- **WHEN** un renglón de un artículo no omitido tiene `IMPORTE_IVA` distinto de 0
 - **THEN** su `TIPO_IVA` es el mismo que antes del cambio (cuenta de traslado de IVA)
+
+#### Scenario: Renglón de artículo omitido
+- **WHEN** un renglón sin IVA con `EXENTO` > 0 es de un artículo con `OMITIR_EN_DIOT` = 1
+- **THEN** sale con `TIPO_IVA` NULL
 
 ### Requirement: Corrección por lote de artículos
 `TMP_CORREGIR_IVA_LOTE_ART(P_COD_FILTRO, P_FECHA_DESDE, P_TIPO)` SHALL dejar los artículos del lote de `TABLA_TEMPORAL_FILTRO_ART` y sus renglones sin IVA como tasa 0% (`P_TIPO` = 'TASA 0%') o como exentos (`P_TIPO` = 'EXENTO'), en los comprobantes no anulados cuya fecha, o la de alguno de sus pagos, sea >= `P_FECHA_DESDE`. Los renglones con IVA no SHALL modificarse.
