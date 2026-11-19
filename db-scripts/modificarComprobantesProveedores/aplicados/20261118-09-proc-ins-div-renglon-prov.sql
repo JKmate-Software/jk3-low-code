@@ -1,24 +1,25 @@
--- Change: apt-tarea-6854-dividir-renglon-comp-prov | Task: 1.3
+-- Change: apt-tarea-6854-dividir-renglon-comp-prov | Task: 1.6 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-18
 -- Objeto nuevo. Inverso: DROP PROCEDURE PROC_INS_DIV_RENGLON_PROV;
--- Requiere: PRV_CALC_DIV_RENGLON_PROV (01-prv-calc-div-renglon-prov.sql)
+-- (borrar antes su webservice)
+-- Requiere: 01-semi-det-div-renglones-prov.sql y PRV_CALC_DIV_RENGLON_PROV (03-prv-calc-div-renglon-prov.sql)
 
 SET TERM ^ ;
 
 CREATE OR ALTER PROCEDURE PROC_INS_DIV_RENGLON_PROV (
     P_COD_COMPROBANTE_PROVEEDOR INTEGER,
-    P_ORDEN                     INTEGER,
-    P_RENGLONES                 BLOB SUB_TYPE 1)
+    P_ORDEN                     INTEGER)
 RETURNS (
     RESULTADO     SMALLINT,
     MENSAJE_ERROR VARCHAR(500))
 AS
 /*
   Nombre: PROC_INS_DIV_RENGLON_PROV
-  Descripción: divide un renglón de artículo de un comprobante de proveedor en varios artículos
-    (formulario modificarComprobantesProveedores, tarea JKmate 6854). Valida y calcula con
-    PRV_CALC_DIV_RENGLON_PROV, borra el renglón original e inserta los nuevos. Si algo falla no
-    queda nada aplicado. No modifica la cabecera, las cuotas ni el asiento.
-    P_RENGLONES: 'COD_ARTICULO;TOTAL|COD_ARTICULO;TOTAL|...' con punto decimal.
+  Descripción: divide un renglón de artículo de un comprobante de proveedor en los artículos
+    destino cargados en el staging SEMI_DET_DIV_RENGLONES_PROV (formulario
+    modificarComprobantesProveedores, tarea JKmate 6854). Valida y calcula con
+    PRV_CALC_DIV_RENGLON_PROV, inserta los renglones nuevos, borra el original y vacía el lote.
+    Si algo falla no queda nada aplicado (ni en el detalle ni en el staging). No modifica la
+    cabecera, las cuotas ni el asiento.
   Última modificación: 2026-11-18
 */
 DECLARE VARIABLE V_ERROR          VARCHAR(500);
@@ -59,7 +60,7 @@ BEGIN
 
   /* Validación completa antes de tocar nada */
   SELECT FIRST 1 C.MENSAJE_ERROR
-  FROM PRV_CALC_DIV_RENGLON_PROV(:P_COD_COMPROBANTE_PROVEEDOR, :P_ORDEN, :P_RENGLONES) C
+  FROM PRV_CALC_DIV_RENGLON_PROV(:P_COD_COMPROBANTE_PROVEEDOR, :P_ORDEN) C
   INTO :V_ERROR;
   IF (V_ERROR IS NOT NULL) THEN
   BEGIN
@@ -83,34 +84,44 @@ BEGIN
   WHERE D.COD_COMPROBANTE_PROVEEDOR = :P_COD_COMPROBANTE_PROVEEDOR
   INTO :V_MAX_ORDEN;
 
-  /* Bloque con savepoint: si algo falla, el WHEN deshace el DELETE y los INSERT */
+  /* Bloque con savepoint: si algo falla, el WHEN deshace los INSERT y los DELETE.
+     Se inserta antes de borrar: los ORDEN nuevos son mayores al máximo (sin conflicto de PK) y
+     PRV_CALC_DIV_RENGLON_PROV necesita el original y el staging mientras se recorre. */
   BEGIN
-    DELETE FROM DET_COMPROBANTES_PROVEEDORES D
-    WHERE D.COD_COMPROBANTE_PROVEEDOR = :P_COD_COMPROBANTE_PROVEEDOR
-      AND D.ORDEN = :P_ORDEN;
-
     FOR SELECT C.NRO_RENGLON, C.COD_ARTICULO, C.DETALLE, C.TOTAL, C.NETO, C.IVA, C.IMPUESTO,
                C.NO_GRAVADO, C.EXENTO, C.PERCEPCION_IVA, C.PERCEPCION_IMPUESTO, C.IMPORTE
-        FROM PRV_CALC_DIV_RENGLON_PROV(:P_COD_COMPROBANTE_PROVEEDOR, :P_ORDEN, :P_RENGLONES) C
+        FROM PRV_CALC_DIV_RENGLON_PROV(:P_COD_COMPROBANTE_PROVEEDOR, :P_ORDEN) C
         INTO :V_NRO_RENGLON, :V_COD_ARTICULO, :V_DETALLE, :V_TOTAL, :V_NETO, :V_IVA, :V_IMPUESTO,
              :V_NO_GRAVADO, :V_EXENTO, :V_PERC_IVA, :V_PERC_IMP, :V_IMPORTE
     DO
     BEGIN
+      /* TOTAL, NETO_CALC, IVA_CALC, DESCUENTO, RECARGO y CANTIDAD_PENDIENTE son COMPUTED BY:
+         no se insertan. TOTAL se recalcula de los montos (los DESCUENTO_ y RECARGO_ por concepto
+         quedan en su DEFAULT 0). CANTIDAD_PENDIENTE = CANTIDAD - CANTIDAD_REALIZADO - CANTIDAD_RECHAZADO: si el
+         original no tenía pendiente, se marca el renglón nuevo como realizado (pendiente 0). */
       INSERT INTO DET_COMPROBANTES_PROVEEDORES (
         COD_COMPROBANTE_PROVEEDOR, ORDEN, COD_ARTICULO, COD_CONCEPTO_COMPRA,
         COD_DEPOSITO_INGRESO, COD_DEPOSITO_EGRESO, COD_SECTOR_APROPIACION, PORCENTAJE_APROPIACION,
         COD_CENTRO_COSTO, DETALLE, CANTIDAD, IMPORTE, NETO, IVA, IMPUESTO,
-        NO_GRAVADO, EXENTO, PERCEPCION_IVA, PERCEPCION_IMPUESTO, TOTAL,
-        NETO_CALC, IVA_CALC, COTIZACION, LOTE, FECHA_VENCIMIENTO, PENDIENTE,
-        CANTIDAD_PENDIENTE, OBSERVACIONES)
+        NO_GRAVADO, EXENTO, PERCEPCION_IVA, PERCEPCION_IMPUESTO,
+        COTIZACION, LOTE, FECHA_VENCIMIENTO, PENDIENTE,
+        CANTIDAD_REALIZADO, CANTIDAD_RECHAZADO, OBSERVACIONES)
       VALUES (
         :P_COD_COMPROBANTE_PROVEEDOR, :V_MAX_ORDEN + :V_NRO_RENGLON, :V_COD_ARTICULO, NULL,
         :V_DEP_ING, :V_DEP_EGR, :V_SECTOR_APROP, :V_PORC_APROP,
         :V_CENTRO_COSTO, :V_DETALLE, 1, :V_IMPORTE, :V_NETO, :V_IVA, :V_IMPUESTO,
-        :V_NO_GRAVADO, :V_EXENTO, :V_PERC_IVA, :V_PERC_IMP, :V_TOTAL,
-        ROUND(:V_NETO, 0), ROUND(:V_IVA, 0), :V_COTIZACION, :V_LOTE, :V_FECHA_VENC, :V_PENDIENTE,
-        IIF(COALESCE(:V_CANT_PEND, 0) = 0, 0, 1), :V_OBSERVACIONES);
+        :V_NO_GRAVADO, :V_EXENTO, :V_PERC_IVA, :V_PERC_IMP,
+        :V_COTIZACION, :V_LOTE, :V_FECHA_VENC, :V_PENDIENTE,
+        IIF(COALESCE(:V_CANT_PEND, 0) = 0, 1, 0), 0, :V_OBSERVACIONES);
     END
+
+    DELETE FROM DET_COMPROBANTES_PROVEEDORES D
+    WHERE D.COD_COMPROBANTE_PROVEEDOR = :P_COD_COMPROBANTE_PROVEEDOR
+      AND D.ORDEN = :P_ORDEN;
+
+    DELETE FROM SEMI_DET_DIV_RENGLONES_PROV S
+    WHERE S.COD_COMPROBANTE_PROVEEDOR = :P_COD_COMPROBANTE_PROVEEDOR
+      AND S.ORDEN = :P_ORDEN;
 
     RESULTADO = 1;
     MENSAJE_ERROR = '';

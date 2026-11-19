@@ -1,6 +1,5 @@
--- Change: apt-tarea-6854-dividir-renglon-comp-prov | Task: 1.4
--- Objeto nuevo. Inverso: DROP PROCEDURE PROC_LIST_COMP_PROV_X_NRO;
--- (borrar antes el browser BROW_PROC_LIST_COMP_PROV_X_NRO, que lo usa)
+-- Rollback de 14: version vigente de PROC_LIST_COMP_PROV_X_NRO (aplicada por 10, 2026-11-18)
+
 
 SET TERM ^ ;
 

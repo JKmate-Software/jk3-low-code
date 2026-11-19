@@ -1,13 +1,13 @@
--- Change: apt-tarea-6854-dividir-renglon-comp-prov | Task: 1.2
+-- Change: apt-tarea-6854-dividir-renglon-comp-prov | Task: 1.5 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-18
 -- Objeto nuevo. Inverso: DROP PROCEDURE PROC_GET_CALC_DIV_RENG_PROV;
--- Requiere: PRV_CALC_DIV_RENGLON_PROV (01-prv-calc-div-renglon-prov.sql)
+-- (borrar antes su webservice)
+-- Requiere: PRV_CALC_DIV_RENGLON_PROV (03-prv-calc-div-renglon-prov.sql)
 
 SET TERM ^ ;
 
 CREATE OR ALTER PROCEDURE PROC_GET_CALC_DIV_RENG_PROV (
     P_COD_COMPROBANTE_PROVEEDOR INTEGER,
-    P_ORDEN                     INTEGER,
-    P_RENGLONES                 BLOB SUB_TYPE 1)
+    P_ORDEN                     INTEGER)
 RETURNS (
     RESULTADO           SMALLINT,
     MENSAJE_ERROR       VARCHAR(500),
@@ -26,10 +26,10 @@ AS
 /*
   Nombre: PROC_GET_CALC_DIV_RENG_PROV
   Descripción: previsualiza la división de un renglón de artículo de un comprobante de proveedor
-    (formulario modificarComprobantesProveedores, tarea JKmate 6854). No escribe nada.
-    P_RENGLONES: 'COD_ARTICULO;TOTAL|COD_ARTICULO;TOTAL|...' con punto decimal.
+    con los destinos cargados en el staging SEMI_DET_DIV_RENGLONES_PROV (formulario
+    modificarComprobantesProveedores, tarea JKmate 6854). No escribe nada.
     Si la validación falla devuelve una fila con RESULTADO 0 y MENSAJE_ERROR; si no, una fila por
-    renglón destino con RESULTADO 1.
+    destino con RESULTADO 1.
   Última modificación: 2026-11-18
 */
 BEGIN
@@ -43,7 +43,7 @@ BEGIN
 
   FOR SELECT C.NRO_RENGLON, C.COD_ARTICULO, C.DETALLE, C.TOTAL, C.NETO, C.IVA, C.IMPUESTO,
              C.NO_GRAVADO, C.EXENTO, C.PERCEPCION_IVA, C.PERCEPCION_IMPUESTO, C.MENSAJE_ERROR
-      FROM PRV_CALC_DIV_RENGLON_PROV(:P_COD_COMPROBANTE_PROVEEDOR, :P_ORDEN, :P_RENGLONES) C
+      FROM PRV_CALC_DIV_RENGLON_PROV(:P_COD_COMPROBANTE_PROVEEDOR, :P_ORDEN) C
       INTO :NRO_RENGLON, :COD_ARTICULO, :DETALLE, :TOTAL, :NETO, :IVA, :IMPUESTO,
            :NO_GRAVADO, :EXENTO, :PERCEPCION_IVA, :PERCEPCION_IMPUESTO, :MENSAJE_ERROR
   DO
