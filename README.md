@@ -33,15 +33,16 @@ jkmate-propose  →  jkmate-apply  →  jkmate-archive
 |---|---|
 | `jkmate-propose` | Genera `proposal.md`, specs, `design.md`, `tasks.md` a partir de una tarea, un ticket o una descripción libre. |
 | `jkmate-apply` | Implementa las tasks del change. |
-| `jkmate-archive` | Sincroniza specs y archiva el change ya implementado. |
+| `jkmate-archive` | Sincroniza specs, archiva el change ya implementado y, si aplicó DDL en DESARROLLO, ofrece subir su migración al repositorio central con ClienteFlutterMigraciones (previsualización y ok explícito). |
 | `jkmate-update` | Ajusta un change existente — solo si cambió el alcance, no es un paso fijo. |
 | `jkmate-explore` | Modo de pensar, sin implementar. Punto de entrada típico de un analista antes de comprometerse a un change. |
 
 ## Flujo Git
 
-Git **no funciona sobre la unidad virtual** (`Z:\DESARROLLO`, montada por WinFsp) — es una
-limitación conocida del VFS ([ada-vfs#4](https://github.com/JKmate-Software/ada-vfs/issues/4)).
-Por eso cada desarrollador tiene también un clon físico en disco real del mismo repo, y ese es el
+Git **no se usa sobre la unidad virtual** (`Z:\DESARROLLO`, montada por WinFsp). Con ADA-JK3-FS
+≥ 1.5.1, `.git` no se ve en `Z:` y git desde ahí falla con "not a git repository"; con un ADA
+anterior, git sobre `Z:` corrompía el índice
+([ada-vfs#4](https://github.com/JKmate-Software/ada-vfs/issues/4)). Por eso cada desarrollador tiene también un clon físico en disco real del mismo repo, y ese es el
 mecanismo oficial (no un workaround temporal):
 
 **Setup, una sola vez por máquina:**
@@ -50,7 +51,9 @@ gh repo clone JKmate-Software/jk3-low-code
 git config --global windows.appendAtomically false
 ```
 
-La segunda línea es obligatoria, y hay que correrla aunque nunca pienses usar git sobre `Z:` —
+La segunda línea solo es necesaria con ADA < 1.5.1: con 1.5.1 el append funciona sobre el VFS y
+`.git` no se ve en `Z:`, así que el ajuste queda como defensa inofensiva (`setup-entorno.ps1` lo
+aplica igual). Con un ADA anterior hay que correrla aunque nunca pienses usar git sobre `Z:` —
 alcanza con que algo lo haga sin que le pidas: la extensión de Git de VS Code con la carpeta abierta
 en la unidad virtual (autofetch, refresh en background), un `git status` de una sesión de Claude
 Code, cualquier GUI. WinFsp no implementa la apertura append-only (`FILE_APPEND_DATA` sin
@@ -70,7 +73,7 @@ Reconstruye el índice desde HEAD sin tocar el working tree (se pierde solo el s
 los cambios). Después `git fsck` para descartar objetos truncados; si aparecen objetos corruptos eso
 ya es re-clonar, no reparar.
 
-**Panel de git de VS Code (Source Control)**: si tenés una ventana de VS Code abierta sobre `Z:`, la
+**Panel de git de VS Code (Source Control)**, solo con ADA < 1.5.1: si tenés una ventana de VS Code abierta sobre `Z:`, la
 extensión de Git corre `git status` sola (al cambiar un archivo, al tomar foco) y escribe
 `.git/index` a través del VFS. El hook de Claude Code que bloquea git sobre `Z:` no la alcanza: es
 otro proceso. Hay que decirle a VS Code que ignore el repo visto por `Z:` (ver "Setup inicial",
@@ -91,8 +94,8 @@ físico. También podés commitear a mano desde el clon físico (terminal o VS C
 ## Setup inicial
 
 **Automático**: [tools/setup-entorno.ps1](tools/setup-entorno.ps1) hace los pasos de esta sección y
-de "MCP servers" (requisitos, CLI de OpenSpec, `windows.appendAtomically`, clon, fork mcpFirebird, `.env`,
-`git.ignoredRepositories` de VS Code, registro
+de "MCP servers" (requisitos, CLI de OpenSpec, `windows.appendAtomically`, clon, fork mcpFirebird
+3.1.0+, `.env`, configuración de migraciones, `git.ignoredRepositories` de VS Code, registro
 de bases + hardlink, `.mcp.json` desde `appsettings.json` de ADA, `enabledMcpjsonServers`,
 passwords en variables de usuario, plugin y, opcionalmente, Playwright). Es idempotente: solo toca
 lo que falta o difiere, muestra la diferencia y pide confirmación antes de cada cambio. Se corre
@@ -114,10 +117,20 @@ siempre desde la carpeta real del clon, nunca desde `Z:` (aborta si la ruta cae 
 
 También completa `REPO_REAL_PATH` en `.env` y agrega `<MountPoint>\<Instancia>` a
 `git.ignoredRepositories` en los settings de usuario de VS Code (pasos 2 y 3 de abajo; deja respaldo
-en `settings.json.bak`).
+en `settings.json.bak`; solo necesario con ADA < 1.5.1, pero se aplica igual porque no hace daño).
+También avisa si el ADA instalado (`C:\jakemate\ADA_VFS\ada-release.json`) es anterior a 1.5.1.
+
+Para las migraciones de `jkmate-archive` revisa el login de sesión de `firebird-desarrollo`
+(`FIREBIRD_LOGIN_*`: avisa si falta, falla si hay solo una de las dos) y ClienteFlutterMigraciones:
+si `CF_MIGRACIONES_EXE` está vacío y la app está instalada en la ruta por defecto
+(`%LOCALAPPDATA%\Programs\Cliente de Migraciones\cliente_flutter_migraciones.exe`), ofrece
+completarlo; controla que la versión sea 1.3.0 o superior y que `CF_MIGRACIONES_CONEXION` no esté
+vacío. La clave de login y la sesión de la app no las toca.
 
 Queda a mano: instalar ADA/WinFsp y dar de alta la instancia en `appsettings.json`, autorizar
-`tickets-jkmate-mcp` en claude.ai, reiniciar VS Code / Claude Code y probar los servers con `/mcp`.
+`tickets-jkmate-mcp` en claude.ai, pedir el alta en `DB_USUARIOS` y cargar la clave de login en
+`.env`, instalar ClienteFlutterMigraciones y dejar en ella una sesión guardada en modo Individual,
+reiniciar VS Code / Claude Code y probar los servers con `/mcp`.
 
 **Manual**, paso a paso:
 
@@ -139,9 +152,40 @@ Queda a mano: instalar ADA/WinFsp y dar de alta la instancia en `appsettings.jso
      `D:\Desarrollo\_Repos\Jk3OpenSpec`). Con esto `jkmate-propose` y `jkmate-archive` pueden
      commitear y pushear su change aunque la sesión corra en `Z:`. Sin esto, solo te dejan los
      comandos para pegar.
+   - `FIREBIRD_LOGIN_COD_USUARIO_DB` y `FIREBIRD_LOGIN_CLAVE`: login de sesión de
+     `firebird-desarrollo` contra FirebirdMigraciones (`SPDB_LOGIN_USUARIO`), para que los DDL que
+     aplica el agente queden en `DB_AUDITORIA_CAMBIOS` con tu usuario y no como ANONIMO. Antes tenés
+     que estar dado de alta en `DB_USUARIOS` de DESARROLLO (lo hace quien administra
+     FirebirdMigraciones); el código es tu `COD_USUARIO_DB` ahí. El fork lee el `.env` de la raíz del
+     repo al arrancar: después de editarlo, **reiniciá el server MCP** (`/mcp` → reconectar, o
+     reiniciar Claude Code). Si falta una de las dos, toda consulta de `firebird-desarrollo` falla
+     con un error que la nombra; si faltan las dos, no hay login. La clave va solo acá (o en una
+     variable de entorno de usuario con el mismo nombre, que gana sobre `.env`), nunca en un archivo
+     versionado.
+   - `CF_MIGRACIONES_EXE` y `CF_MIGRACIONES_CONEXION`: ruta del ejecutable de
+     ClienteFlutterMigraciones (1.3.0 o superior, con los modos `--subir` y `--pendientes`) y nombre de la conexión
+     Cliente que apunta a DESARROLLO en esa app. Los usa `jkmate-archive` para subir la migración del
+     change al archivarlo. Requiere una sesión guardada en la app (modo Individual). Sin esto,
+     `jkmate-archive` archiva igual y avisa que la migración queda para subir a mano.
 
-3. **VS Code: que el panel de git ignore `Z:`** — obligatorio si alguna vez abrís VS Code sobre la
-   unidad virtual. `Ctrl+Shift+P` → "Preferences: Open User Settings (JSON)" y agregar la raíz del
+     Cómo funciona al archivar: `jkmate-archive` busca en `DB_AUDITORIA_CAMBIOS` los DDL del change
+     (los que `jkmate-apply` etiquetó con el parámetro `change` de `execute-query`), te ofrece adoptar
+     los que quedaron sin etiqueta (aplicados a mano, por ejemplo), corre la app en modo
+     `--subir --dry-run` y te muestra la previsualización: filas por objeto, las arrastradas por RN-01,
+     conflictos de hash y los códigos de proceso de los formularios del change. Sube solo con tu ok
+     explícito sobre esa previsualización; con conflictos no ofrece la subida (se resuelven en la app).
+     Detalle en `db-scripts/README.md`, "Trazabilidad y migración".
+
+     Migraciones pendientes en la base local: `jkmate-explore`, `jkmate-propose` y `jkmate-apply`
+     corren la app en modo `--pendientes` (solo lectura) para avisar si el repositorio central tiene
+     scripts sin aplicar en tu base, filtrados por los procesos, tablas y SPs del change cuando hay
+     uno. Usa las mismas dos variables y la misma sesión que `--subir`, sin variables nuevas, y
+     requiere ClienteFlutterMigraciones **1.3.0 o superior** (con una versión anterior los skills
+     avisan en una línea y siguen). Los pendientes se aplican desde la GUI ("Aplicar a esta base"),
+     nunca desde un skill. Detalle en `.claude/skills/_shared/migraciones-pendientes.md`.
+
+3. **VS Code: que el panel de git ignore `Z:`** — solo necesario con ADA < 1.5.1, si alguna vez
+   abrís VS Code sobre la unidad virtual (con 1.5.1 `.git` no se ve en `Z:`). `Ctrl+Shift+P` → "Preferences: Open User Settings (JSON)" y agregar la raíz del
    repo vista por `Z:` (la de tu instancia; con `\\` en JSON):
    ```json
    "git.ignoredRepositories": ["Z:\\DESARROLLO"]

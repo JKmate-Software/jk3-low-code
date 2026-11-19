@@ -64,7 +64,8 @@ algo para preguntar.
 ## Acciones sobre tareas y tickets
 
 Siempre con confirmación explícita del usuario para esa acción puntual, mostrándole antes el texto o
-valor exacto que se va a mandar. Son visibles para otras personas y no se deshacen.
+valor exacto que se va a mandar. Son visibles para otras personas y no se deshacen. Única excepción:
+el comentario de tarea de "Mensajes de inicio y cierre" (abajo).
 
 - **Comentar una tarea:** `agregar_comentario_tarea` (`COD_ASIGNACION_JK3`, `MENSAJE`).
 - **Editar una tarea:** `editar_tarea` (requiere `COD_ASIGNACION_JK3`, `NOMBRE`, `COD_DESARROLLADOR`).
@@ -77,3 +78,35 @@ valor exacto que se va a mandar. Son visibles para otras personas y no se deshac
   Cambiar el estado solo lo permite un usuario operador: si lo rechaza, informalo sin reintentar.
 
 Al informar, sé preciso sobre la acción real: "comentada" no es "editada" ni "cerrada".
+
+## Mensajes de inicio y cierre (`jkmate-propose` / `jkmate-archive`)
+
+Excepción acotada a la regla de confirmación de arriba: solo para estos dos mensajes, que los skills
+dejan siempre que el change tenga tarea y/o ticket (cada uno con lo que tenga; sin ninguno, no
+aplica).
+
+| | Ticket (cliente) | Tarea (equipo) |
+|---|---|---|
+| Tool | `agregar_mensaje_ticket` con `P_ES_INTERNO: false` (visible para el cliente) | `agregar_comentario_tarea` |
+| Tono | Llano, sin jerga técnica: nada de nombres de SP, tablas, webservices, eventos, changes ni OpenSpec. Se habla del formulario o proceso como lo ve el cliente (ej. "Imputación y facturación"). | Técnico: change, formularios, objetos de BD, scripts, decisiones. |
+| Confirmación | Mostrale al desarrollador el texto exacto y pedí ok. Si sugiere un ajuste, reescribilo, mostralo de nuevo y volvé a pedir ok. Solo se publica con ok sobre la última versión; si declina, no se publica. | Se guarda **sin preguntar**. Informá en el Resultado que se comentó (o el error). |
+
+**Inicio (`jkmate-propose`)**
+- Ticket: una o dos oraciones que digan que se inicia el desarrollo y qué se va a hacer, a muy alto
+  nivel. Ej.: "Se inicia el desarrollo para corregir el cálculo de interés en el proceso de
+  Imputación y facturación."
+- Tarea: change creado (`<name>`), enfoque técnico en pocas líneas (objetivo, formularios y objetos
+  tocados, scripts en `pendientes/`, riesgos de `JKMT_DONDE_SE_USA` si los hubo) y ruta
+  `openspec/changes/<name>/`.
+
+**Cierre (`jkmate-archive`)**
+- Ticket: qué se hizo, en lenguaje del cliente. Puede explicar brevemente cómo funciona lo nuevo o
+  cómo se usa (dónde está, qué cambia para el usuario), pero **no más de 2000 caracteres**: contalos
+  antes de mostrarlo y recortá si se pasa. No prometas fechas de pase a producción ni nada que el
+  change no haga.
+- Tarea: resumen técnico de lo implementado (objetos de BD creados/modificados, controles y eventos
+  tocados, scripts aplicados, migración subida con su `codScript` si la hubo), carpeta del archive y
+  pendientes manuales que queden (scripts sin aplicar, marcar la tarea como terminada).
+
+Si el MCP no está disponible o la llamada falla, no reintentes: informalo y dejá el texto en el
+Resultado para cargarlo a mano.

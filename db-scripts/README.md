@@ -94,6 +94,13 @@ ya no se recupera.
 comparaciones contra datos y variables dentro de un bloque PSQL). Los archivos viejos guardados en
 latin-1 también se aplican por esa vía: `partir-sql.ps1` los decodifica sin perder caracteres.
 
+**Caracteres fuera de `ISO8859_1` en DDL**: el trigger de base de datos `DDL_AUDITAR_DB` guarda el
+texto de cada DDL en un campo `ISO8859_1`. Un carácter que no existe en ese charset aborta el DDL entero,
+**incluso dentro de un comentario**. Ejemplos: guion largo `—`, comillas curvas `" " ' '`, flechas `→`,
+emojis. El error es `Cannot transliterate character between character sets, At trigger 'DDL_AUDITAR_DB'`.
+Pasó el 2026-11-03 con `PROC_ELIMINAR_INHUMACION`. Los acentos, la `ñ`, `¿` y `¡` sí se aceptan. Antes de
+proponer un script, verificá que no tenga caracteres por encima de U+00FF.
+
 Ejecutar un rollback es un cambio más: se copia a `aplicados/AAAAMMDD-revertir-<nombre>.sql` y el
 original queda en `rollback/`. Si un respaldo preventivo resulta de un objeto que quedó fuera del
 alcance, igual se guarda, con fecha propia y una nota en el encabezado.
@@ -110,6 +117,33 @@ Idempotentes (se reejecutan cada vez que se resetea el entorno), con este encabe
 
 Un dato de catálogo que el sistema necesita para funcionar (estados, tipos, colores) persiste: va por
 `pendientes/` → `aplicados/`, aunque sea DML.
+
+## Trazabilidad y migración
+
+Todo DDL en DESARROLLO queda en `DB_AUDITORIA_CAMBIOS` (trigger `DDL_AUDITAR_DB` de
+FirebirdMigraciones). Este flujo agrega dos datos a cada fila:
+
+- **Change**: al aplicar por el agente (paso 3), cada `execute-query` que corre una sentencia de un
+  script del change, incluidos los rollback, lleva el parámetro `change` con el nombre del change, y
+  la fila queda con `NOMBRE_CHANGE`. Los `SELECT` no lo llevan. Si el fork no soporta el parámetro, se
+  aplica igual sin él y el agente avisa.
+- **Autor**: el login de sesión de `firebird-desarrollo` (`FIREBIRD_LOGIN_*` en `.env`, ver
+  `README.md`). Sin login, la fila queda como ANONIMO.
+
+Al archivar, `jkmate-archive` (paso Migración):
+
+1. **Adopta**, con ok propio, las filas pendientes y sin change cuyo objeto aparece en los scripts
+   de `aplicados/` del change (los aplicados a mano, por ejemplo). Las muestra con fecha, evento, host,
+   proceso y autor, y etiqueta solo las confirmadas, de a una, con `SPDB_ADOPTAR_CAMBIOS_CHANGE`. Es la
+   única escritura sobre DESARROLLO fuera de esta carpeta.
+2. **Sube** al repositorio central de migraciones las filas del change con ClienteFlutterMigraciones
+   (modo consola): primero una previsualización y, solo con un ok explícito sobre ella (distinto del ok
+   de los scripts), la subida real. Los conflictos de hash bloquean la subida y se resuelven en
+   ClienteFlutterMigraciones.
+
+Lo que no se sube queda pendiente con su change, para subirlo después desde ClienteFlutterMigraciones.
+El DDL corrido fuera de este flujo y sin relación con scripts del change queda sin etiqueta y se sube
+como siempre. La migración no cambia nada de esta carpeta: los scripts siguen en `aplicados/`.
 
 ## Límites conocidos
 

@@ -128,6 +128,26 @@ _Sin reglas todavía._
   `jk_Numero`/`jk_Moneda`. Un `toFixed` que solo redondea no se señala.
 - Alcance: proyecto
 
+### EVT-02 — Un objeto de parámetros por cada llamada (webservice / browser)
+- Regla: nunca reutilizar el mismo objeto de parámetros en dos llamadas distintas
+  (`WebserviceJKMT.Ejecutar`, `CallWebService`, `BrowsersJKMT.Iniciar`). Cada llamada recibe su
+  propio objeto, armado solo con los parámetros que declara ese webservice o browser. Si la
+  segunda llamada necesita los mismos valores que la primera (p. ej. un browser que se abre en el
+  callback de un webservice), se copian del objeto de la primera llamada, no se vuelven a leer de
+  la pantalla.
+- Por qué: el objeto que se pasa a una llamada puede volver con propiedades agregadas, y la
+  siguiente llamada termina enviando valores que no declara; además, releer la pantalla en el
+  callback puede tomar un valor que el usuario cambió mientras corría la primera llamada.
+- Ejemplo real: `1000010134-ConsultaMostradorServiciosSociales`, `eventos/1000010134-FORM_SCRIPTS.js`,
+  `buscarPorCodigoExterno()`: `parametrosBusqueda` para el webservice
+  `PROC_LIST_CONFIG_X_COD_EXTERNO` y `parametrosBrowser` (copiado de `parametrosBusqueda`) para el
+  browser `BROW_PROC_LIST_CONFIG_X_COD_EXTERNO` (ticket 75388).
+- Excepción: ninguna.
+- Cómo verificar: en `eventos/*.js`, que la variable pasada como segundo argumento a
+  `WebserviceJKMT.Ejecutar`/`CallWebService`/`BrowsersJKMT.Iniciar` no se pase también a otra
+  llamada.
+- Alcance: candidata a plugin
+
 ## Grillas
 
 ### GRID-01 — DATAGRID solo en ABM; SELGRID en cualquier formulario
