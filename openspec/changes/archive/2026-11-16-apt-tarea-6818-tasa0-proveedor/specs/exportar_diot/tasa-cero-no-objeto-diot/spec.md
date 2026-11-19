@@ -68,3 +68,41 @@ Antes de ejecutar el SP para un proveedor, SHALL guardarse un respaldo con el es
 #### Scenario: Revertir el proveedor 10258
 - **WHEN** se corre el respaldo generado antes de la corrección del proveedor 10258
 - **THEN** sus renglones, cabeceras, artículos, filas de `ARTICULOS_TIPOS_ALICUOTAS` y `PROVEEDORES_TIPOS_ALICUOTAS` vuelven a los valores previos, y no quedan filas 'IVA 0% AJUSTE T6818 PROV' de sus comprobantes
+
+### Requirement: TIPO_IVA de control en los renglones sin IVA del borrador
+`PROC_EXPORTAR_DIOT_BORRADOR` SHALL devolver en `TIPO_IVA`, para cada renglón con `IMPORTE_IVA` = 0, 'IVA TASA 0%' si el renglón del comprobante tiene una fila en `DET_COMPROBANTES_PROV_ALICUOTAS` con la alícuota 102 y `ES_IVA` = 1, o 'EXENTO' si no la tiene y su `EXENTO` es > 0. En los demás renglones, `TIPO_IVA` SHALL seguir como antes. El criterio SHALL tomarse del comprobante y no de la configuración actual del artículo.
+
+#### Scenario: Renglón a tasa 0%
+- **WHEN** se genera el borrador de octubre de 2026 y un renglón del proveedor 10258 tiene la fila de la alícuota 102
+- **THEN** sale con `TIPO_IVA` = 'IVA TASA 0%' e `IMPORTE_TASA_0` igual a su base
+
+#### Scenario: Renglón exento
+- **WHEN** un renglón sin IVA tiene `EXENTO` > 0 y no tiene la alícuota 102
+- **THEN** sale con `TIPO_IVA` = 'EXENTO', aunque su artículo hoy esté configurado como tasa 0%
+
+#### Scenario: Renglón con IVA
+- **WHEN** un renglón tiene `IMPORTE_IVA` distinto de 0
+- **THEN** su `TIPO_IVA` es el mismo que antes del cambio (cuenta de traslado de IVA)
+
+### Requirement: Corrección por lote de artículos
+`TMP_CORREGIR_IVA_LOTE_ART(P_COD_FILTRO, P_FECHA_DESDE, P_TIPO)` SHALL dejar los artículos del lote de `TABLA_TEMPORAL_FILTRO_ART` y sus renglones sin IVA como tasa 0% (`P_TIPO` = 'TASA 0%') o como exentos (`P_TIPO` = 'EXENTO'), en los comprobantes no anulados cuya fecha, o la de alguno de sus pagos, sea >= `P_FECHA_DESDE`. Los renglones con IVA no SHALL modificarse.
+
+#### Scenario: Lote a tasa 0%
+- **WHEN** se ejecuta el SP con un lote, una fecha y 'TASA 0%'
+- **THEN** los renglones sin IVA de esos artículos con `EXENTO` o `NO_GRAVADO` > 0, `NETO` = 0 y sin fila de alícuota pasan a `NETO`, con la fila 102 'IVA 0% AJUSTE T6818 LOTE', y sus proveedores quedan con el tipo de alícuota 55
+
+#### Scenario: Lote exento
+- **WHEN** se ejecuta el SP con 'EXENTO'
+- **THEN** los renglones sin IVA de esos artículos con `NETO` > 0 y sin otra alícuota de IVA pasan el `NETO` a `EXENTO`, pierden la fila 102 y los artículos quedan 'Exento' sin filas en `ARTICULOS_TIPOS_ALICUOTAS`
+
+#### Scenario: Renglón con IVA
+- **WHEN** un renglón de un artículo del lote tiene `IVA` distinto de 0
+- **THEN** no se modifica y se cuenta en `RENGLONES_CON_IVA`
+
+#### Scenario: Factura pagada después de la fecha desde
+- **WHEN** una factura de fecha anterior a `P_FECHA_DESDE` tiene un pago con fecha >= `P_FECHA_DESDE`
+- **THEN** sus renglones se corrigen
+
+#### Scenario: Parámetros inválidos
+- **WHEN** `P_TIPO` no es 'TASA 0%' ni 'EXENTO', el lote está vacío o tiene artículos inexistentes
+- **THEN** devuelve `RESULTADO` = 0 con `MENSAJE_ERROR` y no modifica nada

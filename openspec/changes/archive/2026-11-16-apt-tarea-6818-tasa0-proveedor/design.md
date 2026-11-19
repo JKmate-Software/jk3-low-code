@@ -84,6 +84,48 @@ el desarrollador después de verificar.
 Es un objeto temporal y DML sobre datos de un cliente. Va en `db-scripts/exportar_diot/otras-bases/`,
 como el script de octubre y noviembre, y nunca se aplica en DESARROLLO por el flujo de `jkmate-apply`.
 
+**D8. `TIPO_IVA` de control en el borrador, según cómo se cargó el renglón.**
+En los renglones sin IVA, `PROC_EXPORTAR_DIOT_BORRADOR` devuelve `TIPO_IVA` = 'IVA TASA 0%' si el
+renglón tiene la alícuota 102 (`ES_IVA` = 1), o 'EXENTO' si tiene `EXENTO` > 0. El resto queda como
+estaba: la cuenta de traslado de IVA, o NULL (por ejemplo, un renglón solo `NO_GRAVADO`). Así el usuario
+puede agrupar el Excel por `TIPO_IVA` y distinguir el 0% del exento.
+- Se toma del comprobante y no de la configuración actual del artículo, porque el artículo cambia con
+  el tiempo. Por ejemplo, CAFE-0898 se compró exento al 10642 en septiembre y hoy es tasa 0%; clasificar
+  por artículo informaría mal ese comprobante y dejaría el reporte distinto del dato cargado.
+- `PROC_EXPORTAR_DIOT` no cambia. Ya separa la tasa 0% con `IMPORTE_TASA_0`, que sale del mismo
+  criterio (la alícuota 102 del renglón), y en los renglones sin IVA no lee `TIPO_IVA`.
+
+**D9. La fecha desde es la del comprobante; la DIOT toma la fecha de pago.**
+El SP filtra por `COMPROBANTES_PROVEEDORES.FECHA`, pero la DIOT agrupa por fecha de pago. Las facturas
+del 10258 del 2026-09-30 (11 comprobantes, 17 renglones, 3838.50) se pagaron el 2026-10-05: quedaron
+fuera de la corrida desde el 2026-10-01 y siguieron en la columna 50 de octubre. Para cubrirlas se hace
+una corrida complementaria desde el 2026-09-30, sin tocar el resto de septiembre: las facturas
+anteriores a esa fecha se pagaron en septiembre. Para los próximos proveedores, la fecha desde se elige
+mirando la fecha de pago de los comprobantes.
+
+**D10. Variante por lote de artículos: `TMP_CORREGIR_IVA_LOTE_ART(P_COD_FILTRO, P_FECHA_DESDE, P_TIPO)`.**
+La contadora identifica artículos, no proveedores. El lote se carga en `TABLA_TEMPORAL_FILTRO_ART`
+(`CLAVE_ARTICULO` = `COD_ARTICULO`, `FILTRO` = lote), la tabla genérica de filtros de artículos.
+- `P_TIPO` = 'TASA 0%': igual que el SP por proveedor, pero sobre los artículos del lote (cualquiera sea
+  su condición actual) y los comprobantes de cualquier proveedor. Cada proveedor con un renglón corregido
+  recibe el tipo de alícuota 55, con el `LIQUIDA` del 10258. La marca es 'IVA 0% AJUSTE T6818 LOTE'.
+- `P_TIPO` = 'EXENTO': es el inverso. El artículo pasa a 'Exento', sin filas en `ARTICULOS_TIPOS_ALICUOTAS`.
+  Los renglones sin IVA con `NETO` > 0 y sin otra alícuota de IVA que la 102 pasan el `NETO` a `EXENTO` y
+  pierden la fila 102. A los proveedores no se los toca.
+- Un renglón con IVA no se modifica en ningún modo: solo se informa en `RENGLONES_CON_IVA`.
+- Por D9, entra el comprobante cuya fecha, o la de alguno de sus pagos (contado o cuota), sea >=
+  `P_FECHA_DESDE`.
+- Convive con `TMP_CORREGIR_TASA0_PROVEEDOR` y al terminar se borran los dos. El respaldo genera el
+  `DELETE`/`INSERT` de alícuotas por renglón, así que revierte solo ese lote y no las otras corridas.
+
+**D11. Los SP temporales quedan en tepic-prod después de archivar.**
+El desarrollador va a seguir corrigiendo, proveedor por proveedor o por lote, los datos que se vayan
+encontrando, posiblemente hasta fin de 2026. Por eso `TMP_CORREGIR_TASA0_PROVEEDOR` y
+`TMP_CORREGIR_IVA_LOTE_ART` no se borran al cerrar el change. Siguen siendo objetos descartables
+(prefijo `TMP_`): no están en DESARROLLO ni en el repositorio de migraciones. Cuando ya no hagan falta,
+se borran a mano con el paso 6 de cada script de `db-scripts/exportar_diot/otras-bases/`. Cada corrida
+nueva sigue el mismo procedimiento de los scripts: conteo, respaldo, ejecución, verificación y `COMMIT`.
+
 ## Risks / Trade-offs
 
 - [El cambio de artículo afecta a todos los proveedores que lo venden] → Es lo buscado (tasa 0% es

@@ -44,7 +44,9 @@ los identifique.
 ### Modified Capabilities
 - `exportar_diot/tasa-cero-no-objeto-diot`: se agrega el requirement de la corrección por proveedor
   (artículos, renglones y configuración del proveedor), complementario a la corrección por artículo
-  de octubre y noviembre.
+  de octubre y noviembre. Además, `PROC_EXPORTAR_DIOT_BORRADOR` devuelve en `TIPO_IVA` si un renglón
+  sin IVA es tasa 0% o exento (design.md D8). Se suma la variante por lote de artículos
+  `TMP_CORREGIR_IVA_LOTE_ART`, que deja un lote como tasa 0% o como exento (design.md D10).
 
 ## Impact
 
@@ -52,7 +54,9 @@ los identifique.
   (`PROC_EXPORTAR_DIOT_BORRADOR`, `PROC_EXPORTAR_DIOT`). Esos SP ya leen la alícuota 102 como tasa
   0%, así que los renglones corregidos pasan solos a la columna 51.
 - **Tools MCP**: ninguna.
-- **Base de datos**: sin cambios de esquema permanentes. En tepic-prod, a mano por el desarrollador:
+- **Base de datos**: `CREATE OR ALTER` de `PROC_EXPORTAR_DIOT_BORRADOR` (misma firma, `TIPO_IVA` de
+  control, design.md D8), primero en DESARROLLO (`db-scripts/exportar_diot/pendientes/`) y después en
+  tepic-prod. Fuera de eso, sin cambios de esquema permanentes. En tepic-prod, a mano por el desarrollador:
   `CREATE` del SP `TMP_CORREGIR_TASA0_PROVEEDOR`, una ejecución por proveedor, `COMMIT` y `DROP`. Es
   DML sobre `COMPROBANTES_PROVEEDORES`, `DET_COMPROBANTES_PROVEEDORES`,
   `DET_COMPROBANTES_PROV_ALICUOTAS`, `ARTICULOS`, `ARTICULOS_TIPOS_ALICUOTAS` y
