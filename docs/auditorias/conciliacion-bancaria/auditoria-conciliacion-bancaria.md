@@ -801,3 +801,56 @@ del período visible. `ACUMULA_SALDO_CARTOLA` mantiene su comportamiento (solo l
 
 Objeto nuevo: `PROC_VAL_PERIODO_CONCILIACION` con su webservice. Script en
 `db-scripts/PeriodosConciliacionesBancarias/aplicados/` (ISO-8859-1, sin respaldo: es nuevo).
+
+---
+
+## 12. Paso 3: Importar Cartola entendible (change `dreg-importar-cartola-entendible`, 2026-11-18)
+
+La lectura del archivo con formato pasa a `PRV_LEER_LINEAS_CARTOLA`, que comparten
+`PROC_IMPORT_CARTOLA` (misma firma de entrada, salidas `LINEAS`, `TOTAL_DEBE`, `TOTAL_HABER`) y la
+vista previa nueva `PROC_LIST_VISTA_PREVIA_CARTOLA`. Pantalla en tres secciones con guía, vista
+previa y avisos antes de importar. La convención Debe/Haber no cambia.
+
+| Hallazgo | Estado en DESARROLLO | Cómo |
+|---|---|---|
+| F-01 | Resuelto | La celda vacía incrementa la columna antes del `CONTINUE`. |
+| F-02 | Resuelto | `CARTOLAS_BANCOS.GLOSA = LEFT(COALESCE(GLOSA, CONCEPTO), 20)`; `CONCEPTO` completo. Sin cambio de esquema. |
+| F-04 | Parcial | La reescritura de fechas se mantiene (decisión del desarrollador), pero usa el separador del formato en vez de `;` fijo. |
+| F-08 | Resuelto | Códigos de tipo leídos de la fila `TIPO_MOVIMIENTO` (o de cualquier fila, para formatos anteriores). |
+| F-09 | Resuelto | Período conciliado o cerrado → `RESULTADO = 0` con `MENSAJE_ERROR`, sin borrar nada. |
+| F-12 | Resuelto | Los destinos técnicos se ignoran y `CARTOLAS_BANCOS` recibe todos los datos leídos. |
+| F-15 | Resuelto | `TextDecoder` UTF-8 con respaldo Windows-1252, sin BOM. |
+| F-16 | Resuelto | Vista previa con primeras 20 líneas y totales; resumen al importar. |
+| F-17 | Parcial | Aviso (con confirmación) de fechas fuera del período y de formato de otro banco. Cuenta del archivo sin control. |
+| F-20 | Resuelto | La fecha se limpia en cada línea. |
+| I-01 | Resuelto antes | El sync con FUTURO64 dejó `PROC_GET_BANCO_X_CONCILIAC` sin el filtro de `FORMATO_IMPORTACION`. |
+| I-02 | Resuelto | "Importar" sin formato pide elegirlo (salvo lectores antiguos PROMED/AMSA). |
+| I-05 | Parcial | `alert` → `BSAlert` en el camino con formato; el camino antiguo no se tocó. |
+
+Siguen abiertos F-06, F-10, F-14, F-18, F-19, I-03 e I-04. Pendiente pedido por el desarrollador:
+importar Excel con formato (próximo change). Scripts en `db-scripts/ImportarCartola/aplicados/` y
+respaldo en `rollback/` (ISO-8859-1).
+
+### 12.1 Excel y líneas sin fecha (change `dreg-importar-cartola-excel`, 2026-11-19)
+
+- **Excel (`.xls` / `.xlsx`)**: el webservice solo trae ClosedXML, que no lee `.xls` BIFF8. Se creó la
+  Función Externa `LEER_EXCEL_CARTOLA` (1117429, C# sin librerías: OLE2 + BIFF8 y xlsx con
+  `System.IO.Compression`/`System.Xml.Linq`), que convierte la primera hoja visible a texto con el
+  separador del formato: fechas `dd/mm/aaaa`, números con punto decimal sin miles. La pantalla
+  reconoce el Excel por sus primeros bytes, lo guarda en base64 y lo convierte antes de la vista
+  previa o de importar (`prepararTextoCartola`); formato, vista previa e importación no cambian.
+  Probado contra el Libro Banco de Banco Continental (`.xls` y copia `.xlsx`): mismo texto que la
+  referencia `xlrd`. Requiere reiniciar el webservice para cargar la función.
+- **Líneas sin fecha**: `PRV_LEER_LINEAS_CARTOLA` marca `SIN_FECHA = 1` cuando el formato tiene
+  columna `FECHA` y la línea no la trae (totales, notas al pie). `PROC_IMPORT_CARTOLA` no las graba y
+  `PROC_LIST_VISTA_PREVIA_CARTOLA` no las muestra ni suma; ambos las cuentan en `LINEAS_SIN_FECHA`.
+  Formatos sin columna de fecha: sin cambios.
+- **Hallazgo nuevo (F-21)**: la reescritura de fechas del navegador (`dd/mm/aaaa` → `d/m/aaaa`, F-04)
+  rompe los formatos legados que tienen fecha **sin separador** (lectura por posición `DDMMAAAA`): un
+  día o mes de un dígito se lee mal o falla (verificado con el formato 11 de DESARROLLO). Desde el
+  paso 1 un formato nuevo no puede guardarse sin separador de fecha; los existentes hay que
+  corregirlos en el ABM.
+- **Riesgo**: el lector normaliza solo las celdas **numéricas y de fecha** de Excel; las celdas de
+  texto (frecuentes en extractos, p. ej. Sudameris: `02/11/26`, `-394.659`) llegan tal cual. Un
+  formato con separadores que no corresponden al tipo de celda lee mal los importes; la guía del ABM
+  de formatos y el tutorial (§2.10) lo explican y la vista previa lo muestra antes de grabar.

@@ -1,7 +1,7 @@
--- 02 - PROC_IMPORT_CARTOLA (modificación)
--- Change: dreg-importar-cartola-entendible | Task: 1.3 | Base destino: DESARROLLO
--- Misma firma de entrada; agrega salidas LINEAS, TOTAL_DEBE, TOTAL_HABER. Lee con PRV_LEER_LINEAS_CARTOLA.
--- Requiere 01. Respaldo previo: db-scripts/ImportarCartola/rollback/02-PROC_IMPORT_CARTOLA-rollback.sql (task 1.1)
+-- Change: dreg-importar-cartola-excel | Task: 1.3 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-19
+-- 02 - PROC_IMPORT_CARTOLA (modificación): no graba las líneas sin fecha y devuelve LINEAS_SIN_FECHA.
+-- Base destino: DESARROLLO. Misma firma de entrada; agrega una salida al final. Requiere 01.
+-- Respaldo previo: rollback/02-PROC_IMPORT_CARTOLA-rollback.sql (task 1.1).
 
 SET TERM ^ ;
 
@@ -16,7 +16,8 @@ RETURNS (
     MENSAJE_ERROR VARCHAR(100),
     LINEAS INTEGER,
     TOTAL_DEBE NUMERIC(18, 3),
-    TOTAL_HABER NUMERIC(18, 3)
+    TOTAL_HABER NUMERIC(18, 3),
+    LINEAS_SIN_FECHA INTEGER
 )
 AS
 /*
@@ -26,10 +27,12 @@ AS
     líneas que lee PRV_LEER_LINEAS_CARTOLA. RESULTADO = 1 con LINEAS y totales grabados (DEBE =
     créditos/abonos del banco, HABER = débitos/cargos); RESULTADO = 0 con MENSAJE_ERROR si el período
     está cerrado o ya tiene movimientos conciliados. NRO_CUENTA_BANCO_ENTRA no se usa (se conserva por
-    compatibilidad del webservice).
+    compatibilidad del webservice). Las líneas sin fecha de un formato con fecha (SIN_FECHA de
+    PRV_LEER_LINEAS_CARTOLA) no se graban y se cuentan en LINEAS_SIN_FECHA.
   Última modificación: 2026-11-18 dreg - change dreg-importar-cartola-entendible: lectura en
     PRV_LEER_LINEAS_CARTOLA, mensaje de período conciliado o cerrado (F-09), GLOSA de 20 caracteres
     (F-02), todos los datos copiados a CARTOLAS_BANCOS (F-12), totales devueltos.
+  2026-11-19 dreg - change dreg-importar-cartola-excel: líneas sin fecha ignoradas y contadas.
 */
 DECLARE VARIABLE V_COD_CARTOLA_IMPORTADA T_CLAVE_UNICA;
 DECLARE VARIABLE V_COD_CARTOLA_BANCO T_CLAVE_UNICA;
@@ -60,12 +63,14 @@ DECLARE VARIABLE V_COD_MOVIMIENTO_BANCO VARCHAR(30);
 DECLARE VARIABLE V_SALDO_INICIAL NUMERIC(18, 3);
 DECLARE VARIABLE V_CIUDAD VARCHAR(70);
 DECLARE VARIABLE V_SALDO NUMERIC(18, 3);
+DECLARE VARIABLE V_SIN_FECHA SMALLINT;
 BEGIN
   RESULTADO = 0;
   MENSAJE_ERROR = NULL;
   LINEAS = 0;
   TOTAL_DEBE = 0;
   TOTAL_HABER = 0;
+  LINEAS_SIN_FECHA = 0;
 
   IF (EXISTS(SELECT 1 FROM CONCILIACIONES_BANCARIAS C
     WHERE C.COD_CONCILIACION_BANCARIA = :COD_CONCILIACION_ENTRA AND C.FECHA_CIERRE IS NOT NULL)) THEN
@@ -97,15 +102,21 @@ BEGIN
       L.NRO_CUPON, L.COD_INTERNO, L.CODIGO_BANCO, L.CUENTA_CORRIENTE, L.FOLIO_CARTOLA,
       L.CODIGO_OFICINA, L.FILLER, L.TIPO_MOVIMIENTO, L.SERIAL, L.CODIGO_SUCURSAL, L.NUMERO_FOLIO,
       L.GLOSA, L.MARCA_DOCUMENTO, L.NUMERO_DOCUMENTO, L.NOMBRE_SUCURSAL, L.CODIGO_GLOSA,
-      L.COD_MOVIMIENTO_BANCO, L.SALDO_INICIAL, L.CIUDAD, L.SALDO
+      L.COD_MOVIMIENTO_BANCO, L.SALDO_INICIAL, L.CIUDAD, L.SALDO, L.SIN_FECHA
     FROM PRV_LEER_LINEAS_CARTOLA(:COD_FORMATO, :TEXTO) L
     INTO :V_NRO_LINEA, :V_FECHA, :V_DEBE, :V_HABER, :V_CONCEPTO, :V_NRO_COMPROBANTE, :V_NRO_CHEQUE,
       :V_NRO_CUPON, :V_COD_INTERNO, :V_CODIGO_BANCO, :V_CUENTA_CORRIENTE, :V_FOLIO_CARTOLA,
       :V_CODIGO_OFICINA, :V_FILLER, :V_TIPO_MOVIMIENTO, :V_SERIAL, :V_CODIGO_SUCURSAL, :V_NUMERO_FOLIO,
       :V_GLOSA, :V_MARCA_DOCUMENTO, :V_NUMERO_DOCUMENTO, :V_NOMBRE_SUCURSAL, :V_CODIGO_GLOSA,
-      :V_COD_MOVIMIENTO_BANCO, :V_SALDO_INICIAL, :V_CIUDAD, :V_SALDO
+      :V_COD_MOVIMIENTO_BANCO, :V_SALDO_INICIAL, :V_CIUDAD, :V_SALDO, :V_SIN_FECHA
   DO
   BEGIN
+    IF (:V_SIN_FECHA = 1) THEN
+    BEGIN
+      LINEAS_SIN_FECHA = :LINEAS_SIN_FECHA + 1;
+      CONTINUE;
+    END
+
     V_COD_CARTOLA_BANCO = GEN_ID(GEN_CARTOLAS_BANCOS, 1);
 
     INSERT INTO SEMI_CARTOLAS_BANCOS (COD_CARTOLA_BANCO, COD_CARTOLA_IMPORTADA, COD_CONCILIACION_BANCARIA,

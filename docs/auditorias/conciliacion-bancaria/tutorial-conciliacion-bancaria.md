@@ -206,16 +206,15 @@ La comparación es exacta (mayúsculas/minúsculas y espacios internos cuentan).
 - El importe máximo por línea es **999.999.999,999**: un importe mayor hace fallar la importación
   (relevante en pesos colombianos; hallazgo **F-17**).
 
-### 2.8 Preparar el archivo (rodeos vigentes)
+### 2.8 Preparar el archivo
 
-Hasta que se corrijan los hallazgos críticos, antes de cada importación:
-
-1. Completar celdas vacías con `0` (importes) o `-` (textos) — **F-01**.
-2. Recortar la descripción a 20 caracteres (en Excel: `=IZQUIERDA(B2;20)` en una columna auxiliar,
-   copiar y pegar como valores sobre la original) — **F-02**.
-3. Guardar como **"CSV (delimitado por comas)"** de Excel en Windows en español (usa `;` y
-   codificación ANSI). Evitar "CSV UTF-8": los acentos llegan deformados (`Ã©`) — **F-15**.
-4. No dejar textos con el separador adentro (`"Pago; cuota 3"`) — **F-14**.
+- **Excel** (`.xls` o `.xlsx`): se sube tal cual, sin convertirlo (ver §2.10).
+- **CSV o TXT**: se sube como lo da el banco; se lee bien en UTF-8 y en ANSI. Las celdas vacías y las
+  descripciones largas ya no hace falta corregirlas (F-01 y F-02 resueltos en el paso 3).
+- Sigue vigente: en un CSV, no dejar textos con el separador adentro (`"Pago; cuota 3"`) —
+  **F-14**. En un Excel no pasa: el lector reemplaza el separador dentro de un texto por una coma.
+- Las filas sin fecha (totales o notas al pie) no hace falta borrarlas: si el formato tiene columna
+  de fecha, se ignoran y la vista previa dice cuántas son.
 
 ### 2.9 Qué datos del formato importan para conciliar
 
@@ -229,6 +228,22 @@ La conciliación automática (§5) solo mira estos datos de la cartola:
 
 Los demás campos (`SERIAL`, `CONCEPTO`, sucursal, etc.) solo se muestran. Si la moneda de la cuenta
 no es la local, el cruce automático no funciona (compara contra el importe en moneda local).
+
+### 2.10 Formato para un Excel (`.xls` / `.xlsx`)
+
+El Excel se convierte en el servidor (Función Externa `LEER_EXCEL_CARTOLA`) antes de aplicarle el
+formato, así que se configura igual que un CSV con estas reglas:
+
+| Dato del formato | Qué poner para un Excel |
+|---|---|
+| **Columna del archivo** | 1 = columna A, 2 = B, etc. Cuentan también las columnas vacías. |
+| **Separador de columnas** | Cualquiera (por ejemplo `;`): el lector lo usa al convertir. |
+| **Líneas de encabezado a saltar** | Las filas de títulos y datos de la cuenta de la planilla, sin contar filas vacías. |
+| **Fecha** | Si la celda es una **fecha de Excel** (alineada a la derecha): formato `DMA` y separador `/`, el lector la entrega como `dd/mm/aaaa`. Si es **texto**: llega tal cual (por ejemplo `02/11/26`) y se configura como se ve. |
+| **Importes** | Si la celda es un **número de Excel**: separador decimal `.` y sin miles, el lector entrega `1234.5` aunque la planilla muestre `1.234,50`. Si es **texto** (frecuente en extractos bancarios): llega tal cual (`-394.659`) y se configuran los separadores que se ven (decimal `,`, miles `.`). |
+| **Tipo de archivo** | `Xls` (es informativo; la pantalla reconoce el Excel por su contenido). |
+
+Se lee solo la **primera hoja visible**. Una fórmula se lee por su último valor calculado.
 
 ---
 
@@ -260,31 +275,44 @@ Un período **cerrado** ya no aparece para importar.
 
 ## 4. Paso 3 — Importar la cartola
 
-Formulario **Importar Cartola**:
+Formulario **Importar Cartola**. Arriba hay una **guía rápida** plegable. La pantalla tiene tres
+secciones:
 
-1. Elegir **Cuentas de fondos**.
-2. Elegir **Conciliaciones** (solo aparecen los períodos abiertos de esa cuenta).
-3. Elegir **Formato Importa**. Si el combo está vacío, ver §1 punto 2.
-4. Elegir el **Archivo** (máximo 4 MB). El nombre aparece en "Archivo precargado".
-5. Presionar **Grabar**. Si todo sale bien: *"La grabación se realizó con éxito."*
+1. **Cuenta y período**: elegir la **Cuenta bancaria** y el **Período a conciliar** (solo aparecen
+   los períodos abiertos de esa cuenta).
+2. **Archivo del banco**: elegir el **Formato del banco** y el **Archivo de la cartola** (CSV o TXT en
+   UTF-8 o ANSI, o Excel `.xls`/`.xlsx` tal cual; máximo 4 MB). El nombre aparece en "Archivo
+   elegido". Un Excel se convierte al pedir la vista previa o importar, con el formato elegido en ese
+   momento.
+3. **Revisar e importar**:
+   - **Vista previa** lee el archivo con el formato **sin grabar nada** y muestra las primeras 20
+     líneas (fecha, descripción, débito/cargo, crédito/abono, Nº de operación, si está fuera del
+     período) y los totales de movimientos, débitos y créditos. Compararlos con el extracto.
+   - **Importar** graba la cartola. Si hay movimientos con fecha fuera del período, o el formato es de
+     otro banco que la cuenta, avisa y pregunta antes de importar. Al terminar informa cuántos
+     movimientos y los totales importados.
 
-### 4.1 Qué hace el sistema al grabar
+### 4.1 Qué hace el sistema al importar
 
-- Si el período **ya tiene movimientos conciliados**, no deja reimportar (hoy el aviso sale como un
-  error técnico de conversión — **F-09**).
+- Si el período **ya tiene movimientos conciliados** o **está cerrado**, no importa y lo dice en un
+  mensaje claro; no borra nada.
 - Si no, **borra la cartola anterior del período y la reemplaza** por la nueva. Reimportar es seguro
   mientras no se haya conciliado nada.
-- Toda la importación es "todo o nada": si una sola línea falla, no se graba ninguna.
+- Toda la importación es "todo o nada": si una sola línea falla, no se graba ninguna. La vista previa
+  muestra ese error antes de grabar.
+- Una celda vacía (por ejemplo, el cargo de un abono) ocupa su columna: ya no corre el resto de la
+  línea. Las descripciones largas se graban completas (la glosa corta queda con los primeros 20
+  caracteres). Los códigos de débito y crédito alcanza con cargarlos en la fila del tipo de
+  movimiento del formato.
+- Si el formato tiene columna de fecha, las **líneas sin fecha** (totales, notas al pie) no se
+  graban ni suman: la vista previa avisa cuántas se ignorarán y el mensaje final lo repite. Si
+  ninguna línea tiene fecha, la vista previa pide revisar la columna de la fecha del formato.
 
-### 4.2 Qué NO hace (y conviene revisar a mano)
+### 4.2 Qué conviene revisar a mano
 
-- **No muestra una vista previa ni cantidad de líneas o totales importados** (**F-16**). Después de
-  importar, abrir la Pre Conciliación y verificar que la cantidad de movimientos y los totales de
-  cargos y abonos coincidan con la cartola del banco.
-- No controla que las fechas de la cartola caigan dentro del período, ni que la cuenta del archivo
-  sea la de la cuenta elegida (**F-17**).
-- Si se presiona **Grabar sin elegir formato**, en la mayoría de los clientes **no pasa nada** (no
-  hay mensaje): siempre elegir un formato (**I-02**).
+- Que la cuenta del archivo sea la cuenta elegida: no se controla (**F-17**).
+- Si se presiona **Importar sin elegir formato**, pide elegirlo (salvo los clientes con lector
+  programado, ver §4.3). Con un Excel siempre pide el formato: el lector programado no lee Excel.
 
 ### 4.3 Bancos con lector programado (sin formato)
 

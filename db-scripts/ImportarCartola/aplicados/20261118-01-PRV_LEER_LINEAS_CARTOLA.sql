@@ -1,3 +1,4 @@
+-- Change: dreg-importar-cartola-entendible | Task: 1.2 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-18
 -- 01 - PRV_LEER_LINEAS_CARTOLA (nuevo)
 -- Change: dreg-importar-cartola-entendible | Task: 1.2 | Base destino: DESARROLLO
 -- Lectura de una cartola con su formato (la usan PROC_IMPORT_CARTOLA y PROC_LIST_VISTA_PREVIA_CARTOLA).

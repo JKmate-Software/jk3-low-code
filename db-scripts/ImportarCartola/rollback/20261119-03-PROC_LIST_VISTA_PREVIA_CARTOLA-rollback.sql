@@ -1,7 +1,7 @@
--- 03 - PROC_LIST_VISTA_PREVIA_CARTOLA (nuevo)
--- Change: dreg-importar-cartola-entendible | Task: 1.4 | Base destino: DESARROLLO
--- Vista previa de la importación: primeras 20 líneas leídas y totales, sin grabar. Requiere 01.
--- Inverso: DROP PROCEDURE PROC_LIST_VISTA_PREVIA_CARTOLA;
+-- Rollback de PROC_LIST_VISTA_PREVIA_CARTOLA | Change: dreg-importar-cartola-excel | Task: 1.1
+-- Estado vigente en DESARROLLO antes del change (extraído de RDB$PROCEDURES el 2026-11-19, tras
+-- la restauración de la base): igual a aplicados/20261118-03-PROC_LIST_VISTA_PREVIA_CARTOLA.sql del change
+-- dreg-importar-cartola-entendible. Firma y cuerpo verificados contra la base.
 
 SET TERM ^ ;
 
