@@ -1,4 +1,4 @@
--- Change: apt-tarea-6886-cambiar-articulo-renglon-comp-prov | Task: 1.5
+-- Change: apt-tarea-6886-cambiar-articulo-renglon-comp-prov | Task: 1.5 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-19
 -- Objeto nuevo. Inverso: DROP PROCEDURE PROC_UPD_CAMBIO_ART_RENG_PROV; (antes, borrar su webservice)
 -- Requiere: 02-prv-calc-cambio-art-prov.sql
 

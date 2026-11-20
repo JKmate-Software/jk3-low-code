@@ -1,4 +1,4 @@
--- Change: apt-tarea-6886-cambiar-articulo-renglon-comp-prov | Task: 1.2
+-- Change: apt-tarea-6886-cambiar-articulo-renglon-comp-prov | Task: 1.2 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-19
 -- Modifica PRV_CALC_DIV_RENGLON_PROV: agrega P_MIN_DESTINOS SMALLINT DEFAULT 2 al final (1 = cambio
 -- de artículo). Sin el parámetro, mismo comportamiento que hoy.
 -- Respaldo: rollback/01-prv-calc-div-renglon-prov-min-destinos-rollback.sql (task 1.1)

@@ -1,4 +1,4 @@
--- Change: apt-tarea-6886-cambiar-articulo-renglon-comp-prov | Task: 1.3
+-- Change: apt-tarea-6886-cambiar-articulo-renglon-comp-prov | Task: 1.3 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-19
 -- Objeto nuevo. Inverso: DROP PROCEDURE PRV_CALC_CAMBIO_ART_PROV; (antes, borrar los públicos de 03 y 04)
 -- Requiere: 01-prv-calc-div-renglon-prov-min-destinos.sql
 
