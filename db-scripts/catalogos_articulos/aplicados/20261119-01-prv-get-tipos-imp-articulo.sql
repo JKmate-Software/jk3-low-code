@@ -1,3 +1,4 @@
+-- Change: apt-tarea-6881-catalogo-articulos-filtros-impuestos | Task: 1.2 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-19
 -- Change: apt-tarea-6881-catalogo-articulos-filtros-impuestos (Tarea JKmate #6881)
 -- Objeto NUEVO: PRV_GET_TIPOS_IMP_ARTICULO.
 -- Inverso (deshacer): DROP PROCEDURE PRV_GET_TIPOS_IMP_ARTICULO;

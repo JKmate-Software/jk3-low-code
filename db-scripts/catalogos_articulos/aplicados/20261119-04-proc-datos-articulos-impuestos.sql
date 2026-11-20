@@ -1,19 +1,16 @@
+-- Change: apt-tarea-6881-catalogo-articulos-filtros-impuestos | Task: 1.4 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-19
 -- Change: apt-tarea-6881-catalogo-articulos-filtros-impuestos (Tarea JKmate #6881)
 -- Objeto EXISTENTE modificado: PROC_DATOS_ARTICULOS (destructivo: CREATE OR ALTER).
--- Rollback: db-scripts/catalogos_articulos/rollback/PROC_DATOS_ARTICULOS-rollback.sql (extraer ANTES de aplicar).
--- Requiere 01-prv-get-tipos-imp-articulo.sql aplicado.
--- Cambios:
---   * Parametros opcionales P_COD_AGRUPACION / P_COD_SUBGRUPO (DEFAULT NULL = sin filtro). Quien lo llama sin
---     parametros (SELECT * FROM PROC_DATOS_ARTICULOS) sigue funcionando.
---   * COD_CUENTA_VENTA_* / COD_CUENTA_COMPRA* devuelven CUENTAS.JERARQUIA_DESCRIPCION (antes CODIGO_DESCRIPCION).
---   * Salidas nuevas al final: CONDICION_IMPUESTO_VENTA, TIPOS_IMPUESTO.
---   * Subconsultas por cuenta reemplazadas por LEFT JOIN (mismo resultado). Sin RESULTADO/MENSAJE_ERROR (ver design.md D2).
+-- Rollback: db-scripts/catalogos_articulos/rollback/20261119-04-proc-datos-articulos-impuestos-rollback.sql
+-- Cambio: la ultima columna de salida TIPOS_IMPUESTO pasa a llamarse IMPUESTOS (mismo tipo y contenido).
+--   Ningun SP/trigger/vista depende de este SP. El webservice usa SELECT * (toma el nombre nuevo).
 
 SET TERM ^ ;
 
 CREATE OR ALTER PROCEDURE PROC_DATOS_ARTICULOS (
-    P_COD_AGRUPACION INTEGER = NULL,
-    P_COD_SUBGRUPO INTEGER = NULL
+    P_COD_AGRUPACION INTEGER,
+    P_COD_SUBGRUPO INTEGER,
+    P_OMITIR_PARCELAS SMALLINT
 )
 RETURNS (
     TIPO_ARTICULO VARCHAR(50),
@@ -37,16 +34,16 @@ RETURNS (
     TIPO_CUENTA_COMPRA_3 VARCHAR(50),
     COD_CUENTA_COMPRA_3 VARCHAR(150),
     CONDICION_IMPUESTO_VENTA VARCHAR(10),
-    TIPOS_IMPUESTO VARCHAR(1000)
+    IMPUESTOS VARCHAR(1000)
 )
 AS
 /*
   Nombre: PROC_DATOS_ARTICULOS
   Descripcion: Catalogo de articulos (Servicios, Bienes de Cambio, Bienes de Uso, Insumos) con subgrupo,
                agrupacion, precio de compra, cuentas de venta/compra con su jerarquia y tipo de cuenta,
-               condicion de impuesto de venta y tipos de impuesto. Filtros opcionales por agrupacion y
-               subgrupo (NULL = todos). Lo usan abm/catalogos_articulos (Excel via WebapiJKMT.exportar) y el
-               reporte reporteCatalogoArticulos.
+               condicion de impuesto de venta e impuestos (alicuotas). Filtros por agrupacion y subgrupo
+               (NULL = todos) y P_OMITIR_PARCELAS (1 = sin los articulos de PARCELA). Lo usa
+               abm/catalogos_articulos (Excel via WebapiJKMT.exportar).
   Ultima modificacion: 2026-11-19 (Tarea JKmate #6881)
 */
 BEGIN
@@ -88,6 +85,8 @@ BEGIN
     LEFT JOIN TIPOS_CUENTAS TCC3 ON TCC3.COD_TIPO_CUENTA = CC3.COD_TIPO_CUENTA
     WHERE (:P_COD_AGRUPACION IS NULL OR S.COD_AGRUPACION = :P_COD_AGRUPACION)
       AND (:P_COD_SUBGRUPO IS NULL OR A.COD_SUBGRUPO = :P_COD_SUBGRUPO)
+      AND (COALESCE(:P_OMITIR_PARCELAS, 0) = 0
+           OR NOT EXISTS (SELECT 1 FROM PARCELA P WHERE P.COD_ARTICULO = A.COD_ARTICULO))
     INTO :TIPO_ARTICULO, :COD_ARTICULO, :DESCRIPCION, :SUBGRUPO, :AGRUPACION, :PRECIO_COMPRA,
       :CONDICION_IMPUESTO_VENTA,
       :COD_CUENTA_VENTA_1, :COD_CUENTA_VENTA_2, :COD_CUENTA_VENTA_3, :COD_CUENTA_VENTA_4,
@@ -97,7 +96,7 @@ BEGIN
   DO
   BEGIN
     EXECUTE PROCEDURE PRV_GET_TIPOS_IMP_ARTICULO (:COD_ARTICULO)
-      RETURNING_VALUES :TIPOS_IMPUESTO;
+      RETURNING_VALUES :IMPUESTOS;
     SUSPEND;
   END
 
@@ -139,6 +138,8 @@ BEGIN
     LEFT JOIN TIPOS_CUENTAS TCC3 ON TCC3.COD_TIPO_CUENTA = CC3.COD_TIPO_CUENTA
     WHERE (:P_COD_AGRUPACION IS NULL OR S.COD_AGRUPACION = :P_COD_AGRUPACION)
       AND (:P_COD_SUBGRUPO IS NULL OR A.COD_SUBGRUPO = :P_COD_SUBGRUPO)
+      AND (COALESCE(:P_OMITIR_PARCELAS, 0) = 0
+           OR NOT EXISTS (SELECT 1 FROM PARCELA P WHERE P.COD_ARTICULO = A.COD_ARTICULO))
     INTO :TIPO_ARTICULO, :COD_ARTICULO, :DESCRIPCION, :SUBGRUPO, :AGRUPACION, :PRECIO_COMPRA,
       :CONDICION_IMPUESTO_VENTA,
       :COD_CUENTA_VENTA_1, :COD_CUENTA_VENTA_2, :COD_CUENTA_VENTA_3, :COD_CUENTA_VENTA_4,
@@ -148,7 +149,7 @@ BEGIN
   DO
   BEGIN
     EXECUTE PROCEDURE PRV_GET_TIPOS_IMP_ARTICULO (:COD_ARTICULO)
-      RETURNING_VALUES :TIPOS_IMPUESTO;
+      RETURNING_VALUES :IMPUESTOS;
     SUSPEND;
   END
 
@@ -190,6 +191,8 @@ BEGIN
     LEFT JOIN TIPOS_CUENTAS TCC3 ON TCC3.COD_TIPO_CUENTA = CC3.COD_TIPO_CUENTA
     WHERE (:P_COD_AGRUPACION IS NULL OR S.COD_AGRUPACION = :P_COD_AGRUPACION)
       AND (:P_COD_SUBGRUPO IS NULL OR A.COD_SUBGRUPO = :P_COD_SUBGRUPO)
+      AND (COALESCE(:P_OMITIR_PARCELAS, 0) = 0
+           OR NOT EXISTS (SELECT 1 FROM PARCELA P WHERE P.COD_ARTICULO = A.COD_ARTICULO))
     INTO :TIPO_ARTICULO, :COD_ARTICULO, :DESCRIPCION, :SUBGRUPO, :AGRUPACION, :PRECIO_COMPRA,
       :CONDICION_IMPUESTO_VENTA,
       :COD_CUENTA_VENTA_1, :COD_CUENTA_VENTA_2, :COD_CUENTA_VENTA_3, :COD_CUENTA_VENTA_4,
@@ -199,7 +202,7 @@ BEGIN
   DO
   BEGIN
     EXECUTE PROCEDURE PRV_GET_TIPOS_IMP_ARTICULO (:COD_ARTICULO)
-      RETURNING_VALUES :TIPOS_IMPUESTO;
+      RETURNING_VALUES :IMPUESTOS;
     SUSPEND;
   END
 
@@ -241,6 +244,8 @@ BEGIN
     LEFT JOIN TIPOS_CUENTAS TCC3 ON TCC3.COD_TIPO_CUENTA = CC3.COD_TIPO_CUENTA
     WHERE (:P_COD_AGRUPACION IS NULL OR S.COD_AGRUPACION = :P_COD_AGRUPACION)
       AND (:P_COD_SUBGRUPO IS NULL OR A.COD_SUBGRUPO = :P_COD_SUBGRUPO)
+      AND (COALESCE(:P_OMITIR_PARCELAS, 0) = 0
+           OR NOT EXISTS (SELECT 1 FROM PARCELA P WHERE P.COD_ARTICULO = A.COD_ARTICULO))
     INTO :TIPO_ARTICULO, :COD_ARTICULO, :DESCRIPCION, :SUBGRUPO, :AGRUPACION, :PRECIO_COMPRA,
       :CONDICION_IMPUESTO_VENTA,
       :COD_CUENTA_VENTA_1, :COD_CUENTA_VENTA_2, :COD_CUENTA_VENTA_3, :COD_CUENTA_VENTA_4,
@@ -250,7 +255,7 @@ BEGIN
   DO
   BEGIN
     EXECUTE PROCEDURE PRV_GET_TIPOS_IMP_ARTICULO (:COD_ARTICULO)
-      RETURNING_VALUES :TIPOS_IMPUESTO;
+      RETURNING_VALUES :IMPUESTOS;
     SUSPEND;
   END
 END^
