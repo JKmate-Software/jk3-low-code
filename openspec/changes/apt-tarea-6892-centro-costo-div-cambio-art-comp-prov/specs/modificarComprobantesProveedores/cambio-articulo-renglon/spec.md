@@ -1,0 +1,92 @@
+# Spec Delta
+
+## ADDED Requirements
+
+### Requirement: Centro de costo del renglón nuevo
+`MODAL_CAMBIAR_ARTICULO` SHALL tener el selector `selCambioCentroCosto` (centros de costo de `CENTROS_COSTOS`), precargado al abrir con el `COD_CENTRO_COSTO` del renglón original. `PROC_SET_CAMBIO_ART_RENG_PROV` SHALL recibir el centro de costo elegido y la previsualización de `GRILLA_CAMBIO_ARTICULO` mostrarlo en `CENTRO_COSTO`. Elegir otro centro de costo con un artículo ya elegido SHALL recalcular la previsualización.
+
+#### Scenario: Cambio con otro centro de costo
+- **WHEN** en un comprobante no contabilizado el usuario elige un artículo nuevo y el centro de costo VENTAS, y confirma
+- **THEN** el renglón nuevo de `DET_COMPROBANTES_PROVEEDORES` queda con el `COD_CENTRO_COSTO` de VENTAS
+
+#### Scenario: Selector precargado
+- **WHEN** el usuario abre el cambio de artículo de un renglón con centro de costo CENTRO
+- **THEN** `selCambioCentroCosto` muestra CENTRO
+
+#### Scenario: Cambiar el centro de costo después del artículo
+- **WHEN** el usuario ya eligió el artículo nuevo y elige otro centro de costo en `selCambioCentroCosto`
+- **THEN** `GRILLA_CAMBIO_ARTICULO` muestra una sola fila con el centro de costo nuevo en `CENTRO_COSTO`
+
+#### Scenario: Sin centro de costo elegido
+- **WHEN** el usuario vacía `selCambioCentroCosto` y confirma el cambio
+- **THEN** el renglón nuevo queda con el `COD_CENTRO_COSTO` del renglón original
+
+#### Scenario: Centro de costo inexistente
+- **WHEN** `PROC_SET_CAMBIO_ART_RENG_PROV` recibe un `P_COD_CENTRO_COSTO` que no existe en `CENTROS_COSTOS`
+- **THEN** devuelve `RESULTADO` 0 con un `MENSAJE_ERROR` que nombra el centro de costo y `GRILLA_CAMBIO_ARTICULO` queda vacía
+
+### Requirement: Centro de costo fijo en un comprobante contabilizado
+Un comprobante SHALL considerarse contabilizado cuando tiene alguna fila en `ASIENTOS_MODULOS` con `COD_ASIENTO_CONTABLE` no nulo. En ese caso `selCambioCentroCosto` SHALL mostrarse deshabilitado con el centro de costo del original, y la base MUST ignorar el centro de costo recibido. Que esté contabilizado no impide cambiar el artículo.
+
+#### Scenario: Selector deshabilitado
+- **WHEN** el usuario abre el cambio de artículo de un renglón de un comprobante contabilizado
+- **THEN** `selCambioCentroCosto` aparece deshabilitado con el centro de costo del renglón original y el modal permite elegir el artículo nuevo
+
+#### Scenario: Centro de costo enviado igual
+- **WHEN** en un comprobante contabilizado `PROC_SET_CAMBIO_ART_RENG_PROV` recibe un `P_COD_CENTRO_COSTO` distinto del original y se confirma
+- **THEN** la previsualización y el renglón nuevo tienen el `COD_CENTRO_COSTO` del original
+
+### Requirement: Borrado del asiento de módulo sin contabilizar
+Al confirmar un cambio de artículo sobre un comprobante no contabilizado, `PROC_UPD_CAMBIO_ART_RENG_PROV` SHALL borrar en la misma transacción todas sus filas de `ASIENTOS_MODULOS`, con su detalle (`DET_ASIENTOS_MODULOS`, `DET_ASIENTOS_MOD_COND`) e imputaciones (`IMPUTACIONES_DET_MOD`). Se borran aunque no cambien la cuenta ni el centro de costo, y no se regenera ningún asiento. Un comprobante contabilizado conserva su asiento.
+
+#### Scenario: Asiento de módulo sin contabilizar
+- **WHEN** el comprobante tiene `ASIENTOS_MODULOS` con `COD_ASIENTO_CONTABLE` nulo y el usuario confirma un cambio de artículo
+- **THEN** el comprobante queda sin `ASIENTOS_MODULOS` ni `IMPUTACIONES_DET_MOD`
+
+#### Scenario: Comprobante contabilizado
+- **WHEN** el comprobante está contabilizado y el usuario confirma un cambio de artículo
+- **THEN** su `ASIENTOS_MODULOS` y sus `IMPUTACIONES_DET_MOD` quedan sin cambios
+
+#### Scenario: Falla al grabar
+- **WHEN** falla la inserción del renglón nuevo o el borrado del asiento de módulo
+- **THEN** no queda ningún cambio aplicado (el renglón original y el asiento de módulo siguen existiendo) y se muestra el error con `BSAlert`
+
+## MODIFIED Requirements
+
+### Requirement: Validaciones del artículo nuevo
+`PROC_SET_CAMBIO_ART_RENG_PROV` y `PROC_UPD_CAMBIO_ART_RENG_PROV` MUST rechazar el cambio, con `RESULTADO` 0 y un `MENSAJE_ERROR` que nombra el artículo, cuando: el artículo no existe; el comprobante está contabilizado (alguna fila de `ASIENTOS_MODULOS` con `COD_ASIENTO_CONTABLE` no nulo) y el artículo nuevo tiene otra `COD_CUENTA_COMPRA`; el original tiene base gravable y el artículo nuevo no tiene alícuota de compra para el proveedor ni es exento o no gravado.
+
+#### Scenario: Comprobante con asiento y cuenta distinta
+- **WHEN** el comprobante tiene asiento contabilizado (`ASIENTOS_MODULOS` con `COD_ASIENTO_CONTABLE` no nulo) y el usuario elige un artículo con otra `COD_CUENTA_COMPRA`
+- **THEN** se muestra el mensaje que nombra el artículo y la cuenta distinta, y no se aplica ningún cambio
+
+#### Scenario: Asiento de módulo sin contabilizar y cuenta distinta
+- **WHEN** el comprobante tiene `ASIENTOS_MODULOS` con `COD_ASIENTO_CONTABLE` nulo y el usuario elige un artículo con otra `COD_CUENTA_COMPRA`
+- **THEN** la previsualización se muestra y el cambio puede confirmarse
+
+#### Scenario: Artículo sin alícuota de compra
+- **WHEN** el original tiene base gravable y el artículo nuevo no tiene alícuota de compra para el proveedor
+- **THEN** se muestra el mensaje que nombra el artículo y no se aplica ningún cambio
+
+#### Scenario: Cantidad que no divide exacto la base
+- **WHEN** el renglón tiene `CANTIDAD` 3 y la base sin impuestos recalculada (`NETO + NO_GRAVADO + EXENTO`) es 100
+- **THEN** la previsualización muestra `IMPORTE` 33,333 y `CANTIDAD` 3, y el `TOTAL` es igual al del original
+
+### Requirement: Confirmación del cambio
+`BTNCONFIRMARCAMBIOART` SHALL validar el período contable con `getPeriodosCerrados` (mismo criterio que Guardar Cambios y la división) y llamar a `PROC_UPD_CAMBIO_ART_RENG_PROV`. Si este devuelve `RESULTADO` 1, el renglón original SHALL quedar reemplazado por uno nuevo con el artículo nuevo, `ORDEN` igual al máximo del comprobante + 1, la `CANTIDAD`, `CANTIDAD_REALIZADO` y `CANTIDAD_RECHAZADO` del original, el centro de costo de la previsualización y los importes de la previsualización, todo en una sola transacción. La suma de `TOTAL` del detalle y la cabecera y las cuotas SHALL quedar sin cambios; el asiento de módulo sigue "Borrado del asiento de módulo sin contabilizar". Después se cierra el modal y se recarga `GRIDARTICULOS`.
+
+#### Scenario: Cambio confirmado
+- **WHEN** el usuario confirma con un artículo válido
+- **THEN** el renglón original desaparece, aparece uno con el artículo nuevo al final de `GRIDARTICULOS`, la suma de `TOTAL` no varía y el staging del renglón queda vacío
+
+#### Scenario: Confirmar sin artículo elegido
+- **WHEN** el usuario presiona `BTNCONFIRMARCAMBIOART` sin haber elegido un artículo
+- **THEN** se muestra un `BSAlert` indicando que debe elegir el artículo nuevo y no se llama a `PROC_UPD_CAMBIO_ART_RENG_PROV`
+
+#### Scenario: Mes cerrado contablemente
+- **WHEN** el mes del comprobante está cerrado según `getPeriodosCerrados`
+- **THEN** se muestra el mismo mensaje que en Guardar Cambios y no se aplica el cambio
+
+#### Scenario: Error del SP al grabar
+- **WHEN** `PROC_UPD_CAMBIO_ART_RENG_PROV` devuelve `RESULTADO` 0
+- **THEN** se muestra su `MENSAJE_ERROR`, el detalle queda como estaba y el modal sigue abierto
