@@ -322,14 +322,53 @@ Los abonos coinciden exactamente con la simulación del caso 1 (4.459 y 3.204). 
 diferencias de abonos ANT es negativa y la de ACT positiva, coherente con el corrimiento entre años
 (caso 3).
 
-## Estado para retomar (al cierre de la sesión del 2026-11-20)
+### Causa 3 — Abonos asignados a otro año (confirmada, sin corregir)
+
+JK asigna el año del abono por `CUOTAS.FECHA_RENDICION`. El Excel lo asigna por la fecha
+(`FECHAEMISION`) de cada movimiento de Intelisis que aplicó el documento (`MIG_CXCD` → cabecera
+`MIG_CXC`). No es el vencimiento. Dos variantes de la migración:
+
+- **3a — documento pagado en partes en años distintos:** la migración dejó un solo `PAGO` con la
+  fecha del último cobro. BR2013 (crédito 114951), cuota 172, documento BR600040: 37,0757 el
+  16/12/2024 (BR137914) y 0,21 el 13/01/2025 (BR140554); JK pone los 37,29 en 2025. ACT del Excel =
+  0,21 + 37,2857 × 2 + 37,2882 = 112,07. Mismo patrón en PVA1002 (crédito 116621, cuota 31).
+- **3b — documento `PENDIENTE` al migrar con un cobro parcial:** el parcial quedó como `PAGO` 1 con
+  la `FECHAEMISION` del documento. Crédito 114153, cuota 25 (PVA178744): 1,77 cobrados en 2025,
+  fechados 16/01/2021; el resto lo pagó en JK (`PAGO` 2, 29/05/2026).
+
+Además, en Intelisis el `Cobro` aplica el documento completo y la bonificación entra aparte como
+`Nota Credito` (crédito 118000, cuota 1: cobro 1.986,88 + NC 99,34; JK y el Excel informan 1.887,54).
+
+Objetos (solo lectura sobre `CUOTAS`/`MIG_*`, corridos por el desarrollador en IBExpert):
+`09-tmp-abonos-mig-anio.sql` (`TMP_ABONOS_MIG_ANIO`, 1.111.429 filas, 2'50''),
+`10-tmp-abonos-mig-contrato.sql` (`TMP_ABONOS_MIG_CONTRATO`, 31.517 filas; quedó superado por el 11
+porque contaba los cobros una vez por cada `PAGO` de la cuota), `11-tmp-abonos-mig-cuota.sql`
+(`TMP_ABONOS_MIG_CUOTA`, 983.685 cuotas; `TMP_ABONOS_MIG_DELTA`, 21.340 contratos) y
+`12-tmp-abonos-mig-neto.sql` (NC por año y delta neto). Nota: en el 09, `SUM(IMPORTE) / 10000` truncó
+a 2 decimales (`IMPORTE` es escala 2); para el SP definitivo, dividir por `10000.0`.
+
+Simulación sobre la corrida 8, nivel R (abonos de Intelisis = Cobro + Aplicación + Documento − Nota
+Crédito, por año del movimiento):
+
+| Columna | Hoy | Se resuelven: solo corrimiento de año | Se resuelven: todo | Nuevas (todo) |
+|---|---:|---:|---:|---:|
+| `ABONOS_TOTAL_ANT` | 4.459 | 2.163 | 4.253 | 63 |
+| `ABONOS_TOTAL_ANIO_ACT` | 3.204 | 2.184 | 3.130 | 34 |
+
+Suma de `DIFERENCIA` simulada (todo): ANT 56.324 (hoy −145.726), ACT 49.488 (hoy 538.737). Es decir,
+el Excel informa los abonos de las ventas migradas como lo cobrado en Intelisis, neto de NC, por año
+del movimiento. 2.411 contratos tienen corrimiento de año de $1 o más.
+
+## Estado para retomar (al cierre de la sesión del 2026-11-20, tarde)
 
 **Tasks:** 1.1 a 3.3 hechas. Ciclo 4.x en curso (4.1–4.5 se marcan al cerrar el ciclo, 4.6).
 
-**Objetos `TMP_` en tepic-prod (13):** los 7 heredados (`TMP_ISR_INTELSIS`, `TMP_COBROS_ACT_RES`,
+**Objetos `TMP_` en tepic-prod (17):** los 7 heredados (`TMP_ISR_INTELSIS`, `TMP_COBROS_ACT_RES`,
 `TMP_CRUCE_ISR_CORRIDAS`, `TMP_CRUCE_ISR_HIST`, `TMP_CRUCE_ISR`, `TMP_REGENERAR_COBROS_ACT`,
 `TMP_PROC_COBROS_ACT`) y los de este change (`TMP_ISR_PAR`, `TMP_CRUCE_IMP_HIST`,
-`TMP_EMPAREJAR_ISR`, `TMP_CRUCE_IMPORTES`, `TMP_CUOTAS_INFLADAS`).
+`TMP_EMPAREJAR_ISR`, `TMP_CRUCE_IMPORTES`, `TMP_CUOTAS_INFLADAS`, `TMP_ABONOS_MIG_ANIO`,
+`TMP_ABONOS_MIG_CONTRATO`, `TMP_ABONOS_MIG_CUOTA`, `TMP_ABONOS_MIG_DELTA`). Las 4 últimas (scripts
+09–12) todavía no están en `99-tmp-drop.sql`.
 
 **Versiones vigentes:**
 
@@ -338,6 +377,10 @@ diferencias de abonos ANT es negativa y la de ACT positiva, coherente con el cor
 | `TMP_PROC_COBROS_ACT` | v5 | `08-tmp-proc-cobros-act-v5.sql` | fuente 17.365, BLR válido |
 | `TMP_CRUCE_IMPORTES` | tolerancia `>=`, por defecto 1 | `03-tmp-cruce-importes.sql` | BLR válido |
 | `TMP_REGENERAR_COBROS_ACT` | v2, por defecto 1 | `04-tmp-regenerar-cobros-act-v2.sql` | BLR válido |
+| `TMP_ABONOS_MIG_ANIO` | 1.111.429 filas, importes truncados a 2 decimales | `09-tmp-abonos-mig-anio.sql` | BR2013 ok |
+| `TMP_ABONOS_MIG_CONTRATO` | superada por el 11 (cuenta los cobros una vez por `PAGO`) | `10-tmp-abonos-mig-contrato.sql` | — |
+| `TMP_ABONOS_MIG_CUOTA` | 983.685 cuotas, con NC por año | `11-…` + `12-tmp-abonos-mig-neto.sql` | — |
+| `TMP_ABONOS_MIG_DELTA` | 21.340 contratos, deltas `_ANIO` y `_TODO` | `12-tmp-abonos-mig-neto.sql` | simulación corrida 8 |
 
 **Escrituras fuera de `TMP_` aplicadas en producción:** `06-mig-venta-comentarios.sql` (comentarios
 en `MIG_VENTA`) y `correcciones/01-cuotas-infladas-migracion.sql` (5.459 cuotas). Ambas con rollback.
@@ -346,25 +389,59 @@ en `MIG_VENTA`) y `correcciones/01-cuotas-infladas-migracion.sql` (5.459 cuotas)
 `EXECUTE PROCEDURE TMP_REGENERAR_COBROS_ACT('2025-12-31', '2024-12-31', '<obs>', 1);` (≈1'30'').
 Próxima: corrida 9.
 
+**Decisión tomada (desarrollador, 2026-11-20): caso 3 se corrige con la opción A**, una v6 de la
+copia del SP. En ventas migradas (< 01/01/2026), `ABONOS_TOTAL_ANT` y `ABONOS_TOTAL_ANIO_ACT` salen de
+lo cobrado en Intelisis (Cobro + Aplicación + Documento − Nota Crédito, `CONCLUIDO`) por año de
+`FECHAEMISION` del movimiento, en vez de `CUOTAS`. IVA y sin IVA sobre ese neto, como en la v5.
+Descartada por ahora la opción B (partir pagos / corregir fechas en `CUOTAS`): invasiva, a consultar
+con Contabilidad si se quisiera.
+
 **Pendientes, en orden sugerido:**
-1. **Caso 3 — abonos en otro año** (≈2.200 renglones R con la suma de los dos años igual). Ejemplo:
-   BR2013, crédito 114951 (Excel ANT 6.412,93 / ACT 112,07; JK 6.376,59 / 148,41; total 6.525).
-   JK asigna el año por `CUOTAS.FECHA_RENDICION`; hipótesis sin confirmar: el Excel usa vencimiento
-   u otra fecha de cobro. Revisar el movimiento de cobro en `MIG_CXC`/`MIG_CXCD`.
-2. **`SALDO_TOTAL`** (4.584 contratos C; JK casi siempre 0 con saldo en el Excel; −$77,3 M).
-3. **Bonificaciones** (1.651 C ANT, 748 C ACT; JK de menos). Ej. 119895 (CEN4451 SERV-0007): JK
-   244,08, Excel 282,56.
-4. **Residuales de cancelación/devolución** (59/56 y 36/35 R): a consultar con Contabilidad (lista en
+1. **Caso 3, antes de la v6:** revisar con ejemplos los renglones que la simulación "todo" no resuelve
+   (206 ANT, 74 ACT) y las diferencias nuevas que generaría (63 ANT, 34 ACT). Consultas sobre
+   `TMP_ABONOS_MIG_DELTA` / `TMP_ABONOS_MIG_CUOTA` contra `TMP_CRUCE_IMP_HIST` (corrida 8), siempre
+   con `JOIN` por índice (nunca un agregado derivado en `JOIN`: superó los 30 min).
+2. **Caso 3, fuente sin truncado:** script `13-…` que rearme el cobrado por cuota dividiendo por
+   `10000.0` (el 09 truncó a 2 decimales; al reemplazar importes completos se acumula). Puede ser una
+   tabla nueva por cuota (`COD_CREDITO`, `CUOTA`, neto ≤ 2024 / 2025, sin repetir por `PAGO`) con
+   índice, armada desde `CUOTAS` → `MIG_CXC` → `MIG_CXCD` → cabecera, igual que el 09 (≈3 min, lo
+   corre el desarrollador en IBExpert). Para actualizar tablas derivadas, `MERGE`, no `UPDATE` con
+   subconsultas.
+3. **Caso 3, v6:** `14-tmp-proc-cobros-act-v6.sql` partiendo de la v5, leyendo los abonos migrados de
+   esa tabla por índice. Aplicar con ok, verificar `RDB$VALID_BLR` y BR2013 (ANT 6.412,93 / ACT
+   112,07), PVA1002 y crédito 114153. Regenerar corrida 9 y comparar con la 8 (task 4.5).
+   Ajuste para el change definitivo de `PROC_COBROS_ACT`: la misma regla necesita una fuente
+   permanente (índice en `MIG_CXCD (APLICA, APLICAID)` o tabla de abonos migrados).
+4. **Bonificaciones** (1.651 C ANT, 748 C ACT; JK de menos). Probable misma raíz: probar las `Nota
+   Credito` por año de `TMP_ABONOS_MIG_CUOTA` (`NC_LE24`, `NC_25`) contra `BONIFICACIONES_ANIO_*`.
+   Ej. 119895 (CEN4451 SERV-0007): JK 244,08, Excel 282,56.
+5. **`SALDO_TOTAL`** (4.584 contratos C; JK casi siempre 0 con saldo en el Excel; −$77,3 M).
+6. **Residuales de cancelación/devolución** (59/56 y 36/35 R): a consultar con Contabilidad (lista en
    "Causa 1").
-5. **19 filas `SIN_PAR`** y las diferencias de total/precio/IVA asociadas (MA11428, CEN7290, CEN6267).
-6. **Fuera de alcance, a reportar aparte:** ≈16.600 cuotas infladas en créditos que no están en el
-   reporte ($38,4 M en total en la base).
-7. **Antes de `99-tmp-drop.sql`:** exportar `TMP_CUOTAS_INFLADAS` (respaldo del rollback de la
-   corrección 01).
+7. **19 filas `SIN_PAR`** y las diferencias de total/precio/IVA asociadas (MA11428, CEN7290, CEN6267).
+8. **Fuera de alcance, a reportar aparte:** ≈16.600 cuotas infladas en créditos que no están en el
+   reporte ($38,4 M en total en la base); y las variantes 3a/3b del caso 3 afectan cualquier reporte
+   de cobranza de JK sobre ventas migradas, no solo el ISR.
+9. **Antes de `99-tmp-drop.sql`:** exportar `TMP_CUOTAS_INFLADAS` (respaldo del rollback de la
+   corrección 01) y sumar al script los `DROP` de las tablas de los scripts 09–12 (y la del 13). Eso
+   cambia la cantidad de sentencias de la task 5.2.
 
 **Cómo se trabajó (para mantener el criterio):** consultas de solo lectura con `firebird-clientes`
-(`base: "tepic-prod"`); toda escritura con ok explícito sobre el script mostrado, una sentencia por
-`execute-query` con `change: "apt-isr-intelsis-cruce-importes"`; el filtro `validateSql` rechaza
-`UNION`; las consultas pesadas sobre `CUOTAS` completas se materializan en una tabla `TMP_` en vez de
-lanzarlas de una (una superó el tiempo límite del MCP).
-- **Corrimiento entre años:** pendiente (caso 3, BR2013 / crédito 114951).
+(`base: "tepic-prod"`). Toda escritura, con un script en `sql-prod/` mostrado antes: los cortos los
+aplica el agente con ok, una sentencia por `execute-query` con
+`change: "apt-isr-intelsis-cruce-importes"`; los pesados (los que leen `CUOTAS`/`MIG_CXCD` enteras)
+los corre el desarrollador en IBExpert y pasa filas y tiempo. El filtro `validateSql` rechaza
+`UNION`. Nada de consultas largas por MCP: materializar en `TMP_` con índice y cruzar por índice.
+
+**Prompt para retomar:**
+
+```
+/jkmate-apply apt-isr-intelsis-cruce-importes
+Retomamos el ciclo de análisis de importes (task 4.x). Antes de nada leé la sección
+"Causa 3" y "Estado para retomar" de docs/explorations/isr-intelsis-cruce-importes-diferencias.md.
+Caso 3 ya está decidido: opción A (v6 de TMP_PROC_COBROS_ACT con los abonos migrados tomados de
+Intelisis, neto de Nota Crédito, por año del movimiento). Seguí con los pendientes 1 a 3: revisar
+los renglones que la simulación no resuelve y las diferencias nuevas, armar el script 13 sin
+truncado y la v6. La última corrida es la 8 (TMP_PROC_COBROS_ACT v5, tolerancia 1). Los scripts
+pesados los corro yo en IBExpert.
+```
