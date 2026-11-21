@@ -128,8 +128,14 @@ objetos de este change no escriben en tablas que no tengan prefijo `TMP_`.
 
 ### Requirement: Limpieza al terminar
 Cuando `TMP_CRUCE_ISR(1)` no devuelva filas (o el desarrollador dé por cerrado el trabajo), todos los
-objetos `TMP_` de este change SHALL eliminarse de tepic-prod.
+objetos `TMP_` de este change SHALL eliminarse de tepic-prod, o transferirse a otro change que los
+reutilice. Si se transfieren, este change SHALL registrar el inventario de lo que queda en tepic-prod,
+y el change que los recibe SHALL hacerse cargo del `DROP` final.
 
 #### Scenario: Cierre sin diferencias
 - **WHEN** `TMP_CRUCE_ISR(1)` devuelve 0 filas y el desarrollador confirma el `DROP`
 - **THEN** tepic-prod no tiene `TMP_ISR_INTELSIS`, `TMP_COBROS_ACT_RES`, `TMP_CRUCE_ISR_CORRIDAS`, `TMP_CRUCE_ISR_HIST`, `TMP_CRUCE_ISR`, `TMP_REGENERAR_COBROS_ACT` ni, si se creó, `TMP_PROC_COBROS_ACT`
+
+#### Scenario: Transferencia a otro change
+- **WHEN** el ciclo cerró y los objetos `TMP_` se van a reutilizar en otro change
+- **THEN** el documento de diferencias lista los objetos que quedan en tepic-prod y el change que los recibe, y ese change tiene una task con `99-tmp-drop.sql` para eliminarlos

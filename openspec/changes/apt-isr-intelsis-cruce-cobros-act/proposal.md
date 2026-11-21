@@ -11,7 +11,8 @@ queden diferencias. Estrategia acordada en `docs/explorations/isr-intelsis-cruce
 
 ## What Changes
 
-- Se crean en **tepic-prod** objetos descartables con prefijo `TMP_`, que se eliminan al terminar:
+- Se crean en **tepic-prod** objetos descartables con prefijo `TMP_`. Al cerrar el cruce de cantidades no
+  se eliminan: pasan al change de comparación de importes (`apt-isr-intelsis-cruce-importes`), que hace el `DROP` final:
   - `TMP_ISR_INTELSIS`: las 40 columnas del Excel tal cual, más la fila de origen y el puente
     resuelto a `MIG_CONTRATO` (carga única).
   - `TMP_COBROS_ACT_RES`: las 55 columnas de salida de `PROC_COBROS_ACT`, regenerable.
@@ -23,12 +24,14 @@ queden diferencias. Estrategia acordada en `docs/explorations/isr-intelsis-cruce
     `SOLO_PROD`. Expone todos los datos de diagnóstico (Excel, `MIG_CONTRATO`, `MIG_VENTA`,
     `PROPUESTA`, `CONTRATOS`, crédito y resultado del SP) y marcas de motivo calculadas sobre los
     datos vivos de producción.
+  - `TMP_PROC_COBROS_ACT` (agregado durante el ciclo, design D2b): copia de `PROC_COBROS_ACT` con los
+    arreglos validados, que usa la regeneración.
 - Se agrega un cargador (Python) que transforma el `.xlsx` en lotes de `INSERT` para
   `TMP_ISR_INTELSIS`. Los lotes se generan en `workspace/ISR/carga/` (gitignorado, contiene datos
   personales de clientes).
 - Se establece el ciclo iterativo: regenerar → cruzar → el agente analiza las causas → el
   desarrollador corrige datos en producción o el SP → regenerar, hasta que `TMP_CRUCE_ISR` no
-  devuelva diferencias. Al final, `DROP` de todos los `TMP_`.
+  devuelva diferencias. Al cerrar, los `TMP_` se transfieren a `apt-isr-intelsis-cruce-importes` (design D10).
 - **Fuera de alcance**: el cruce por renglón (artículo/CFDI), la corrección en sí (cada causa
   encontrada se trata aparte, y si modifica `PROC_COBROS_ACT` va por DESARROLLO + `db-scripts/`), y
   definir si la ventana 2021–2025 se mide por la fecha del Financiamiento (pregunta abierta del
@@ -53,8 +56,9 @@ Ninguna.
 - **Tools MCP para el cambio estructural**: ninguna tool `jk3-*` de estructura. Todo pasa por
   `firebird-clientes` con `base: "tepic-prod"`: `execute-query` para el DDL de los `TMP_`, la carga,
   la regeneración y las consultas de análisis.
-- **Cambios de BD**: solo en **tepic-prod** y solo objetos `TMP_` nuevos (4 tablas, 2 procedures),
-  sin ninguna escritura sobre tablas reales. El SQL va en
+- **Cambios de BD**: solo en **tepic-prod**: objetos `TMP_` nuevos (4 tablas y 3 procedures, contando
+  la copia `TMP_PROC_COBROS_ACT`) y tres correcciones de datos sobre tablas reales (`CONTRATOS`,
+  `CREDITOS`, `MIG_CONTRATO`; `sql-prod/correcciones/01` a `03`, cada una con su rollback y su ok). El SQL va en
   `openspec/changes/apt-isr-intelsis-cruce-cobros-act/sql-prod/`, fuera de `db-scripts/`, porque
   esos scripts nunca se aplican en bases de cliente. Cada escritura en tepic-prod requiere el ok
   explícito del desarrollador. No hay cambios en DESARROLLO ni migraciones al repositorio central.

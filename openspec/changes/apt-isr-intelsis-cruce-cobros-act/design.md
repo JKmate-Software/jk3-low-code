@@ -67,7 +67,7 @@ correcciones que el desarrollador va haciendo en producción.
 | `02-tmp-cruce-isr.sql` | SP `TMP_CRUCE_ISR` | 2 |
 | `03-tmp-regenerar-cobros-act.sql` | SP `TMP_REGENERAR_COBROS_ACT` (usa `TMP_CRUCE_ISR`) | 3 |
 | `04-resolver-puente-mig.sql` | `UPDATE` de `MIG_ID`/`MIG_CANT_COINCIDENTES` | después de la carga |
-| `99-tmp-drop.sql` | `DROP` de todo, en orden inverso | al cerrar |
+| `99-tmp-drop.sql` | `DROP` de todo, en orden inverso | lo ejecuta `apt-isr-intelsis-cruce-importes` (D10) |
 | `correcciones/NN-<slug>.sql` y `NN-<slug>-rollback.sql` | Cada corrección de datos en producción y el estado previo de las filas que toca, extraído con `SELECT` antes de corregir | durante el ciclo |
 
 Las correcciones se versionan porque cambian datos reales de producción y dejan trazabilidad. Se
@@ -80,6 +80,7 @@ seguir iterando, se crea en tepic-prod una copia `TMP_PROC_COBROS_ACT` con el ar
 en `sql-prod/05-tmp-proc-cobros-act.sql`, con ok. `TMP_REGENERAR_COBROS_ACT` se apunta a esa copia
 con `CREATE OR ALTER`, también con ok, y se registra en `OBSERVACIONES`. El arreglo definitivo va en
 un change aparte: DESARROLLO + `db-scripts/` + migración. La copia se borra en `99-tmp-drop.sql`.
+Versiones aplicadas: `05` (v1), `06` (v2) y `07` (v3, vigente).
 
 ### D3. Carga del Excel
 
@@ -97,11 +98,11 @@ Los importes se guardan como `DOUBLE PRECISION`, igual que las salidas del SP: e
 decimales en algunas columnas, y un `DECIMAL(18,3)` los redondearía. Los textos se dimensionan con
 margen sobre el máximo medido (por ejemplo, contrato de 28 caracteres → `VARCHAR(50)`).
 
-Toda la carga se autoriza con **un solo ok** sobre el grupo de archivos, mostrando la cantidad y un
-archivo de muestra. El agente ejecuta cada archivo con `execute-query` y para en el primer error.
-`TMP_ISR_INTELSIS` tiene PK en `NRO_FILA`, así que reintentar un lote ya cargado falla en vez de
-duplicar filas. Si el filtro rechaza `EXECUTE BLOCK`, el desarrollador carga los archivos a mano;
-no se reescriben para esquivar el filtro.
+Los lotes suman ~25 MB de SQL (~240 KB cada uno): no se pueden enviar por `execute-query` desde el
+agente. El cargador también genera `carga-todo.sql` (los 107 bloques con `SET TERM` y un `COMMIT`
+por lote) y **el desarrollador lo corre a mano** en tepic-prod con isql o IBExpert, conectado con
+charset UTF8. `TMP_ISR_INTELSIS` tiene PK en `NRO_FILA`, así que reintentar un lote ya cargado
+falla en vez de duplicar filas. Con la carga confirmada, el agente corre `04` con ok.
 
 ### D4. Puente a la migración, resuelto una vez
 
@@ -193,10 +194,25 @@ la de `CONTRATOS.FECHA` y la del Financiamiento.
 | Carga del Excel + `04` | Un ok sobre el grupo (D3) |
 | Cada `EXECUTE PROCEDURE TMP_REGENERAR_COBROS_ACT` | Ok por corrida, salvo una autorización explícita y vigente del desarrollador limitada a esa operación |
 | Corrección de datos en producción | Ok sobre cada sentencia o script mostrado, siempre aparte |
-| `99-tmp-drop.sql` | Ok propio al cerrar |
+| `99-tmp-drop.sql` | Ok propio, en `apt-isr-intelsis-cruce-importes` |
 | `SELECT` de análisis | No requiere |
 
 Si el filtro rechaza una sentencia con `SECURITY_ERROR`, la corre el desarrollador a mano sin cambios.
+
+### D10. Transferencia al change de importes
+
+El cruce de cantidades cerró en la corrida 4 sin diferencias. El paso siguiente, comparar importes,
+necesita el Excel cargado, el resultado regenerado y la copia corregida del SP, así que los `TMP_` no se
+borran al cerrar este change: pasan a `apt-isr-intelsis-cruce-importes`.
+
+- Este change registra en el documento de diferencias el inventario de objetos que quedan en
+  tepic-prod (4 tablas y 3 procedures) y sus filas.
+- `apt-isr-intelsis-cruce-importes` los toma como base, agrega lo suyo y lleva la task de `DROP` con una copia de
+  `99-tmp-drop.sql` que incluye sus propios objetos.
+- La copia de `99-tmp-drop.sql` de este change queda como referencia.
+
+*Alternativa descartada:* hacer el `DROP` y recrear todo en el change nuevo. Obliga a volver a cargar
+los lotes del Excel (unos 25 MB, a mano) y a repetir la regeneración, sin ningún beneficio.
 
 ## Risks / Trade-offs
 
@@ -209,9 +225,10 @@ Si el filtro rechaza una sentencia con `SECURITY_ERROR`, la corre el desarrollad
   desarrollador a mano. Si bloquea la regeneración, cada iteración depende de él: se avisa apenas
   ocurra.
 - [tepic-prod no está protegida como solo lectura en el registro] → Ningún objeto del change escribe
-  fuera de `TMP_`, y cada escritura lleva su ok.
+  fuera de `TMP_`, y cada escritura lleva su ok. Las únicas escrituras sobre tablas reales fueron las
+  correcciones de datos 01 a 03 (`sql-prod/correcciones/`), cada una con su rollback y su ok.
 - [Datos personales del Excel en producción] → Son datos del propio cliente y quedan en su base. Se
-  borran con `99-tmp-drop.sql`. Los lotes locales no se versionan.
+  borran con `99-tmp-drop.sql`, al cerrar `apt-isr-intelsis-cruce-importes`. Los lotes locales no se versionan.
 - [Las marcas son heurísticas] → Orientan el análisis. El agente confirma cada causa con consultas
   puntuales antes de proponer una corrección.
 - [Una corrección cambia la firma de `PROC_COBROS_ACT`] → Task condicional para alterar
@@ -223,8 +240,9 @@ Si el filtro rechaza una sentencia con `SECURITY_ERROR`, la corre el desarrollad
 2. Generar los lotes, cargarlos y correr `04`, con el ok del grupo de carga.
 3. Primera regeneración (`NRO_CORRIDA` 1) y verificación de conteos.
 4. Ciclo de análisis, corrección y regeneración hasta que `TMP_CRUCE_ISR(1)` devuelva 0 filas.
-5. `99-tmp-drop.sql`. También es el rollback en cualquier momento: no hay estado previo que
-   restaurar, porque los objetos son nuevos.
+5. Transferir los `TMP_` a `apt-isr-intelsis-cruce-importes` (D10), que ejecuta `99-tmp-drop.sql` al terminar. Ese script
+   también es el rollback en cualquier momento: no hay estado previo que restaurar, porque los objetos
+   son nuevos.
 
 ## Open Questions
 
