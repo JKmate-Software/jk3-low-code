@@ -38,7 +38,7 @@ con `METODO` = 'SIN_PAR'.
 
 ### Requirement: Cruce de importes por contrato y por renglón
 `TMP_CRUCE_IMPORTES(P_NIVEL, P_TOLERANCIA)` SHALL devolver una fila por cada una de las 16 columnas de
-importe que difiere en más de `P_TOLERANCIA` (en valor absoluto, NULL como 0; tolerancia NULL = 0,01),
+importe cuya diferencia en valor absoluto es `P_TOLERANCIA` o más (NULL como 0; tolerancia NULL = 1, es decir, una diferencia menor a $1 se descarta),
 con `DIFERENCIA` = `VALOR_JK` - `VALOR_EXCEL`. Las 16 columnas son `PRECIO_DE_VENTA_SIN_IVA`, `IVA`,
 `TOTAL_DEL_PRODUCTO`, `SALDO_TOTAL`, los 6 `ABONOS_*`/`IVA_*`, las 2 `BONIFICACIONES_*`, las 2
 `DEVOLUCIONCONTRATO*` y las 2 `IMPORTECANCELACION*`. Con `P_NIVEL` 'C' compara las sumas de cada contrato

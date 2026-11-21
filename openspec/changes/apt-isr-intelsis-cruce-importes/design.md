@@ -95,8 +95,11 @@ tienen pareja con familia y total. Si un caso queda mal emparejado, el análisis
     `IMPORTECANCELACIONIVA`.
 - NULL cuenta como 0: el Excel deja `SALDO_TOTAL` vacío en contratos sin saldo.
 - `DIFERENCIA` = JK − Excel: positivo quiere decir que JakeMate tiene de más.
-- La tolerancia es un parámetro (`P_TOLERANCIA`, por defecto 0,01) y queda registrada en cada corrida.
-  El Excel trae 4 decimales y JK redondea distinto, por ejemplo 12.284,4828 contra 12.284,483.
+- La tolerancia es un parámetro (`P_TOLERANCIA`) y queda registrada en cada corrida. Una celda es
+  distinta si `ABS(DIFERENCIA) >= P_TOLERANCIA`. El valor por defecto es **1**: una diferencia menor
+  a $1 se descarta (decisión del desarrollador, 2026-11-20, después de la corrida 6). Las corridas 5
+  y 6 se hicieron con 0,01 y `>`. El Excel trae 4 decimales y JK redondea a 2 (12.284,4828 contra
+  12.284,483; descuentos de cuota de 383,4161 contra 383,35).
 - Los importes se guardan como `DOUBLE PRECISION`, igual que la firma de `PROC_COBROS_ACT`. La
   convención pide `DECIMAL(18,3)` para montos, pero este change replica la salida del SP para comparar
   sin convertir.

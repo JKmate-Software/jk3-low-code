@@ -2,9 +2,10 @@
   Change: apt-isr-intelsis-cruce-importes
   Base destino: tepic-prod (firebird-clientes, base: "tepic-prod"). NO es un script de db-scripts/:
   no se aplica en DESARROLLO. Requiere ok explicito del desarrollador (grupo DDL: 01 a 04).
-  Contenido: TMP_REGENERAR_COBROS_ACT v2 (heredado, design D5). Agrega P_TOLERANCIA (NULL = 0,01),
+  Contenido: TMP_REGENERAR_COBROS_ACT v2 (heredado, design D5). Agrega P_TOLERANCIA (NULL = 1; antes
+  0,01, cambiado por decision del desarrollador 2026-11-20: una diferencia menor a $1 se descarta),
   el emparejamiento y la foto del cruce de importes; el cruce de cantidades sigue igual.
-  Uso: EXECUTE PROCEDURE TMP_REGENERAR_COBROS_ACT('2025-12-31', '2024-12-31', '<observaciones>', 0.01);
+  Uso: EXECUTE PROCEDURE TMP_REGENERAR_COBROS_ACT('2025-12-31', '2024-12-31', '<observaciones>', 1);
   Inverso: reaplicar la sentencia 2 de
     openspec/changes/apt-isr-intelsis-cruce-cobros-act/sql-prod/05-tmp-proc-cobros-act.sql
   Ejecucion por MCP: una sentencia por llamada a execute-query, en este orden; los procedures se
@@ -47,7 +48,7 @@ AS
   DECLARE VARIABLE V_PROPUESTAS_RES INTEGER;
 BEGIN
   IF (:P_TOLERANCIA IS NULL) THEN
-    P_TOLERANCIA = 0.01;
+    P_TOLERANCIA = 1;
 
   SELECT COALESCE(MAX(C.NRO_CORRIDA), 0) + 1
   FROM TMP_CRUCE_ISR_CORRIDAS C
