@@ -1,8 +1,5 @@
--- Change: apt-tarea-6892-cambio-art-contabilizado-mantiene-cc | Task: 2.2
--- Modifica PRV_CALC_DIV_RENGLON_PROV (misma firma y salidas): pasa P_ES_CAMBIO_ART a
--- PRV_VAL_RENG_ORIG_DIV_PROV, 1 si P_MIN_DESTINOS = 1 (cambio de artículo) y 0 si no (división).
--- Único cambio funcional: la llamada a la validación (paso 1-2). Ver design.md Decisión 1.
--- Requiere: 01. Respaldo: rollback/02-prv-calc-div-renglon-prov-es-cambio-rollback.sql
+-- Rollback de 02: versión vigente de PRV_CALC_DIV_RENGLON_PROV en DESARROLLO (extract_ddl, 2026-11-20).
+-- Llama a PRV_VAL_RENG_ORIG_DIV_PROV con 2 parámetros: restaurarlo junto con 04 y antes que 01.
 
 SET TERM ^ ;
 
@@ -50,9 +47,8 @@ AS
     es exento ni no gravado por su CONDICION_IMPUESTO_VENTA), se rechaza la división.
   Parámetros: P_MIN_DESTINOS = cantidad mínima de destinos (2 para la división, 1 para el cambio
     de artículo, tarea JKmate 6886). Obligatorio (sin DEFAULT): todos los llamadores lo pasan.
-    P_MIN_DESTINOS = 1 identifica el cambio de artículo ante PRV_VAL_RENG_ORIG_DIV_PROV.
-  Ultima modificación: 2026-11-20 - pasa P_ES_CAMBIO_ART a PRV_VAL_RENG_ORIG_DIV_PROV (tarea 6892,
-    ajuste)
+  Ultima modificación: 2026-11-20 - centro de costo efectivo, misma cuenta solo si el comprobante
+    está contabilizado y P_MIN_DESTINOS sin DEFAULT (tarea 6892)
 */
 DECLARE VARIABLE V_ERROR             VARCHAR(500);
 DECLARE VARIABLE V_COD_PROVEEDOR     INTEGER;
@@ -83,10 +79,9 @@ DECLARE VARIABLE V_CALC_ALICUOTA     INTEGER;
 BEGIN
   MENSAJE_ERROR = NULL;
 
-  /* 1-2. Renglón original y dependencias (P_MIN_DESTINOS = 1: cambio de artículo) */
+  /* 1-2. Renglón original y dependencias */
   SELECT FIRST 1 V.MENSAJE_ERROR
-  FROM PRV_VAL_RENG_ORIG_DIV_PROV(:P_COD_COMPROBANTE_PROVEEDOR, :P_ORDEN,
-                                  IIF(:P_MIN_DESTINOS = 1, 1, 0)) V
+  FROM PRV_VAL_RENG_ORIG_DIV_PROV(:P_COD_COMPROBANTE_PROVEEDOR, :P_ORDEN) V
   INTO :V_ERROR;
   IF (V_ERROR IS NOT NULL) THEN
   BEGIN

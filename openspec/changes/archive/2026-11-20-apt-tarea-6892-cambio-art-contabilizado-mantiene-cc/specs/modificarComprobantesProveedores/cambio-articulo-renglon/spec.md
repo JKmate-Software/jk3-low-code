@@ -43,15 +43,19 @@ Al elegir el artículo nuevo en `selCambioArticulo`, el formulario SHALL llamar 
 - **THEN** se muestra un `BSAlert` indicando que el artículo nuevo debe ser distinto del original y `GRILLA_CAMBIO_ARTICULO` queda vacía
 
 ### Requirement: Validaciones del artículo nuevo
-`PROC_SET_CAMBIO_ART_RENG_PROV` y `PROC_UPD_CAMBIO_ART_RENG_PROV` MUST rechazar el cambio, con `RESULTADO` 0 y un `MENSAJE_ERROR` que nombra el artículo, cuando: el artículo no existe; el comprobante está contabilizado (alguna fila de `ASIENTOS_MODULOS` con `COD_ASIENTO_CONTABLE` no nulo) y el artículo nuevo tiene otra `COD_CUENTA_COMPRA`; el comprobante está contabilizado, el original tiene base gravable y el artículo nuevo tiene otro tratamiento impositivo para el proveedor a la fecha del comprobante (otra alícuota de IVA, otro impuesto, o distinta condición de exento o no gravado); el original tiene base gravable y el artículo nuevo no tiene alícuota de compra para el proveedor ni es exento o no gravado.
+`PROC_SET_CAMBIO_ART_RENG_PROV` y `PROC_UPD_CAMBIO_ART_RENG_PROV` MUST rechazar el cambio, con `RESULTADO` 0 y un `MENSAJE_ERROR` que nombra el artículo, cuando: el artículo no existe; el comprobante está contabilizado (alguna fila de `ASIENTOS_MODULOS` con `COD_ASIENTO_CONTABLE` no nulo) y el artículo nuevo tiene otra `COD_CUENTA_COMPRA`; el comprobante está contabilizado, el original tiene base gravable y el artículo nuevo, con su alícuota para el proveedor a la fecha del comprobante, no da sobre esa base el mismo `IVA` e `IMPUESTO` grabados en el renglón original (diferencia mayor a 0,01) o la da como exenta o no gravada; el original tiene base gravable y el artículo nuevo no tiene alícuota de compra para el proveedor ni es exento o no gravado.
 
 #### Scenario: Comprobante con asiento y cuenta distinta
 - **WHEN** el comprobante tiene asiento contabilizado (`ASIENTOS_MODULOS` con `COD_ASIENTO_CONTABLE` no nulo) y el usuario elige un artículo con otra `COD_CUENTA_COMPRA`
 - **THEN** se muestra el mensaje que nombra el artículo y la cuenta distinta, y no se aplica ningún cambio
 
 #### Scenario: Contabilizado y otra alícuota
-- **WHEN** el comprobante está contabilizado, el original tiene base gravable y el usuario elige un artículo con la misma `COD_CUENTA_COMPRA` pero otra alícuota de IVA para el proveedor
+- **WHEN** el comprobante está contabilizado, el original tiene base gravable y el usuario elige un artículo con la misma `COD_CUENTA_COMPRA` cuya alícuota para el proveedor no da el `IVA` grabado en el renglón (o lo da como exento o no gravado)
 - **THEN** se muestra un mensaje que nombra el artículo nuevo y el original e indica que no tienen la misma alícuota, `GRILLA_CAMBIO_ARTICULO` queda vacía y no se aplica ningún cambio
+
+#### Scenario: Configuración del original distinta de lo grabado
+- **WHEN** el comprobante está contabilizado, el artículo original hoy está configurado como exento pero su renglón tiene `IVA` grabado, y el usuario elige un artículo de la misma cuenta cuya alícuota da ese `IVA` sobre la base gravable del renglón
+- **THEN** la previsualización se muestra con los importes del original
 
 #### Scenario: Contabilizado sin base gravable
 - **WHEN** el comprobante está contabilizado, el renglón original es todo no gravado, exento o percepción, y el usuario elige un artículo con la misma `COD_CUENTA_COMPRA`

@@ -1,9 +1,11 @@
--- Change: apt-tarea-6892-cambio-art-contabilizado-mantiene-cc | Task: 2.3
--- Modifica PRV_CALC_CAMBIO_ART_PROV (misma firma y salidas): si el comprobante está contabilizado,
--- exige que el artículo nuevo tenga el mismo tratamiento impositivo que el original (mismas
--- alícuotas y mismos IVA/IMPUESTO/EXENTO/NO_GRAVADO sobre la base gravable del original) y devuelve
--- los importes del renglón original en lugar de los recalculados. Ver design.md Decisión 2.
--- Requiere: 02. Respaldo: rollback/03-prv-calc-cambio-art-prov-contab-alicuota-rollback.sql
+-- Change: apt-tarea-6892-cambio-art-contabilizado-mantiene-cc | Task: 2.6 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-20
+-- Modifica PRV_CALC_CAMBIO_ART_PROV (misma firma y salidas), sobre la versión del script 03: en un
+-- contabilizado, la misma alícuota se compara contra los impuestos GRABADOS en el renglón original,
+-- no contra la configuración actual del artículo original (que puede no coincidir con lo grabado:
+-- caso 7327, EDIF-1056 configurado Exento con IVA grabado). Sobre la base gravable del renglón,
+-- JKMT_TOTAL_IMP_ART_PROV_INV del artículo nuevo tiene que dar IVA e IMPUESTO iguales a los grabados
+-- (tolerancia 0,01) y nada exento ni no gravado. Ver design.md Decisión 2.
+-- Respaldo: rollback/06-prv-calc-cambio-art-prov-alicuota-renglon-rollback.sql (versión del 03).
 
 SET TERM ^ ;
 
@@ -34,9 +36,10 @@ AS
   Descripción: valida y calcula el cambio de artículo de un renglón de un comprobante de proveedor
     (tarea JKmate 6886) con el único destino cargado en SEMI_DET_DIV_RENGLONES_PROV. Reusa el
     cálculo de la división (PRV_CALC_DIV_RENGLON_PROV con P_MIN_DESTINOS = 1) y agrega la cantidad
-    del original y el precio unitario. Si el comprobante está contabilizado, exige el mismo
-    tratamiento impositivo que el original y devuelve los importes del original, para que el
-    renglón siga cuadrando con el asiento contable (tarea 6892, ajuste). No escribe nada.
+    del original y el precio unitario. Si el comprobante está contabilizado, exige que el artículo
+    nuevo dé los mismos impuestos que tiene grabados el renglón original y devuelve los importes del
+    original, para que el renglón siga cuadrando con el asiento contable (tarea 6892, ajuste).
+    No escribe nada.
   Precondiciones: el lote del renglón tiene el destino cargado por PROC_SET_CAMBIO_ART_RENG_PROV.
   Postcondiciones: con error, una sola fila con MENSAJE_ERROR y el resto en NULL. Si no, una fila
     con MENSAJE_ERROR NULL, TOTAL igual al del original, CANTIDAD la del original y el centro de
@@ -44,14 +47,15 @@ AS
     No contabilizado: IMPORTE = ROUND((NETO + NO_GRAVADO + EXENTO) / CANTIDAD, 3) con los importes
     recalculados. Contabilizado: IMPORTE, NETO, IVA, IMPUESTO, NO_GRAVADO, EXENTO y percepciones
     iguales a los del renglón original.
-  Mismo tratamiento impositivo: sobre la base gravable del original (TOTAL - NO_GRAVADO - EXENTO -
-    percepciones), JKMT_TOTAL_IMP_ART_PROV_INV devuelve para ambos artículos las mismas filas
-    (COD_TIPO_ALICUOTA, COD_ALICUOTA) y las mismas sumas de IVA, IMPUESTO, EXENTO y NO_GRAVADO.
-    Sin base gravable no se compara.
+  Misma alícuota (contabilizado): sobre la base gravable del renglón original (TOTAL - NO_GRAVADO -
+    EXENTO - percepciones), JKMT_TOTAL_IMP_ART_PROV_INV del artículo nuevo devuelve IVA e IMPUESTO
+    iguales a los grabados en el renglón (diferencia de hasta 0,01 por redondeo) y nada exento ni no
+    gravado. Se compara contra lo grabado, no contra la configuración actual del artículo original,
+    que puede haber cambiado. Sin base gravable no se compara.
   Nota: no usa una excepción EX_ porque Firebird 3 no permite leer el texto de una excepción
     atrapada, y los públicos necesitan devolverlo en MENSAJE_ERROR (mismo criterio que la 6854).
-  Ultima modificación: 2026-11-20 - contabilizado: misma alícuota e importes del original (tarea
-    6892, ajuste)
+  Ultima modificación: 2026-11-20 - contabilizado: misma alícuota contra los impuestos grabados en
+    el renglón (tarea 6892, ajuste)
 */
 DECLARE VARIABLE V_CANT_DEST      INTEGER;
 DECLARE VARIABLE V_ART_ORIG       VARCHAR(50);
@@ -70,11 +74,6 @@ DECLARE VARIABLE V_O_EXENTO       NUMERIC(18,3);
 DECLARE VARIABLE V_O_PERC_IVA     NUMERIC(18,3);
 DECLARE VARIABLE V_O_PERC_IMP     NUMERIC(18,3);
 DECLARE VARIABLE V_BASE_ORIG      NUMERIC(18,3);
-DECLARE VARIABLE V_DIF_ALIC       INTEGER;
-DECLARE VARIABLE V_O_S_IVA        NUMERIC(18,2);
-DECLARE VARIABLE V_O_S_IMP        NUMERIC(18,2);
-DECLARE VARIABLE V_O_S_EXENTO     NUMERIC(18,2);
-DECLARE VARIABLE V_O_S_NO_GRAV    NUMERIC(18,2);
 DECLARE VARIABLE V_N_S_IVA        NUMERIC(18,2);
 DECLARE VARIABLE V_N_S_IMP        NUMERIC(18,2);
 DECLARE VARIABLE V_N_S_EXENTO     NUMERIC(18,2);
@@ -95,13 +94,15 @@ BEGIN
     EXIT;
   END
 
-  SELECT D.COD_ARTICULO, D.CANTIDAD, D.IMPORTE, D.TOTAL, D.NETO, D.IVA, D.IMPUESTO,
+  SELECT D.COD_ARTICULO, D.CANTIDAD, D.IMPORTE, D.TOTAL, COALESCE(D.NETO, 0),
+         COALESCE(D.IVA, 0), COALESCE(D.IMPUESTO, 0),
          COALESCE(D.NO_GRAVADO, 0), COALESCE(D.EXENTO, 0),
          COALESCE(D.PERCEPCION_IVA, 0), COALESCE(D.PERCEPCION_IMPUESTO, 0)
   FROM DET_COMPROBANTES_PROVEEDORES D
   WHERE D.COD_COMPROBANTE_PROVEEDOR = :P_COD_COMPROBANTE_PROVEEDOR
     AND D.ORDEN = :P_ORDEN
-  INTO :V_ART_ORIG, :CANTIDAD, :V_O_IMPORTE, :V_O_TOTAL, :V_O_NETO, :V_O_IVA, :V_O_IMPUESTO,
+  INTO :V_ART_ORIG, :CANTIDAD, :V_O_IMPORTE, :V_O_TOTAL, :V_O_NETO,
+       :V_O_IVA, :V_O_IMPUESTO,
        :V_O_NO_GRAV, :V_O_EXENTO,
        :V_O_PERC_IVA, :V_O_PERC_IMP;
 
@@ -147,7 +148,9 @@ BEGIN
 
     IF (V_ES_CONTAB = 1) THEN
     BEGIN
-      /* Contabilizado: mismo tratamiento impositivo que el original sobre su base gravable */
+      /* Contabilizado: el artículo nuevo tiene que dar, sobre la base gravable del renglón, los
+         mismos impuestos que el renglón tiene grabados (no los de la configuración actual del
+         artículo original) */
       V_BASE_ORIG = V_O_TOTAL - V_O_NO_GRAV - V_O_EXENTO - V_O_PERC_IVA - V_O_PERC_IMP;
       IF (V_BASE_ORIG > 0) THEN
       BEGIN
@@ -156,43 +159,19 @@ BEGIN
         WHERE C.COD_COMPROBANTE_PROVEEDOR = :P_COD_COMPROBANTE_PROVEEDOR
         INTO :V_COD_PROVEEDOR, :V_FECHA;
 
-        SELECT COUNT(*)
-        FROM JKMT_TOTAL_IMP_ART_PROV_INV(:V_ART_ORIG, :V_BASE_ORIG, :V_COD_PROVEEDOR, :V_FECHA) O
-        WHERE NOT EXISTS (
-          SELECT 1
-          FROM JKMT_TOTAL_IMP_ART_PROV_INV(:V_ART_DEST, :V_BASE_ORIG, :V_COD_PROVEEDOR, :V_FECHA) N
-          WHERE N.COD_TIPO_ALICUOTA IS NOT DISTINCT FROM O.COD_TIPO_ALICUOTA
-            AND N.COD_ALICUOTA IS NOT DISTINCT FROM O.COD_ALICUOTA)
-        INTO :V_DIF_ALIC;
-
-        IF (V_DIF_ALIC = 0) THEN
-          SELECT COUNT(*)
-          FROM JKMT_TOTAL_IMP_ART_PROV_INV(:V_ART_DEST, :V_BASE_ORIG, :V_COD_PROVEEDOR, :V_FECHA) N
-          WHERE NOT EXISTS (
-            SELECT 1
-            FROM JKMT_TOTAL_IMP_ART_PROV_INV(:V_ART_ORIG, :V_BASE_ORIG, :V_COD_PROVEEDOR, :V_FECHA) O
-            WHERE O.COD_TIPO_ALICUOTA IS NOT DISTINCT FROM N.COD_TIPO_ALICUOTA
-              AND O.COD_ALICUOTA IS NOT DISTINCT FROM N.COD_ALICUOTA)
-          INTO :V_DIF_ALIC;
-
-        SELECT ROUND(COALESCE(SUM(O.IVA), 0), 2), ROUND(COALESCE(SUM(O.IMPUESTO), 0), 2),
-               ROUND(COALESCE(SUM(O.EXENTO), 0), 2), ROUND(COALESCE(SUM(O.NO_GRAVADO), 0), 2)
-        FROM JKMT_TOTAL_IMP_ART_PROV_INV(:V_ART_ORIG, :V_BASE_ORIG, :V_COD_PROVEEDOR, :V_FECHA) O
-        INTO :V_O_S_IVA, :V_O_S_IMP, :V_O_S_EXENTO, :V_O_S_NO_GRAV;
-
         SELECT ROUND(COALESCE(SUM(N.IVA), 0), 2), ROUND(COALESCE(SUM(N.IMPUESTO), 0), 2),
                ROUND(COALESCE(SUM(N.EXENTO), 0), 2), ROUND(COALESCE(SUM(N.NO_GRAVADO), 0), 2)
         FROM JKMT_TOTAL_IMP_ART_PROV_INV(:V_ART_DEST, :V_BASE_ORIG, :V_COD_PROVEEDOR, :V_FECHA) N
         INTO :V_N_S_IVA, :V_N_S_IMP, :V_N_S_EXENTO, :V_N_S_NO_GRAV;
 
-        IF (V_DIF_ALIC <> 0 OR V_O_S_IVA <> V_N_S_IVA OR V_O_S_IMP <> V_N_S_IMP
-            OR V_O_S_EXENTO <> V_N_S_EXENTO OR V_O_S_NO_GRAV <> V_N_S_NO_GRAV) THEN
+        IF (ABS(V_N_S_IVA - V_O_IVA) > 0.01 OR ABS(V_N_S_IMP - V_O_IMPUESTO) > 0.01
+            OR V_N_S_EXENTO <> 0 OR V_N_S_NO_GRAV <> 0) THEN
         BEGIN
           COD_ARTICULO = NULL; DETALLE = NULL; TOTAL = NULL; NETO = NULL; IVA = NULL; IMPUESTO = NULL;
           NO_GRAVADO = NULL; EXENTO = NULL; PERCEPCION_IVA = NULL; PERCEPCION_IMPUESTO = NULL;
           CANTIDAD = NULL; COD_CENTRO_COSTO = NULL; CENTRO_COSTO = NULL;
           MENSAJE_ERROR = 'El comprobante está contabilizado y el artículo ' || :V_ART_DEST ||
-                          ' no tiene la misma alícuota que el artículo ' || :V_ART_ORIG || '.';
+                          ' no tiene la misma alícuota que el renglón del artículo ' || :V_ART_ORIG || '.';
           SUSPEND;
           EXIT;
         END

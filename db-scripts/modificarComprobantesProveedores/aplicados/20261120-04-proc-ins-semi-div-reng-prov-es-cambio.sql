@@ -1,4 +1,4 @@
--- Change: apt-tarea-6892-cambio-art-contabilizado-mantiene-cc | Task: 2.4
+-- Change: apt-tarea-6892-cambio-art-contabilizado-mantiene-cc | Task: 2.4 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-20
 -- Modifica PROC_INS_SEMI_DIV_RENG_PROV: agrega P_ES_CAMBIO_ART (al final, obligatorio, sin DEFAULT;
 -- NULL = 0) y lo pasa a PRV_VAL_RENG_ORIG_DIV_PROV. Mismas salidas. Ver design.md Decisión 1.
 -- Después de aplicarlo, el webservice PROC_INS_SEMI_DIV_RENG_PROV deja de funcionar hasta que su

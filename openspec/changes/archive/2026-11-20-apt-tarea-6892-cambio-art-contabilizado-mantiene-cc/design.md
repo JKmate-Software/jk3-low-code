@@ -36,12 +36,12 @@ Alternativa descartada: un SP de apertura propio para el cambio de artículo. Du
 
 ### 2. Misma alícuota e importes del original en `PRV_CALC_CAMBIO_ART_PROV`
 Va en el privado del cambio (no en el de la división), después del cálculo de `PRV_CALC_DIV_RENGLON_PROV`, solo si `PRV_GET_CONTAB_COMP_PROV` = 1:
-1. Base gravable del original = `TOTAL - NO_GRAVADO - EXENTO - PERCEPCION_IVA - PERCEPCION_IMPUESTO`. Si es > 0, se llama a `JKMT_TOTAL_IMP_ART_PROV_INV` con esa base, el proveedor y la `FECHA` del comprobante, para el artículo original y para el nuevo. Mismo tratamiento = mismas filas `(COD_TIPO_ALICUOTA, COD_ALICUOTA)` en ambos sentidos (`NOT EXISTS` cruzado) y mismas sumas de `IVA`, `IMPUESTO`, `EXENTO` y `NO_GRAVADO`. Si no, `MENSAJE_ERROR` = "El comprobante está contabilizado y el artículo X no tiene la misma alícuota que el artículo Y." y el resto de las salidas en NULL.
-2. Con el mismo tratamiento (o sin base gravable), las salidas de importes (`NETO`, `IVA`, `IMPUESTO`, `NO_GRAVADO`, `EXENTO`, percepciones, `IMPORTE`) se reemplazan por las del renglón original. `TOTAL` ya coincide.
+1. Base gravable del original = `TOTAL - NO_GRAVADO - EXENTO - PERCEPCION_IVA - PERCEPCION_IMPUESTO`. Si es > 0, se llama a `JKMT_TOTAL_IMP_ART_PROV_INV` con esa base, el proveedor y la `FECHA` del comprobante, para el artículo nuevo. Misma alícuota = `IVA` e `IMPUESTO` iguales a los **grabados en el renglón original** (diferencia de hasta 0,01 por redondeo) y `EXENTO`/`NO_GRAVADO` en 0. Si no, `MENSAJE_ERROR` = "El comprobante está contabilizado y el artículo X no tiene la misma alícuota que el renglón del artículo Y." y el resto de las salidas en NULL.
+2. Con la misma alícuota (o sin base gravable), las salidas de importes (`NETO`, `IVA`, `IMPUESTO`, `NO_GRAVADO`, `EXENTO`, percepciones, `IMPORTE`) se reemplazan por las del renglón original. `TOTAL` ya coincide.
 
 Así la previsualización (`PROC_SET_CAMBIO_ART_RENG_PROV`) y la grabación (`PROC_UPD_CAMBIO_ART_RENG_PROV`) usan la misma regla sin tocarse. La misma cuenta ya la exige el paso 5 de `PRV_CALC_DIV_RENGLON_PROV`.
 
-Alternativa descartada: comparar solo los importes recalculados contra los guardados. Un redondeo distinto en la carga original daría falsos rechazos.
+Alternativa descartada (aplicada primero en el script 03 y reemplazada por el 06, 2026-11-20): comparar contra la configuración actual del artículo original (mismas filas `(COD_TIPO_ALICUOTA, COD_ALICUOTA)` de `JKMT_TOTAL_IMP_ART_PROV_INV` para ambos artículos). Falla cuando la configuración del original no coincide con lo grabado, que suele ser el motivo del cambio: en el caso real (7327), `EDIF-1056` está configurado Exento pero el renglón tiene IVA 38,90 grabado (32 de sus 34 renglones en DESARROLLO tienen IVA), y se rechazaba cualquier artículo de la cuenta 4994. La tolerancia de 0,01 evita los falsos rechazos por redondeo de la carga original.
 
 ### 3. Traslado de condicionales en `PROC_UPD_CAMBIO_ART_RENG_PROV`
 Si `ES_CONTABILIZADO` = 1, después del `INSERT` del renglón nuevo y antes del `DELETE` del original:

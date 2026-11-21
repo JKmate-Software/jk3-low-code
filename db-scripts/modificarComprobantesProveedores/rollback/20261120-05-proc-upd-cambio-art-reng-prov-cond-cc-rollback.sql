@@ -1,9 +1,4 @@
--- Change: apt-tarea-6892-cambio-art-contabilizado-mantiene-cc | Task: 2.5
--- Modifica PROC_UPD_CAMBIO_ART_RENG_PROV (misma firma): si el comprobante está contabilizado, pasa las
--- filas de DET_COMPRO_PROV_COND_CC del renglón original al renglón nuevo (UPDATE de ORDEN) antes de
--- borrar el original, así la FK en cascada no las borra. Los importes ya llegan del original desde
--- PRV_CALC_CAMBIO_ART_PROV (03). Ver design.md Decisión 3.
--- Requiere: 03. Respaldo: rollback/05-proc-upd-cambio-art-reng-prov-cond-cc-rollback.sql
+-- Rollback de 05: versión vigente de PROC_UPD_CAMBIO_ART_RENG_PROV en DESARROLLO (extract_ddl, 2026-11-20).
 
 SET TERM ^ ;
 
@@ -23,15 +18,12 @@ AS
     JKmate 6886). Valida y calcula con PRV_CALC_CAMBIO_ART_PROV, inserta el renglón nuevo al final
     (ORDEN = MAX + 1) con la cantidad del original y el centro de costo efectivo, y borra el
     original. Si el comprobante no está contabilizado, borra su asiento de módulo sin regenerarlo
-    (tarea 6892). Si está contabilizado, pasa las condicionales de centro de costo
-    (DET_COMPRO_PROV_COND_CC) del original al renglón nuevo (tarea 6892, ajuste).
-    No modifica la cabecera ni las cuotas: el TOTAL del renglón no cambia.
+    (tarea 6892). No modifica la cabecera ni las cuotas: el TOTAL del renglón no cambia.
     Las validaciones devuelven RESULTADO 0; los errores de la base no se capturan (se propagan y
     Firebird deshace lo hecho por esta invocación).
     No vacía el staging (patrón SEMI: lo descarta PROC_INS_SEMI_DIV_RENG_PROV en la próxima
     apertura; la fila que queda no puede volver a aplicarse porque el ORDEN original ya no existe).
-  Ultima modificación: 2026-11-20 - contabilizado: traslada las condicionales de centro de costo al
-    renglón nuevo (tarea 6892, ajuste)
+  Ultima modificación: 2026-11-20 - centro de costo y borrado del asiento de módulo (tarea 6892)
 */
 DECLARE VARIABLE V_ERROR          VARCHAR(500);
 DECLARE VARIABLE V_ES_CONTAB      SMALLINT;
@@ -123,14 +115,6 @@ BEGIN
     :V_NO_GRAVADO, :V_EXENTO, :V_PERC_IVA, :V_PERC_IMP,
     :V_COTIZACION, :V_LOTE, :V_FECHA_VENC, :V_PENDIENTE,
     COALESCE(:V_CANT_REALIZADO, 0), COALESCE(:V_CANT_RECHAZADO, 0), :V_OBSERVACIONES);
-
-  /* Comprobante contabilizado: las condicionales de centro de costo del original pasan al renglón
-     nuevo (corresponden al asiento contable vigente) antes de que la cascada las borre */
-  IF (V_ES_CONTAB = 1) THEN
-    UPDATE DET_COMPRO_PROV_COND_CC X
-    SET X.ORDEN = :V_MAX_ORDEN + 1
-    WHERE X.COD_COMPROBANTE_PROVEEDOR = :P_COD_COMPROBANTE_PROVEEDOR
-      AND X.ORDEN = :P_ORDEN;
 
   DELETE FROM DET_COMPROBANTES_PROVEEDORES D
   WHERE D.COD_COMPROBANTE_PROVEEDOR = :P_COD_COMPROBANTE_PROVEEDOR

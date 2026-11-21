@@ -1,4 +1,4 @@
--- Change: apt-tarea-6892-cambio-art-contabilizado-mantiene-cc | Task: 2.1
+-- Change: apt-tarea-6892-cambio-art-contabilizado-mantiene-cc | Task: 2.1 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-20
 -- Modifica PRV_VAL_RENG_ORIG_DIV_PROV: agrega P_ES_CAMBIO_ART (al final, obligatorio, sin DEFAULT).
 -- Con 1 (cambio de artículo), DET_COMPRO_PROV_COND_CC no bloquea nunca; con 0 (división), bloquea si el
 -- comprobante está contabilizado, como hoy. Mensajes según la operación. Ver design.md Decisión 1.
