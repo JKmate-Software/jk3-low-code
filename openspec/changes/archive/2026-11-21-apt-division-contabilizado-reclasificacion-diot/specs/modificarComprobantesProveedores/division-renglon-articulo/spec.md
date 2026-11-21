@@ -98,16 +98,20 @@ Si el comprobante está contabilizado, cada renglón destino *i* SHALL tomar `IV
 - **WHEN** en un comprobante contabilizado un renglón con `IVA` 100 se divide en tres destinos de igual total
 - **THEN** los dos primeros quedan con `IVA` 33,33, el último con 33,34, y la suma de `NETO` de los nuevos es igual al `NETO` del original
 
-### Requirement: Condicionales trasladadas en un comprobante contabilizado
-Al confirmar una división sobre un comprobante contabilizado, cada fila de `DET_COMPRO_PROV_COND_CC` y de `DET_COMPRO_PROV_ALI_COND_CC` del renglón original SHALL copiarse a cada renglón nuevo con el mismo `COD_CONDICIONAL` y `ORIGEN` y su `IMPORTE_REFERENCIA` multiplicado por `TOTALᵢ / TOTAL` (2 decimales, el último renglón recibe el resto). Las filas del renglón original MUST dejar de existir, en la misma transacción. Un comprobante no contabilizado no se ve afectado.
+### Requirement: Alícuotas y condicionales trasladadas en un comprobante contabilizado
+Al confirmar una división sobre un comprobante contabilizado, cada fila de `DET_COMPRO_PROV_COND_CC` del renglón original SHALL copiarse a cada renglón nuevo con el mismo `COD_CONDICIONAL` y `ORIGEN` y su `IMPORTE_REFERENCIA` multiplicado por `TOTALᵢ / TOTAL` (2 decimales, el último renglón recibe el resto). Cada fila de `DET_COMPROBANTES_PROV_ALICUOTAS` con `ORDEN_DETALLE` igual al renglón original SHALL repartirse en una fila por renglón nuevo, con `ORDEN_DETALLE` = el renglón nuevo, `IMPORTE` multiplicado por `TOTALᵢ / TOTAL` (el último recibe el resto) y la misma alícuota y cuentas de traslado; las `DET_COMPRO_PROV_ALI_COND_CC` de cada fila de alícuota original se copian a sus filas nuevas con el `IMPORTE_REFERENCIA` prorrateado igual. Las condicionales del renglón original, sus filas de alícuotas y las condicionales de esas filas MUST dejar de existir, en la misma transacción. Un comprobante no contabilizado no se ve afectado.
 
 #### Scenario: Condicional por centro de costo
 - **WHEN** el renglón original de un contabilizado tiene una fila de `DET_COMPRO_PROV_COND_CC` con `COD_CONDICIONAL` 30, `ORIGEN` 'CENTRO COSTO' e `IMPORTE_REFERENCIA` 1000, y se divide en dos destinos de igual total
 - **THEN** cada renglón nuevo tiene una fila con `COD_CONDICIONAL` 30, `ORIGEN` 'CENTRO COSTO' e `IMPORTE_REFERENCIA` 500, y no queda ninguna fila con el `ORDEN` del original
 
-#### Scenario: Condicionales de alícuota
-- **WHEN** el renglón original de un contabilizado tiene filas en `DET_COMPRO_PROV_ALI_COND_CC` y se confirma la división
-- **THEN** cada renglón nuevo tiene sus copias prorrateadas y no queda ninguna fila de `DET_COMPRO_PROV_ALI_COND_CC` con el `ORDEN` del original
+#### Scenario: Alícuotas y sus condicionales
+- **WHEN** el renglón original de un contabilizado (`TOTAL` 13050) tiene una fila de `DET_COMPROBANTES_PROV_ALICUOTAS` IVA 16% con `IMPORTE` 1800 y dos filas de `DET_COMPRO_PROV_ALI_COND_CC` de 1800, y se divide en dos destinos de igual total
+- **THEN** cada renglón nuevo tiene una fila de alícuota IVA 16% de 900 con su `ORDEN_DETALLE` y dos condicionales de alícuota de 900, y no queda ninguna fila de alícuota con `ORDEN_DETALLE` igual al renglón original
+
+#### Scenario: DIOT por renglón nuevo
+- **WHEN** después de dividir un renglón de un contabilizado se exporta la DIOT del período
+- **THEN** cada renglón nuevo sale con el tipo de IVA y las retenciones de su fila de alícuota
 
 #### Scenario: Asiento intacto
 - **WHEN** se confirma la división de un renglón de un comprobante contabilizado

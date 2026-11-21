@@ -1,4 +1,4 @@
--- Change: apt-division-contabilizado-reclasificacion-diot | Task: 2.1
+-- Change: apt-division-contabilizado-reclasificacion-diot | Task: 2.1 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-20
 -- Modifica PRV_VAL_RENG_ORIG_DIV_PROV (misma firma): DET_COMPRO_PROV_COND_CC deja de bloquear la
 -- división también en un comprobante contabilizado (las condicionales se trasladan a los renglones
 -- nuevos en PROC_INS_DIV_RENGLON_PROV). Las demás dependencias siguen bloqueando. Ver design.md

@@ -1,4 +1,4 @@
--- Change: apt-division-contabilizado-reclasificacion-diot | Task: 2.3
+-- Change: apt-division-contabilizado-reclasificacion-diot | Task: 2.3 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-20
 -- Modifica PROC_INS_DIV_RENGLON_PROV (misma firma). En un comprobante contabilizado, antes de borrar
 -- el renglón original copia sus filas de DET_COMPRO_PROV_COND_CC y DET_COMPRO_PROV_ALI_COND_CC a
 -- cada renglón nuevo (mismo COD_CONDICIONAL y ORIGEN, IMPORTE_REFERENCIA prorrateado por

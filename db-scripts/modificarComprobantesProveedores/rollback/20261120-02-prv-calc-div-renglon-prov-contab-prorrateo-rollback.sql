@@ -1,10 +1,6 @@
--- Change: apt-division-contabilizado-reclasificacion-diot | Task: 2.2
--- Modifica PRV_CALC_DIV_RENGLON_PROV (misma firma y salidas). En un comprobante contabilizado:
--- cada destino tiene que dar, sobre la base gravable del original, el mismo IVA e impuesto que el
--- renglón tiene grabados (regla y mensaje de la 6892), y los importes del original se prorratean
--- por TOTAL_i / TOTAL en lugar de recalcularse. No contabilizado: sin cambios. Ver design.md
--- Decisión 2.
--- Respaldo: rollback/02-prv-calc-div-renglon-prov-contab-prorrateo-rollback.sql
+-- Rollback de 02: versión vigente de PRV_CALC_DIV_RENGLON_PROV en DESARROLLO (extract_ddl, 2026-11-20).
+-- Change: apt-division-contabilizado-reclasificacion-diot. Repone el recálculo de IVA e impuesto con la
+-- alícuota de cada destino también en un comprobante contabilizado.
 
 SET TERM ^ ;
 
@@ -47,22 +43,14 @@ AS
     comprobante está contabilizado; si no, el del staging o, si es NULL, el del original.
   Nota: no usa una excepción EX_ porque Firebird 3 no permite leer el texto de una excepción
     atrapada, y los públicos necesitan devolverlo en MENSAJE_ERROR.
-  Cálculo (no contabilizado): alícuotas a la FECHA del comprobante (FECHA_IVA es nula en órdenes y
-    entradas de compra). Si un destino con base gravable no tiene alícuota de compra para el
-    proveedor (y no es exento ni no gravado por su CONDICION_IMPUESTO_VENTA), se rechaza la
-    división.
-  Cálculo (contabilizado, reclasificación para DIOT que no altera la contabilidad): si el original
-    tiene base gravable, cada destino tiene que dar sobre esa base, con JKMT_TOTAL_IMP_ART_PROV_INV,
-    el IVA e IMPUESTO grabados en el renglón (diferencia de hasta 0,01) y nada exento ni no
-    gravado. IVA, IMPUESTO, NO_GRAVADO, EXENTO y percepciones del original se prorratean por
-    TOTAL_i / TOTAL (2 decimales, el último destino recibe el resto) y NETO cierra cada renglón: la
-    suma de cada importe de los destinos es la del original. Con un solo destino (cambio de
-    artículo) devuelve exactamente los importes del original.
+  Cálculo: alícuotas a la FECHA del comprobante (FECHA_IVA es nula en órdenes y entradas de
+    compra). Si un destino con base gravable no tiene alícuota de compra para el proveedor (y no
+    es exento ni no gravado por su CONDICION_IMPUESTO_VENTA), se rechaza la división.
   Parámetros: P_MIN_DESTINOS = cantidad mínima de destinos (2 para la división, 1 para el cambio
     de artículo, tarea JKmate 6886). Obligatorio (sin DEFAULT): todos los llamadores lo pasan.
     P_MIN_DESTINOS = 1 identifica el cambio de artículo ante PRV_VAL_RENG_ORIG_DIV_PROV.
-  Última modificación: 2026-11-20 - contabilizado: misma alícuota e importes prorrateados
-    (apt-division-contabilizado-reclasificacion-diot)
+  Ultima modificación: 2026-11-20 - pasa P_ES_CAMBIO_ART a PRV_VAL_RENG_ORIG_DIV_PROV (tarea 6892,
+    ajuste)
 */
 DECLARE VARIABLE V_ERROR             VARCHAR(500);
 DECLARE VARIABLE V_COD_PROVEEDOR     INTEGER;
@@ -90,15 +78,6 @@ DECLARE VARIABLE V_CALC_IMP          DOUBLE PRECISION;
 DECLARE VARIABLE V_CALC_EXENTO       DOUBLE PRECISION;
 DECLARE VARIABLE V_CALC_NO_GRAV      DOUBLE PRECISION;
 DECLARE VARIABLE V_CALC_ALICUOTA     INTEGER;
-DECLARE VARIABLE V_IVA_ORIG          NUMERIC(18,3);
-DECLARE VARIABLE V_IMP_ORIG          NUMERIC(18,3);
-DECLARE VARIABLE V_ACUM_IVA          NUMERIC(18,3);
-DECLARE VARIABLE V_ACUM_IMP          NUMERIC(18,3);
-DECLARE VARIABLE V_BASE_ORIG         NUMERIC(18,3);
-DECLARE VARIABLE V_N_S_IVA           NUMERIC(18,2);
-DECLARE VARIABLE V_N_S_IMP           NUMERIC(18,2);
-DECLARE VARIABLE V_N_S_EXENTO        NUMERIC(18,2);
-DECLARE VARIABLE V_N_S_NO_GRAV       NUMERIC(18,2);
 BEGIN
   MENSAJE_ERROR = NULL;
 
@@ -122,14 +101,14 @@ BEGIN
   SELECT D.COD_ARTICULO, D.TOTAL,
          COALESCE(D.NO_GRAVADO, 0), COALESCE(D.EXENTO, 0),
          COALESCE(D.PERCEPCION_IVA, 0), COALESCE(D.PERCEPCION_IMPUESTO, 0),
-         D.COD_CENTRO_COSTO, COALESCE(D.IVA, 0), COALESCE(D.IMPUESTO, 0)
+         D.COD_CENTRO_COSTO
   FROM DET_COMPROBANTES_PROVEEDORES D
   WHERE D.COD_COMPROBANTE_PROVEEDOR = :P_COD_COMPROBANTE_PROVEEDOR
     AND D.ORDEN = :P_ORDEN
   INTO :V_ART_ORIG, :V_TOTAL_ORIG,
        :V_NO_GRAV_ORIG, :V_EXENTO_ORIG,
        :V_PERC_IVA_ORIG, :V_PERC_IMP_ORIG,
-       :V_CC_ORIG, :V_IVA_ORIG, :V_IMP_ORIG;
+       :V_CC_ORIG;
 
   SELECT FIRST 1 G.ES_CONTABILIZADO
   FROM PRV_GET_CONTAB_COMP_PROV(:P_COD_COMPROBANTE_PROVEEDOR) G
@@ -197,45 +176,11 @@ BEGIN
     END
   END
 
-  V_BASE_ORIG = V_TOTAL_ORIG - V_NO_GRAV_ORIG - V_EXENTO_ORIG - V_PERC_IVA_ORIG - V_PERC_IMP_ORIG;
-
-  /* 5a. Contabilizado: misma alícuota que lo grabado en el renglón original. Sobre la base
-     gravable del original, cada destino tiene que dar el mismo IVA e IMPUESTO (hasta 0,01) y nada
-     exento ni no gravado. Misma regla y mensaje que PRV_CALC_CAMBIO_ART_PROV (6892). */
-  IF (V_ES_CONTAB = 1 AND V_BASE_ORIG > 0) THEN
-  BEGIN
-    FOR SELECT S.COD_ARTICULO
-        FROM SEMI_DET_DIV_RENGLONES_PROV S
-        WHERE S.COD_COMPROBANTE_PROVEEDOR = :P_COD_COMPROBANTE_PROVEEDOR
-          AND S.ORDEN = :P_ORDEN
-        ORDER BY S.COD_SEMI_DET_DIV_RENGLON_PROV
-        INTO :COD_ARTICULO
-    DO
-    BEGIN
-      SELECT ROUND(COALESCE(SUM(N.IVA), 0), 2), ROUND(COALESCE(SUM(N.IMPUESTO), 0), 2),
-             ROUND(COALESCE(SUM(N.EXENTO), 0), 2), ROUND(COALESCE(SUM(N.NO_GRAVADO), 0), 2)
-      FROM JKMT_TOTAL_IMP_ART_PROV_INV(:COD_ARTICULO, :V_BASE_ORIG, :V_COD_PROVEEDOR,
-                                       CAST(:V_FECHA AS VARCHAR(12))) N
-      INTO :V_N_S_IVA, :V_N_S_IMP, :V_N_S_EXENTO, :V_N_S_NO_GRAV;
-
-      IF (ABS(V_N_S_IVA - V_IVA_ORIG) > 0.01 OR ABS(V_N_S_IMP - V_IMP_ORIG) > 0.01
-          OR V_N_S_EXENTO <> 0 OR V_N_S_NO_GRAV <> 0) THEN
-      BEGIN
-        MENSAJE_ERROR = 'El comprobante está contabilizado y el artículo ' || :COD_ARTICULO ||
-                        ' no tiene la misma alícuota que el renglón del artículo ' || :V_ART_ORIG || '.';
-        COD_ARTICULO = NULL;
-        SUSPEND;
-        EXIT;
-      END
-    END
-    COD_ARTICULO = NULL;
-  END
-
-  /* 5b. No contabilizado: alícuota de compra de cada destino, antes de devolver ninguna fila.
-     Solo si el original tiene base gravable: si todo es no gravado, exento o percepción, no se
-     calcula impuesto. Un destino sin alícuota para el proveedor (y que no sea exento ni no gravado
-     por su CONDICION_IMPUESTO_VENTA) se rechaza. */
-  IF (V_ES_CONTAB = 0 AND V_BASE_ORIG > 0) THEN
+  /* 5b. Alícuota de compra de cada destino, antes de devolver ninguna fila. Solo si el original
+     tiene base gravable: si todo es no gravado, exento o percepción, no se calcula impuesto. Un
+     destino sin alícuota para el proveedor (y que no sea exento ni no gravado por su
+     CONDICION_IMPUESTO_VENTA) se rechaza. */
+  IF (V_TOTAL_ORIG - V_NO_GRAV_ORIG - V_EXENTO_ORIG - V_PERC_IVA_ORIG - V_PERC_IMP_ORIG > 0) THEN
   BEGIN
     FOR SELECT S.COD_ARTICULO, S.TOTAL
         FROM SEMI_DET_DIV_RENGLONES_PROV S
@@ -267,7 +212,6 @@ BEGIN
   /* 6. Cálculo por destino, en orden de alta */
   NRO_RENGLON = 0;
   V_ACUM_NO_GRAV = 0; V_ACUM_EXENTO = 0; V_ACUM_PERC_IVA = 0; V_ACUM_PERC_IMP = 0;
-  V_ACUM_IVA = 0; V_ACUM_IMP = 0;
   FOR SELECT S.COD_ARTICULO, S.TOTAL, A.DESCRIPCION, S.COD_CENTRO_COSTO
       FROM SEMI_DET_DIV_RENGLONES_PROV S
       INNER JOIN ARTICULOS A ON A.COD_ARTICULO = S.COD_ARTICULO
@@ -279,16 +223,13 @@ BEGIN
   BEGIN
     NRO_RENGLON = NRO_RENGLON + 1;
 
-    /* 6a. Conceptos no gravados y percepciones (y, si está contabilizado, IVA e IMPUESTO):
-       proporcionales, el último absorbe el resto */
+    /* 6a. Conceptos no gravados y percepciones: proporcionales, el último absorbe el resto */
     IF (NRO_RENGLON = V_CANT) THEN
     BEGIN
       NO_GRAVADO = V_NO_GRAV_ORIG - V_ACUM_NO_GRAV;
       EXENTO = V_EXENTO_ORIG - V_ACUM_EXENTO;
       PERCEPCION_IVA = V_PERC_IVA_ORIG - V_ACUM_PERC_IVA;
       PERCEPCION_IMPUESTO = V_PERC_IMP_ORIG - V_ACUM_PERC_IMP;
-      IVA = V_IVA_ORIG - V_ACUM_IVA;
-      IMPUESTO = V_IMP_ORIG - V_ACUM_IMP;
     END
     ELSE
     BEGIN
@@ -297,25 +238,16 @@ BEGIN
       EXENTO = ROUND(V_EXENTO_ORIG * V_K, 2);
       PERCEPCION_IVA = ROUND(V_PERC_IVA_ORIG * V_K, 2);
       PERCEPCION_IMPUESTO = ROUND(V_PERC_IMP_ORIG * V_K, 2);
-      IVA = ROUND(V_IVA_ORIG * V_K, 2);
-      IMPUESTO = ROUND(V_IMP_ORIG * V_K, 2);
     END
     V_ACUM_NO_GRAV = V_ACUM_NO_GRAV + NO_GRAVADO;
     V_ACUM_EXENTO = V_ACUM_EXENTO + EXENTO;
     V_ACUM_PERC_IVA = V_ACUM_PERC_IVA + PERCEPCION_IVA;
     V_ACUM_PERC_IMP = V_ACUM_PERC_IMP + PERCEPCION_IMPUESTO;
-    V_ACUM_IVA = V_ACUM_IVA + IVA;
-    V_ACUM_IMP = V_ACUM_IMP + IMPUESTO;
 
-    /* 6b. No contabilizado: base gravable e impuestos con la alícuota de compra del artículo para
-       el proveedor (el IVA e IMPUESTO prorrateados en 6a se descartan). Contabilizado: quedan los
-       prorrateados. */
+    /* 6b. Base gravable e impuestos con la alícuota de compra del artículo para el proveedor */
     V_BASE = TOTAL - NO_GRAVADO - EXENTO - PERCEPCION_IVA - PERCEPCION_IMPUESTO;
-    IF (V_ES_CONTAB = 0) THEN
-    BEGIN
-      IVA = 0; IMPUESTO = 0;
-    END
-    IF (V_ES_CONTAB = 0 AND V_BASE > 0) THEN
+    IVA = 0; IMPUESTO = 0;
+    IF (V_BASE > 0) THEN
     BEGIN
       V_CALC_IVA = NULL; V_CALC_IMP = NULL; V_CALC_EXENTO = NULL; V_CALC_NO_GRAV = NULL;
       SELECT FIRST 1 I.IVA, I.IMPUESTO, I.EXENTO, I.NO_GRAVADO
