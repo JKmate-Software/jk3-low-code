@@ -1,5 +1,8 @@
 # Proposal
 
+Ticket: 72215 (Reportes Fiscales, DESARROLLO URBANO DE TEPIC). Mensaje de avance al cliente de la
+segunda sesión: mensaje 23857 (2026-11-21).
+
 ## Why
 
 El change `apt-isr-intelsis-cruce-cobros-act` dejó iguales los contratos del archivo de Intelisis
