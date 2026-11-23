@@ -26,6 +26,11 @@ la versión del 2026-01-14 (la anterior usaba `ValidarNroComprobante` y leía `C
 - Elegir en el selector el mismo tipo que ya tiene el comprobante se trata como "sin cambio de tipo" (hoy, con el
   arreglo, la validación encontraría al propio comprobante y lo rechazaría).
 - El error de la llamada se informa con `BSAlert` en vez de `alert`.
+- Si no se elige nada en `ddlTipoNroInterno`, el guardado manda el tipo de número interno original solo si es 1
+  (Factura) o 2 (Honorario); en otro caso (3 = sin número interno, todas las facturas de DESARROLLO) manda 1, como
+  antes de la tarea 6854. Hoy `PROC_GET_INTERNO_CBTE` rechaza el 3 con "TIPO NRO INTERNO ES INCORRECTO" y ningún
+  comprobante sin número interno se puede guardar sin elegirlo; el caso 13901 lo sufriría al repetir el cambio
+  (detectado en la prueba 2.2).
 
 ## Capabilities
 

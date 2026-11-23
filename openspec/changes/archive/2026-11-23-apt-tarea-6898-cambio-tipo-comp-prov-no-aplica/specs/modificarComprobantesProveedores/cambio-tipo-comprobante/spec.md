@@ -39,3 +39,18 @@ guardado completo: no llama a `PROC_UPDATE_COMP_PROVEEDORES` ni muestra "Proceso
 #### Scenario: Falla la validación
 - **WHEN** la llamada a `ValidarNroComp` falla o no devuelve filas
 - **THEN** se muestra un `BSAlert` con el error y ningún dato del comprobante cambia
+
+### Requirement: Guardado sin tipo de número interno elegido
+Con `ddlTipoNroInterno` en "...Seleccionar...", el formulario SHALL enviar a `PROC_GET_INTERNO_CBTE` y
+`PROC_UPDATE_COMP_PROVEEDORES` el tipo de número interno original del comprobante si es 1 o 2, y 1 en cualquier otro
+caso.
+
+#### Scenario: Comprobante sin número interno
+- **WHEN** el comprobante no tiene `CODIGO_COMP` ni `CODIGO_HONORARIOS`, el usuario deja `ddlTipoNroInterno` sin
+  elegir, elige otro tipo de comprobante y presiona Modificar
+- **THEN** se muestra "Proceso realizado exitosamente" (no "TIPO NRO INTERNO ES INCORRECTO") y el tipo nuevo queda
+  grabado
+
+#### Scenario: Comprobante con número interno de honorario
+- **WHEN** el comprobante tiene `CODIGO_HONORARIOS` y el usuario deja `ddlTipoNroInterno` sin elegir
+- **THEN** se envía 2, como hasta ahora

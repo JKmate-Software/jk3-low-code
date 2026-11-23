@@ -36,6 +36,10 @@ Ver proposal.md (Why) para la causa raíz. Estado actual de `continuarModificar(
   comprobante; toca un SP compartido (lo usa la carga de comprobantes) y es innecesario para este caso.
 - **Errores visibles**: `callbackError` y respuesta vacía con `BSAlert` (convención `jk3-javascript-conventions`),
   reemplazando el `alert(error)` actual.
+- **Tipo de nro. interno sin elección**: `tipoNroInternoOriginal` se usa solo si es 1 o 2; si no, 1.
+  `PROC_UPDATE_COMP_PROVEEDORES` usa `TIPONROINTERNO` solo para elegir la columna de `NROINTERNO`, que el formulario no
+  envía: mandar 1 no cambia datos (es lo que hacía antes de la tarea 6854). Alternativa descartada: aceptar 3 en
+  `PROC_GET_INTERNO_CBTE` (SP compartido, fuera de alcance).
 - El cambio se hace editando el `.js` existente con el código completo y releyéndolo en frío contra el original.
 
 ## Risks / Trade-offs
