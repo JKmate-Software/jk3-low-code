@@ -10,6 +10,23 @@ Las tools están en el MCP de tickets `tickets-jkmate-mcp` (conector de claude.a
 ToolSearch si están diferidas y revisá su firma antes de llamarlas. Si el MCP no está conectado o pide
 autorización, decíselo al usuario y seguí sin bloquear: queda como pendiente manual.
 
+## Quién es "yo"
+
+El conector identifica al dueño de la cuenta de Claude (token OAuth guardado por cuenta, no por
+equipo), que puede no ser quien está trabajando si la cuenta se comparte. Por eso, cuando el pedido
+habla del propio desarrollador ("creame una tarea a mí", "mis tareas", "asignámela"):
+
+- Usá `JKMATE_COD_DESARROLLADOR` de `.env` (raíz del repo) y pasalo **siempre explícito**:
+  `COD_DESARROLLADOR` en `crear_tarea`/`editar_tarea`, `IN_COD_DESARROLLADOR` en
+  `listar_tareas_desarrollador`, `COD_DESARROLLADOR` en `listar_tareas_responsable`.
+- Nunca lo resuelvas omitiendo el parámetro ni con `user_info`. Si la variable falta o está vacía,
+  preguntá el código (o el nombre, y resolvelo con `listar_desarrolladores`) y sugerí cargarlo en
+  `.env`.
+- `listar_tickets` ("mis tickets") y `agenda_usuario` ("mi agenda") no reciben usuario: siempre
+  devuelven los del dueño del token. Si `JKMATE_COD_DESARROLLADOR` no coincide con el
+  `codDesarrollador` de `user_info`, avisá que el resultado es del dueño de la cuenta, no del
+  desarrollador del `.env`.
+
 ## Traer un ticket
 
 Con el número (`COD_RECLAMO` / `NRO_TICKET`), llamá en paralelo:
@@ -38,9 +55,10 @@ Brief (listá solo los campos que vinieron, sin inventar):
 ## Traer una tarea
 
 Con el número (`COD_ASIGNACION_JK3`), usá `listar_tareas_desarrollador` con `IN_COD_ASIGNACION_JK3`.
-Busca solo entre las tareas de un desarrollador (por defecto, el autenticado): si no sabés de quién es,
-preguntá el `COD_DESARROLLADOR` (o el nombre, y resolvelo con `listar_desarrolladores`) en vez de
-asumir "mis tareas". Pasá un rango amplio en `FECHA_INICIO_D`/`FECHA_INICIO_H` e `IN_TERMINADAS: true`
+Busca solo entre las tareas de un desarrollador (si se omite, el del token, que puede no ser el
+correcto; ver "Quién es yo"): pasá `IN_COD_DESARROLLADOR` explícito. Si no sabés de quién es,
+preguntá el `COD_DESARROLLADOR` (o el nombre, y resolvelo con `listar_desarrolladores`); si es del
+propio desarrollador, usá `JKMATE_COD_DESARROLLADOR`. Pasá un rango amplio en `FECHA_INICIO_D`/`FECHA_INICIO_H` e `IN_TERMINADAS: true`
 para no perderla por filtros.
 
 Su `DESCRIPCION` (estructura de `crear-tarea-dev`: Resumen, Análisis, Objetivos, Fuera de alcance,
