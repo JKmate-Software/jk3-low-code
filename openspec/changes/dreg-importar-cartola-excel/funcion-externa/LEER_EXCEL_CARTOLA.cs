@@ -502,8 +502,10 @@ namespace WSServidorJK_V3.Models
             static double DecodificarRk(uint rk)
             {
                 double v;
+                // unchecked: el servidor compila con aritmetica checked y un RK entero negativo (bit alto en 1)
+                // desbordaria al convertir uint a int.
                 if ((rk & 0x02) != 0)
-                    v = (int)rk >> 2;
+                    v = unchecked((int)rk) >> 2;
                 else
                     v = BitConverter.Int64BitsToDouble(((long)(rk & 0xFFFFFFFC)) << 32);
                 if ((rk & 0x01) != 0)
