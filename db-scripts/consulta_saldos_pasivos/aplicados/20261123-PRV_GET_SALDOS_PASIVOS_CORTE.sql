@@ -1,0 +1,144 @@
+-- Change: apt-pagos-pasivos-revertidos-neteo-debitos | Task: 2.4 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-23
+/*
+  Change: apt-pagos-pasivos-revertidos-neteo-debitos | Task: 2.4
+  Parte de: aplicados/20261019-01-prv-get-saldos-pasivos-corte.sql (amo-saldos-pasivos-fecha-corte).
+  Rollback: ../rollback/PRV_GET_SALDOS_PASIVOS_CORTE-rollback.sql
+  Requiere: PRV_GET_NETEO_PASIVO_MOV (db-scripts/pagos_pasivos_financieros/pendientes/, aplicarlo antes).
+  Cambio: MONTO_ORIGINAL pasa a ser HABER menos los debitos del mismo movimiento, cuenta y tercero
+  (mismo neteo que PROC_LLENAR_SEMI_PAGOS_PAS_JK3). Firma y columnas sin cambios.
+
+  Archivo solo ASCII a proposito: la base es ISO8859_1 y TIPOS_COMPROBANTES.TIPO_COMPROBANTE guarda
+  'Reversion de fondos' con acento. Se compara con STARTING WITH 'Reversi'.
+*/
+
+SET TERM ^ ;
+
+CREATE OR ALTER PROCEDURE PRV_GET_SALDOS_PASIVOS_CORTE (
+    P_FECHA_DESDE DATE,
+    P_FECHA_HASTA DATE,
+    P_FECHA_CORTE DATE,
+    P_NRO_DOCUMENTO VARCHAR(30),
+    P_COD_CUENTA INTEGER
+)
+RETURNS (
+    COD_MOVIMIENTO_FONDO INTEGER,
+    ITEM INTEGER,
+    FECHA DATE,
+    COD_CUENTA INTEGER,
+    CUENTA_FONDO VARCHAR(50),
+    TERCERO VARCHAR(100),
+    NRO_DOCUMENTO VARCHAR(30),
+    NRO_COMPROBANTE VARCHAR(15),
+    LEYENDA VARCHAR(50),
+    CONCEPTO VARCHAR(50),
+    EMPRESA VARCHAR(50),
+    MONTO_ORIGINAL DECIMAL(18,3),
+    PAGADO_CORTE DECIMAL(18,3),
+    SALDO_CORTE DECIMAL(18,3)
+)
+AS
+DECLARE VARIABLE V_DESDE TIMESTAMP;
+DECLARE VARIABLE V_HASTA_EXCL TIMESTAMP;
+DECLARE VARIABLE V_CORTE_EXCL TIMESTAMP;
+DECLARE VARIABLE V_FECHA_HORA TIMESTAMP;
+DECLARE VARIABLE V_COD_CLIENTE INTEGER;
+DECLARE VARIABLE V_COD_PROVEEDOR INTEGER;
+DECLARE VARIABLE V_COD_EMPLEADO INTEGER;
+DECLARE VARIABLE V_NETEADO DECIMAL(18,3);
+BEGIN
+  /*
+    Nombre: PRV_GET_SALDOS_PASIVOS_CORTE
+    Descripcion: Pasivos financieros (lineas HABER de cuentas con GENERA_PAGO_PASIVO = 1) con su saldo a
+      P_FECHA_CORTE: MONTO_ORIGINAL = HABER menos los debitos del mismo movimiento, cuenta y tercero
+      (PRV_GET_NETEO_PASIVO_MOV), PAGADO_CORTE = pagos de PAGOS_PASIVOS cuyo movimiento de pago tiene
+      fecha <= P_FECHA_CORTE y no esta revertido, SALDO_CORTE = diferencia. Solo devuelve saldos > 0.
+      Fechas comparadas por dia completo (MOVIMIENTOS_FONDOS.FECHA es TIMESTAMP).
+    Precondiciones: P_FECHA_CORTE no nulo, al menos un criterio cargado, P_FECHA_DESDE <= P_FECHA_HASTA y
+      P_NRO_DOCUMENTO nulo si vino en blanco (lo garantiza PROC_LIST_SALDOS_PASIVOS_CORTE).
+    Postcondiciones: solo lectura; no modifica datos. Limitacion conocida: un pago revertido despues del
+      corte ya no esta en PAGOS_PASIVOS y no se descuenta.
+    Ultima modificacion: 2026-11-22 - apt-pagos-pasivos-revertidos-neteo-debitos (neteo de debitos)
+  */
+
+  V_DESDE = COALESCE(:P_FECHA_DESDE, DATE '1900-01-01');
+  V_CORTE_EXCL = DATEADD(1 DAY TO :P_FECHA_CORTE);
+
+  /* Altas hasta el menor entre FECHA_HASTA y el corte: las posteriores al corte no se listan */
+  IF (:P_FECHA_HASTA IS NOT NULL AND :P_FECHA_HASTA < :P_FECHA_CORTE) THEN
+    V_HASTA_EXCL = DATEADD(1 DAY TO :P_FECHA_HASTA);
+  ELSE
+    V_HASTA_EXCL = :V_CORTE_EXCL;
+
+  FOR
+    SELECT M.COD_MOVIMIENTO_FONDO, D.ITEM, M.FECHA, D.COD_CUENTA, C.DESCRIPCION,
+      TRIM(COALESCE(M.NRO_COMPROBANTE, M.NRO_COMPROBANTE_FONDO)), D.LEYENDA, M.CONCEPTO, E.RAZON_SOCIAL,
+      COALESCE(D.COD_CLIENTE, M.COD_CLIENTE), COALESCE(D.COD_PROVEEDOR, M.COD_PROVEEDOR), D.COD_EMPLEADO,
+      D.HABER,
+      COALESCE((SELECT SUM(P.MONTO_PAGADO)
+                FROM PAGOS_PASIVOS P
+                INNER JOIN MOVIMIENTOS_FONDOS MP ON MP.COD_MOVIMIENTO_FONDO = P.COD_MOVIMIENTO_FONDO_PAGO
+                WHERE P.COD_MOVIMIENTO_FONDO = D.COD_MOVIMIENTO_FONDO
+                  AND P.COD_CUENTA = D.COD_CUENTA
+                  AND P.ITEM = D.ITEM
+                  AND P.COD_USUARIO = D.COD_USUARIO
+                  AND MP.COD_MOVIMIENTO_REVERTIDO IS NULL
+                  AND MP.FECHA < :V_CORTE_EXCL), 0)
+    FROM MOVIMIENTOS_FONDOS M
+    INNER JOIN TIPOS_COMPROBANTES T ON T.COD_TIPO_COMPROBANTE = M.COD_TIPO_COMPROBANTE
+    INNER JOIN DET_MOVIMIENTOS_FONDOS D ON D.COD_MOVIMIENTO_FONDO = M.COD_MOVIMIENTO_FONDO
+    INNER JOIN CUENTAS_FONDOS C ON C.COD_CUENTA = D.COD_CUENTA
+    LEFT JOIN EMPRESAS E ON E.COD_EMPRESA = T.COD_EMPRESA
+    WHERE C.GENERA_PAGO_PASIVO = 1
+      AND M.FECHA >= :V_DESDE
+      AND M.FECHA < :V_HASTA_EXCL
+      AND M.COD_MOVIMIENTO_REVERTIDO IS NULL
+      AND D.HABER > 0
+      AND NOT (T.TIPO_COMPROBANTE STARTING WITH 'Reversi')
+      AND D.COD_CUENTA = COALESCE(:P_COD_CUENTA, D.COD_CUENTA)
+    ORDER BY M.FECHA, C.DESCRIPCION, M.COD_MOVIMIENTO_FONDO, D.ITEM
+    INTO :COD_MOVIMIENTO_FONDO, :ITEM, :V_FECHA_HORA, :COD_CUENTA, :CUENTA_FONDO,
+      :NRO_COMPROBANTE, :LEYENDA, :CONCEPTO, :EMPRESA,
+      :V_COD_CLIENTE, :V_COD_PROVEEDOR, :V_COD_EMPLEADO,
+      :MONTO_ORIGINAL, :PAGADO_CORTE
+  DO
+  BEGIN
+    /* Debitos del mismo movimiento, cuenta y tercero (misma fecha que el alta, siempre <= corte) */
+    EXECUTE PROCEDURE PRV_GET_NETEO_PASIVO_MOV (:COD_MOVIMIENTO_FONDO, :COD_CUENTA, :ITEM)
+      RETURNING_VALUES :V_NETEADO;
+    MONTO_ORIGINAL = :MONTO_ORIGINAL - :V_NETEADO;
+
+    SALDO_CORTE = :MONTO_ORIGINAL - :PAGADO_CORTE;
+
+    IF (:SALDO_CORTE > 0) THEN
+    BEGIN
+      FECHA = CAST(:V_FECHA_HORA AS DATE);
+
+      /* Tercero: misma resolucion que PROC_LLENAR_SEMI_PAGOS_PAS_JK3 (gana el ultimo no nulo) */
+      TERCERO = '';
+      NRO_DOCUMENTO = '';
+
+      IF (:V_COD_PROVEEDOR IS NOT NULL) THEN
+        SELECT P.RAZON_SOCIAL, P.CUIT
+        FROM PROVEEDORES P
+        WHERE P.COD_PROVEEDOR = :V_COD_PROVEEDOR
+        INTO :TERCERO, :NRO_DOCUMENTO;
+
+      IF (:V_COD_EMPLEADO IS NOT NULL) THEN
+        SELECT P.APELLIDO_NOMBRE, P.NRO_DOCUMENTO
+        FROM EMPLEADOS P
+        WHERE P.COD_EMPLEADO = :V_COD_EMPLEADO
+        INTO :TERCERO, :NRO_DOCUMENTO;
+
+      IF (:V_COD_CLIENTE IS NOT NULL) THEN
+        SELECT P.NOMBRE, P.NRO_DOCUMENTO
+        FROM CLIENTES P
+        WHERE P.COD_CLIENTE = :V_COD_CLIENTE
+        INTO :TERCERO, :NRO_DOCUMENTO;
+
+      IF (:P_NRO_DOCUMENTO IS NULL OR :NRO_DOCUMENTO = :P_NRO_DOCUMENTO) THEN
+        SUSPEND;
+    END
+  END
+END^
+
+SET TERM ; ^
