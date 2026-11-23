@@ -1,4 +1,4 @@
--- Change: dreg-preconciliacion-entendible | Task: 1.2
+-- Change: dreg-preconciliacion-entendible | Task: 1.2 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-20
 -- 01 - CUENTAS_FONDOS.DIAS_TOLERANCIA_CONCILIACION (columna nueva)
 -- Días de diferencia que admite la conciliación automática entre la fecha del banco y la del
 -- sistema para esa cuenta. NULL = 3 (valor por defecto; lo resuelven los SP con COALESCE).

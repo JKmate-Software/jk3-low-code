@@ -1,4 +1,4 @@
--- Change: dreg-preconciliacion-entendible | Task: 1.6
+-- Change: dreg-preconciliacion-entendible | Task: 1.6 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-20
 -- 05 - PROC_CONCILIAR_AUTOMATICO (nuevo). Reemplaza en la pantalla a PROC_CONCILIACION_CARTOLAS_JK3
 -- (que queda en la base sin uso). Requiere 01, 03 y 04. Base destino: DESARROLLO.
 -- Inverso: DROP PROCEDURE PROC_CONCILIAR_AUTOMATICO;

@@ -327,62 +327,64 @@ este camino **duplica** los movimientos (**I-03**).
 
 ## 5. Paso 4 — Pre Conciliación
 
-Formulario **Pre Conciliaciones** (título en pantalla: "Conciliaciones Bancarias JK3").
+Formulario **Pre Conciliaciones** (título en pantalla: "Conciliaciones Bancarias JK3"). Desde el
+cambio `dreg-preconciliacion-entendible` (2026-11-20) tiene una guía propia arriba ("Ver guía") y
+cuatro secciones numeradas. **Ya no hay paso "Guardar"**: todo lo que se concilia queda guardado al
+instante y se corrige con **Desconciliar**.
 
-> ℹ️ Desde el 2026-11-18, DESARROLLO tiene los procedimientos de la conciliación manual, del botón
-> "Eliminar" y del lado "sistema" del modal de conciliados (antes faltaban: hallazgos **PC-01** y
-> **PC-02**). En una base de cliente, confirmar que estén antes de capacitar.
+### 5.1 Sección 1 — Cuenta y período
 
-### 5.1 Traer los datos
+1. Elegir **Cuenta bancaria** y después **Período** (solo aparecen los abiertos).
+2. Debajo aparece el estado del período: abierto o cerrado, fechas del extracto y de pendientes,
+   cuántas líneas del banco están conciliadas y cuántos movimientos del sistema.
+3. **Tolerancia en días (cruce por fecha)**: cuántos días de diferencia admite el cruce automático por
+   importe entre la fecha del sistema y la del banco. Es **por cuenta** (por defecto 3; de 0 a 15) y se
+   cambia con **Cambiar tolerancia**. Se usa en la próxima conciliación automática.
+4. Si el período tiene conciliaciones de antes que quedaron "sin guardar" (el paso Guardar anterior),
+   aparece un aviso y el botón **Confirmar conciliaciones anteriores**.
+5. En un período cerrado los botones de conciliar quedan deshabilitados.
 
-1. Elegir **Cuentas de Fondos** y después **Conciliaciones** (solo aparecen períodos abiertos). Las
-   fechas de extracto y de pendientes se completan solas desde el período.
-2. Presionar **Traer Datos**. El sistema arma:
-   - **Movimiento Sistema**: movimientos de fondos de la cuenta en el rango "Pendientes", que no estén
-     conciliados en ningún período y cuyo tipo de comprobante el usuario tenga asignado (dos usuarios
-     pueden ver listas distintas — **PC-21**).
-   - **Movimiento Banco**: las líneas de la cartola importada del período que todavía no están
-     conciliadas, etiquetadas como en la cartola: abono = "Haber" (en rojo), cargo = "Debe".
-3. Pregunta **"¿Desea conciliar algunos movimientos de forma automática?"**.
+### 5.2 Sección 2 — Traer pendientes y conciliar
 
-### 5.2 Conciliación automática
+**Traer pendientes y conciliar** arma las listas de pendientes (sistema y banco) y concilia solo lo
+inequívoco, en dos pasadas:
 
-Para cada movimiento del sistema busca **la primera** línea de cartola con el **mismo importe y del
-mismo lado** y, según el caso, la misma **referencia** o la misma **fecha** (§2.9). Lo que concilia
-desaparece de las grillas y pasa a "Ver conciliados" como preconciliado.
+1. **Por número de operación**: el número de operación del banco (sin ceros a la izquierda) coincide
+   con la serie del movimiento, el número de cheque o los últimos 6 dígitos del cupón, con el mismo
+   importe y del mismo lado.
+2. **Por importe y fecha**: mismo importe y mismo lado, con fecha dentro de la tolerancia, solo si la
+   pareja es **única en los dos sentidos** (un movimiento del sistema y una línea del banco que se
+   eligen mutuamente).
 
-- No hay tolerancia de días ni de importe.
-- **Cuidado:** si hay dos egresos con el mismo importe y la misma fecha, los dos pueden quedar
-  ligados a la **misma** línea de cartola (**PC-04**). Revisar siempre "Ver conciliados".
-- Volver a hacer clic en la pestaña "Mov. Pendientes" repite el proceso y la pregunta.
+Una línea del banco se usa **una sola vez**. El resultado se resume en pantalla: cuántos se
+conciliaron por cada vía, cuántos quedan sin conciliar de cada lado y cuántas sugerencias hay. No
+depende del formato de importación del banco.
 
-### 5.3 Conciliación manual
+### 5.3 Sección 3 — Pendientes, sugerencias y conciliación manual
 
-1. Marcar filas en **Movimiento Sistema** y en **Movimiento Banco**. Al marcar, la otra grilla se
-   filtra por importe y se muestran los totales y la **Diferencia**.
-2. Se permite uno contra uno, uno contra varios o varios contra uno (no varios contra varios).
-3. Presionar **Conciliar filas seleccionadas**. Exige importes iguales (o una diferencia de hasta
-   0,10 a favor del sistema).
-4. Reglas actuales que confunden (**PC-03**): la pantalla rechaza pares con el **mismo** tipo de saldo
-   (Debe con Debe), que es justamente lo que concilia el automático, y por cómo suma los importes no
-   deja conciliar a mano los **egresos** del sistema. Si esto ocurre, reportarlo a soporte.
+- **Sistema (sin conciliar)** a la izquierda y **Banco (sin conciliar)** a la derecha. El tipo se
+  muestra como *Ingreso (Debe)* / *Egreso (Haber)* en el sistema y *Cargo (Debe)* / *Abono (Haber)*
+  en el banco. Un ingreso del sistema se concilia con un abono del banco, y un egreso con un cargo.
+- **Sugerencia (★)**: lo que el automático no se animó a conciliar solo (misma plata y lado, fecha
+  cercana, pero con más de un candidato) aparece marcado con una estrella y los días de diferencia.
+  **Marcar sugeridas** tilda los pares; revisarlos y confirmar con **Conciliar sugerencias marcadas**.
+  Si una línea ya fue usada por otra sugerencia, se informa como omitida.
+- **Manual**: tildar movimientos del sistema y del banco; debajo se ven los totales y la
+  **Diferencia**, que debe ser **cero** (PRJ_AREVALO conserva su tolerancia histórica de 0,10).
+  Se permite uno contra uno, uno contra varios o varios contra uno (no varios contra varios). Luego
+  **Conciliar selección**.
 
-### 5.4 Ver conciliados, desconciliar y guardar
+### 5.4 Sección 4 — Conciliados, desconciliar e imprimir
 
-1. **Ver conciliados** abre un modal con lo conciliado del período (sistema a la izquierda, banco a
-   la derecha). Al marcar una fila se marca su contraparte.
-2. El ícono de **papelera** desconcilia ese vínculo (lo borra; también si ya estaba guardado). Las
-   conciliaciones viejas sin vínculo con cartola no se pueden desconciliar desde acá (**PC-09**).
-3. **Eliminar** borra **todas** las conciliaciones del período, incluidas las ya guardadas y las
-   históricas, sin vuelta atrás (**PC-10**). Usarlo solo para rehacer el período desde cero.
-4. **Guardar** confirma la preconciliación (la marca como grabada) e imprime el reporte
-   *SR_Concilia_Asociadas*. **No cierra el período** (**PC-11**).
-5. **Imprimir** (pantalla principal) emite el reporte *ConciliacionBancaria*; el check "Incluir
-   Conciliados en Reporte" agrega lo conciliado. En el modal ese mismo check funciona al revés
-   (**PC-20**).
+1. Abajo se ven los conciliados del período (sistema y banco) en la misma pantalla.
+2. El ícono de **papelera** desconcilia ese vínculo; el movimiento vuelve a la lista de pendientes.
+   En un período cerrado no se puede desconciliar.
+3. **Imprimir conciliación** emite el reporte *ConciliacionBancaria*; el check **Incluir conciliados
+   en el reporte** agrega lo conciliado.
+4. Se eliminó "Eliminar todo". Para rehacer, desconciliar los vínculos que sobren.
 
-El cierre del período (usuario, fecha y saldo final) no está en ninguno de estos cuatro formularios:
-consultar con soporte dónde se hace en cada cliente.
+El cierre del período (usuario, fecha y saldo final exigiendo cuadre) y el reporte de conciliación
+son un cambio posterior; hoy el cierre no está en estos cuatro formularios.
 
 ---
 

@@ -1,4 +1,4 @@
--- Change: dreg-preconciliacion-entendible | Task: 1.4
+-- Change: dreg-preconciliacion-entendible | Task: 1.4 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-20
 -- 03 - PRV_CONCILIAR_PAR (nuevo)
 -- Concilia un movimiento del sistema con una línea del banco, ya guardado (SEL_TEMPORAL = 0).
 -- Lo usan PROC_CONCILIAR_AUTOMATICO y PROC_CONCILIAR_PARES. Base destino: DESARROLLO.

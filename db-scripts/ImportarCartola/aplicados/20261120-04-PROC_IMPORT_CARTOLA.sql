@@ -1,4 +1,4 @@
--- Change: dreg-preconciliacion-entendible | Task: 1.10
+-- Change: dreg-preconciliacion-entendible | Task: 1.10 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-20
 -- 04 - PROC_IMPORT_CARTOLA (modificación): DEBE/HABER con 0 en vez de NULL. Misma firma.
 -- Base destino: DESARROLLO. Respaldo previo: rollback/04-PROC_IMPORT_CARTOLA-rollback.sql (task 1.1).
 

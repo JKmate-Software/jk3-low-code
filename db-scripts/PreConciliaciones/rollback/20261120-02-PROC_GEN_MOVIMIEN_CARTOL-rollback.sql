@@ -1,8 +1,6 @@
--- Change: dreg-preconciliacion-entendible | Task: 1.3
--- 02 - PROC_GEN_MOVIMIEN_CARTOL (modificación): TIPO_SALDO con COALESCE(CB.DEBE, 0).
--- Una línea con DEBE NULL (débito de un CSV de dos columnas) se etiquetaba "Haber" (crédito):
--- ahora se etiqueta "Debe" (débito del banco). Solo cambia esa expresión.
--- Base destino: DESARROLLO. Respaldo previo: rollback/02-PROC_GEN_MOVIMIEN_CARTOL-rollback.sql (task 1.1).
+-- Rollback de PROC_GEN_MOVIMIEN_CARTOL | Change: dreg-preconciliacion-entendible | Task: 1.1
+-- Estado vigente en DESARROLLO antes del change (2026-11-20): igual a aplicados/20261118-12-PROC_GEN_MOVIMIEN_CARTOL.sql
+-- (mismo largo de código que RDB$PROCEDURES).
 
 SET TERM ^ ;
 
@@ -43,7 +41,7 @@ BEGIN
     SELECT E.NOMBRE AS BANCO, CF.CODIGO_DESCRIPCION AS CUENTA, (COALESCE ( CB.DEBE,0) + COALESCE ( CB.HABER,0)) AS IMPORTE,
            CB.CUENTA_CORRIENTE, CB.FECHA, CB.COD_CARTOLA_BANCO, CF.CODIGO,
            COALESCE(CB.SERIAL, CB.NUMERO_DOCUMENTO),
-           CASE COALESCE(CB.DEBE, 0)
+           CASE CB.DEBE
              WHEN 0 THEN 'Debe'
              ELSE 'Haber'
            END,

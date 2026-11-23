@@ -1,0 +1,322 @@
+-- Change: sync-futuro64-conciliacion (sin change de OpenSpec) | Task: 03 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-18
+-- 03 - PROC_GET_DET_CONCILIACION
+-- Motivo: Usa PROC_CONCILIACION_CARTOLAS_CONC y UNIDADES (requiere 02).
+-- Origen: sincronizacion de FUTURO64 (192.168.101.85:C:\JAKEMATE\BASE\FUTURO64.FDB) a pedido del desarrollador, 2026-11-18. Sin change de OpenSpec.
+-- Base destino: DESARROLLO (firebird-desarrollo). Ver docs/auditorias/conciliacion-bancaria/auditoria-conciliacion-bancaria.md.
+-- Respaldo de la version actual de DESARROLLO: db-scripts/PreConciliaciones/rollback/03-PROC_GET_DET_CONCILIACION-rollback.sql
+
+SET TERM ^ ;
+
+CREATE OR ALTER PROCEDURE PROC_GET_DET_CONCILIACION (
+    PCONCILIACION INTEGER,
+    COD_USUARIO_CONCILIA INTEGER,
+    VER_TODO INTEGER,
+    FECHA_DESDE_PENDIENTE VARCHAR(10),
+    FECHA_HASTA_PENDIENTE VARCHAR(10)
+)
+RETURNS (
+    TABLA VARCHAR(50),
+    DETALLE VARCHAR(100),
+    TIPO_SALDO VARCHAR(15),
+    LEYENDA VARCHAR(100),
+    DEBE NUMERIC(13, 3),
+    HABER NUMERIC(13, 3),
+    FECHA DATE,
+    COMPROBANTE VARCHAR(60),
+    EXTRACTO DATE,
+    ORDEN INTEGER,
+    SALDO_INICIAL NUMERIC(13, 3),
+    SALDO_FINAL NUMERIC(13, 3),
+    FECHA_PENDIENTE_DESDE DATE,
+    FECHA_PENDIENTE_HASTA DATE,
+    COD_CUENTA_CONCILIA INTEGER,
+    DIFERENCIA NUMERIC(13, 3),
+    INGRESO_EMPRESA NUMERIC(13, 3),
+    INGRESO_BANCO NUMERIC(13, 3),
+    EGRESO_EMPRESA NUMERIC(13, 3),
+    EGRESO_BANCO NUMERIC(13, 3),
+    VALOR_EGRESO NUMERIC(13, 3),
+    VALOR_INGRESO NUMERIC(13, 3),
+    NUMERO_CUPON VARCHAR(25),
+    NRO_CHEQUE VARCHAR(50),
+    COD_MOVIMIENTO_BANCO VARCHAR(30)
+)
+AS
+DECLARE VARIABLE ENTRO SMALLINT;
+BEGIN
+    FECHA_PENDIENTE_DESDE=:FECHA_DESDE_PENDIENTE;
+    FECHA_PENDIENTE_HASTA=:FECHA_HASTA_PENDIENTE;
+    ENTRO = 0;
+
+    SELECT C.COD_CUENTA_FONDO, C.SALDO_INICIAL --, C.SALDO_FINAL
+    FROM CONCILIACIONES_BANCARIAS C
+    WHERE C.COD_CONCILIACION_BANCARIA=:PCONCILIACION
+    INTO :COD_CUENTA_CONCILIA, :SALDO_INICIAL/*, :SALDO_FINAL*/;
+
+    SELECT SUM(CB.DEBE) - SUM(CB.HABER)
+        FROM CARTOLAS_BANCOS CB
+        WHERE CB.COD_CONCILIACION_BANCARIA = :PCONCILIACION
+        INTO :DIFERENCIA;
+
+        IF (:DIFERENCIA IS NULL) THEN
+          DIFERENCIA = 0;
+
+        SALDO_FINAL = :SALDO_INICIAL + :DIFERENCIA;
+
+    IF(:VER_TODO=1) THEN
+    BEGIN
+        --SI CONCILIADOS
+        FOR
+            SELECT D.DETALLE,D.TIPO_SALDO,D.LEYENDA,'CONCILIADOS EMPRESA', D.FECHA, D.FECHAEXTRACTO, COALESCE(D.UNIDADES, D.IMPORTE), D.COMPROBANTE,1
+            , D.NUMERO_CUPON, D.NRO_CHEQUE
+            FROM PROC_CONCILIACION_CARTOLAS_CONC(:PCONCILIACION,:COD_USUARIO_CONCILIA,:COD_CUENTA_CONCILIA,:FECHA_PENDIENTE_DESDE,:FECHA_PENDIENTE_HASTA,0) D
+            INTO :DETALLE, :TIPO_SALDO, :LEYENDA, :TABLA, :FECHA, :EXTRACTO, :DEBE, :COMPROBANTE, :ORDEN
+            , :NUMERO_CUPON, :NRO_CHEQUE
+        DO
+        BEGIN
+            ENTRO = 1;
+            IF (:TIPO_SALDO = 'Debe') THEN
+            BEGIN
+                DEBE= :DEBE;
+                HABER = 0;
+            END
+            ELSE
+            BEGIN
+	            HABER = COALESCE(:DEBE, 0);
+            	DEBE= 0;
+            END
+
+           INGRESO_EMPRESA = 0;
+           INGRESO_BANCO = 0;
+           EGRESO_EMPRESA = 0;
+           EGRESO_BANCO = 0 ;
+           IF(:ORDEN = 2)THEN
+           BEGIN
+              INGRESO_EMPRESA = :DEBE;
+              EGRESO_EMPRESA = :HABER;
+           END
+
+           IF(:ORDEN = 3)THEN
+           BEGIN
+              INGRESO_BANCO = :DEBE;
+              EGRESO_BANCO = :HABER;
+           END
+
+           VALOR_EGRESO = :DEBE;
+           VALOR_INGRESO = :HABER;
+           IF(:ORDEN = 2 OR :ORDEN = 3)THEN
+           BEGIN
+            VALOR_EGRESO = :HABER;
+            VALOR_INGRESO = :DEBE;
+           END
+
+
+            SUSPEND;
+
+            DETALLE=NULL;
+            TIPO_SALDO=NULL;
+            LEYENDA=NULL;
+            TABLA=NULL;
+            FECHA=NULL;
+            EXTRACTO=null;
+            DEBE=NULL;
+            HABER=NULL;
+            COMPROBANTE=NULL;
+            ORDEN=null;
+            --SALDO_INICIAL=0;
+            SALDO_FINAL=0;
+            NUMERO_CUPON = NULL;
+            NRO_CHEQUE = NULL;
+            COD_MOVIMIENTO_BANCO = NULL;
+        END
+
+        FOR
+            SELECT P.IMPORTE, P.TIPO_SALDO, P.GLOSA,P.FECHA,'CONCILIADOS CARTOLAS', 4, P.COMPROBANTE, P.LEYENDA, P.COD_MOVIMIENTO_BANCO
+            FROM PROC_GET_MOVIM_CARTOL_TMP_COMP(:COD_CUENTA_CONCILIA,:PCONCILIACION) P
+            INTO  :DEBE, :TIPO_SALDO, :DETALLE, :FECHA,:TABLA, :ORDEN, :COMPROBANTE, :LEYENDA, :COD_MOVIMIENTO_BANCO
+        DO
+        BEGIN
+            ENTRO = 1;
+            IF(:TIPO_SALDO = 'Debe') THEN
+            BEGIN
+                DEBE = COALESCE(:DEBE, 0);
+        		HABER = 0;
+        	END
+            ELSE
+            BEGIN
+                HABER = COALESCE(:DEBE, 0);
+        		DEBE = 0;
+			END
+           INGRESO_EMPRESA = 0;
+           INGRESO_BANCO = 0;
+           EGRESO_EMPRESA = 0;
+           EGRESO_BANCO = 0 ;
+           IF(:ORDEN = 2)THEN
+           BEGIN
+              INGRESO_EMPRESA = :DEBE;
+              EGRESO_EMPRESA = :HABER;
+           END
+
+           IF(:ORDEN = 3)THEN
+           BEGIN
+              INGRESO_BANCO = :DEBE;
+              EGRESO_BANCO = :HABER;
+           END
+
+            VALOR_EGRESO = :DEBE;
+            VALOR_INGRESO = :HABER;
+            IF(:ORDEN = 2 OR :ORDEN = 3)THEN
+            BEGIN
+              VALOR_EGRESO = :HABER;
+              VALOR_INGRESO = :DEBE;
+            END
+            SUSPEND;
+
+            DEBE=NULL;
+            HABER=NULL;
+            TIPO_SALDO=NULL;
+            DETALLE=NULL;
+            FECHA=NULL;
+            TABLA=NULL;
+            ORDEN=null;
+            COMPROBANTE=NULL;
+            LEYENDA=NULL;
+            NUMERO_CUPON = NULL;
+            NRO_CHEQUE = NULL;
+            COD_MOVIMIENTO_BANCO = NULL;
+        END
+    END
+
+    --NO CONCILIADOS
+    FOR
+        SELECT P.DETALLE, P.TIPO_SALDO, P.LEYENDA, 'NOCONCILIADOS EMPRESA',P.FECHA, COALESCE(P.UNIDADES, P.IMPORTE),P.COMPROBANTE,2
+        , P.NUMERO_CUPON, P.NRO_CHEQUE
+        --FROM PROC_CONCILIAC_CARTOL_NO_TEMP(:COD_USUARIO_CONCILIA,:COD_CUENTA_CONCILIA,:FECHA_PENDIENTE_DESDE,:FECHA_PENDIENTE_HASTA,0) P
+        FROM PROC_CONCILIACIONES_NUEVA(:PCONCILIACION, :COD_USUARIO_CONCILIA, :COD_CUENTA_CONCILIA, :FECHA_DESDE_PENDIENTE, :FECHA_HASTA_PENDIENTE, 1) P
+        INTO :DETALLE, :TIPO_SALDO, :LEYENDA, :TABLA, :FECHA, :DEBE, :COMPROBANTE, :ORDEN
+        , :NUMERO_CUPON, :NRO_CHEQUE
+    DO
+    BEGIN
+        ENTRO = 1;
+        IF (:TIPO_SALDO = 'Haber') THEN
+        BEGIN
+            HABER= :DEBE;
+            DEBE = 0;
+        END
+        DEBE= COALESCE(:DEBE, 0);
+        HABER = COALESCE(:HABER, 0);
+
+       INGRESO_EMPRESA = 0;
+       INGRESO_BANCO = 0;
+       EGRESO_EMPRESA = 0;
+       EGRESO_BANCO = 0 ;
+       IF(:ORDEN = 2)THEN
+      BEGIN
+        INGRESO_EMPRESA = :DEBE;
+        EGRESO_EMPRESA = :HABER;
+      END
+
+      IF(:ORDEN = 3)THEN
+      BEGIN
+        INGRESO_BANCO = :DEBE;
+        EGRESO_BANCO = :HABER;
+      END
+
+      VALOR_EGRESO = :DEBE;
+      VALOR_INGRESO = :HABER;
+      IF(:ORDEN = 2 OR :ORDEN = 3)THEN
+      BEGIN
+        VALOR_EGRESO = :HABER;
+        VALOR_INGRESO = :DEBE;
+      END
+
+      SUSPEND;
+
+        DETALLE=NULL;
+        TIPO_SALDO=NULL;
+        LEYENDA=NULL;
+        TABLA=NULL;
+        FECHA=NULL;
+        DEBE=NULL;
+        HABER=NULL;
+        COMPROBANTE=NULL;
+        ORDEN=null;
+        NUMERO_CUPON = NULL;
+        NRO_CHEQUE = NULL;
+        COD_MOVIMIENTO_BANCO = NULL;
+    END
+
+    LEYENDA=NULL;
+    COMPROBANTE=NULL;
+    FOR
+        SELECT P.IMPORTE, P.TIPO_SALDO,P.GLOSA,P.FECHA, 'NOCONCILIADOS CARTOLA', 3, P. COD_MOVIMIENTO_BANCO
+        FROM PROC_GET_MOVIMIEN_CARTOL_NO_TMP(:COD_CUENTA_CONCILIA,:PCONCILIACION) P
+        INTO  :DEBE, :TIPO_SALDO, :DETALLE, :FECHA,:TABLA, :ORDEN, :COD_MOVIMIENTO_BANCO
+    DO
+    BEGIN
+        ENTRO = 1;
+        IF(:TIPO_SALDO = 'Debe') THEN
+        BEGIN
+            DEBE= COALESCE(:DEBE, 0);
+            HABER=0;
+        END
+        ELSE
+        BEGIN
+            HABER = COALESCE(:DEBE, 0);
+            DEBE=0;
+        END
+        INGRESO_EMPRESA = 0;
+        INGRESO_BANCO = 0;
+        EGRESO_EMPRESA = 0;
+        EGRESO_BANCO = 0 ;
+        IF(:ORDEN = 2)THEN
+        BEGIN
+          INGRESO_EMPRESA = :DEBE;
+          EGRESO_EMPRESA = :HABER;
+        END
+
+        IF(:ORDEN = 3)THEN
+        BEGIN
+          INGRESO_BANCO = :DEBE;
+          EGRESO_BANCO = :HABER;
+        END
+
+        VALOR_EGRESO = :DEBE;
+        VALOR_INGRESO = :HABER;
+        IF(:ORDEN = 2 OR :ORDEN = 3)THEN
+        BEGIN
+          VALOR_EGRESO = :HABER;
+          VALOR_INGRESO = :DEBE;
+        END
+        SUSPEND;
+        DETALLE=NULL;
+        TIPO_SALDO=NULL;
+        LEYENDA='LEYENDA NO CONCILIADOS';
+        TABLA=NULL;
+        FECHA=NULL;
+        DEBE=NULL;
+        HABER=NULL;
+        FECHA=NULL;
+        COMPROBANTE=NULL;
+        ORDEN=null;
+        NUMERO_CUPON = NULL;
+        NRO_CHEQUE = NULL;
+        COD_MOVIMIENTO_BANCO = NULL;
+    END
+
+    IF (:ENTRO = 0) THEN
+    BEGIN
+        HABER=0;
+        DEBE=0;
+        DETALLE='';
+        TIPO_SALDO='';
+        LEYENDA='SIN DATOS';
+        TABLA='';
+        FECHA=CURRENT_dATE;
+        COMPROBANTE='';
+        ORDEN=1;
+      SUSPEND;
+    END
+END^
+
+SET TERM ; ^

@@ -1,4 +1,4 @@
--- Change: dreg-preconciliacion-entendible | Task: 1.5
+-- Change: dreg-preconciliacion-entendible | Task: 1.5 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-20
 -- 04 - PROC_LIST_SUGERENCIAS_CONCILIA (nuevo). Solo lectura. Base destino: DESARROLLO.
 -- Lo usa PROC_CONCILIAR_AUTOMATICO para contar las sugerencias (crear antes que 05).
 -- Inverso: DROP PROCEDURE PROC_LIST_SUGERENCIAS_CONCILIA; (después de borrar 05)

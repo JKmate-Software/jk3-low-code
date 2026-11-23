@@ -1,4 +1,4 @@
--- Change: dreg-preconciliacion-entendible | Task: 1.9
+-- Change: dreg-preconciliacion-entendible | Task: 1.9 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-20
 -- 08 - PROC_SET_TOLERANCIA_CUENTA (nuevo). Requiere 01. Base destino: DESARROLLO.
 -- Inverso: DROP PROCEDURE PROC_SET_TOLERANCIA_CUENTA;
 

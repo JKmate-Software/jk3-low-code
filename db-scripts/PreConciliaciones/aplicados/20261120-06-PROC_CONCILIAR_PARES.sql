@@ -1,4 +1,4 @@
--- Change: dreg-preconciliacion-entendible | Task: 1.7
+-- Change: dreg-preconciliacion-entendible | Task: 1.7 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-20
 -- 06 - PROC_CONCILIAR_PARES (nuevo). Confirma sugerencias en una sola llamada. Requiere 03.
 -- Base destino: DESARROLLO. Inverso: DROP PROCEDURE PROC_CONCILIAR_PARES;
 

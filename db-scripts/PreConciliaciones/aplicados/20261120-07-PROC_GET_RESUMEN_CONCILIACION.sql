@@ -1,4 +1,4 @@
--- Change: dreg-preconciliacion-entendible | Task: 1.8
+-- Change: dreg-preconciliacion-entendible | Task: 1.8 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-20
 -- 07 - PROC_GET_RESUMEN_CONCILIACION (nuevo). Solo lectura. Requiere 01. Base destino: DESARROLLO.
 -- Inverso: DROP PROCEDURE PROC_GET_RESUMEN_CONCILIACION;
 

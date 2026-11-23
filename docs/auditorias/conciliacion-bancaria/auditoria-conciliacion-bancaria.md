@@ -854,3 +854,43 @@ respaldo en `rollback/` (ISO-8859-1).
   texto (frecuentes en extractos, p. ej. Sudameris: `02/11/26`, `-394.659`) llegan tal cual. Un
   formato con separadores que no corresponden al tipo de celda lee mal los importes; la guía del ABM
   de formatos y el tutorial (§2.10) lo explican y la vista previa lo muestra antes de grabar.
+
+## 13. Paso 4: Pre Conciliación entendible (change `dreg-preconciliacion-entendible`, 2026-11-20)
+
+Motor de cruce nuevo (`PROC_CONCILIAR_AUTOMATICO`, `PRV_CONCILIAR_PAR`, `PROC_LIST_SUGERENCIAS_CONCILIA`,
+`PROC_CONCILIAR_PARES`, `PROC_GET_RESUMEN_CONCILIACION`, `PROC_SET_TOLERANCIA_CUENTA`) y pantalla
+reestructurada en cuatro secciones. `PROC_CONCILIACION_CARTOLAS_JK3` queda sin consumidores (se retira en
+un change aparte). Tolerancia por cuenta en `CUENTAS_FONDOS.DIAS_TOLERANCIA_CONCILIACION` (NULL = 3).
+
+| Hallazgo | Estado en DESARROLLO | Cómo |
+|---|---|---|
+| PC-03 | Resuelto | Manual y automático comparten convención: sistema Debe (ingreso) ↔ banco Haber (abono); la pantalla valida lados opuestos y no mezcla tipos en un lado. |
+| PC-04 | Resuelto | Una línea del banco se usa una sola vez (en las dos pasadas, el manual y las sugerencias revalidan el par). |
+| PC-05 | Resuelto | Manual y automático usan el mismo importe (`IMPORTE`); diferencia cero (0,10 solo en `PRJ_AREVALO`). |
+| PC-06 | Resuelto | Cruce desacoplado de `BANCOS.FORMATO_IMPORTACION` y de los precompiladores: referencia normalizada, luego importe+lado+fecha. |
+| PC-07 | Resuelto | El automático devuelve resumen (por referencia, por importe, pendientes de cada lado, sugerencias, tolerancia). |
+| PC-11 | Resuelto | Se quitó "Guardar": todo se graba al conciliar (`SEL_TEMPORAL = 0`); botón solo para confirmar las viejas sin guardar. |
+| PC-12 | Resuelto | Se quitó `DatosValidos`: las fechas ya no se tipean, salen del período. |
+| PC-13 | Resuelto | Se eliminó el filtro por subcadena de importe; lo reemplaza la columna Sugerencia. |
+| PC-14 | Resuelto | Tipo de saldo con chips (Ingreso/Egreso, Cargo/Abono) en vez de pintar filas por índice. |
+| PC-15 | Resuelto | Un `ONPINTARCELDA` y un `SELECCIONFILA` por grilla (y por columna donde existía), todos con la misma lógica. |
+| PC-16 | Resuelto | Formato de importes por `jk_Numero`; sin `<th>` ni `toFixed()` en las celdas. |
+| PC-17 | Resuelto | Sin `fetch`, `alert`, `setTimeout` con texto ni CDN (HTMLBOX 111121462 eliminado). |
+| PC-18 | Resuelto | Todo error de webservice se avisa con `BSAlert` (`ejecutarWS` + `conSpinner`). |
+| PC-19 | Resuelto | Se quitó el visor de imágenes, las funciones sin uso, los 8 botones ocultos y las solapas vacías. |
+| PC-20 | Resuelto | Un solo **Imprimir** (`ConciliacionBancaria`) con `VER_TODO` coherente con el check. |
+| N-1 | Resuelto | `PROC_IMPORT_CARTOLA` graba 0 en vez de NULL y `PROC_GEN_MOVIMIEN_CARTOL` etiqueta con `COALESCE`. |
+
+Siguen abiertos PC-08 (limpieza e índices de las tablas SEMI), PC-09, PC-10 (sin "Eliminar todo" el riesgo
+baja, pero Desconciliar no mira `SEL_TEMPORAL`), PC-12, PC-21, PC-22 y PC-23. El cierre del período
+exigiendo cuadre y el reporte de conciliación quedan para el change C.
+
+**Verificación del motor (período de prueba 724, BANCO SUDAMERIS CTA CTE, 2021, 24 líneas armadas a
+partir de movimientos reales con fechas corridas)**: 5 conciliados por referencia, 17 por importe y
+fecha, 2 pendientes del sistema (omitidos a propósito) y 2 del banco (solo del banco); ninguna línea del
+banco con más de un vínculo; una segunda corrida concilia 0; un período cerrado devuelve el mensaje y no
+toca nada; un par inventado se informa como omitido. Datos de prueba y su limpieza en
+`db-scripts/PreConciliaciones/datos-prueba/`.
+
+**Pruebas pendientes en pantalla** (task 5.2): usuario `JK3DEV1` (con los tipos de comprobante del usuario 44
+asignados por `alta-tipos-comprobante-jk3dev1.sql`) sobre el período 724.
