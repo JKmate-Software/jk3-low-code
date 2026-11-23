@@ -45,8 +45,12 @@ Confirmá (preguntá solo lo que falte):
 
 - **Cliente** y **período** (fechas desde/hasta, inclusive).
 - **Tipo**: `periodo` (por defecto) o `consolidado` (ver "Informe consolidado" al final).
-- **Autor del trabajo**: por defecto el `git config user.name` del desarrollador; puede ser "todo el
-  equipo".
+- **Autor del trabajo** (filtro de relevamiento): por defecto el `git config user.name` del
+  desarrollador; puede ser "todo el equipo".
+- **Firma del informe** (`<autor>` en las plantillas y en el README del período): la variable
+  `DEV_FIRMA_INFORMES` del `.env` en la raíz del repo, tal cual (tratamiento, nombre y apellido con
+  tildes, ej. "Lic. Andrés Peláez"). Si falta, preguntásela al desarrollador y sugerile agregarla al
+  `.env` (ver `.env.example`); no uses el usuario de git como firma.
 - **Destinatarios**: leé `docs/informes-cliente/<cliente>/destinatarios.md`. Si no existe, pedí nombre,
   tratamiento (Contador, Lic., Ing.), cargo y área de cada uno, y crealo con el formato de
   `references/destinatarios-ejemplo.md`. Uno de ellos es el destinatario **gerencial**; el resto son
