@@ -155,8 +155,8 @@ Reglas de redacción comunes:
 ## 5. Cerrar
 
 1. Pasá los links de los archivos y pedile al desarrollador que los revise y los edite directamente.
-   Si los quiere en otro medio (PDF, Claude Doc, Word), convertilos solo a pedido; el `.md` del repo
-   sigue siendo la fuente.
+   Si los quiere en otro medio (Claude Doc, Word), convertilos solo a pedido; el `.md` del repo sigue
+   siendo la fuente. Para PDF, ver "PDF con gráficos".
 2. Registrá el `README.md` del período con el formato de `references/readme-periodo-ejemplo.md`:
    - fecha de emisión;
    - destinatarios y su archivo;
@@ -195,6 +195,35 @@ Para cada propuesta:
    Lo descartado no se vuelve a proponer en la misma sesión.
 4. Aplicá solo lo confirmado, y registralo en `CHANGELOG.md` del skill (fecha, cambio, motivo, cliente
    de origen).
+
+## PDF con gráficos (a pedido)
+
+Cuando el desarrollador pide los informes en PDF, usá `scripts/informe_pdf.py`. El script arma un HTML
+con estilo formal a partir de cada `.md` del período y lo imprime con Edge o Chrome en modo headless.
+Los `.md` no se modifican.
+
+1. **Proponé los gráficos.** Revisá las tablas y series de cada informe y armá
+   `<periodo>/graficos.json` con el formato de `references/graficos-ejemplo.json`:
+   - `kpis`: una tabla de indicadores de 2 columnas pasa a recuadros destacados.
+   - `columnas`: una serie ordenada (corridas, meses) pasa a columnas verticales, leídas de la tabla
+     (`reemplaza_tabla`, `etiqueta`, `valor`). Admite una `nota` vertical y un `texto_despues` para
+     explicar las caídas o subidas.
+   - `barras`: una comparación entre categorías (ítems por área, registros por corrección), con
+     `datos` en el JSON o leída de una tabla. Se ubica `despues_de` un título.
+   - `reemplazos`: textos a ajustar solo en el PDF, por ejemplo "La tabla del anexo" → "El gráfico
+     del anexo".
+
+   Las tablas de texto (causas, decisiones, objetos, pendientes) quedan como tablas. Cada número de un
+   gráfico tiene que coincidir con el `.md`. Mostrale la lista de gráficos al desarrollador antes de
+   generar.
+2. **Generá**: `python -I .claude/skills/jkmate-client-report/scripts/informe_pdf.py <periodo> workspace`.
+   La salida va a `workspace/` (gitignorado), salvo que el desarrollador indique otra carpeta. El
+   nombre de cada PDF sale de `pdf` en `graficos.json`.
+3. **Revisá**: hacé una captura del HTML con el navegador headless (`--screenshot`) para ver que los
+   gráficos no se corten ni se superpongan. Si un PDF está abierto, el sistema no deja sobrescribirlo:
+   pedí que lo cierren o generá en otra carpeta.
+
+`graficos.json` queda versionado junto a los `.md` del período, para poder regenerar los PDF.
 
 ## Informe consolidado (mensual o de varios períodos)
 
