@@ -1,3 +1,4 @@
+-- Change: apt-ticket-75494-reversion-saldos-favor-prov | Task: 2.3 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-24
 -- Change: apt-ticket-75494-reversion-saldos-favor-prov | Modifica objeto existente (misma firma)
 -- Respaldo previo: rollback/apt-75494-revertir-mov-fondo-saldos-prov-rollback.sql
 -- Requiere: PRV_ACT_SALDO_FAVOR_PROV (apt-75494-prv-act-saldo-favor-prov.sql)

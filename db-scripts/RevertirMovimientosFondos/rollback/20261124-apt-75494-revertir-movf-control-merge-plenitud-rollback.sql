@@ -1,5 +1,7 @@
--- Change: apt-ticket-75494-reversion-saldos-favor-prov | Modifica objeto existente (misma firma)
--- Respaldo previo: rollback/apt-75494-revertir-movf-control-rollback.sql
+-- Change: apt-ticket-75494-reversion-saldos-favor-prov
+-- Respaldo de PROC_SET_REVERTIR_MOVF_CONTROL antes de apt-75494-revertir-movf-control-merge-plenitud.sql
+-- Base: DESARROLLO | Version vigente = aplicados/20261124-apt-75494-revertir-movf-control.sql (2026-11-24).
+
 SET TERM ^ ;
 
 CREATE OR ALTER PROCEDURE PROC_SET_REVERTIR_MOVF_CONTROL (

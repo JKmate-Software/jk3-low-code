@@ -1,3 +1,4 @@
+-- Change: apt-ticket-75494-reversion-saldos-favor-prov | Task: 2.1 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-24
 -- Change: apt-ticket-75494-reversion-saldos-favor-prov | Objeto nuevo
 -- Inverso: DROP PROCEDURE PRV_ACT_SALDO_FAVOR_PROV;
 SET TERM ^ ;
