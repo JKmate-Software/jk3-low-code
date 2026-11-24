@@ -1,3 +1,4 @@
+-- Change: apt-tarea-6904-isr-cfdi-por-articulo | Task: 2.1 | Base: tepic-prod | Modo: firebird-clientes | Aplicado: 2026-11-23
 -- Change: apt-tarea-6904-isr-cfdi-por-articulo | Task: 2.1 | Base: tepic-prod | Modo: firebird-clientes
 /*
   Base destino: tepic-prod (excepcion trabajo-en-tepic-prod). 1 sentencia: CREATE OR ALTER PROCEDURE
@@ -6,7 +7,7 @@
   vigente en tepic-prod). Unico cambio de logica (cambio m): FACTURA_CFDI de ventas migradas toma la
   venta 'Financiamiento' del articulo del contrato (ARTICULO_CONTRATO), con ATAU-5000 (JK) =
   ATAU-4820 (Intelisis), en vez de la primera venta de la propuesta. Firma y columnas sin cambios.
-  Inverso: rollback/apt-tarea-6904-proc-consulta-isr-tepic-rollback.sql.
+  Inverso: rollback/20261123-01-proc-consulta-isr-tepic-cfdi-articulo-rollback.sql.
   Ejecucion por MCP: enviar el CREATE OR ALTER PROCEDURE ... END sin SET TERM.
 */
 

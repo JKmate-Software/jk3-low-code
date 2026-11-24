@@ -22,13 +22,22 @@ equivalencia el 2026-11-23.
 - `PROC_CONSULTA_ISR_TEPIC` (tepic-prod) pasa a filtrar la venta del folio por el artículo del
   contrato (`ARTICULO_CONTRATO`, que el SP ya calcula para cancelaciones y devoluciones), con la
   equivalencia ATAU-5000 → ATAU-4820. Es el "cambio m".
-- Solo cambia el valor de `FACTURA_CFDI` en las ventas migradas (anteriores al 01/01/2026). La firma,
-  las columnas, la cantidad de filas y los importes no cambian.
-- Diferencias que quedan en el Excel y se informan a Intelisis y Contabilidad, sin cambio en JK:
-  - Sigue la copia CXC de CEN6267 (folio 127CC5D5-AE1E-4A90-AFBD-51051A1C1561), que había que quitar.
-  - Hay 4 filas de $1 / $0,996 de otro artículo: MA8796 y MA8824 (ATAU-4820), BR4273 y BR4737
-    (SERV-0030).
-  - Sin esas 5 filas, el Excel y JK tienen las mismas 21.363 filas.
+- El cambio m solo cambia el valor de `FACTURA_CFDI` en las ventas migradas (anteriores al
+  01/01/2026). La firma, las columnas, la cantidad de filas y los importes no cambian.
+- **Cambio n** (agregado el 2026-11-23, a pedido del desarrollador): el SP incluye 4 contratos de
+  contado de $1 sin crédito, que Intelisis informa como el segundo producto de una propuesta
+  financiada, con su propio folio:
+  - MA8796 → 129644 (ATAU-5000)
+  - MA8824 → 129819 (ATAU-5000)
+  - BR4273 → 134083 (SERV-0030)
+  - BR4737 → 137194 (SERV-0030)
+
+  Hasta ahora quedaban afuera porque el SP solo informa contratos con crédito. La excepción se
+  limita a esos 4 `COD_CONTRATO` e informa el saldo en 0, como el Excel. El reporte pasa de 21.363 a
+  21.367 filas.
+- Diferencia que queda en el Excel y se informa a Intelisis y Contabilidad, sin cambio en JK: sigue
+  la copia CXC de CEN6267 (folio 127CC5D5-AE1E-4A90-AFBD-51051A1C1561), que había que quitar. Sin esa
+  fila, el Excel y JK tienen las mismas 21.367 filas.
 - **Fuera de alcance:**
   - El resto de las columnas del Excel nuevo: importe a acumular, bonificación por pronto pago, saldo
     para impuestos diferidos y el bloque al 31/12/2024.
@@ -54,9 +63,9 @@ equivalencia el 2026-11-23.
 - **Tools MCP de estructura:** no aplica.
 - **Cambios de BD (tepic-prod, excepción de la memoria `trabajo-en-tepic-prod`):**
   - `CREATE OR ALTER PROCEDURE PROC_CONSULTA_ISR_TEPIC`:
-    `db-scripts/PROC_CONSULTA_ISR_TEPIC/pendientes/01-proc-consulta-isr-tepic-cfdi-articulo.sql`.
+    `db-scripts/PROC_CONSULTA_ISR_TEPIC/aplicados/20261123-01-proc-consulta-isr-tepic-cfdi-articulo.sql`.
   - Rollback, extraído antes de aplicar:
-    `db-scripts/PROC_CONSULTA_ISR_TEPIC/rollback/apt-tarea-6904-proc-consulta-isr-tepic-rollback.sql`.
+    `db-scripts/PROC_CONSULTA_ISR_TEPIC/rollback/20261123-01-proc-consulta-isr-tepic-cfdi-articulo-rollback.sql`.
   - Tablas de trabajo `TMP_ISR_V2_EXCEL` y `TMP_ISR_V2_JK`, ya creadas por el desarrollador. Se borran
     con `workspace/ISR/carga-v2/99-drop.sql` después de validar.
 - **Consumidores de `PROC_CONSULTA_ISR_TEPIC`** (tepic-prod, 2026-11-23):

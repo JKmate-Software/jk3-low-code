@@ -57,6 +57,17 @@ Resultados:
   con el SP corregido. El agente solo consulta las `TMP_`: nunca corre por MCP el SP completo ni
   consultas por fila contra tablas grandes (memoria `consultas-pesadas-firebird`).
 
+- **D5. Cambio n: una excepción por `COD_CONTRATO` y no una regla general.** El desarrollador pidió
+  limitarla a esos 4 contratos. Una regla del tipo "contratos sin crédito de propuestas financiadas"
+  podría sumar contratos que Intelisis no informa. Hay tres cambios en el SP:
+  - El bloque `IF (:COD_CREDITO IS NOT NULL)` también entra con esos 4 `COD_CONTRATO`.
+  - `SALDO_TOTAL` = 0 cuando no hay crédito: el contado está pagado y el Excel no informa saldo.
+  - El filtro final de contado (regla b) deja pasar las filas sin crédito. Solo llegan ahí esos 4
+    contratos.
+
+  Los abonos dan 0 porque no hay cuotas ni movimientos en `ISR_ABONOS_MIG` con crédito NULL, igual
+  que en el Excel.
+
 ## Risks / Trade-offs
 
 - [Contrato sin artículo en `DET_COMPROBANTES` o sin venta para su artículo → `FACTURA_CFDI` NULL,
