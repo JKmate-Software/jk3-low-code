@@ -1,3 +1,4 @@
+-- Change: apt-ticket-75347-no-disponibles-en-vendidas | Task: 2.1 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-24
 -- Change OpenSpec: apt-ticket-75347-no-disponibles-en-vendidas
 -- Tarea JKmate: #6927 | Ticket JKmate: #75347 -- Error en reporte de Inventario de criptas por jardines
 -- Tipo: destructivo sobre objeto existente (CREATE OR ALTER de PROC_GET_INVENTARIO_MANZANA).
