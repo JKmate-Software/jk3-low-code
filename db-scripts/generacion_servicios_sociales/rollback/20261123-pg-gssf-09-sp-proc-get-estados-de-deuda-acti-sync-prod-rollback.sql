@@ -1,0 +1,51 @@
+-- Rollback de pg-gssf-09 (change pg-gen-serv-soc-futuro-ajustes, task 1.8).
+-- Estado de PROC_GET_ESTADOS_DE_DEUDA_ACTI en DESARROLLO antes del change, extraído con extract_ddl de
+-- jk3-FuturoDesarrollo el 2026-11-23 (WHERE E.ACTIVA = :ACTIVA_ENTRA).
+
+SET TERM ^ ;
+
+CREATE OR ALTER PROCEDURE PROC_GET_ESTADOS_DE_DEUDA_ACTI (
+    ACTIVA_ENTRA SMALLINT
+)
+RETURNS (
+    COD_ESTADO_DEUDA INTEGER,
+    ESTADO VARCHAR(50),
+    MOSTRAR_CATEGORIA SMALLINT,
+    PERMITIR_IMPUTAR SMALLINT,
+    ACTIVA SMALLINT,
+    MUESTRA_MENSAJE_ALERTA SMALLINT,
+    MENSAJE_ALERTA VARCHAR(200),
+    TIEMPO_MENSAJE INTEGER,
+    UTILIZADO SMALLINT,
+    DADO_DE_BAJA SMALLINT,
+    COLOR INTEGER
+)
+AS
+BEGIN
+  FOR
+    SELECT  E.COD_ESTADO_DEUDA,E.ESTADO,
+            E.MOSTRAR_CATEGORIA,E.PERMITIR_IMPUTAR,
+            E.ACTIVA,E.MUESTRA_MENSAJE_ALERTA ,
+            CAST(E.MENSAJE_ALERTA  AS VARCHAR(200)),E.TIEMPO_MENSAJE,
+            E.UTILIZADO,E.DADO_DE_BAJA,E.COLOR
+    FROM ESTADOS_DEUDAS E
+    WHERE E.ACTIVA = :ACTIVA_ENTRA
+    ORDER BY E.ESTADO
+    INTO  :COD_ESTADO_DEUDA       ,
+          :ESTADO                 ,
+          :MOSTRAR_CATEGORIA      ,
+          :PERMITIR_IMPUTAR       ,
+          :ACTIVA                 ,
+          :MUESTRA_MENSAJE_ALERTA ,
+          :MENSAJE_ALERTA         ,
+          :TIEMPO_MENSAJE         ,
+          :UTILIZADO              ,
+          :DADO_DE_BAJA           ,
+          :COLOR
+  DO
+  BEGIN
+    SUSPEND;
+  END
+END^
+
+SET TERM ; ^
