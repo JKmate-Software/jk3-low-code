@@ -41,12 +41,13 @@ Para proveedores, Tepic necesita un comprobante contable de reclasificación (ti
   `100385020-generar_traslado_anticipo_cl`.
 - **Tools MCP**: `tomar_formulario_inspeccion`, `crear_control`, `modificar_control`,
   `agregar_columna_grilla`, `crear_evento_formulario`, `crear_evento_control`,
-  `crear_webservice_desde_procedure`, `linkear_browser_formulario`, `compilar_y_previsualizar`.
+  `crear_webservice_desde_procedure`, `modificar_webservice`, `agregar_parametro_webservice`,
+  `linkear_browser_formulario`, `compilar_y_previsualizar`.
 - **Cambios de BD** (`db-scripts/cambio_proveedor_no_identificado/`):
   - `pendientes/`: macro `PROVNOIDEN` (INSERT de catálogo, también para producción),
     `PROC_LIST_SALDOS_PROV_NO_IDENT` y `PROC_INS_RECLASIF_SALDO_PROV` (nuevos).
-  - `datos-prueba/`: proveedor "PROVEEDOR NO IDENTIFICADO", valor de la macro, tipo de comprobante de
-    prueba y su talonario (solo DESARROLLO).
+  - `datos-prueba/`: tipo de comprobante `RECPNI` con su talonario, módulo y usuarios autorizados, y la
+    macro apuntando a un proveedor de DESARROLLO que ya tenga anticipos (solo DESARROLLO).
   - Sin cambios de esquema. No se modifican objetos existentes.
 - **Dependencias a declarar**: webservices `PROC_LIST_SALDOS_PROV_NO_IDENT`,
   `PROC_INS_RECLASIF_SALDO_PROV`; browser `PROC_GET_PROVEEDORES_X_NOM_JK3` (existente).

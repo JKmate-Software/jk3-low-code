@@ -72,6 +72,16 @@ ese movimiento.
 - **THEN** `PROC_GET_SALDOS_A_FAVOR_PROV` del proveedor real devuelve un saldo de 34.940 y el del proveedor
   no identificado ya no lo devuelve
 
+### Requirement: Reclasificación reversible por la caja que la generó
+Cada movimiento de reclasificación MUST quedar registrado con el usuario de caja de quien reclasifica
+(`MOVIMIENTOS_FONDOS.COD_USUARIO`), de modo que esa misma caja pueda revertirlo desde
+`RevertirMovimientosFondos`.
+
+#### Scenario: Revertir una reclasificación sin aplicar
+- **WHEN** la caja que reclasificó un saldo revierte ese movimiento antes de imputar el anticipo
+- **THEN** el saldo del proveedor no identificado vuelve a su importe original y el anticipo del proveedor
+  real desaparece
+
 ### Requirement: Reclasificación atómica
 `PROC_INS_RECLASIF_SALDO_PROV` MUST grabar todos los saldos elegidos o ninguno: si un saldo deja de estar
 disponible (ya reclasificado, devuelto o sin saldo) devuelve `RESULTADO` 0 con el comprobante en el

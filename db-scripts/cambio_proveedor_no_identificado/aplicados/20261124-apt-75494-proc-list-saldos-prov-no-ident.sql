@@ -1,3 +1,4 @@
+-- Change: apt-ticket-75494-cambio-proveedor-no-identificado | Task: 2.3 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-24
 -- Change: apt-ticket-75494-cambio-proveedor-no-identificado | Objeto nuevo
 -- Inverso: DROP PROCEDURE PROC_LIST_SALDOS_PROV_NO_IDENT;
 SET TERM ^ ;

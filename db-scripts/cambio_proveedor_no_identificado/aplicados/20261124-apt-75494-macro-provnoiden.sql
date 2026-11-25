@@ -1,3 +1,4 @@
+-- Change: apt-ticket-75494-cambio-proveedor-no-identificado | Task: 2.1 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-24
 -- Change: apt-ticket-75494-cambio-proveedor-no-identificado | INSERT de catálogo (también para producción)
 -- Inverso: DELETE FROM CONFIGURACION_GENERAL WHERE MACRO = 'PROVNOIDEN';
 -- Idempotente: no inserta si la macro ya existe. El valor (VALOR_ENTERO) lo carga cada cliente.

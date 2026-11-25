@@ -40,13 +40,23 @@ después).
    saldo. En la práctica el pago tiene una sola cuenta de anticipo.
 6. **Saldo nuevo con `INSERT` directo** (`GEN_SALDOS_A_FAVOR_PROV`) en vez de
    `PROC_INSERTAR_SALDO_FAVOR_PROV`, que devuelve contrato en vez de excepción y obligaría a capturarlo.
+   El saldo nuevo lleva solo `COD_MOVIMIENTO_FONDO` como origen, sin `COD_TALONARIO` ni `NRO_COMPROBANTE`:
+   `CHK_SALDOS_A_FAVOR_PROV` admite un único origen por saldo (hallado en pruebas, task 2.7).
 7. **Tipo de comprobante en un SELECT AJAX** (CTRL-01) con `PROC_GET_TIPO_COMP_X_TCUSUMOD` filtrado a
    `Movimientos varios`, y talonario encadenado (EVT-04, `CAMPO_FILTRO COD_TIPO_COMPROBANTE`). El SP igual
    valida que el tipo sea `Movimientos varios`.
-8. **Macro leída por `REQUISITS`** en el JS (convención: no consultar `CONFIGURACION_GENERAL` con
-   llamadas directas); el SP la lee del lado base.
+8. **La macro la valida el SP, no el JS.** Si `PROVNOIDEN` no tiene valor,
+   `PROC_LIST_SALDOS_PROV_NO_IDENT` devuelve `RESULTADO 0` con el mensaje y el JS lo muestra con `BSAlert`,
+   dejando la grilla vacía. El JS nunca necesita el valor (la validación "proveedor real distinto del no
+   identificado" la hace `PROC_INS_RECLASIF_SALDO_PROV`), así que no se usa `REQUISITS` ni se consulta
+   `CONFIGURACION_GENERAL` desde el JS. Decidido con el desarrollador el 2026-11-24.
 9. **Grilla SELGRID** (GRID-01) con `modoMultiseleccion`; columnas de importe con `jk_Numero` (GRID-02);
    fechas con `moment` en `ONPINTARCELDA` (EVT-03).
+10. **Usuario de caja en el movimiento.** `PROC_INS_RECLASIF_SALDO_PROV` recibe `P_COD_USUARIO_CAJA`
+   (obligatorio; el JS lo toma de `_usuario.COD_USUARIO_CAJA`) y lo guarda en `MOVIMIENTOS_FONDOS.COD_USUARIO`
+   y `DET_MOVIMIENTOS_FONDOS.COD_USUARIO`; `COD_USUARIO_CREO` guarda el usuario logueado, como
+   `PROC_GEN_TRASL_ANT_PROV_JK3`. Sin caja devuelve "El usuario no tiene caja asignada". Motivo:
+   `RevertirMovimientosFondos` solo deja revertir a la caja que originó el movimiento (task 2.8).
 
 ## Risks / Trade-offs
 
@@ -58,6 +68,8 @@ después).
   `COD_MOVIMIENTO_FONDO_DEV IS NULL` en la condición; si el `UPDATE` no afecta una fila se lanza la
   excepción nueva `EX_SALDO_PROV_NO_DISPONIBLE` y Firebird deshace todo lo grabado en esa ejecución (no
   hay excepción genérica reutilizable en la base).
+- [Verificación funcional incompleta: contabilización, período cerrado, imputación y reversión con anticipo
+  aplicado o del pago original] -> la valida el cliente; las observaciones se resuelven en otro change.
 
 ## Migration Plan
 

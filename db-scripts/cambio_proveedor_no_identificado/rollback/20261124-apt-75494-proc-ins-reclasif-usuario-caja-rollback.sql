@@ -1,5 +1,4 @@
--- Change: apt-ticket-75494-cambio-proveedor-no-identificado | Objeto nuevo
--- Inverso: DROP PROCEDURE PROC_INS_RECLASIF_SALDO_PROV;
+-- Respaldo de PROC_INS_RECLASIF_SALDO_PROV antes de apt-75494-proc-ins-reclasif-usuario-caja.sql (version aplicada en 20261124-apt-75494-proc-ins-reclasif-saldo-prov-fix.sql)
 -- Requiere: EX_SALDO_PROV_NO_DISPONIBLE (apt-75494-ex-saldo-prov-no-disponible.sql)
 SET TERM ^ ;
 
@@ -26,7 +25,7 @@ AS
     renglon DEBE (proveedor real) y uno HABER (proveedor no identificado) por el saldo prorrateado. El saldo
     original queda en 0 con COD_MOVIMIENTO_FONDO_DEV = movimiento nuevo y se crea un saldo a favor del
     proveedor real por el mismo importe. Valida todo antes de grabar: con RESULTADO 0 no graba nada.
-  Ultima modificacion: 2026-11-21 - apt-ticket-75494-cambio-proveedor-no-identificado (ticket 75494)
+  Ultima modificacion: 2026-11-24 - apt-ticket-75494-cambio-proveedor-no-identificado (ticket 75494): saldo nuevo solo con COD_MOVIMIENTO_FONDO (CHK_SALDOS_A_FAVOR_PROV)
 */
 DECLARE VARIABLE V_COD_PROVEEDOR_NI INTEGER;
 DECLARE VARIABLE V_COD_EMPRESA INTEGER;
@@ -240,10 +239,9 @@ BEGIN
         EXCEPTION EX_SALDO_PROV_NO_DISPONIBLE;
 
       -- Anticipo nuevo del proveedor real
-      INSERT INTO SALDOS_A_FAVOR_PROV (COD_SALDO_FAVOR, COD_PROVEEDOR, COD_TALONARIO, NRO_COMPROBANTE,
-        COD_MOVIMIENTO_FONDO, FECHA, MONTO, SALDO)
-      VALUES (GEN_ID(GEN_SALDOS_A_FAVOR_PROV, 1), :P_COD_PROVEEDOR, :P_COD_TALONARIO, :V_NRO_COMPROBANTE,
-        :V_COD_MOV_NUEVO, :P_FECHA, :V_SALDO, :V_SALDO);
+      -- Origen = movimiento de fondos (CHK_SALDOS_A_FAVOR_PROV: un solo origen, sin talonario/numero)
+      INSERT INTO SALDOS_A_FAVOR_PROV (COD_SALDO_FAVOR, COD_PROVEEDOR, COD_MOVIMIENTO_FONDO, FECHA, MONTO, SALDO)
+      VALUES (GEN_ID(GEN_SALDOS_A_FAVOR_PROV, 1), :P_COD_PROVEEDOR, :V_COD_MOV_NUEVO, :P_FECHA, :V_SALDO, :V_SALDO);
 
       CANTIDAD = :CANTIDAD + 1;
     END
