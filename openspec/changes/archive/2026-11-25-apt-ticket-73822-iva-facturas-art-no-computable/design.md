@@ -112,6 +112,39 @@ en las corridas anteriores, el paso 2 se mantiene para IBExpert y, por MCP, el r
 `SELECT` de los valores previos: renglones, cabeceras, filas `ES_IVA` = 1 a borrar (todas sus columnas) y
 proveedores sin el tipo.
 
+### D11. Validación contra la planilla de la contadora
+Fuente: `workspace/Diot/Correcion Articulos No Deducibles.xlsx`, hoja COME-004, filas con `Cód. comprobante`
+numérico (69; se descarta la fila TOTALES). Se lee con openpyxl en local. Los datos de tepic-prod salen por
+`SELECT` con `IN (...)` sobre los 69 códigos (sin `UNION`, que bloquea `validateSql`) y la comparación se hace
+en local.
+
+| Columna planilla | tepic-prod |
+|---|---|
+| Tipo | `TIPOS_COMPROBANTES` del comprobante |
+| Tasa 0% | `SUM(NETO)` de renglones con fila de alícuota 102 (COME-0003) |
+| Exento | `SUM(EXENTO)` de los renglones |
+| Gravado | `SUM(NETO)` de renglones con fila de alícuota 77 (COME-0004) |
+| IVA | `SUM(IVA)` de los renglones |
+| Otros impuestos | `SUM(IMPORTE)` de filas con `ES_IVA` = 0 |
+| Total factura | `COMPROBANTES_PROVEEDORES.TOTAL` |
+
+La columna sin encabezado entre Total factura y Artículos filtrados (total del comprobante impreso) se ignora:
+el sistema guarda Total factura. Tolerancia ±0.05 por importe.
+
+Clasificación por comprobante: OK; REDONDEO (todas las diferencias ≤ 0.05); DESGLOSE (mismo total y mismo
+importe por renglón, distinto reparto entre Tasa 0%, Exento, Gravado e IVA); TOTAL; TIPO; ARTICULO (falta o
+sobra COME-0003/COME-0004 respecto de la planilla); ANULADO/INEXISTENTE. Si la fila de la planilla no cierra
+consigo misma (Tasa 0% + Exento + Gravado + IVA + Otros ≠ Total factura, p. ej. 8854, 9127, 14675, 21977,
+22555), queda A CONFIRMAR y no se corrige.
+
+### D12. Alcance de la corrección por planilla
+Solo se corrigen comprobantes DESGLOSE o REDONDEO con un único renglón por categoría (uno de Tasa 0%, uno de
+Gravado), sin cambiar el importe del renglón (`T`), el `TOTAL`, el artículo, el tipo ni el asiento. El script
+tiene una sentencia explícita por renglón, cabecera y fila de alícuota (sin SP), con respaldo previo en
+`rollback/`. Después de aplicarlo se verifica que el asiento siga cerrando por cuenta (criterio de D5). TOTAL,
+TIPO, ARTICULO, A CONFIRMAR y los comprobantes con varios renglones por categoría quedan en el informe para la
+contadora.
+
 ## Risks / Trade-offs
 
 - **[Cuenta por suma]** Un comprobante con dos renglones en la misma cuenta que intercambiaron importes
@@ -123,5 +156,8 @@ proveedores sin el tipo.
   octubre y noviembre después de la corrida.
 - **[Construcción]** 10941 queda cubierto también por `TMP_CORREGIR_IVA_CONSTRUCCION`. → Ese SP solo toma
   renglones sin IVA y sin filas: después de una corrida de este, no encuentra nada.
+- **[Planilla]** Es un export con anotaciones a mano; algunas filas no cierran consigo mismas. → Quedan A
+  CONFIRMAR y no se corrigen. La corrección no cambia importes de renglón ni asientos, así que un error en la
+  planilla solo afectaría el desglose de IVA, que se revierte con el respaldo.
 - **[Excepción tepic-prod]** Vence ~2026-12-01. → Si la implementación pasa esa fecha, se confirma con el
   desarrollador antes de aplicar.

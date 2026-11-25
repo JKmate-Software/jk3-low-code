@@ -32,6 +32,16 @@ regenera.
   fuera de A y B, porque los cubre el modo nuevo.
 - El SP devuelve columnas nuevas para el modo no computable y para los excluidos por cuenta.
 - Se actualizan los pasos 1 (conteo), 2 (respaldo) y 5 (verificación) del script.
+- Validación contra la planilla de la contadora `workspace/Diot/Correcion Articulos No Deducibles.xlsx`
+  (hoja COME-004, 69 comprobantes de tipos 10940 y 10731, enero a noviembre de 2026), donde están los
+  comprobantes en los que cambió la configuración del artículo, el artículo, se partió la línea o cambió el
+  tipo de comprobante. Por comprobante se comparan en tepic-prod el tipo, Tasa 0%, Exento, Gravado, IVA,
+  Otros impuestos, Total factura y los artículos de los renglones, y se deja un informe de diferencias en
+  `docs/explorations/`.
+- Se corrigen en tepic-prod solo las diferencias de desglose que conservan el importe del renglón y la
+  cuenta del asiento (mismo criterio que el bloque C): en comprobantes con un único renglón por categoría,
+  el renglón queda con los valores de la planilla, incluido el redondeo del IVA. Lo que requiera cambiar
+  artículo, tipo de comprobante, total o asiento queda en el informe para que lo resuelva la contadora.
 
 ## Capabilities
 
@@ -56,6 +66,10 @@ regenera.
   `rollback/`. Sin cambios de esquema.
 - **Datos que modifica al correrlo** (tepic-prod): `DET_COMPROBANTES_PROVEEDORES`, `COMPROBANTES_PROVEEDORES`,
   `DET_COMPROBANTES_PROV_ALICUOTAS` y `PROVEEDORES_TIPOS_ALICUOTAS`. Asientos: ninguno.
+- **Validación contra la planilla** (tepic-prod): solo `SELECT` por `firebird-clientes`, más un script de
+  corrección `db-scripts/exportar_diot/otras-bases/tepic-prod-correccion-planilla-no-deducibles.sql` con su
+  respaldo en `rollback/`, aplicado con ok puntual. Toca las mismas tablas de detalle y cabecera; asientos:
+  ninguno.
 - **Consumidores**: ninguno. El SP no está linkeado a webservices ni formularios y nadie lo llama
   (`JKMT_DONDE_SE_USA` no aplica a un objeto de una base de cliente que no existe en DESARROLLO).
 - **DIOT**: los renglones corregidos de 10731 y 10940 van a aparecer con IVA 16% en el borrador. Así ya pasa

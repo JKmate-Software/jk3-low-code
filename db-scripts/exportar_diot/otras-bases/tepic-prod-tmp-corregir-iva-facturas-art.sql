@@ -1,4 +1,9 @@
 -- Seguimiento del change apt-tarea-6818-tasa0-proveedor (archivado; design.md D11) | Tarea 6818
+-- REEMPLAZADO (2026-11-24, apt-ticket-73822-iva-facturas-art-no-computable): el paso 3 de este archivo quedo
+--   reemplazado por tepic-prod-tmp-corregir-iva-facturas-art-no-computable.sql (agrega el bloque C para tipos
+--   con IVA_NO_COMPUTABLE = 1). Los pasos 1 y 2 de aca aplican solo a tipos con IVA computable: agregar
+--   AND COALESCE(TC.IVA_NO_COMPUTABLE, 0) = 0 al JOIN de TIPOS_COMPROBANTES. El paso 3 de abajo queda como
+--   historico (es el fuente que respalda rollback/tepic-prod-tmp-corregir-iva-facturas-art-sp-20261124-rollback.sql).
 -- Base destino: tepic-prod, a mano o por el agente con ok puntual (excepcion DIOT en tepic-prod hasta ~2026-12-01).
 -- Que hace: SP descartable TMP_CORREGIR_IVA_FACTURAS_ART(P_FECHA_DESDE). A diferencia de
 --   TMP_CORREGIR_IVA_LOTE_ART, NO toca articulos: toma la configuracion actual de cada articulo como verdad
@@ -27,6 +32,9 @@
 -- verifica despues del COMMIT y, si algo no cierra, se revierte con el rollback.
 -- Corridas: 2026-11-17 desde 2026-10-01 -> 30 renglones / 24 facturas / 24842.47, rollback
 --   rollback/tepic-prod-tmp-iva-facturas-art-20261117-rollback.sql.
+--   2026-11-24 desde 2026-10-01 (tras reclasificar comprobantes y ajustar articulos) -> 18 renglones /
+--   18 facturas / 12649.30, 2 excluidos (CAFE-1054 con fila ISR: otras-bases/tepic-prod-correccion-cafe-1054-tasa0-isr.sql),
+--   rollback rollback/tepic-prod-tmp-iva-facturas-art-20261124-rollback.sql.
 
 -- 1. Conteo previo, por caso y articulo
 WITH P AS (SELECT CAST('2026-10-01' AS DATE) F FROM RDB$DATABASE),

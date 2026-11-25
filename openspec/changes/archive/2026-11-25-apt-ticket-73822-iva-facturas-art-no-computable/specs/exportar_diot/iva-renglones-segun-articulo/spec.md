@@ -92,6 +92,25 @@ El SP SHALL devolver una fila con `RESULTADO`, `MENSAJE_ERROR`, `RENGLONES_TASA0
 - **WHEN** se ejecuta dos veces seguidas `TMP_CORREGIR_IVA_FACTURAS_ART('2026-10-01')`
 - **THEN** la segunda devuelve `RENGLONES_TASA0`, `RENGLONES_EXENTO` y `RENGLONES_NO_COMPUTABLE` en 0
 
+### Requirement: Conformidad con la planilla de la contadora
+Los comprobantes de la planilla `Correcion Articulos No Deducibles.xlsx` SHALL compararse contra tepic-prod por tipo, Tasa 0%, Exento, Gravado, IVA, Otros impuestos, Total factura y artículos (tolerancia ±0.05), y cada uno SHALL quedar clasificado en un informe. Solo las diferencias de desglose que conservan el importe del renglón, el `TOTAL`, el artículo, el tipo y el asiento SHALL corregirse, con respaldo previo y ok puntual; las demás SHALL informarse sin modificar nada.
+
+#### Scenario: Comprobante conforme
+- **WHEN** los importes y artículos de un comprobante en tepic-prod coinciden con su fila de la planilla
+- **THEN** queda clasificado OK y no se modifica
+
+#### Scenario: Diferencia de desglose
+- **WHEN** un comprobante con un único renglón de Gravado tiene en tepic-prod `NETO` 498.41 e `IVA` 79.75 y la planilla indica Gravado 498.42 e IVA 79.74, con el mismo total
+- **THEN** la corrección deja el renglón, su fila 77 y la cabecera con 498.42 y 79.74, sin cambiar `TOTAL` ni el asiento
+
+#### Scenario: Cambio de artículo o tipo pendiente
+- **WHEN** la planilla indica Tasa 0% en un comprobante que en tepic-prod no tiene renglón con fila 102, o un tipo de comprobante distinto
+- **THEN** queda clasificado ARTICULO o TIPO en el informe y no se modifica
+
+#### Scenario: Fila de la planilla que no cierra
+- **WHEN** en una fila de la planilla Tasa 0% + Exento + Gravado + IVA + Otros impuestos difiere de Total factura en más de 0.05
+- **THEN** el comprobante queda A CONFIRMAR y no se modifica
+
 ### Requirement: Reversión de una corrida
 El script SHALL permitir armar, antes de cada corrida, un respaldo que deje los renglones, las cabeceras, las filas de alícuota y los proveedores tocados como estaban.
 
