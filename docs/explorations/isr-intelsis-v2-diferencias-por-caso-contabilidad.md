@@ -258,6 +258,17 @@ tampoco salen en los meses siguientes. El reporte al 31/12/2025 no cambia.
 | 144941 | 29/01/2026 | $12.600,00 |
 | 144982 | 31/01/2026 | $16.920,00 |
 
+**Nota: contratos que desaparecían del reporte al cargar una inhumación (25/11/2026, tarea 6951).**
+Al verificar esta corrección, el reporte del 31/12/2025 perdió 3 contratos: 114561, 117095 y 133725,
+inhumados el 24 y 25/11/2026. La inhumación deja el contrato en "Parcialmente Otorgado" cuando le
+quedan lugares, pero ese estado se toma de un parámetro de configuración (`ESTCONPARU`) que no
+existía. Por eso el contrato quedaba sin estado, y el reporte de ISR solo muestra contratos que tienen
+estado. Se creó el parámetro con el estado 2001 "PARCIALMENTE OTORGADO", y se corrigieron los
+contratos que habían quedado sin estado: 189 pasaron a "Parcialmente Otorgado" y 2 a "Otorgado".
+Los 3 contratos, que se habían restaurado a "Vigente", pasaron a "Parcialmente Otorgado": vuelven al
+reporte con ese estatus. El reporte al 31/12/2025 no cambia en importes. En 2026, 5 contratos con
+crédito que habían quedado sin estado vuelven a aparecer.
+
 ---
 
 ## Decisiones ya aplicadas que hoy no aparecen como diferencia

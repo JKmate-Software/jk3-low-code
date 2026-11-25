@@ -1,4 +1,4 @@
--- Change: apt-tarea-6951-estconparu-estado-contrato | Task: 2.3
+-- Change: apt-tarea-6951-estconparu-estado-contrato | Task: 2.3 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-25
 /*
   Corrige los contratos con COD_ESTADO_CONTRATO NULL (los dejo CARGAR_INHUMACION_DE_EXTIN_WEB sin la
   macro ESTCONPARU), segun su estado de otorgamiento, y pasa a 2001 los 3 contratos inhumados que se

@@ -1,4 +1,4 @@
--- Change: apt-tarea-6951-estconparu-estado-contrato | Task: 2.2
+-- Change: apt-tarea-6951-estconparu-estado-contrato | Task: 3.2 | Base: tepic-prod | Modo: firebird-clientes | Aplicado: 2026-11-25
 /*
   Crea la macro ESTCONPARU (estado de contrato parcialmente utilizado) = 2001 PARCIALMENTE OTORGADO.
   La leen CARGAR_INHUMACION_DE_EXTIN_WEB (con PRJ_TEPIC: sin ella graba COD_ESTADO_CONTRATO NULL) y
