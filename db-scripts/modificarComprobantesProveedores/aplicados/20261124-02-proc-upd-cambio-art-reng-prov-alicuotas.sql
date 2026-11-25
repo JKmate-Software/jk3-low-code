@@ -1,4 +1,4 @@
--- Change: apt-tarea-6935-exento-iva0-contabilizado | Task: 2.2
+-- Change: apt-tarea-6935-exento-iva0-contabilizado | Task: 2.2 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-24
 -- Modifica PROC_UPD_CAMBIO_ART_RENG_PROV (misma firma). En un comprobante contabilizado:
 -- - traslada las filas de DET_COMPROBANTES_PROV_ALICUOTAS del renglón original al nuevo
 --   (ORDEN_DETALLE; sus DET_COMPRO_PROV_ALI_COND_CC cuelgan de la fila de alícuota y la siguen),

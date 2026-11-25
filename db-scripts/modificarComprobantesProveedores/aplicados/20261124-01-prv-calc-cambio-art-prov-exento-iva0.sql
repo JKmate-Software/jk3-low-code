@@ -1,4 +1,4 @@
--- Change: apt-tarea-6935-exento-iva0-contabilizado | Task: 2.1
+-- Change: apt-tarea-6935-exento-iva0-contabilizado | Task: 2.1 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-24
 -- Modifica PRV_CALC_CAMBIO_ART_PROV (misma entrada; agrega al final la salida TIPO_RECLASIF).
 -- En un comprobante contabilizado detecta el par Exento <-> IVA 0% (alícuota de compra 102) y
 -- devuelve los importes del original con el monto pasado de EXENTO a NETO (TIPO_RECLASIF 1) o de
