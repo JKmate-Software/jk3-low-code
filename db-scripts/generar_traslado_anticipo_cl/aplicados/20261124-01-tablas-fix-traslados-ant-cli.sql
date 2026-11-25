@@ -1,3 +1,4 @@
+-- Change: apt-tarea-6933-traslados-anticipos-duplicados | Task: 1.1 | Base: tepic-prod | Modo: firebird-clientes | Aplicado: 2026-11-24
 -- Change: apt-tarea-6933-traslados-anticipos-duplicados | Tarea JKmate #6933
 -- Base destino: tepic-prod (firebird-clientes, base "tepic-prod"), con ok puntual del desarrollador.
 --   Corrección de datos de cliente (design.md D6/D9): objetos TEMPORALES del change. No se replican en

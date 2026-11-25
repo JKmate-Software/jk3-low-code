@@ -1,11 +1,12 @@
+-- Change: apt-tarea-6933-traslados-anticipos-duplicados | Task: 2.1-2.5 | Base: tepic-prod | Modo: firebird-clientes | Aplicado: 2026-11-24
 -- Change: apt-tarea-6933-traslados-anticipos-duplicados | Tarea JKmate #6933
 -- Base destino: tepic-prod (firebird-clientes, base "tepic-prod"), con ok puntual del desarrollador
---   para cada paso. Requiere 01 y 02. <COD_USUARIO>: usuario JK3 con el que quedan creados los
---   movimientos del exceso (lo indica el desarrollador).
+--   para cada paso. Requiere 01 y 02. Los movimientos del exceso se crean con el COD_USUARIO del
+--   traslado original; el segundo parametro (NULL) solo seria el respaldo si el original no tuviera.
 -- Reversion de los datos: rollback/fix-traslados-ant-cli-revertir.sql.
 
 -- Paso 1: simulacion (no modifica fondos ni cuotas; llena FIX_TRASL_ANT_CLI_CASOS)
-SELECT * FROM PROC_FIX_TRASLADOS_ANT_CLI(1, <COD_USUARIO>);
+SELECT * FROM PROC_FIX_TRASLADOS_ANT_CLI(1, NULL);
 
 -- Paso 2: revision con el desarrollador (detalle por cobro)
 SELECT K.NRO_ORIGEN, K.TOTAL_ORIGEN, K.NRO_TRASLADO, K.ORIGEN_TRASLADO, K.FECHA, K.FECHA_HORA_CARGA,
@@ -14,12 +15,12 @@ FROM FIX_TRASL_ANT_CLI_CASOS K
 ORDER BY K.ESTADO, K.COD_MOVIMIENTO_ORIGEN, K.FECHA_HORA_CARGA;
 
 -- Paso 3: aplicacion (solo con ok explicito sobre el resultado del paso 2)
-SELECT * FROM PROC_FIX_TRASLADOS_ANT_CLI(0, <COD_USUARIO>);
+SELECT * FROM PROC_FIX_TRASLADOS_ANT_CLI(0, NULL);
 -- COMMIT;
 
 -- Paso 4: verificacion. Debe devolver 0 filas en estado PENDIENTE y la segunda simulacion, 0 casos nuevos
 SELECT K.ESTADO, K.CLASE, COUNT(*), SUM(K.IMPORTE_AJUSTE) FROM FIX_TRASL_ANT_CLI_CASOS K GROUP BY 1, 2;
-SELECT * FROM PROC_FIX_TRASLADOS_ANT_CLI(1, <COD_USUARIO>);
+SELECT * FROM PROC_FIX_TRASLADOS_ANT_CLI(1, NULL);
 
 -- Paso 5: listado para contabilidad
 -- 5a. Resumen para el asiento de ajuste mensual: por mes del traslado y par de cuentas.

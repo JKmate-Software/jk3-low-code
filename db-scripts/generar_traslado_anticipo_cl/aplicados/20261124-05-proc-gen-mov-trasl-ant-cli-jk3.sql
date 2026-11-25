@@ -1,3 +1,4 @@
+-- Change: apt-tarea-6933-traslados-anticipos-duplicados | Task: 4.2 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-24
 /* ============================================================================
    PENDIENTE DE CONFIRMACION — no ejecutar sin validacion explicita del
    desarrollador. Destino: DESARROLLO (firebird-desarrollo).

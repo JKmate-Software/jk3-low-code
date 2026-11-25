@@ -1,3 +1,4 @@
+-- Change: apt-tarea-6933-traslados-anticipos-duplicados | Task: 1.2 | Base: tepic-prod | Modo: firebird-clientes | Aplicado: 2026-11-24
 -- Change: apt-tarea-6933-traslados-anticipos-duplicados | Tarea JKmate #6933
 -- Base destino: tepic-prod (firebird-clientes, base "tepic-prod"), con ok puntual del desarrollador.
 --   Objeto TEMPORAL del change (design.md D6/D9): se borra en la task 7.2. No se replica en DESARROLLO
@@ -34,6 +35,8 @@ AS
                P_SIMULAR = 0: ademas reapunta cuotas y cuotas periodicas al traslado valido, desvincula
                los DUPLICADO y CERO y parte los EXCESO (movimiento nuevo por la diferencia, sin cobro
                asociado y con el mismo asiento), respaldando todo en FIX_TRASL_ANT_CLI_RESP.
+               El movimiento del exceso se crea con el COD_USUARIO del traslado original;
+               P_COD_USUARIO solo se usa si el original no tiene usuario (puede ser NULL).
                No modifica asientos contables. Idempotente: no toca casos en estado APLICADO.
                Change apt-tarea-6933-traslados-anticipos-duplicados (Tarea JKmate #6933).
   Ultima modificacion: 2026-11-24
@@ -101,14 +104,6 @@ BEGIN
   BEGIN
     RESULTADO = 0;
     MENSAJE_ERROR = 'P_SIMULAR debe ser 1 (simular) o 0 (aplicar).';
-    SUSPEND;
-    EXIT;
-  END
-
-  IF (P_COD_USUARIO IS NULL) THEN
-  BEGIN
-    RESULTADO = 0;
-    MENSAJE_ERROR = 'Falta el parametro P_COD_USUARIO.';
     SUSPEND;
     EXIT;
   END
@@ -463,6 +458,9 @@ BEGIN
             INTO :V_T_TIPO, :V_T_TALONARIO, :V_T_FECHA, :V_COD_CLIENTE, :V_T_COD_USUARIO,
               :V_T_ASIENTO, :V_T_CONCEPTO;
 
+            -- Mismo usuario que el traslado original (pedido del desarrollador)
+            V_T_COD_USUARIO = COALESCE(V_T_COD_USUARIO, P_COD_USUARIO);
+
             INSERT INTO FIX_TRASL_ANT_CLI_RESP (TABLA, COD_MOVIMIENTO_FONDO, COD_CUENTA, ITEM, DEBE_ANTERIOR, HABER_ANTERIOR, UNIDADES_ANTERIOR)
             SELECT 'DET_MOVIMIENTOS_FONDOS', D.COD_MOVIMIENTO_FONDO, D.COD_CUENTA, D.ITEM, D.DEBE, D.HABER, D.UNIDADES
             FROM DET_MOVIMIENTOS_FONDOS D
@@ -484,7 +482,7 @@ BEGIN
 
             -- Movimiento nuevo por el exceso: sin cobro asociado, mismo asiento
             SELECT P.NRO_COMPROBANTE
-            FROM PROC_GET_INS_NRO_COMP_FONDO(:V_T_TIPO, :V_T_TALONARIO, :V_T_FECHA, :V_AJUSTE, :P_COD_USUARIO, :V_COD_CLIENTE) P
+            FROM PROC_GET_INS_NRO_COMP_FONDO(:V_T_TIPO, :V_T_TALONARIO, :V_T_FECHA, :V_AJUSTE, :V_T_COD_USUARIO, :V_COD_CLIENTE) P
             INTO :V_NUEVO_NRO;
 
             V_NUEVO = GEN_ID(GEN_MOVIMIENTOS_FONDOS, 1);
@@ -496,7 +494,7 @@ BEGIN
             VALUES (
               :V_NUEVO, :V_T_TIPO, :V_T_TALONARIO, :V_NUEVO_NRO,
               :V_T_COD_USUARIO, :V_T_FECHA, LEFT('EXCESO ' || :V_T_NRO || ' ' || COALESCE(:V_T_CONCEPTO, ''), 50),
-              :V_AJUSTE, 'MOD_VENTAS', :V_COD_CLIENTE, :P_COD_USUARIO,
+              :V_AJUSTE, 'MOD_VENTAS', :V_COD_CLIENTE, :V_T_COD_USUARIO,
               :V_T_ASIENTO,
               'Tarea 6933: exceso partido del traslado ' || :V_T_NRO || ' del cobro ' || :V_NRO_ORIGEN ||
               ', sin cobro asociado. Comparte el asiento del traslado original.');

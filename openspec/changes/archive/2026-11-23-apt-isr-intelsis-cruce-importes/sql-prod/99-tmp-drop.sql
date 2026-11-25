@@ -16,6 +16,18 @@
     - TMP_ISR_AJUSTES ya esta copiada en ISR_AJUSTES (apt-proc-consulta-isr-tepic, 3.444 filas
       verificadas por concepto); exportarla es opcional.
   TMP_PROC_COBROS_ACT (v10) depende de TMP_ABONOS_MIG_MOV y TMP_ISR_AJUSTES: se dropea antes.
+  Agregadas 2026-11-24 (a pedido del desarrollador, para tener una sola lista de limpieza de tepic-prod):
+    - DIOT: los 4 SP TMP_CORREGIR_* de db-scripts/exportar_diot/otras-bases/ (tasa 0 proveedor,
+      IVA construccion, IVA facturas por articulo, IVA lote por articulo). Sin dependientes.
+    - Tarea 6933 (apt-tarea-6933-traslados-anticipos-duplicados, tasks 7.1/7.2): PROC_FIX_TRASLADOS_ANT_CLI,
+      FIX_TRASL_ANT_CLI_RESP y FIX_TRASL_ANT_CLI_CASOS, en ese orden (el SP depende de las dos tablas).
+      Solo despues de la task 6.2 (re-simulacion con los SP en tepic-prod) y de que contabilidad
+      registre los asientos (7.1). El listado ya esta exportado en
+      docs/explorations/tarea-6933-traslados-anticipos-listado-contable.md (y .pdf). Reversion de datos
+      (fix-traslados-ant-cli-revertir.sql) deja de ser posible al borrar FIX_TRASL_ANT_CLI_RESP.
+    No incluidos (existen en tepic-prod, origen no documentado en el repo): TMP_CORREGIR_MONTOS_CUOTAS,
+    TMP_CORREGIR_USADO_COMP.
+  Total: 28 sentencias.
   Ejecucion por MCP: una sentencia por llamada a execute-query, en este orden.
 */
 
@@ -60,3 +72,19 @@ DROP TABLE TMP_ISR_INTELSIS;
 DROP TABLE TMP_ISR_V2_EXCEL;
 
 DROP TABLE TMP_ISR_V2_JK;
+
+-- DIOT
+DROP PROCEDURE TMP_CORREGIR_TASA0_PROVEEDOR;
+
+DROP PROCEDURE TMP_CORREGIR_IVA_CONSTRUCCION;
+
+DROP PROCEDURE TMP_CORREGIR_IVA_FACTURAS_ART;
+
+DROP PROCEDURE TMP_CORREGIR_IVA_LOTE_ART;
+
+-- Tarea 6933 (despues de las tasks 6.2 y 7.1 del change)
+DROP PROCEDURE PROC_FIX_TRASLADOS_ANT_CLI;
+
+DROP TABLE FIX_TRASL_ANT_CLI_RESP;
+
+DROP TABLE FIX_TRASL_ANT_CLI_CASOS;
