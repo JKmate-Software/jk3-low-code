@@ -13,6 +13,9 @@ Esta consulta lista esos créditos para que el personal de IT les configure la c
 Cuando un crédito tiene una condición distinta de 1, sale de la lista y el reporte le muestra el plazo
 de esa condición.
 
+Los créditos que figuraban en la migración de Intelisis ya se corrigieron (ver "Historia"). Los que
+quedan en la lista no tienen ese dato y los tiene que configurar IT.
+
 La consulta **no calcula ni sugiere un plazo**. Las cuotas y los vencimientos son solo una referencia:
 en muchos contratos las cuotas son semanales, así que la cantidad de cuotas no equivale a meses.
 
@@ -53,10 +56,24 @@ ORDER BY 4, 2
 | `CANT_CUOTAS` | Números de cuota distintos no anulados (referencia). |
 | `PRIMER_VENCIMIENTO`, `ULTIMO_VENCIMIENTO` | Rango de vencimientos de las cuotas no anuladas (referencia). |
 
-## Resultado al 2026-11-23 (tepic-prod)
+## Resultado al 2026-11-24 (tepic-prod)
 
-1.581 créditos, uno por fila. Ejemplos: 139881 (contrato 124983), 139401 (124686, 172 cuotas entre
-31/07/2025 y 17/03/2029), 141740 (129140), 138676 (124227).
+**1.154 créditos**, uno por fila, todos de la sucursal PARQUE (`COD_CREDITO` 143578 a 144783, casi todos
+del talonario 10406). Por cantidad de cuotas no anuladas: 106 sin cuotas, 884 con una sola, 163 con 2 a
+12 y 1 con más de 12 (143631). Ejemplos: 143657 (contrato 130757, 1 cuota), 143754 (130854, 2 cuotas),
+143851 (130951, sin cuotas), 143631.
+
+Exportado para IT: `workspace/ISR/creditos-migrados-sin-condicion-venta-20261124.csv` (separador `;`,
+fuera de git porque tiene datos de clientes).
+
+### Historia
+
+- 2026-11-23: 1.581 créditos.
+- 2026-11-24: 427 se corrigieron con la condición de la migración de Intelisis
+  (`MIG_VICSFCONTRATOD.VICSFCONDICIONSALDO`, script
+  `db-scripts/PROC_LIST_RECUPERO_IVA/aplicados/20261124-04-creditos-migrados-condicion-desde-intelisis.sql`):
+  349 de contado a la condición 68, y el resto a su plazo (por ejemplo, 139881 a 189 "52 Meses" y 139401 a
+  292). Los 1.154 que quedan no están en la migración.
 
 ## Qué hace IT con la lista
 

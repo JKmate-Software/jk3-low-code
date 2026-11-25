@@ -1,13 +1,22 @@
+-- Change: apt-tarea-5963-plazo-meses-credito | Task: 1.4 | Base: tepic-prod | Modo: firebird-clientes (execute-query) | Aplicado: 2026-11-23, con ok del desarrollador
+-- Verificado: RDB$VALID_BLR = 1; CHAR_LENGTH(RDB$PROCEDURE_SOURCE) = 24559 (igual al cuerpo de este archivo).
+--   Septiembre 2026: filas y SUM(TOTAL) por TIPO sin cambios. CREDITOS SUM(PLAZO_MESES) 334.137 -> 334.173,
+--   filas con plazo 0: 24 -> 21. PUNITORIOS: las 289 filas con PLAZO_MESES = 0 (antes 288 NULL y 1 en 0).
+--   Nota: el comentario dentro del cuerpo dice 2026-11-24 por error; la decision es del 2026-11-23. Se deja igual
+--   para que el archivo coincida con lo aplicado.
 -- Tarea 5963 | Change: apt-tarea-5963-plazo-meses-credito
 -- Base destino: tepic-prod (firebird-clientes, base "tepic-prod"), con ok puntual del desarrollador.
 --   Excepcion acordada hasta ~2026-12-01: PROC_LIST_RECUPERO_IVA se trabaja directo en tepic-prod; el
 --   desarrollador lo sube al repositorio de migraciones al terminar.
 -- Destructivo: CREATE OR ALTER de PROC_LIST_RECUPERO_IVA existente. Firma sin cambios (2 entradas, 38 salidas).
--- Cambio: en CREDITOS y PUNITORIOS, PLAZO_MESES sale de la condicion de venta del credito
+-- Cambio 1: en CREDITOS, PLAZO_MESES sale de la condicion de venta del credito
 --   (CREDITOS.COD_CONDICION_VENTA). Solo si el credito no tiene condicion o tiene 1 'MIGRACION' se usa la
---   de la factura origen (COMPROBANTES.COD_CONDICION_VENTA), como antes. Ningun importe ni otra columna cambia.
+--   de la factura origen (COMPROBANTES.COD_CONDICION_VENTA), como antes.
 --   Motivo: contratos migrados con factura en condicion 1 (0 meses) y credito con la condicion real
 --   (88 creditos en tepic-prod; ej. credito 142301, contrato 124848: 69 '12 Meses' -> PLAZO_MESES 12).
+-- Cambio 2: en PUNITORIOS, PLAZO_MESES = 0 fijo (criterio de contabilidad, 2026-11-23: el punitorio no
+--   tiene plazo propio). Antes salia NULL (la "factura origen" es la nota de debito, sin condicion de venta).
+-- Ningun importe ni otra columna cambia.
 -- Sin cambios: COMPROBANTES CONTADO, CTA CTE CONTADO, MANTENIMIENTO (no cargan PLAZO_MESES).
 -- Parte de la version vigente en tepic-prod (aplicados/20261121-02-...). Antes de aplicar, verificar que
 --   siga igual: CHAR_LENGTH(RDB$PROCEDURE_SOURCE) = 24298.
@@ -295,31 +304,28 @@ BEGIN
     FECHA_CONTRATO = NULL;
     NRO_CONTRATO = NULL;
     SUCURSAL = NULL;
-    PLAZO_MESES = NULL;
+    -- Los punitorios no tienen plazo propio: PLAZO_MESES = 0 (criterio de contabilidad, 2026-11-24).
+    PLAZO_MESES = 0;
     CONDICION_VENTA = NULL;
     COD_CLIENTE = NULL;
 
-    SELECT C.TOTAL, CV.CANT_PERIODOS_EN_MESES
+    SELECT C.TOTAL
     FROM COMPROBANTES C
-    LEFT OUTER JOIN CONDICIONES_VENTAS CV ON CV.COD_CONDICION_VENTA = C.COD_CONDICION_VENTA
     WHERE C.COD_TALONARIO = :COD_TALONARIO_ORIGEN
     AND C.NRO_COMPROBANTE = :NRO_COMPROBANTE_ORIGEN
-    INTO :TOTAL_FACTURA, :PLAZO_MESES;
+    INTO :TOTAL_FACTURA;
 
     -- Revisar porque dos contratos tienen el mismo credito. ej: 142301
-    -- PLAZO_MESES: condicion del credito; si no tiene o tiene 1 (MIGRACION), queda la de la factura de arriba.
     SELECT FIRST 1 CL.NOMBRE, CL.NRO_DOCUMENTO, CL.COD_CLIENTE,
-      CC.FECHA, P.LEGAJO, S.NOMBRE,
-      IIF(COALESCE(CR.COD_CONDICION_VENTA, 1) = 1, :PLAZO_MESES, CVCR.CANT_PERIODOS_EN_MESES)
+      CC.FECHA, P.LEGAJO, S.NOMBRE
     FROM CREDITOS CR
     LEFT OUTER JOIN CLIENTES CL ON CL.COD_CLIENTE = CR.COD_CLIENTE
     LEFT OUTER JOIN CONTRATOS CC ON CC.COD_TALONARIO = CR.COD_TALONARIO_FACTURA AND CC.NRO_COMPROBANTE = CR.NUMERO_FACTURA
     LEFT OUTER JOIN PROPUESTA P ON P.COD_PROPUESTA = CC.COD_PROPUESTA
     LEFT OUTER JOIN SUCURSALES S ON S.COD_SUCURSAL = CC.COD_SUCURSAL
-    LEFT OUTER JOIN CONDICIONES_VENTAS CVCR ON CVCR.COD_CONDICION_VENTA = CR.COD_CONDICION_VENTA
     WHERE CR.COD_CREDITO = :COD_CREDITO
     INTO :NOMBRE, :NRO_DOCUMENTO, :COD_CLIENTE,
-      :FECHA_CONTRATO, :NRO_CONTRATO, :SUCURSAL, :PLAZO_MESES;
+      :FECHA_CONTRATO, :NRO_CONTRATO, :SUCURSAL;
 
     SELECT FIRST 1 CONDICIONAL
     FROM PROC_GET_COND_COMPROBANTES(:COD_TALONARIO_ORIGEN, :NRO_COMPROBANTE_ORIGEN)
