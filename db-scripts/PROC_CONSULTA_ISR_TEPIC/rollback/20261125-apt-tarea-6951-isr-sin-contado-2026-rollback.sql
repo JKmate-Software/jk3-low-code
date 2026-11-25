@@ -1,16 +1,7 @@
--- Change: apt-tarea-6951-isr-sin-contado-2026 | Task: 2.1 | Base: tepic-prod | Modo: firebird-clientes
+-- Rollback de apt-tarea-6951-isr-sin-contado-2026 (task 1.1) | Base: tepic-prod | Extraido: 2026-11-25
 /*
-  Base destino: tepic-prod (excepcion trabajo-en-tepic-prod). 1 sentencia: CREATE OR ALTER PROCEDURE
-  PROC_CONSULTA_ISR_TEPIC. Requiere ok del desarrollador.
-  Parte de aplicados/20261125-apt-tarea-6937-isr-otorgamiento-al-corte.sql (version vigente, cambio o;
-  largo del cuerpo 27.222 = RDB$PROCEDURE_SOURCE en tepic-prod el 2026-11-25).
-  Cambio p (tarea 6951): la regla b (sin contado: PLAZO 0 y credito con 3 cuotas activas o menos) pasa
-  a valer para todas las ventas, no solo las migradas (< 01/01/2026). Saca del reporte de enero de 2026
-  los 20 contratos de contado (condicion 68 CONTADO CTTO) de workspace/isr/ISR Enero 2026.xlsx; en 2026
-  hay 165 contratos de contado (condiciones 68 y 77), todos con 1 cuota o menos.
-  Las ventas migradas no cambian (misma regla). Los 4 contratos sin credito del cambio n siguen saliendo.
-  Misma firma y mismas columnas.
-  Inverso: rollback/20261125-apt-tarea-6951-isr-sin-contado-2026-rollback.sql.
+  Estado previo de PROC_CONSULTA_ISR_TEPIC antes de este change: version con el cambio o, aplicada el
+  2026-11-25 (aplicados/20261125-apt-tarea-6937-isr-otorgamiento-al-corte.sql). Ver task 1.1.
   Ejecucion por MCP: enviar el CREATE OR ALTER PROCEDURE ... END sin SET TERM.
 */
 
@@ -85,7 +76,7 @@ AS
                PROC_COBROS_ACT. Copia de la copia validada v10 del cruce ISR
                (apt-isr-intelsis-cruce-importes), igual al Excel de Intelisis al 31/12/2025.
                Reglas de ventas migradas (< 01/01/2026): a) sin Factura JDSJ 1022; b) sin contado
-               (PLAZO 0 y <= 3 cuotas; desde el cambio p, para todas las ventas); c) 1013 excluida salvo 5 propuestas; d) 8 propuestas
+               (PLAZO 0 y <= 3 cuotas); c) 1013 excluida salvo 5 propuestas; d) 8 propuestas
                omitidas por Intelisis; e) cancelacion/devolucion de MIG_VENTA /10000 por articulo;
                f/g) abonos = lo cobrado en Intelisis (ISR_ABONOS_MIG) por fecha del movimiento;
                h) bonificaciones = Notas Credito de Intelisis; i) saldo al corte; k) CFDI del
@@ -94,7 +85,7 @@ AS
                propuestas financiadas (129644, 129819, 134083, 137194), con saldo 0. Para todas las ventas: j/l) resta los ajustes de ISR_AJUSTES del
                ejercicio de FECHA_HASTA.
                Pendiente: descontar los ajustes de SALDO_TOTAL de E en los abonos de E+1.
-  Ultima modificacion: 2026-11-25 (apt-tarea-6951-isr-sin-contado-2026)
+  Ultima modificacion: 2026-11-23 (apt-tarea-6904-isr-cfdi-por-articulo)
 */
 DECLARE VARIABLE COD_SUCURSAL INTEGER;
   DECLARE VARIABLE FECHA_DESDE_CONT DATE ;
@@ -643,18 +634,18 @@ BEGIN
         ESTATUS_OTORGAMIENTO = 'No Otorgado';
 
 
-      -- ventas de contado = PLAZO 0 y credito con 3 cuotas activas o menos (grupo B1): no entran al reporte.
+      -- ventas migradas (< 2026) de contado = PLAZO 0 y credito con 3 cuotas activas o menos (grupo B1).
       -- PLAZO 0 solo no alcanza: la condicion de venta 1 migrada da 0 tambien en creditos de 52+ cuotas.
-      -- cambio p (tarea 6951): vale tambien para las ventas de 2026 en adelante (antes solo < 01/01/2026).
       CANT_CUOTAS = NULL;
-      select count(*)
-      from cuotas c
-      where c.COD_CREDITO = :COD_CREDITO and c.ANULADO <> 1
-      and c.CUOTA >0
-      PLAN (C INDEX (FK_CUOTAS2))
-      into :CANT_CUOTAS;
+      IF (:FECHA < '01/01/2026') THEN
+        select count(*)
+        from cuotas c
+        where c.COD_CREDITO = :COD_CREDITO and c.ANULADO <> 1
+        and c.CUOTA >0
+        PLAN (C INDEX (FK_CUOTAS2))
+        into :CANT_CUOTAS;
 
-      IF (COALESCE(TRIM(:PLAZO), '') <> '0' OR :CANT_CUOTAS > 3
+      IF (:FECHA >= '01/01/2026' OR COALESCE(TRIM(:PLAZO), '') <> '0' OR :CANT_CUOTAS > 3
           OR :COD_CREDITO IS NULL) THEN -- cambio n: solo llegan aca sin credito los 4 contratos de la excepcion
       suspend;
     END

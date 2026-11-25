@@ -220,6 +220,46 @@ cargar el servicio o si está mal el estatus.
 
 ---
 
+## Caso 8 — Reporte de enero de 2026: ventas de contado (20 contratos) — CORREGIDO
+
+**Qué pasa.** El reporte de ISR de enero de 2026 (al 31/01/2026, corte 31/12/2025) informaba 20
+contratos que no deberían salir (`workspace/isr/ISR Enero 2026.xlsx`). Son ventas de contado de enero
+de 2026: condición de venta 68 "CONTADO CTTO" (plazo 0 meses), sin cuotas, pagadas al firmar.
+
+**Causa.** El reporte ya excluía el contado (plazo 0 y 3 cuotas o menos), pero solo en las ventas
+migradas, anteriores al 01/01/2026. Las ventas cargadas directamente en JakeMate no pasaban por esa
+regla.
+
+**Corrección (25/11/2026, tarea 6951, cambio p de `PROC_CONSULTA_ISR_TEPIC`).** La regla del contado
+vale para todas las ventas, con el mismo criterio. Los 20 contratos dejan de salir: el reporte de enero
+pasa de 21.621 a 21.601 renglones. En todo 2026 hay 165 contratos de contado (condiciones 68 y 77), que
+tampoco salen en los meses siguientes. El reporte al 31/12/2025 no cambia.
+
+| Contrato | Fecha | Total |
+|---|---|---:|
+| 142314 | 06/01/2026 | $68.295,00 |
+| 142316 | 06/01/2026 | $12.589,20 |
+| 142319 | 06/01/2026 | $15.498,00 |
+| 142328 | 06/01/2026 | $15.498,00 |
+| 142329 | 06/01/2026 | $14.998,00 |
+| 142333 | 10/01/2026 | $27.000,00 |
+| 142336 | 12/01/2026 | $11.005,00 |
+| 142340 | 16/01/2026 | $41.534,01 |
+| 142353 | 19/01/2026 | $11.500,00 |
+| 142355 | 17/01/2026 | $27.230,00 |
+| 144830 | 20/01/2026 | $38.700,00 |
+| 144831 | 20/01/2026 | $47.187,50 |
+| 144836 | 20/01/2026 | $27.000,00 |
+| 144842 | 21/01/2026 | $29.610,00 |
+| 144843 | 21/01/2026 | $29.610,00 |
+| 144845 | 26/01/2026 | $14.620,00 |
+| 144851 | 21/01/2026 | $43.920,00 |
+| 144912 | 29/01/2026 | $14.395,00 |
+| 144941 | 29/01/2026 | $12.600,00 |
+| 144982 | 31/01/2026 | $16.920,00 |
+
+---
+
 ## Decisiones ya aplicadas que hoy no aparecen como diferencia
 
 Para tenerlas presentes: estas diferencias se resolvieron **ajustando el reporte de JakeMate para que
