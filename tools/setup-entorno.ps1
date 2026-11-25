@@ -9,7 +9,7 @@
     - clon del repo (Inicializar) o git pull --ff-only (si hay commits nuevos)
     - fork mcpFirebird: compilado del último GitHub Release + npm ci --omit=dev (o, si la carpeta
       es un clon con .git, git pull + npm install + npm run build), versión mínima
-    - .env (DEV_INITIALS, REPO_REAL_PATH), registro de bases de clientes + hardlink en .config-local\
+    - .env (DEV_INITIALS, REPO_REAL_PATH, JKMATE_COD_DESARROLLADOR), registro de bases de clientes + hardlink en .config-local\
     - migraciones de jkmate-archive: login de sesión de firebird-desarrollo (FIREBIRD_LOGIN_*) y
       ClienteFlutterMigraciones 1.3.0+ (CF_MIGRACIONES_EXE, CF_MIGRACIONES_CONEXION en .env)
     - git.ignoredRepositories en los settings de usuario de VS Code (el repo visto por la unidad
@@ -54,6 +54,9 @@ param(
 
     # DEV_INITIALS para un .env nuevo (si falta, se pregunta).
     [string]$Iniciales,
+
+    # JKMATE_COD_DESARROLLADOR para .env, si está vacío (si falta, se pregunta).
+    [string]$CodDesarrollador,
 
     [string]$AdaPath = 'C:\jakemate\ADA_VFS',
 
@@ -566,7 +569,39 @@ if (-not (Test-Path -LiteralPath $envPath)) {
     }
 }
 
-# --- 5a. Migraciones (jkmate-archive) --------------------------------------------------------
+# --- 5a. Desarrollador en tickets-jkmate-mcp -------------------------------------------------
+
+# El conector de claude.ai identifica al dueño de la cuenta de Claude, que puede ser compartida: los
+# pedidos "a mí / mis tareas" usan JKMATE_COD_DESARROLLADOR (ver _shared/tickets-y-tareas.md).
+# El script no puede consultar el MCP (es un conector de claude.ai): el código se pide a mano.
+Escribir-Seccion 'Desarrollador en tickets-jkmate-mcp'
+if (-not (Test-Path -LiteralPath $envPath)) {
+    Aviso 'Sin .env no se puede revisar JKMATE_COD_DESARROLLADOR: volvé a correr el script después de crearlo.'
+} else {
+    $codDev = (Leer-Env $envPath)['JKMATE_COD_DESARROLLADOR']
+    if ($codDev -match '^\d+$') {
+        Ok "JKMATE_COD_DESARROLLADOR=$codDev"
+    } else {
+        if ($codDev) { Aviso "JKMATE_COD_DESARROLLADOR='$codDev' en .env no es numérico." }
+        if (-not $CodDesarrollador -and -not $SoloVerificar) {
+            $CodDesarrollador = (Read-Host ('  Tu COD_DESARROLLADOR en tickets-jkmate-mcp (ENTER para dejarlo para después; ' +
+                    'si no lo sabés, pedile a Claude "listá los desarrolladores")')).Trim()
+        }
+        if ($SoloVerificar) {
+            Aplicar 'Completar JKMATE_COD_DESARROLLADOR en .env' {} | Out-Null
+        } elseif ($CodDesarrollador -match '^\d+$') {
+            Aplicar "Poner JKMATE_COD_DESARROLLADOR=$CodDesarrollador en .env" {
+                Fijar-ClaveEnv $envPath 'JKMATE_COD_DESARROLLADOR' $CodDesarrollador
+            } | Out-Null
+        } else {
+            if ($CodDesarrollador) { Aviso "'$CodDesarrollador' no es un COD_DESARROLLADOR válido (solo dígitos)." }
+            Aviso ('JKMATE_COD_DESARROLLADOR vacío: ante "creame una tarea a mí" o "mis tareas" el agente va a preguntar ' +
+                'quién sos. Completalo en .env o volvé a correr con -CodDesarrollador.')
+        }
+    }
+}
+
+# --- 5b. Migraciones (jkmate-archive) --------------------------------------------------------
 
 # jkmate-apply etiqueta cada DDL con su change (y con tu usuario, si hay login de sesión) y
 # jkmate-archive sube la migración del change con ClienteFlutterMigraciones en modo consola.
@@ -623,7 +658,7 @@ if (-not (Test-Path -LiteralPath $envPath)) {
     }
 }
 
-# --- 5b. VS Code: git.ignoredRepositories ----------------------------------------------------
+# --- 5c. VS Code: git.ignoredRepositories ----------------------------------------------------
 
 # Solo necesario con ADA < 1.5.1 (con 1.5.1 .git no se ve en Z:); se aplica igual porque no hace daño.
 # El panel de git de VS Code corre git status en background; con un ADA anterior y una ventana abierta

@@ -206,16 +206,15 @@ La comparación es exacta (mayúsculas/minúsculas y espacios internos cuentan).
 - El importe máximo por línea es **999.999.999,999**: un importe mayor hace fallar la importación
   (relevante en pesos colombianos; hallazgo **F-17**).
 
-### 2.8 Preparar el archivo (rodeos vigentes)
+### 2.8 Preparar el archivo
 
-Hasta que se corrijan los hallazgos críticos, antes de cada importación:
-
-1. Completar celdas vacías con `0` (importes) o `-` (textos) — **F-01**.
-2. Recortar la descripción a 20 caracteres (en Excel: `=IZQUIERDA(B2;20)` en una columna auxiliar,
-   copiar y pegar como valores sobre la original) — **F-02**.
-3. Guardar como **"CSV (delimitado por comas)"** de Excel en Windows en español (usa `;` y
-   codificación ANSI). Evitar "CSV UTF-8": los acentos llegan deformados (`Ã©`) — **F-15**.
-4. No dejar textos con el separador adentro (`"Pago; cuota 3"`) — **F-14**.
+- **Excel** (`.xls` o `.xlsx`): se sube tal cual, sin convertirlo (ver §2.10).
+- **CSV o TXT**: se sube como lo da el banco; se lee bien en UTF-8 y en ANSI. Las celdas vacías y las
+  descripciones largas ya no hace falta corregirlas (F-01 y F-02 resueltos en el paso 3).
+- Sigue vigente: en un CSV, no dejar textos con el separador adentro (`"Pago; cuota 3"`) —
+  **F-14**. En un Excel no pasa: el lector reemplaza el separador dentro de un texto por una coma.
+- Las filas sin fecha (totales o notas al pie) no hace falta borrarlas: si el formato tiene columna
+  de fecha, se ignoran y la vista previa dice cuántas son.
 
 ### 2.9 Qué datos del formato importan para conciliar
 
@@ -229,6 +228,22 @@ La conciliación automática (§5) solo mira estos datos de la cartola:
 
 Los demás campos (`SERIAL`, `CONCEPTO`, sucursal, etc.) solo se muestran. Si la moneda de la cuenta
 no es la local, el cruce automático no funciona (compara contra el importe en moneda local).
+
+### 2.10 Formato para un Excel (`.xls` / `.xlsx`)
+
+El Excel se convierte en el servidor (Función Externa `LEER_EXCEL_CARTOLA`) antes de aplicarle el
+formato, así que se configura igual que un CSV con estas reglas:
+
+| Dato del formato | Qué poner para un Excel |
+|---|---|
+| **Columna del archivo** | 1 = columna A, 2 = B, etc. Cuentan también las columnas vacías. |
+| **Separador de columnas** | Cualquiera (por ejemplo `;`): el lector lo usa al convertir. |
+| **Líneas de encabezado a saltar** | Las filas de títulos y datos de la cuenta de la planilla, sin contar filas vacías. |
+| **Fecha** | Si la celda es una **fecha de Excel** (alineada a la derecha): formato `DMA` y separador `/`, el lector la entrega como `dd/mm/aaaa`. Si es **texto**: llega tal cual (por ejemplo `02/11/26`) y se configura como se ve. |
+| **Importes** | Si la celda es un **número de Excel**: separador decimal `.` y sin miles, el lector entrega `1234.5` aunque la planilla muestre `1.234,50`. Si es **texto** (frecuente en extractos bancarios): llega tal cual (`-394.659`) y se configuran los separadores que se ven (decimal `,`, miles `.`). |
+| **Tipo de archivo** | `Xls` (es informativo; la pantalla reconoce el Excel por su contenido). |
+
+Se lee solo la **primera hoja visible**. Una fórmula se lee por su último valor calculado.
 
 ---
 
@@ -260,31 +275,44 @@ Un período **cerrado** ya no aparece para importar.
 
 ## 4. Paso 3 — Importar la cartola
 
-Formulario **Importar Cartola**:
+Formulario **Importar Cartola**. Arriba hay una **guía rápida** plegable. La pantalla tiene tres
+secciones:
 
-1. Elegir **Cuentas de fondos**.
-2. Elegir **Conciliaciones** (solo aparecen los períodos abiertos de esa cuenta).
-3. Elegir **Formato Importa**. Si el combo está vacío, ver §1 punto 2.
-4. Elegir el **Archivo** (máximo 4 MB). El nombre aparece en "Archivo precargado".
-5. Presionar **Grabar**. Si todo sale bien: *"La grabación se realizó con éxito."*
+1. **Cuenta y período**: elegir la **Cuenta bancaria** y el **Período a conciliar** (solo aparecen
+   los períodos abiertos de esa cuenta).
+2. **Archivo del banco**: elegir el **Formato del banco** y el **Archivo de la cartola** (CSV o TXT en
+   UTF-8 o ANSI, o Excel `.xls`/`.xlsx` tal cual; máximo 4 MB). El nombre aparece en "Archivo
+   elegido". Un Excel se convierte al pedir la vista previa o importar, con el formato elegido en ese
+   momento.
+3. **Revisar e importar**:
+   - **Vista previa** lee el archivo con el formato **sin grabar nada** y muestra las primeras 20
+     líneas (fecha, descripción, débito/cargo, crédito/abono, Nº de operación, si está fuera del
+     período) y los totales de movimientos, débitos y créditos. Compararlos con el extracto.
+   - **Importar** graba la cartola. Si hay movimientos con fecha fuera del período, o el formato es de
+     otro banco que la cuenta, avisa y pregunta antes de importar. Al terminar informa cuántos
+     movimientos y los totales importados.
 
-### 4.1 Qué hace el sistema al grabar
+### 4.1 Qué hace el sistema al importar
 
-- Si el período **ya tiene movimientos conciliados**, no deja reimportar (hoy el aviso sale como un
-  error técnico de conversión — **F-09**).
+- Si el período **ya tiene movimientos conciliados** o **está cerrado**, no importa y lo dice en un
+  mensaje claro; no borra nada.
 - Si no, **borra la cartola anterior del período y la reemplaza** por la nueva. Reimportar es seguro
   mientras no se haya conciliado nada.
-- Toda la importación es "todo o nada": si una sola línea falla, no se graba ninguna.
+- Toda la importación es "todo o nada": si una sola línea falla, no se graba ninguna. La vista previa
+  muestra ese error antes de grabar.
+- Una celda vacía (por ejemplo, el cargo de un abono) ocupa su columna: ya no corre el resto de la
+  línea. Las descripciones largas se graban completas (la glosa corta queda con los primeros 20
+  caracteres). Los códigos de débito y crédito alcanza con cargarlos en la fila del tipo de
+  movimiento del formato.
+- Si el formato tiene columna de fecha, las **líneas sin fecha** (totales, notas al pie) no se
+  graban ni suman: la vista previa avisa cuántas se ignorarán y el mensaje final lo repite. Si
+  ninguna línea tiene fecha, la vista previa pide revisar la columna de la fecha del formato.
 
-### 4.2 Qué NO hace (y conviene revisar a mano)
+### 4.2 Qué conviene revisar a mano
 
-- **No muestra una vista previa ni cantidad de líneas o totales importados** (**F-16**). Después de
-  importar, abrir la Pre Conciliación y verificar que la cantidad de movimientos y los totales de
-  cargos y abonos coincidan con la cartola del banco.
-- No controla que las fechas de la cartola caigan dentro del período, ni que la cuenta del archivo
-  sea la de la cuenta elegida (**F-17**).
-- Si se presiona **Grabar sin elegir formato**, en la mayoría de los clientes **no pasa nada** (no
-  hay mensaje): siempre elegir un formato (**I-02**).
+- Que la cuenta del archivo sea la cuenta elegida: no se controla (**F-17**).
+- Si se presiona **Importar sin elegir formato**, pide elegirlo (salvo los clientes con lector
+  programado, ver §4.3). Con un Excel siempre pide el formato: el lector programado no lee Excel.
 
 ### 4.3 Bancos con lector programado (sin formato)
 
@@ -299,62 +327,64 @@ este camino **duplica** los movimientos (**I-03**).
 
 ## 5. Paso 4 — Pre Conciliación
 
-Formulario **Pre Conciliaciones** (título en pantalla: "Conciliaciones Bancarias JK3").
+Formulario **Pre Conciliaciones** (título en pantalla: "Conciliaciones Bancarias JK3"). Desde el
+cambio `dreg-preconciliacion-entendible` (2026-11-20) tiene una guía propia arriba ("Ver guía") y
+cuatro secciones numeradas. **Ya no hay paso "Guardar"**: todo lo que se concilia queda guardado al
+instante y se corrige con **Desconciliar**.
 
-> ℹ️ Desde el 2026-11-18, DESARROLLO tiene los procedimientos de la conciliación manual, del botón
-> "Eliminar" y del lado "sistema" del modal de conciliados (antes faltaban: hallazgos **PC-01** y
-> **PC-02**). En una base de cliente, confirmar que estén antes de capacitar.
+### 5.1 Sección 1 — Cuenta y período
 
-### 5.1 Traer los datos
+1. Elegir **Cuenta bancaria** y después **Período** (solo aparecen los abiertos).
+2. Debajo aparece el estado del período: abierto o cerrado, fechas del extracto y de pendientes,
+   cuántas líneas del banco están conciliadas y cuántos movimientos del sistema.
+3. **Tolerancia en días (cruce por fecha)**: cuántos días de diferencia admite el cruce automático por
+   importe entre la fecha del sistema y la del banco. Es **por cuenta** (por defecto 3; de 0 a 15) y se
+   cambia con **Cambiar tolerancia**. Se usa en la próxima conciliación automática.
+4. Si el período tiene conciliaciones de antes que quedaron "sin guardar" (el paso Guardar anterior),
+   aparece un aviso y el botón **Confirmar conciliaciones anteriores**.
+5. En un período cerrado los botones de conciliar quedan deshabilitados.
 
-1. Elegir **Cuentas de Fondos** y después **Conciliaciones** (solo aparecen períodos abiertos). Las
-   fechas de extracto y de pendientes se completan solas desde el período.
-2. Presionar **Traer Datos**. El sistema arma:
-   - **Movimiento Sistema**: movimientos de fondos de la cuenta en el rango "Pendientes", que no estén
-     conciliados en ningún período y cuyo tipo de comprobante el usuario tenga asignado (dos usuarios
-     pueden ver listas distintas — **PC-21**).
-   - **Movimiento Banco**: las líneas de la cartola importada del período que todavía no están
-     conciliadas, etiquetadas como en la cartola: abono = "Haber" (en rojo), cargo = "Debe".
-3. Pregunta **"¿Desea conciliar algunos movimientos de forma automática?"**.
+### 5.2 Sección 2 — Traer pendientes y conciliar
 
-### 5.2 Conciliación automática
+**Traer pendientes y conciliar** arma las listas de pendientes (sistema y banco) y concilia solo lo
+inequívoco, en dos pasadas:
 
-Para cada movimiento del sistema busca **la primera** línea de cartola con el **mismo importe y del
-mismo lado** y, según el caso, la misma **referencia** o la misma **fecha** (§2.9). Lo que concilia
-desaparece de las grillas y pasa a "Ver conciliados" como preconciliado.
+1. **Por número de operación**: el número de operación del banco (sin ceros a la izquierda) coincide
+   con la serie del movimiento, el número de cheque o los últimos 6 dígitos del cupón, con el mismo
+   importe y del mismo lado.
+2. **Por importe y fecha**: mismo importe y mismo lado, con fecha dentro de la tolerancia, solo si la
+   pareja es **única en los dos sentidos** (un movimiento del sistema y una línea del banco que se
+   eligen mutuamente).
 
-- No hay tolerancia de días ni de importe.
-- **Cuidado:** si hay dos egresos con el mismo importe y la misma fecha, los dos pueden quedar
-  ligados a la **misma** línea de cartola (**PC-04**). Revisar siempre "Ver conciliados".
-- Volver a hacer clic en la pestaña "Mov. Pendientes" repite el proceso y la pregunta.
+Una línea del banco se usa **una sola vez**. El resultado se resume en pantalla: cuántos se
+conciliaron por cada vía, cuántos quedan sin conciliar de cada lado y cuántas sugerencias hay. No
+depende del formato de importación del banco.
 
-### 5.3 Conciliación manual
+### 5.3 Sección 3 — Pendientes, sugerencias y conciliación manual
 
-1. Marcar filas en **Movimiento Sistema** y en **Movimiento Banco**. Al marcar, la otra grilla se
-   filtra por importe y se muestran los totales y la **Diferencia**.
-2. Se permite uno contra uno, uno contra varios o varios contra uno (no varios contra varios).
-3. Presionar **Conciliar filas seleccionadas**. Exige importes iguales (o una diferencia de hasta
-   0,10 a favor del sistema).
-4. Reglas actuales que confunden (**PC-03**): la pantalla rechaza pares con el **mismo** tipo de saldo
-   (Debe con Debe), que es justamente lo que concilia el automático, y por cómo suma los importes no
-   deja conciliar a mano los **egresos** del sistema. Si esto ocurre, reportarlo a soporte.
+- **Sistema (sin conciliar)** a la izquierda y **Banco (sin conciliar)** a la derecha. El tipo se
+  muestra como *Ingreso (Debe)* / *Egreso (Haber)* en el sistema y *Cargo (Debe)* / *Abono (Haber)*
+  en el banco. Un ingreso del sistema se concilia con un abono del banco, y un egreso con un cargo.
+- **Sugerencia (★)**: lo que el automático no se animó a conciliar solo (misma plata y lado, fecha
+  cercana, pero con más de un candidato) aparece marcado con una estrella y los días de diferencia.
+  **Marcar sugeridas** tilda los pares; revisarlos y confirmar con **Conciliar sugerencias marcadas**.
+  Si una línea ya fue usada por otra sugerencia, se informa como omitida.
+- **Manual**: tildar movimientos del sistema y del banco; debajo se ven los totales y la
+  **Diferencia**, que debe ser **cero** (PRJ_AREVALO conserva su tolerancia histórica de 0,10).
+  Se permite uno contra uno, uno contra varios o varios contra uno (no varios contra varios). Luego
+  **Conciliar selección**.
 
-### 5.4 Ver conciliados, desconciliar y guardar
+### 5.4 Sección 4 — Conciliados, desconciliar e imprimir
 
-1. **Ver conciliados** abre un modal con lo conciliado del período (sistema a la izquierda, banco a
-   la derecha). Al marcar una fila se marca su contraparte.
-2. El ícono de **papelera** desconcilia ese vínculo (lo borra; también si ya estaba guardado). Las
-   conciliaciones viejas sin vínculo con cartola no se pueden desconciliar desde acá (**PC-09**).
-3. **Eliminar** borra **todas** las conciliaciones del período, incluidas las ya guardadas y las
-   históricas, sin vuelta atrás (**PC-10**). Usarlo solo para rehacer el período desde cero.
-4. **Guardar** confirma la preconciliación (la marca como grabada) e imprime el reporte
-   *SR_Concilia_Asociadas*. **No cierra el período** (**PC-11**).
-5. **Imprimir** (pantalla principal) emite el reporte *ConciliacionBancaria*; el check "Incluir
-   Conciliados en Reporte" agrega lo conciliado. En el modal ese mismo check funciona al revés
-   (**PC-20**).
+1. Abajo se ven los conciliados del período (sistema y banco) en la misma pantalla.
+2. El ícono de **papelera** desconcilia ese vínculo; el movimiento vuelve a la lista de pendientes.
+   En un período cerrado no se puede desconciliar.
+3. **Imprimir conciliación** emite el reporte *ConciliacionBancaria*; el check **Incluir conciliados
+   en el reporte** agrega lo conciliado.
+4. Se eliminó "Eliminar todo". Para rehacer, desconciliar los vínculos que sobren.
 
-El cierre del período (usuario, fecha y saldo final) no está en ninguno de estos cuatro formularios:
-consultar con soporte dónde se hace en cada cliente.
+El cierre del período (usuario, fecha y saldo final exigiendo cuadre) y el reporte de conciliación
+son un cambio posterior; hoy el cierre no está en estos cuatro formularios.
 
 ---
 

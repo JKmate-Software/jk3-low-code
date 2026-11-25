@@ -113,9 +113,9 @@ siempre desde la carpeta real del clon, nunca desde `Z:` (aborta si la ruta cae 
 - `-SoloVerificar` informa sin cambiar nada; `-Si` no pregunta en cada paso (las passwords se piden
   igual); `-ConPlaywright` suma el toolchain E2E; `-RepoPath`, `-McpFirebirdPath`, `-RegistroBases`
   e `-Iniciales` pisan los valores por defecto (`SpecsPath` de la instancia en ADA, las rutas que ya
-  usa `.mcp.json`).
+  usa `.mcp.json`); `-CodDesarrollador` completa `JKMATE_COD_DESARROLLADOR` sin preguntarlo.
 
-También completa `REPO_REAL_PATH` en `.env` y agrega `<MountPoint>\<Instancia>` a
+También completa `REPO_REAL_PATH` y `JKMATE_COD_DESARROLLADOR` (lo pide si está vacío) en `.env` y agrega `<MountPoint>\<Instancia>` a
 `git.ignoredRepositories` en los settings de usuario de VS Code (pasos 2 y 3 de abajo; deja respaldo
 en `settings.json.bak`; solo necesario con ADA < 1.5.1, pero se aplica igual porque no hace daño).
 También avisa si el ADA instalado (`C:\jakemate\ADA_VFS\ada-release.json`) es anterior a 1.5.1.
@@ -152,6 +152,10 @@ reiniciar VS Code / Claude Code y probar los servers con `/mcp`.
      `D:\Desarrollo\_Repos\Jk3OpenSpec`). Con esto `jkmate-propose` y `jkmate-archive` pueden
      commitear y pushear su change aunque la sesión corra en `Z:`. Sin esto, solo te dejan los
      comandos para pegar.
+   - `JKMATE_COD_DESARROLLADOR`: tu código de desarrollador en `tickets-jkmate-mcp` (pedile a Claude
+     "listá los desarrolladores" si no lo sabés). El conector de claude.ai identifica al dueño de la
+     cuenta de Claude, que puede ser compartida: con esto, "creame una tarea a mí" o "mis tareas" se
+     resuelven con vos y no con el dueño de la cuenta. Sin esto, el agente pregunta quién sos.
    - `FIREBIRD_LOGIN_COD_USUARIO_DB` y `FIREBIRD_LOGIN_CLAVE`: login de sesión de
      `firebird-desarrollo` contra FirebirdMigraciones (`SPDB_LOGIN_USUARIO`), para que los DDL que
      aplica el agente queden en `DB_AUDITORIA_CAMBIOS` con tu usuario y no como ANONIMO. Antes tenés

@@ -3,6 +3,17 @@
   "generadoEl": "2026-10-13",
   "formularios": [
     {
+      "codProcesoSistema": 112335185,
+      "proceso": "rep_depreciacion_bienes_xfecha",
+      "nombre": "Reporte de Depreciaciones de Activos",
+      "modulos": [
+        "STOCK"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 1125813957,
       "proceso": "retirosFuneraria",
       "nombre": "Retiros Funeraria",

@@ -1,0 +1,28 @@
+{
+  "cliente": "Desarrollo Urbano de Tepic",
+  "desde": "2026-11-16",
+  "hasta": "2026-11-21",
+  "autor": "Andres",
+  "items": [
+    {
+      "nro": "1.1",
+      "area": "Impuestos y declaraciones",
+      "titulo": "Facturas de construcción en la DIOT",
+      "destinos": ["gerencial", "Contabilidad / Impuestos", "IT / Sistemas"],
+      "estado": "en_produccion",
+      "referencias": { "tarea": [6831, 6834], "ticket": [73822], "changes": ["apt-tarea-6831-diot-comprobante-construccion"] },
+      "resumen_gerencial": "Qué pasaba, qué hicimos y qué gana el cliente, en 2 o 3 oraciones.",
+      "detalle_area": "Situación anterior, qué cambió, cómo verificarlo, a tener en cuenta.",
+      "impacto_datos": "118 facturas de 6 proveedores (enero a noviembre de 2026) pasadas al tipo nuevo.",
+      "aplicado_en_produccion": ["Tipo de comprobante Factura Construcción", "PROC_EXPORTAR_DIOT"],
+      "cifras_esfuerzo": ["118 facturas revisadas contra la planilla del cliente"],
+      "pendientes": []
+    }
+  ],
+  "decisiones": [
+    { "fecha": "2026-11-16", "tema": "DIOT: columnas 50, 51 y 52", "decision": "...", "quien": "Contabilidad" }
+  ],
+  "pendientes_cliente": [
+    { "tema": "...", "quien": "Contabilidad", "para_que": "..." }
+  ]
+}

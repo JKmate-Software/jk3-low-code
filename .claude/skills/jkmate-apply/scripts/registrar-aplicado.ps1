@@ -23,7 +23,7 @@ param(
 )
 
 if (-not (Test-Path $Script)) { Write-Output "ERROR: no existe $Script"; exit 2 }
-if ($Task -notmatch '^\d+(\.\d+)*$') { Write-Output "ERROR: Task '$Task' no tiene formato n.m"; exit 2 }
+if ($Task -notmatch '^\d+[a-z]?(\.\d+)*$') { Write-Output "ERROR: Task '$Task' no tiene formato n.m"; exit 2 }
 try { $prefijo = ([datetime]::ParseExact($Fecha, 'yyyy-MM-dd', $null)).ToString('yyyyMMdd') }
 catch { Write-Output "ERROR: Fecha '$Fecha' no tiene formato AAAA-MM-DD"; exit 2 }
 

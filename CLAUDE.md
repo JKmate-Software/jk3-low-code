@@ -213,4 +213,8 @@ puntual de un formulario va dentro de la carpeta `docs/` en la raíz del repo, n
   `extract_ddl`...) se siguen usando ahí. Detalle de ambos en `.claude/skills/_shared/firebird-mcp.md`.
 - **`tickets-jkmate-mcp`** (conector de claude.ai): tickets de soporte y tareas JKmate
   (`detalle_ticket`, `historial_ticket`, `listar_tickets*`, `crear_tarea`...), usado por los skills
-  `jkmate-explore` y `crear-tarea-dev`.
+  `jkmate-explore` y `crear-tarea-dev`. Identifica al dueño de la cuenta de Claude, que puede ser
+  compartida: ante "a mí / mis / mi" (crear o listar tareas) usar `JKMATE_COD_DESARROLLADOR` de
+  `.env` explícito, nunca la omisión del parámetro ni `user_info`; "mis tickets" y "mi agenda"
+  devuelven siempre los del dueño del token (avisarlo si no coincide). Detalle en "Quién es yo" de
+  `.claude/skills/_shared/tickets-y-tareas.md`.

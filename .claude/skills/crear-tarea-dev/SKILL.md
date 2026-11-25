@@ -96,7 +96,7 @@ Tildes y ñ normales (á, é, í, ó, ú, ñ, ¿, ¡) sí están en ISO-8859-1 y
 Campos de `crear_tarea` y cómo resolverlos:
 
 - `NOMBRE` (obligatorio): título corto y específico, que deje claro el tipo de trabajo ("Especificar consulta de saldos de pasivos a fecha de corte", "Analizar diferencia de saldos en pagaré E-1023-00001613", "Reunión con Plenitud por conciliación de pasivos", no "Ticket 74486").
-- `COD_DESARROLLADOR` (obligatorio): si el usuario nombró a la persona pero no el código, llamar `listar_desarrolladores` y confirmar cuál es. Si no dijo a quién asignarla, preguntar — no asumir.
+- `COD_DESARROLLADOR` (obligatorio): si el usuario nombró a la persona pero no el código, llamar `listar_desarrolladores` y confirmar cuál es. Si la tarea es para él mismo ("a mí", "asignámela"), usar `JKMATE_COD_DESARROLLADOR` de `.env`, nunca `user_info` (la cuenta de Claude puede ser compartida; ver "Quién es yo" en `.claude/skills/_shared/tickets-y-tareas.md`); si la variable falta, preguntar. Si no dijo a quién asignarla, preguntar — no asumir.
 - `NRO_TICKET`: solo si hay ticket asociado (paso 1).
 - `COD_TIPO_ASIGNACION_JK3`: proponer el sugerido por la plantilla y confirmarlo con el usuario. Si no está claro, llamar `listar_tipos_asignacion` y ofrecer las opciones.
 - `FECHA_COMPROMISO`: obligatorio de hecho en las administrativas (es la fecha de la reunión); en el resto, solo si el usuario la da.

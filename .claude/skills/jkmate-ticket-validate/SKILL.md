@@ -82,6 +82,10 @@ Revisá si aparece alguna. Cada una que aparezca obliga a confirmar con el clien
 - **El dato pedido puede no existir en el sistema** (p. ej. el usuario lo escribe a mano en un
   concepto u observación). Verificá que haya de dónde sacarlo antes de prometer cualquier
   alternativa.
+- **El cliente atribuye el problema a otro ticket** ("tal vez está relacionado con…"). Verificá la
+  causa de cada uno por separado: el mismo síntoma ("no sale el proveedor") puede venir de una versión
+  desactualizada en un caso y de un diseño que nunca lo mostró en el otro. Copiar la solución del
+  otro ticket puede no resolver nada.
 
 ## 4. Contrastar con el sistema real
 

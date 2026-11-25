@@ -1,0 +1,71 @@
+{
+  "formato_numeros": "mx",
+  "informes": {
+    "gerencial.md": {
+      "pdf": "Informe gerencial - Tepic - 16 al 21-11-2026",
+      "graficos": [
+        { "tipo": "kpis", "reemplaza_tabla": "Indicador de la semana" },
+        {
+          "tipo": "barras",
+          "despues_de": "## Resultados por área",
+          "titulo": "Pedidos atendidos por área: 17 en la semana",
+          "subtitulo": "Cantidad de ítems del informe por área de negocio",
+          "destacar": "todas",
+          "datos": [
+            ["1. Declaración DIOT", 4],
+            ["3. Comprobantes de proveedores", 4],
+            ["2. Reporte de ISR", 3],
+            ["6. Catálogos y consultas", 3],
+            ["4. Cobranzas y tesorería", 2],
+            ["5. Recupero de IVA", 1]
+          ]
+        }
+      ]
+    },
+    "area-contabilidad.md": {
+      "pdf": "Informe Contabilidad - Tepic - 16 al 21-11-2026",
+      "reemplazos": [["La tabla del anexo", "El gráfico del anexo"]],
+      "graficos": [
+        {
+          "tipo": "columnas",
+          "reemplaza_tabla": "Corrida",
+          "etiqueta": "Corrida",
+          "valor": "Contratos con diferencias",
+          "titulo": "Contratos con diferencias de importe: de 13,037 a 24 en 11 corridas",
+          "subtitulo": "Reporte de ISR 2025 contra Intelisis, corridas 5 a 15 (20 y 21/11/2026)",
+          "eje_x": "Número de corrida",
+          "nota": { "antes_de": "7", "texto": "Desde la corrida 7, tolerancia de $1 (antes $0.01)" },
+          "texto_despues": "Cada caída corresponde a una causa corregida antes de la corrida: cancelaciones y devoluciones migradas (6), cuotas migradas infladas (7), abonos netos de bonificación (8), abonos tomados de los cobros de Intelisis (9), bonificaciones por fecha de la nota de crédito (10), saldo al corte (11), ajustes del ejercicio 2025 (14) y ajustes residuales (15)."
+        }
+      ]
+    },
+    "area-it.md": {
+      "pdf": "Informe IT - Tepic - 16 al 21-11-2026",
+      "graficos": [
+        {
+          "tipo": "barras",
+          "despues_de": "## Cambios en producción por ítem",
+          "titulo": "Vía de aplicación de los cambios",
+          "subtitulo": "Ítems del informe de IT según cómo llegaron a producción",
+          "destacar": "todas",
+          "unidad": "ítems",
+          "datos": [["Por migración", 8], ["Directo en producción", 6]]
+        },
+        {
+          "tipo": "barras",
+          "despues_de": "## Correcciones de datos y respaldos",
+          "titulo": "Registros corregidos en producción, todos con respaldo",
+          "subtitulo": "Cantidad de registros por corrección",
+          "datos": [
+            ["2.2 Cuotas migradas de Intelisis", 5459],
+            ["1.1 Renglones a tasa 0% (proveedor 10258)", 202],
+            ["1.3 Facturas de construcción", 110],
+            ["4.1 Cuotas de pagos parciales", 85],
+            ["1.3 Alícuotas de conceptos", 3],
+            ["1.2 Artículos omitidos en la DIOT", 2]
+          ]
+        }
+      ]
+    }
+  }
+}

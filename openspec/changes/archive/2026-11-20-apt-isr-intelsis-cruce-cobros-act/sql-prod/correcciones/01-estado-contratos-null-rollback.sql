@@ -1,0 +1,16 @@
+/*
+  Change: apt-isr-intelsis-cruce-cobros-act | Rollback de correcciones/01-estado-contratos-null.sql
+  Base: tepic-prod. Estado previo extraido con SELECT el 2026-11-20:
+    SELECT C.COD_CONTRATO, C.COD_ESTADO_CONTRATO FROM CONTRATOS C
+    WHERE C.COD_ESTADO_CONTRATO IS NULL AND C.FECHA BETWEEN '2021-01-01' AND '2025-12-31'
+      AND (SELECT P.COD_TIPO_PROPUESTA FROM PROPUESTA P WHERE P.COD_PROPUESTA = C.COD_PROPUESTA) NOT IN (1013, 1016)
+  -> 24 contratos, todos con COD_ESTADO_CONTRATO NULL (tipo de contrato 21, propuesta tipo 1017).
+  Inverso: vuelve los 24 a NULL. Filas esperadas: 24.
+*/
+
+UPDATE CONTRATOS C
+SET C.COD_ESTADO_CONTRATO = NULL
+WHERE C.COD_CONTRATO IN (114266, 117418, 117865, 119038, 119091, 120347, 120608, 120814, 120955,
+                         121690, 122037, 122963, 123040, 123347, 123563, 124276, 125201, 125333,
+                         125502, 131567, 132407, 135274, 141622, 141808)
+  AND C.COD_ESTADO_CONTRATO = 2014;

@@ -1,0 +1,1 @@
+ControlSeleccMovManualSisma(row);

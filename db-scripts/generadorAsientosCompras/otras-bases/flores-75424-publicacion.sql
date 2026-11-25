@@ -1,0 +1,232 @@
+-- =====================================================================================================
+-- Publicacion en FLORES - ticket #75424 (DATOS DEL PROVEEDOR AL GRABAR UNA FACTURA DE GASTO)
+-- Lleva a Flores los objetos de BD de las tareas #6249 y #6251 (ticket #74703, Campos de Paz).
+-- Preparado: 2026-11-24, comparado contra flores-test (copia de produccion de Flores).
+--
+-- NO es un script de DESARROLLO: no va a pendientes/ ni a aplicados/ (ver db-scripts/README.md).
+-- Lo corre el desarrollador a mano en la base de Flores, ANTES de sincronizar los formularios
+-- 1002011603 (generador de asientos de compras) y 1111111530 (Asientos Modulos).
+-- Rollback: flores-75424-rollback.sql (misma carpeta).
+--
+-- Contenido:
+--   1. PROC_TRAER_ASIENTOS_COMPRAS (ALTER): mismo cuerpo que tiene hoy Flores, mas:
+--        - salidas nuevas al final: RAZON_SOCIAL VARCHAR(100), CUIT VARCHAR(30) (desde PROVEEDORES);
+--        - COD_ASIENTO_MODULO = NULL en cada vuelta (hoy una fila sin asiento hereda el de la anterior).
+--      Parametros de entrada y salidas existentes sin cambios (verificado tipo por tipo contra Flores).
+--      Ningun objeto de BD de Flores depende de este SP (RDB$DEPENDENCIES vacio); lo usa el webservice
+--      getAsientosCompras del generador.
+--   2. PROC_GET_TERCERO_X_ASIENTO_MOD (NUEVO): proveedor (o cliente) de un asiento de modulo, para
+--      Asientos Modulos. Tablas y columnas que usa verificadas en Flores (PROVEEDORES.RAZON_SOCIAL 100,
+--      CUIT 30; CLIENTES.NOMBRE 100, NRO_DOCUMENTO 30; ASIENTOS_MODULOS/COMPROBANTES.NRO_COMPROBANTE 15).
+--
+-- Despues de este script, en JK3 de Flores debe existir el webservice (viene con la sincronizacion de
+-- Asientos Modulos o se crea a mano con estos datos, identicos a DESARROLLO):
+--   Nombre: PROC_GET_TERCERO_X_ASIENTO_MOD   Tipo: DATASET_PROCEDURE   Requiere token: No
+--   SSQL:   SELECT * FROM PROC_GET_TERCERO_X_ASIENTO_MOD(@P_COD_ASIENTO_MODULO)
+--   Parametro: P_COD_ASIENTO_MODULO (INTEGER)
+-- =====================================================================================================
+
+SET TERM ^ ;
+
+-- -----------------------------------------------------------------------------------------------------
+-- 1. PROC_TRAER_ASIENTOS_COMPRAS
+-- -----------------------------------------------------------------------------------------------------
+CREATE OR ALTER PROCEDURE PROC_TRAER_ASIENTOS_COMPRAS (
+    NRO_DESDE VARCHAR(15),
+    NRO_HASTA VARCHAR(15),
+    NRO_DESDE_CONASIENTO VARCHAR(15),
+    NRO_HASTA_CONASIENTO VARCHAR(15),
+    FECHADESDE VARCHAR(12),
+    FECHAHASTA VARCHAR(12),
+    TIPO_FECHA VARCHAR(12),
+    PCOD_EMPRESA INTEGER,
+    COD_PROVEEDOR_ENTRA INTEGER,
+    VALORES_TIPOS_COMPROBANTES VARCHAR(1000)
+)
+RETURNS (
+    SELECCION INTEGER,
+    COD_COMPROBANTE_PROVEEDOR INTEGER,
+    NRO_COMPROBANTE VARCHAR(15),
+    TIPO_COMPROBANTE VARCHAR(25),
+    FECHA DATE,
+    FECHA_CONTABLE DATE,
+    FECHA_IVA DATE,
+    FECHA_ASIENTO DATE,
+    TOTAL NUMERIC(13, 3),
+    XCOD_ASIENTO INTEGER,
+    COD_PROVEEDOR INTEGER,
+    COD_TIPO_COMPROBANTE INTEGER,
+    CON_ASIENTO CHAR(2),
+    CONTABILIZADO CHAR(2),
+    BALANCEADO CHAR(2),
+    CENTRO CHAR(2),
+    CON_CUENTA CHAR(2),
+    COD_ASIENTO_MODULO INTEGER,
+    CODIGO_COMP BIGINT,
+    COD_ASIENTO_MODELO INTEGER,
+    ASIENTO_MODELO VARCHAR(50),
+    RAZON_SOCIAL VARCHAR(100),
+    CUIT VARCHAR(30)
+)
+AS
+DECLARE VARIABLE SSQL VARCHAR(3000);
+DECLARE VARIABLE VVALORES_TIPOS_COMPROBANTES VARCHAR(1000);
+DECLARE VARIABLE CON_WHERE SMALLINT;
+BEGIN
+  IF (:COD_PROVEEDOR < 1) THEN
+  BEGIN
+    COD_PROVEEDOR = NULL;
+  END
+
+  IF (TRIM(VALORES_TIPOS_COMPROBANTES) = '') THEN
+  BEGIN
+    VALORES_TIPOS_COMPROBANTES = NULL;
+  END
+  VVALORES_TIPOS_COMPROBANTES = REPLACE(:VALORES_TIPOS_COMPROBANTES, ';', ',');
+
+  UPDATE COMPROBANTES_PROVEEDORES C SET
+    C.NRO_COMPROBANTE = UPPER(C.NRO_COMPROBANTE)
+  WHERE C.FECHA BETWEEN :FECHADESDE AND :FECHAHASTA
+  AND LEFT(C.NRO_COMPROBANTE, 1) BETWEEN 'a' AND 'z';
+
+  SSQL = 'SELECT E.COD_COMPROBANTE_PROVEEDOR, E.NRO_COMPROBANTE, E.TIPO_COMPROBANTE, E.FECHA,
+    E.FECHA_CONTABLE, E.FECHA_IVA, E.FECHA_ASIENTO, E.TOTAL, E.XCOD_ASIENTO, E.COD_PROVEEDOR,
+    E.COD_TIPO_COMPROBANTE, E.CON_ASIENTO, E.CONTABILIZADO, E.BALANCEADO, E.CENTRO, E.CON_CUENTA,
+    T.COD_ASIENTO_ASOCIADO, (SELECT A.DESCRIPCION FROM ASIENTOS_MODELOS A WHERE A.COD_ASIENTO_MODELO = T.COD_ASIENTO_ASOCIADO )
+    FROM ESTADO_ASIENTOS_COMPRAS(''' || :NRO_DESDE || ''', ''' || :NRO_HASTA || ''', ''' ||
+    :NRO_DESDE_CONASIENTO || ''', ''' || :NRO_HASTA_CONASIENTO || ''', ''' || :FECHADESDE || ''', ''' ||
+    :FECHAHASTA || ''', ''' || :TIPO_FECHA || ''', ' || :PCOD_EMPRESA || ') E ';
+
+  SSQL = :SSQL || ' INNER JOIN TIPOS_COMPROBANTES T ON T.COD_TIPO_COMPROBANTE = E.COD_TIPO_COMPROBANTE ';
+
+  CON_WHERE = 0;
+  IF (:COD_PROVEEDOR_ENTRA IS NOT NULL) THEN
+  BEGIN
+    SSQL = :SSQL || ' WHERE COD_PROVEEDOR = ' || :COD_PROVEEDOR_ENTRA;
+    CON_WHERE = 1;
+  END
+
+  IF (:VALORES_TIPOS_COMPROBANTES IS NOT NULL) THEN
+  BEGIN
+    IF (:CON_WHERE = 0) THEN
+    BEGIN
+      SSQL = :SSQL || ' WHERE E.COD_TIPO_COMPROBANTE IN(' || :VVALORES_TIPOS_COMPROBANTES || ')';
+      CON_WHERE = 1;
+    END
+    ELSE
+    BEGIN
+      SSQL = :SSQL || ' AND E.COD_TIPO_COMPROBANTE IN(' || :VVALORES_TIPOS_COMPROBANTES || ')';
+    END
+  END
+
+  FOR
+    EXECUTE STATEMENT SSQL
+    INTO :COD_COMPROBANTE_PROVEEDOR, :NRO_COMPROBANTE, :TIPO_COMPROBANTE, :FECHA, :FECHA_CONTABLE,
+      :FECHA_IVA, :FECHA_ASIENTO, :TOTAL, :XCOD_ASIENTO, :COD_PROVEEDOR, :COD_TIPO_COMPROBANTE, :CON_ASIENTO,
+      :CONTABILIZADO, :BALANCEADO, :CENTRO, :CON_CUENTA, :COD_ASIENTO_MODELO, :ASIENTO_MODELO
+  DO
+  BEGIN
+    COD_ASIENTO_MODULO = NULL;
+    SELECT AM.COD_ASIENTO
+    FROM ASIENTOS_MODULOS AM
+    WHERE AM.COD_COMPROBANTE_PROVEEDOR = :COD_COMPROBANTE_PROVEEDOR
+    INTO :COD_ASIENTO_MODULO;
+
+    CODIGO_COMP = NULL;
+    SELECT COALESCE(CP.CODIGO_COMP, CP.CODIGO_HONORARIOS)
+    FROM COMPROBANTES_PROVEEDORES CP
+    WHERE CP.COD_COMPROBANTE_PROVEEDOR = :COD_COMPROBANTE_PROVEEDOR
+    INTO :CODIGO_COMP;
+
+    RAZON_SOCIAL = NULL;
+    CUIT = NULL;
+    SELECT P.RAZON_SOCIAL, P.CUIT
+    FROM PROVEEDORES P
+    WHERE P.COD_PROVEEDOR = :COD_PROVEEDOR
+    INTO :RAZON_SOCIAL, :CUIT;
+
+    SUSPEND;
+  END
+END^
+
+-- -----------------------------------------------------------------------------------------------------
+-- 2. PROC_GET_TERCERO_X_ASIENTO_MOD (nuevo)
+-- -----------------------------------------------------------------------------------------------------
+CREATE OR ALTER PROCEDURE PROC_GET_TERCERO_X_ASIENTO_MOD (
+    P_COD_ASIENTO_MODULO INTEGER
+)
+RETURNS (
+    TIPO_TERCERO VARCHAR(20),
+    TERCERO VARCHAR(100),
+    DOCUMENTO VARCHAR(30),
+    RESULTADO SMALLINT,
+    MENSAJE_ERROR VARCHAR(500)
+)
+AS
+DECLARE VARIABLE V_COD_COMPROBANTE_PROVEEDOR INTEGER;
+DECLARE VARIABLE V_COD_TALONARIO INTEGER;
+DECLARE VARIABLE V_NRO_COMPROBANTE VARCHAR(15);
+BEGIN
+  TIPO_TERCERO = NULL;
+  TERCERO = NULL;
+  DOCUMENTO = NULL;
+  RESULTADO = 1;
+  MENSAJE_ERROR = NULL;
+
+  IF (:P_COD_ASIENTO_MODULO IS NULL) THEN
+  BEGIN
+    RESULTADO = 0;
+    MENSAJE_ERROR = 'Debe indicar el asiento de modulo.';
+    SUSPEND;
+    EXIT;
+  END
+
+  SELECT M.COD_COMPROBANTE_PROVEEDOR, M.COD_TALONARIO, M.NRO_COMPROBANTE
+  FROM ASIENTOS_MODULOS M
+  WHERE M.COD_ASIENTO = :P_COD_ASIENTO_MODULO
+  INTO :V_COD_COMPROBANTE_PROVEEDOR, :V_COD_TALONARIO, :V_NRO_COMPROBANTE;
+
+  IF (:V_COD_COMPROBANTE_PROVEEDOR IS NOT NULL) THEN
+  BEGIN
+    SELECT P.RAZON_SOCIAL, P.CUIT
+    FROM COMPROBANTES_PROVEEDORES C
+    INNER JOIN PROVEEDORES P ON P.COD_PROVEEDOR = C.COD_PROVEEDOR
+    WHERE C.COD_COMPROBANTE_PROVEEDOR = :V_COD_COMPROBANTE_PROVEEDOR
+    INTO :TERCERO, :DOCUMENTO;
+
+    IF (:TERCERO IS NOT NULL) THEN
+      TIPO_TERCERO = 'Proveedor';
+  END
+  ELSE IF (:V_COD_TALONARIO IS NOT NULL AND :V_NRO_COMPROBANTE IS NOT NULL) THEN
+  BEGIN
+    SELECT FIRST 1 P.NOMBRE, P.NRO_DOCUMENTO
+    FROM COMPROBANTES C
+    INNER JOIN CLIENTES P ON P.COD_CLIENTE = C.COD_CLIENTE
+    WHERE C.COD_TALONARIO = :V_COD_TALONARIO
+      AND C.NRO_COMPROBANTE = :V_NRO_COMPROBANTE
+    INTO :TERCERO, :DOCUMENTO;
+
+    IF (:TERCERO IS NOT NULL) THEN
+      TIPO_TERCERO = 'Cliente';
+  END
+
+  SUSPEND;
+END^
+
+SET TERM ; ^
+
+COMMIT;
+
+-- -----------------------------------------------------------------------------------------------------
+-- Verificacion (solo lectura). Caso del ticket: comprobante A-0009-00017730, CJ ELECTRICIDAD S.H.,
+-- asiento de modulo 900842 (datos de flores-test).
+-- -----------------------------------------------------------------------------------------------------
+-- Esperado: TIPO_TERCERO = 'Proveedor', TERCERO = 'CJ ELECTRICIDAD S.H.', RESULTADO = 1
+-- SELECT * FROM PROC_GET_TERCERO_X_ASIENTO_MOD(900842);
+--
+-- Esperado: filas con RAZON_SOCIAL y CUIT cargados (ajustar fechas/tipos de comprobante al caso real).
+-- Ojo: este SP (ya hoy, no por este cambio) pasa a mayuscula NRO_COMPROBANTE de COMPROBANTES_PROVEEDORES
+-- en el rango de fechas, igual que cuando lo ejecuta el formulario.
+-- SELECT FIRST 10 NRO_COMPROBANTE, COD_ASIENTO_MODULO, RAZON_SOCIAL, CUIT
+-- FROM PROC_TRAER_ASIENTOS_COMPRAS('0-0000-00000000', 'Z-9999-99999999', '0-0000-00000000',
+--   'Z-9999-99999999', '11-01-2026', '11-30-2026', 'Comprobante', -1, NULL, NULL);
