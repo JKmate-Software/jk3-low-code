@@ -17,6 +17,8 @@
 - **Otorgamiento:** coinciden 21.076 renglones y difieren 291. La mayoría (250) son contratos que en
   JK se otorgaron **en 2026**: el SP informa el estatus de hoy, no el del 31/12/2025. Esto pide un
   cambio en el SP.
+  - **Actualización 2026-11-25:** con el cambio o (`apt-tarea-6937-isr-otorgamiento-al-corte`,
+    estatus a la fecha de corte) quedan **44 diferencias**. Ver la sección 4.1.
 
 ## 1. Conciliación de totales (Excel − JK)
 
@@ -120,6 +122,57 @@ Matriz Excel × JK (`ESTATUS_OTORGAMIENTO`, normalizado):
 
 Los grupos suman 250 + 9 + 11 + 8 + 10 + 2 + 1 = **291**, las celdas fuera de la diagonal.
 
+### 4.1 Con el estatus a la fecha de corte (cambio o, 2026-11-25)
+
+`PROC_CONSULTA_ISR_TEPIC` con el cambio o (`apt-tarea-6937-isr-otorgamiento-al-corte`): cancelado con
+baja hasta `FECHA_HASTA` = "Otorgado"; si no, primer servicio posterior a `FECHA_HASTA` = "No
+Otorgado"; si no, la descripción sin CR/LF. Recarga en `TMP_ISR_V2_JK.ESTATUS_OTORG_CORTE`
+(`workspace/ISR/carga-v2/10-jk-otorgamiento-al-corte.sql`): 21.367 filas, importes iguales fila por
+fila a los del `09` (0 filas distintas) y ningún valor con CR/LF.
+
+Matriz Excel × JK (`ESTATUS_OTORG_CORTE`):
+
+| Excel \ JK | No Otorgado | Otorgado | Parcialmente Otorgado |
+|---|---:|---:|---:|
+| No Otorgado (15.528) | **15.520** | 8 | 0 |
+| Otorgado (5.738) | 26 | **5.702** | 10 |
+| Parcialmente Otorgado (101) | 0 | 0 | **101** |
+
+Quedan **44 diferencias** (antes 291):
+
+| Grupo | Renglones | Estado |
+|---|---:|---|
+| O2: cancelados en enero 2026 (situación C) | 9 | JK está bien (opción B). |
+| Otorgado en el Excel por un servicio de enero 2026 | 17 | JK está bien (opción B). Son O6 (2), O7 (1) y **14 que antes coincidían** (ver abajo). |
+| O5: locales "Parcialmente Otorgado" con servicio hasta 2025 | 10 | Pendiente de Contabilidad. |
+| O4: otorgados sin servicio | 8 | Pendiente de revisión. |
+
+Se corrigieron O1 (250) y O3 (11). Cambiaron 277 renglones respecto de `ESTATUS_OTORGAMIENTO`:
+250 + 11 + 2 (O6) + 14, todos los esperados.
+
+Los 17 renglones de enero de 2026 (Excel "Otorgado", JK "No Otorgado"), por fecha del primer
+servicio. "(nuevo)" marca los 14 que con el estatus de hoy coincidían con el Excel:
+
+| Contrato | Producto | Primer servicio | Antes |
+|---|---|---|---|
+| PVA2569 | SERV-0029 (nuevo) | 06/01/2026 | Otorgado |
+| PVA2569 | ATAU-4438 (nuevo) | 06/01/2026 | Otorgado |
+| BR4545 | ATAU-4437 (nuevo) | 07/01/2026 | Otorgado |
+| PVA2513 | ATAU-4438 (nuevo) | 07/01/2026 | Otorgado |
+| BR4529 | ATAU-4307 (nuevo) | 13/01/2026 | Otorgado |
+| CEN6270 | SERV-0007 (nuevo) | 13/01/2026 | Otorgado |
+| CEN6270 | ATAU-4200 (nuevo) | 13/01/2026 | Otorgado |
+| CEN7027 | SERV-0007 (nuevo) | 13/01/2026 | Otorgado |
+| CEN7027 | ATAU-4200 (nuevo) | 13/01/2026 | Otorgado |
+| MA7962 | LOCAL-0100 (O6) | 13/01/2026 | Parcialmente Otorgado |
+| MA10969 | SERV-0027 (nuevo) | 17/01/2026 | Otorgado |
+| MA6822 | LOCAL-0061 (O6) | 17/01/2026 | Parcialmente Otorgado |
+| MA5212 | SERV-0005 (nuevo) | 19/01/2026 | Otorgado |
+| MA5212 | ATAU-4820 (O7) | 19/01/2026 | No Otorgado |
+| CEN6923 | SERV-0007 (nuevo) | 20/01/2026 | Otorgado |
+| FRE861 | SERV-0018 (nuevo) | 20/01/2026 | Otorgado |
+| FRE861 | ATAU-4400 (nuevo) | 20/01/2026 | Otorgado |
+
 ## 5. Consultas
 
 Matriz de otorgamiento:
@@ -148,7 +201,8 @@ WHERE UPPER(E.ESTATUS_OTORGAMIENTO)
 
 ## 6. Qué sigue
 
-**Change aparte del SP (`PROC_CONSULTA_ISR_TEPIC`), a proponer:**
+**Change aparte del SP (`PROC_CONSULTA_ISR_TEPIC`)** — hecho en
+`apt-tarea-6937-isr-otorgamiento-al-corte`, aplicado en tepic-prod el 2026-11-25 (sección 4.1):
 - Estatus de otorgamiento **al corte**: otorgado (o parcialmente) solo si el primer servicio es
   anterior o igual a `FECHA_HASTA` (O1, O6). Corrige 252 renglones.
 - Contrato cancelado (con baja hasta `FECHA_HASTA`) = "Otorgado", aunque el estado de otorgamiento del

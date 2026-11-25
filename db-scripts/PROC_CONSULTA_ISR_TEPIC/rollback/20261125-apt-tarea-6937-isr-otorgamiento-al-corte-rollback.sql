@@ -1,15 +1,7 @@
--- Change: apt-tarea-6937-isr-otorgamiento-al-corte | Task: 2.1
+-- Rollback de apt-tarea-6937-isr-otorgamiento-al-corte (task 1.1) | Base: tepic-prod | Extraido: 2026-11-24
 /*
-  Base destino: tepic-prod (excepcion trabajo-en-tepic-prod). 1 sentencia: CREATE OR ALTER PROCEDURE
-  PROC_CONSULTA_ISR_TEPIC. Requiere ok del desarrollador.
-  Parte de aplicados/20261123-02-proc-consulta-isr-tepic-contado-1.sql (version vigente, cambio n;
-  largo del cuerpo 26.059 = RDB$PROCEDURE_SOURCE en tepic-prod el 2026-11-24).
-  Cambio o (tarea 6937): ESTATUS_OTORGAMIENTO a la fecha de corte (FECHA_HASTA):
-    - contrato CANCELADO con CONTRATOS.FECHA_BAJA nula o <= FECHA_HASTA: 'Otorgado';
-    - si no, primer servicio (SERVICIO_SEPELIO) posterior a FECHA_HASTA: 'No Otorgado';
-    - si no, la descripcion de ESTADOS_OTORGAMIENTOS sin CR/LF (sin servicios conserva su estatus).
-  Misma firma y mismas columnas. No cambia importes, ESTATUS_OTORGAMIENTO2 ni FECHA_DE_OTORGAMIENTO.
-  Inverso: rollback/apt-tarea-6937-isr-otorgamiento-al-corte-rollback.sql.
+  Estado previo de PROC_CONSULTA_ISR_TEPIC antes de este change: version con el cambio n, aplicada el
+  2026-11-23 (aplicados/20261123-02-proc-consulta-isr-tepic-contado-1.sql). Ver task 1.1.
   Ejecucion por MCP: enviar el CREATE OR ALTER PROCEDURE ... END sin SET TERM.
 */
 
@@ -125,8 +117,6 @@ DECLARE VARIABLE COD_SUCURSAL INTEGER;
   DECLARE VARIABLE AJ_PRECIO DOUBLE PRECISION;
   DECLARE VARIABLE AJ_IVA DOUBLE PRECISION;
   DECLARE VARIABLE AJ_TOTAL DOUBLE PRECISION;
-  DECLARE VARIABLE BAJA_CONTRATO DATE; -- cambio o
-  DECLARE VARIABLE PRIMER_SERVICIO DATE; -- cambio o
 BEGIN
   FECHA_DESDE_ANT ='01/01/1900' ;
   FECHA_HASTA_ANT = :FECHA_CORTE;
@@ -618,28 +608,6 @@ BEGIN
       BEGIN
           ESTATUS_OTORGAMIENTO2 = 'Otorgado';
       END
-
-      /* cambio o (tarea 6937): estatus de otorgamiento a la fecha de corte.
-         Cancelado hasta FECHA_HASTA = 'Otorgado'; primer servicio posterior a FECHA_HASTA = 'No Otorgado';
-         si no, la descripcion de ESTADOS_OTORGAMIENTOS sin CR/LF. Sin servicios conserva su estatus. */
-      BAJA_CONTRATO = NULL;
-      SELECT C.FECHA_BAJA
-      FROM CONTRATOS C
-      WHERE C.COD_CONTRATO = :COD_CONTRATO
-      INTO :BAJA_CONTRATO;
-
-      PRIMER_SERVICIO = NULL;
-      SELECT MIN(S.FECHA)
-      FROM SERVICIO_SEPELIO S
-      INNER JOIN SERVICIOS_SEPELIOS_CONTRATOS SS ON SS.COD_SERVICIO_SEPELIO = S.COD_SERVICIO_SEPELIO
-      WHERE SS.COD_CONTRATO = :COD_CONTRATO
-      INTO :PRIMER_SERVICIO;
-
-      ESTATUS_OTORGAMIENTO = TRIM(REPLACE(REPLACE(:ESTATUS_OTORGAMIENTO, ASCII_CHAR(13), ''), ASCII_CHAR(10), ''));
-      IF (:ESTADO = 'CANCELADO' AND (:BAJA_CONTRATO IS NULL OR :BAJA_CONTRATO <= :FECHA_HASTA)) THEN
-        ESTATUS_OTORGAMIENTO = 'Otorgado';
-      ELSE IF (:PRIMER_SERVICIO > :FECHA_HASTA) THEN
-        ESTATUS_OTORGAMIENTO = 'No Otorgado';
 
 
       -- ventas migradas (< 2026) de contado = PLAZO 0 y credito con 3 cuotas activas o menos (grupo B1).
