@@ -18,7 +18,7 @@ Una parcela de la manzana SHALL contarse como libre al corte cuando se cumplen l
 
 1. No tiene contrato vigente al corte: no existe un registro en `CONTRATOS_PARCELAS` con
    `IMPORTE_PARCELA IS NOT NULL` cuyo `CONTRATOS.FECHA <= P_FECHA_CORTE` y cuya `CONTRATOS.FECHA_BAJA`
-   sea nula o posterior a `P_FECHA_CORTE` (el mismo criterio que `VENDIDAS_TOTAL`).
+   sea nula o posterior a `P_FECHA_CORTE`.
 2. Al menos una de estas:
    - su `PARCELA.COD_ESTADO` corresponde a `ESTADOS_PARCELA.DISPONIBLE_VENTA = 1`;
    - su estado es temporal (`ESTADOS_PARCELA.PERMANENTE = 0`), como RESERVADA VENTA por un
@@ -30,8 +30,9 @@ una obra con `OBRA_FINALIZADA = 1` y `FECHA_DESDE < P_FECHA_CORTE`. `LIBRES_SIN_
 `LIBRES_TOTAL - LIBRES_CONSTRUIDAS`.
 
 `PROC_GET_INVENTARIO_MANZANA` SHALL mantener sin cambios su firma actual: mismos parámetros de entrada
-(`P_COD_MANZANA`, `P_FECHA_CORTE`) y mismos campos de salida. `CAPACIDAD_TOTAL`, `VENDIDAS_TOTAL`,
-`VENDIDAS_CONSTRUIDAS`, `VENDIDAS_SIN_CONSTRUIR` y `CONSTRUIDAS_TOTAL` no cambian su cálculo.
+(`P_COD_MANZANA`, `P_FECHA_CORTE`) y mismos campos de salida. `CAPACIDAD_TOTAL` y `CONSTRUIDAS_TOTAL`
+no cambian su cálculo; `VENDIDAS_*` se calcula según el requirement "Vendidas como complemento de
+libres al corte".
 
 #### Scenario: Manzana con parcelas ocupadas sin contrato vigente posteado
 
@@ -39,7 +40,8 @@ una obra con `OBRA_FINALIZADA = 1` y `FECHA_DESDE < P_FECHA_CORTE`. `LIBRES_SIN_
   permanente no vendible (`ESTADOS_PARCELA.DISPONIBLE_VENTA = 0` y `PERMANENTE = 1`, p. ej. PROPIEDAD
   OCUPADA, JURIDICO-OCUPADA, RESERVAS ESPECIALES, VENDEIDA A VERIFICAR MIG) sin ningún contrato en
   `CONTRATOS`/`CONTRATOS_PARCELAS`
-- **THEN** esas parcelas NO se cuentan dentro de `LIBRES_TOTAL`, con cualquier `P_FECHA_CORTE`
+- **THEN** esas parcelas NO se cuentan dentro de `LIBRES_TOTAL`, con cualquier `P_FECHA_CORTE`, y se
+  cuentan dentro de `VENDIDAS_TOTAL`
 
 #### Scenario: Jardín ALCATRAZ (Tepic) — caso de regresión confirmado
 
@@ -76,4 +78,33 @@ una obra con `OBRA_FINALIZADA = 1` y `FECHA_DESDE < P_FECHA_CORTE`. `LIBRES_SIN_
   `abm/inventario_jardines`, o el reporte `reporteInventarioCriptasJardines`) invoca
   `PROC_GET_INVENTARIO_MANZANA` con los mismos parámetros que usaba antes
 - **THEN** el procedure responde con los mismos campos de salida que antes (mismo nombre y tipo), solo
-  con el valor de los campos de libres recalculado según el nuevo criterio
+  con el valor de los campos de libres y vendidas recalculado según los criterios vigentes
+
+### Requirement: Vendidas como complemento de libres al corte
+
+`PROC_GET_INVENTARIO_MANZANA` SHALL contar en `VENDIDAS_TOTAL` toda parcela de la manzana que no es
+libre al corte, con o sin contrato. Por cada manzana y fecha de corte SHALL cumplirse
+`CAPACIDAD_TOTAL = VENDIDAS_TOTAL + LIBRES_TOTAL` y `CONSTRUIDAS_TOTAL = VENDIDAS_CONSTRUIDAS +
+LIBRES_CONSTRUIDAS`. `VENDIDAS_SIN_CONSTRUIR` SHALL ser `VENDIDAS_TOTAL - VENDIDAS_CONSTRUIDAS`.
+
+#### Scenario: Reserva especial sin contrato en NAZARET (tarea #6927)
+
+- **WHEN** se invoca `PROC_GET_INVENTARIO_MANZANA` con `P_COD_MANZANA = 1000482` (jardín NAZARET,
+  Tepic), cuya parcela 1192052 (legajo NAZARET-M-39) está en RESERVAS ESPECIALES sin ningún contrato,
+  con `P_FECHA_CORTE` = 2024-12-31, 2025-12-31 o la fecha de hoy
+- **THEN** `CAPACIDAD_TOTAL` es 864, `VENDIDAS_TOTAL` es 860 y `LIBRES_TOTAL` es 4
+
+#### Scenario: Stock a distintas fechas de corte en ETERNIDAD
+
+- **WHEN** se invoca `PROC_GET_INVENTARIO_MANZANA` con `P_COD_MANZANA = 1000602` (jardín ETERNIDAD,
+  Tepic, primeras ventas en noviembre de 2026) con `P_FECHA_CORTE` = 2026-10-31, 2026-11-10 y
+  2026-11-24
+- **THEN** `VENDIDAS_TOTAL` / `LIBRES_TOTAL` son 0 / 1349, 8 / 1341 y 15 / 1334 respectivamente (los
+  valores de tepic-prod al 2026-11-24), y en los tres casos suman `CAPACIDAD_TOTAL` (1349)
+
+#### Scenario: Capacidad cierra en todos los jardines
+
+- **WHEN** se invoca `PROC_GET_INVENTARIO_MANZANA` con `P_COD_MANZANA = NULL` y cualquier
+  `P_FECHA_CORTE`
+- **THEN** cada fila cumple `VENDIDAS_TOTAL + LIBRES_TOTAL = CAPACIDAD_TOTAL` y
+  `VENDIDAS_CONSTRUIDAS + LIBRES_CONSTRUIDAS = CONSTRUIDAS_TOTAL`, sin valores negativos
