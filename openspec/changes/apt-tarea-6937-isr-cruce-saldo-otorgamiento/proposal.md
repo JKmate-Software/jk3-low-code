@@ -9,15 +9,17 @@ La tarea 6904 dejó iguales la cantidad de filas, el contrato, el artículo y el
 Excel ISR de Intelisis ("2026 Analisis Contratos al 31 de DIC Inicial (Depurado)", hoja `BD COBROS
 actual`) y `PROC_CONSULTA_ISR_TEPIC('2025-12-31', '2024-12-31')`. Pero la contadora informa
 diferencias en los totales de saldo, devoluciones y cancelaciones. Sus totales salen exactamente del
-Excel, incluida la copia CXC de CEN6267:
+Excel. La copia CXC de CEN6267 no tiene saldo, devolución ni cancelación, así que da igual si se
+cuenta o no. El 2026-11-24 se borró del archivo del Excel, por eso desde la fila 14926 cada renglón
+quedó una fila más arriba que su `NRO_FILA` en la carga.
 
-| Columna | Excel (contadora) | Excel sin la fila 14926 | SP actual | Excel sin 14926 − SP |
-|---|---:|---:|---:|---:|
-| `SALDO_TOTAL` | 147.583.361,91 | 147.583.361,91 | 147.982.798,96 | −399.437,05 |
-| `DEVOLUCIONCONTRATOSINIVA` | 809.066,89 | 809.066,89 | 771.164,60 | +37.902,29 |
-| `DEVOLUCIONCONTRATOIVA` | 35.521,14 | 35.521,14 | 35.521,14 | 0 |
-| `IMPORTECANCELACIONSINIVA` | 98.148.073,70 | 98.139.209,90 | 97.745.860,65 | +393.349,25 |
-| `IMPORTECANCELACIONIVA` | 6.223.530,11 | 6.222.111,91 | 6.201.420,02 | +20.691,89 |
+| Columna | Excel (contadora) | SP actual | Excel − SP |
+|---|---:|---:|---:|
+| `SALDO_TOTAL` | 147.583.361,91 | 147.982.798,96 | −399.437,05 |
+| `DEVOLUCIONCONTRATOSINIVA` | 809.066,89 | 771.164,60 | +37.902,29 |
+| `DEVOLUCIONCONTRATOIVA` | 35.521,14 | 35.521,14 | 0 |
+| `IMPORTECANCELACIONSINIVA` | 98.148.073,70 | 97.745.860,65 | +402.213,05 |
+| `IMPORTECANCELACIONIVA` | 6.223.530,11 | 6.201.420,02 | +22.110,09 |
 
 SP actual = `workspace/ISR/carga-v2/linea-base-1.3.txt` más lo que aportó el cambio n (cancelación
 +8,6207 / +1,3793).
