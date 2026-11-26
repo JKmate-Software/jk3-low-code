@@ -1,0 +1,26 @@
+-- Rollback de 04-meta-webhook-log-ampliar.sql | Change: fl-tarea-6946-modelo-datos-leads-meta | Tarea D-6946
+-- Estado previo de META_WEBHOOK_LOG extraido de DESARROLLO con extract_ddl el 2026-11-25 (antes del cambio).
+-- Para volver atras, ejecutar en este orden:
+
+DROP INDEX IDX_META_WEBHOOK_LOG_ESTADO;
+
+DROP INDEX IDX_META_WEBHOOK_LOG_PAGE;
+
+DROP INDEX IDX_META_WEBHOOK_LOG_EVENTO;
+
+ALTER TABLE META_WEBHOOK_LOG DROP CONSTRAINT CK_META_WEBHOOK_LOG_ESTADO;
+
+ALTER TABLE META_WEBHOOK_LOG DROP ESTADO;
+
+ALTER TABLE META_WEBHOOK_LOG DROP PAGE_ID;
+
+ALTER TABLE META_WEBHOOK_LOG DROP COD_EVENTO;
+
+-- DDL de referencia del estado previo (no ejecutar: la tabla ya existe). ID es columna identity:
+-- CREATE TABLE META_WEBHOOK_LOG (
+--     ID BIGINT NOT NULL,
+--     FECHA TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+--     FIRMA VARCHAR(100),
+--     PAYLOAD BLOB SUB_TYPE TEXT
+-- );
+-- ALTER TABLE META_WEBHOOK_LOG ADD CONSTRAINT INTEG_6421284 PRIMARY KEY (ID);
