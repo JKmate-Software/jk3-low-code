@@ -17,6 +17,14 @@
 --
 -- Conteo de referencia 2026-11-24 desde 2026-10-01 (antes del cambio): CORRIGE_G16 13 renglones
 --   (10731: 6, 10940: 7; COME-0004, ND-0001), CORRIGE_NG 4 renglones (ND-0004, ND-0005), 0 EXCL_CUENTA.
+--
+-- Corridas:
+--   2026-11-24: paso 3 aplicado en tepic-prod (fuente previo en
+--     rollback/tepic-prod-tmp-corregir-iva-facturas-art-sp-20261124-rollback.sql). Paso 4 desde 2026-10-01 ->
+--     RENGLONES_NO_COMPUTABLE 17 / 8330.90 (16%: 13 renglones, 7797.90; no gravado: 4 renglones, 533.00),
+--     15 comprobantes, 0 excluidos, 0 excluidos por cuenta, 0 proveedores asociados; A y B en 0.
+--     Segunda corrida en 0. Rollback de datos:
+--     rollback/tepic-prod-tmp-iva-facturas-art-no-computable-20261124-rollback.sql.
 
 -- 1. Conteo previo del bloque C, por caso y tipo
 WITH P AS (SELECT CAST('2026-10-01' AS DATE) F FROM RDB$DATABASE),

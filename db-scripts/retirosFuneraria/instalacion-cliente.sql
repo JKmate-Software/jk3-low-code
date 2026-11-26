@@ -3,13 +3,13 @@
 -- idempotente, sin los pasos intermedios del historial de cambios.
 -- Alcance: solo objetos de base de datos. No incluye el formulario ni los
 -- webservices/browsers de JK3 que lo exponen — eso se instala aparte en el IDE del cliente.
--- Fuente: db-scripts/retirosFuneraria/aplicados/20261116-proc-get-retiros-empleado-solo-hoy.sql
--- Verificado contra el estado real de DESARROLLO (firebird-desarrollo) el 2026-11-17.
+-- Fuente: db-scripts/retirosFuneraria/aplicados/20261119-proc-get-retiros-empleado-solo-acompanante.sql
+-- Verificado contra el estado real de DESARROLLO (firebird-desarrollo) el 2026-11-19.
 
 SET TERM ^ ;
 
--- Grilla de retiros de extinto asignados al empleado logueado (como chofer o acompañante
--- en SERVICIOS_SEPELIOS_OPERADORES, OPERACION = 'Retiro Extinto'), acotada a los retiros
+-- Grilla de retiros de extinto asignados al empleado logueado como acompañante (TIPO_FUNCION
+-- = 'ACOMPAÑANTE' en SERVICIOS_SEPELIOS_OPERADORES, OPERACION = 'Retiro Extinto'), acotada a los retiros
 -- coordinados para el día de hoy.
 CREATE OR ALTER PROCEDURE PROC_GET_RETIROS_EMPLEADO (
     P_COD_EMPLEADO INTEGER
@@ -47,14 +47,16 @@ BEGIN
     LEFT JOIN SERVICIOS_SEPELIOS_EXTINTOS SE ON SE.COD_SERVICIO_SEPELIO = S.COD_SERVICIO_SEPELIO
     LEFT JOIN EXTINTOS EXX ON EXX.COD_EXTINTO = SE.COD_EXTINTO
     WHERE S.ANULADO = 0
-      AND S.FECHA_HORA_RETIRO >= CURRENT_DATE
-      AND S.FECHA_HORA_RETIRO < CURRENT_DATE + 1
+      AND S.FECHA_HORA_COMPROM_RETIRO >= CURRENT_DATE
+      AND S.FECHA_HORA_COMPROM_RETIRO < CURRENT_DATE + 1
       AND EXISTS (
         SELECT 1
         FROM SERVICIOS_SEPELIOS_OPERADORES SSO
+        JOIN FUNCIONES_OPERACIONES_SERV_SEP FOPF ON FOPF.COD_FUNCION_OPERACION_SERV_SEP = SSO.COD_FUNCION_OPERACION_SERV_SEP
         WHERE SSO.COD_SERVICIO_SEPELIO = S.COD_SERVICIO_SEPELIO
           AND SSO.OPERACION = 'Retiro Extinto'
           AND SSO.COD_EMPLEADO = :P_COD_EMPLEADO
+          AND FOPF.TIPO_FUNCION = 'ACOMPAÑANTE'
       )
     ORDER BY S.FECHA_HORA_RETIRO ASC
     INTO :COD_SERVICIO_SEPELIO, :FECHA_HORA_RETIRO, :NOMBRE_EXTINTO, :CHOFER_ACOMPANANTE, :LUGAR_RETIRO

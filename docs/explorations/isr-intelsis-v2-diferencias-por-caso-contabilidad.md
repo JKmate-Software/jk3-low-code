@@ -98,6 +98,9 @@ o "Parcialmente Otorgado" (67), porque el servicio se realizó **durante 2026** 
 al 31/12/2025), **el Excel está bien**. Hay que corregir el reporte de JakeMate para que tome el
 estatus a la fecha de corte.
 
+**Corregido (25/11/2026).** El reporte de JakeMate ahora informa el estatus al 31/12/2025: estos 250
+renglones salen "No Otorgado", igual que el Excel.
+
 Contratos por mes del primer servicio. "(P)" marca los que JakeMate informa como "Parcialmente
 Otorgado".
 
@@ -115,20 +118,41 @@ Otorgado".
 
 ---
 
-## Caso 4 — Estatus de otorgamiento: el Excel toma servicios de enero de 2026 (3 renglones)
+## Caso 4 — Estatus de otorgamiento: el Excel toma servicios de enero de 2026 (17 renglones)
 
 **Qué pasa.** Es el mismo problema del caso 1, pero en el estatus. El Excel informa "Otorgado" por un
-servicio realizado en **enero de 2026**. Al 31/12/2025 todavía no estaban otorgados.
+servicio realizado en **enero de 2026** (del 06/01 al 20/01). Al 31/12/2025 todavía no estaban
+otorgados.
 
-**Decisión:** la del caso 1 (opción B): se informa como estaba al 31/12/2025. **JakeMate debe
-informar "No Otorgado".** Hoy JakeMate informa "No Otorgado" en MA5212, pero "Parcialmente Otorgado"
-en los otros dos, y eso se corrige con el caso 3.
+**Decisión:** la del caso 1 (opción B): se informa como estaba al 31/12/2025. **JakeMate informa "No
+Otorgado"** desde el 25/11/2026.
 
-| Contrato | Producto | Servicio | Excel | JakeMate hoy | Correcto al 31/12/2025 |
-|---|---|---|---|---|---|
-| MA5212 | ATAU-4820 | 19/01/2026 | Otorgado | No Otorgado | No Otorgado |
-| MA6822 | LOCAL-0061 | 17/01/2026 | Otorgado | Parcialmente Otorgado | No Otorgado |
-| MA7962 | LOCAL-0100 | 13/01/2026 | Otorgado | Parcialmente Otorgado | No Otorgado |
+Antes de esa corrección solo se veían 3 renglones. Los otros **14 coincidían con el Excel** porque
+JakeMate informaba el estatus de hoy; con el estatus al 31/12/2025 pasan a ser diferencia (marcados
+"nuevo").
+
+| Contrato | Producto | Servicio | Excel | JakeMate (al 31/12/2025) |
+|---|---|---|---|---|
+| PVA2569 | SERV-0029 (nuevo) | 06/01/2026 | Otorgado | No Otorgado |
+| PVA2569 | ATAU-4438 (nuevo) | 06/01/2026 | Otorgado | No Otorgado |
+| BR4545 | ATAU-4437 (nuevo) | 07/01/2026 | Otorgado | No Otorgado |
+| PVA2513 | ATAU-4438 (nuevo) | 07/01/2026 | Otorgado | No Otorgado |
+| BR4529 | ATAU-4307 (nuevo) | 13/01/2026 | Otorgado | No Otorgado |
+| CEN6270 | SERV-0007 (nuevo) | 13/01/2026 | Otorgado | No Otorgado |
+| CEN6270 | ATAU-4200 (nuevo) | 13/01/2026 | Otorgado | No Otorgado |
+| CEN7027 | SERV-0007 (nuevo) | 13/01/2026 | Otorgado | No Otorgado |
+| CEN7027 | ATAU-4200 (nuevo) | 13/01/2026 | Otorgado | No Otorgado |
+| MA7962 | LOCAL-0100 | 13/01/2026 | Otorgado | No Otorgado |
+| MA10969 | SERV-0027 (nuevo) | 17/01/2026 | Otorgado | No Otorgado |
+| MA6822 | LOCAL-0061 | 17/01/2026 | Otorgado | No Otorgado |
+| MA5212 | SERV-0005 (nuevo) | 19/01/2026 | Otorgado | No Otorgado |
+| MA5212 | ATAU-4820 | 19/01/2026 | Otorgado | No Otorgado |
+| CEN6923 | SERV-0007 (nuevo) | 20/01/2026 | Otorgado | No Otorgado |
+| FRE861 | SERV-0018 (nuevo) | 20/01/2026 | Otorgado | No Otorgado |
+| FRE861 | ATAU-4400 (nuevo) | 20/01/2026 | Otorgado | No Otorgado |
+
+> Si Contabilidad decide tomar los movimientos de enero de 2026 también en el estatus (como en el
+> saldo, ver la nota del caso 1), estos 17 renglones volverían a "Otorgado".
 
 ---
 
@@ -139,6 +163,8 @@ como "No Otorgado".
 
 **Decisión (24/11/2026):** un contrato **cancelado se informa como "Otorgado"**. El Excel está bien.
 Hay que corregir el reporte de JakeMate.
+
+**Corregido (25/11/2026).** Estos 11 renglones salen "Otorgado", igual que el Excel.
 
 MA7545 (LOCAL-0099, cancelado el 31/12/2025) · MA10269 (LOCAL-0130) · MA10326 (LOCAL-0129) ·
 MA10342 (LOCAL-0129) · MA10361 (LOCAL-0130) · MA10414 (LOCAL-0130) · MA10541 (LOCAL-0130) · MA10607
@@ -194,6 +220,57 @@ cargar el servicio o si está mal el estatus.
 
 ---
 
+## Caso 8 — Reporte de enero de 2026: ventas de contado (20 contratos) — CORREGIDO
+
+**Qué pasa.** El reporte de ISR de enero de 2026 (al 31/01/2026, corte 31/12/2025) informaba 20
+contratos que no deberían salir (`workspace/isr/ISR Enero 2026.xlsx`). Son ventas de contado de enero
+de 2026: condición de venta 68 "CONTADO CTTO" (plazo 0 meses), sin cuotas, pagadas al firmar.
+
+**Causa.** El reporte ya excluía el contado (plazo 0 y 3 cuotas o menos), pero solo en las ventas
+migradas, anteriores al 01/01/2026. Las ventas cargadas directamente en JakeMate no pasaban por esa
+regla.
+
+**Corrección (25/11/2026, tarea 6951, cambio p de `PROC_CONSULTA_ISR_TEPIC`).** La regla del contado
+vale para todas las ventas, con el mismo criterio. Los 20 contratos dejan de salir: el reporte de enero
+pasa de 21.621 a 21.601 renglones. En todo 2026 hay 165 contratos de contado (condiciones 68 y 77), que
+tampoco salen en los meses siguientes. El reporte al 31/12/2025 no cambia.
+
+| Contrato | Fecha | Total |
+|---|---|---:|
+| 142314 | 06/01/2026 | $68.295,00 |
+| 142316 | 06/01/2026 | $12.589,20 |
+| 142319 | 06/01/2026 | $15.498,00 |
+| 142328 | 06/01/2026 | $15.498,00 |
+| 142329 | 06/01/2026 | $14.998,00 |
+| 142333 | 10/01/2026 | $27.000,00 |
+| 142336 | 12/01/2026 | $11.005,00 |
+| 142340 | 16/01/2026 | $41.534,01 |
+| 142353 | 19/01/2026 | $11.500,00 |
+| 142355 | 17/01/2026 | $27.230,00 |
+| 144830 | 20/01/2026 | $38.700,00 |
+| 144831 | 20/01/2026 | $47.187,50 |
+| 144836 | 20/01/2026 | $27.000,00 |
+| 144842 | 21/01/2026 | $29.610,00 |
+| 144843 | 21/01/2026 | $29.610,00 |
+| 144845 | 26/01/2026 | $14.620,00 |
+| 144851 | 21/01/2026 | $43.920,00 |
+| 144912 | 29/01/2026 | $14.395,00 |
+| 144941 | 29/01/2026 | $12.600,00 |
+| 144982 | 31/01/2026 | $16.920,00 |
+
+**Nota: contratos que desaparecían del reporte al cargar una inhumación (25/11/2026, tarea 6951).**
+Al verificar esta corrección, el reporte del 31/12/2025 perdió 3 contratos: 114561, 117095 y 133725,
+inhumados el 24 y 25/11/2026. La inhumación deja el contrato en "Parcialmente Otorgado" cuando le
+quedan lugares, pero ese estado se toma de un parámetro de configuración (`ESTCONPARU`) que no
+existía. Por eso el contrato quedaba sin estado, y el reporte de ISR solo muestra contratos que tienen
+estado. Se creó el parámetro con el estado 2001 "PARCIALMENTE OTORGADO", y se corrigieron los
+contratos que habían quedado sin estado: 189 pasaron a "Parcialmente Otorgado" y 2 a "Otorgado".
+Los 3 contratos, que se habían restaurado a "Vigente", pasaron a "Parcialmente Otorgado": vuelven al
+reporte con ese estatus. El reporte al 31/12/2025 no cambia en importes. En 2026, 5 contratos con
+crédito que habían quedado sin estado vuelven a aparecer.
+
+---
+
 ## Decisiones ya aplicadas que hoy no aparecen como diferencia
 
 Para tenerlas presentes: estas diferencias se resolvieron **ajustando el reporte de JakeMate para que
@@ -215,5 +292,6 @@ informe lo mismo que el Excel**.
 3. **Caso 6:** un local con algunos espacios usados, ¿"Parcialmente Otorgado" u "Otorgado"?
 4. **Caso 7:** lo revisa desarrollo.
 
-Los casos 3, 4 y 5 se corrigen en el reporte de JakeMate (estatus al 31/12/2025 y cancelado =
-"Otorgado").
+Los casos 3 y 5 quedaron corregidos en el reporte de JakeMate el 25/11/2026 (estatus al 31/12/2025 y
+cancelado = "Otorgado"). En estatus de otorgamiento quedan **44 diferencias** (antes 291): caso 1 (9),
+caso 4 (17, JakeMate está bien), caso 6 (10, pendiente) y caso 7 (8, pendiente).
