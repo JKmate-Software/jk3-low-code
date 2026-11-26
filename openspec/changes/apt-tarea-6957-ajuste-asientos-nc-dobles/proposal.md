@@ -34,9 +34,28 @@ Consultado en tepic-prod (solo lectura) el 2026-11-25:
   de 4104 CLIENTES CONTADO.
 - No hay reverso en octubre: el mayor de enero a agosto tiene las NC con el importe doble.
 
+### Agregado el 2026-11-25: NC del lote rechazadas al timbrar
+
+Las NC del lote reemitido tienen fecha 25/11/2026 y se timbran ese día. El PAC rechaza algunas con
+CFDI40119 (el total no cuadra) y CFDI40221 (el traslado no es el redondeo de la suma de los conceptos).
+Ejemplo: N-0002-00005602.
+
+- **Causa:** `DET_COMPROBANTES_ALICUOTAS.IMPORTE` quedó con 3 decimales (8,85 / 7,902 / 5,924), mientras
+  `DET_COMPROBANTES.IVA_DISCRIMINADO` y `COMPROBANTES.IVA` tienen 2. La suma da 22,676, que redondea a
+  22,68, y el IVA es 22,67.
+- **Alcance:** 1.764 NC con alícuotas de 3 decimales. De las 1.743 sin timbrar, en 464 la suma
+  redondeada no daba el IVA de la cabecera; las otras pasaban de casualidad.
+
 ## What Changes
 
-Es un análisis: no cambia formularios, SPs ni datos de tepic-prod.
+- **Corrección de datos en tepic-prod (aplicada el 2026-11-25 con ok del desarrollador):** en las 1.743
+  NC sin timbrar, cada alícuota de IVA toma el `IVA_DISCRIMINADO` de su renglón.
+  - Son 3.695 filas, con un máximo de 0,005 por fila.
+  - Respaldo en `TMP_NCD_ALI_3DEC_BKP`.
+  - Script:
+    `db-scripts/TEPIC_NCDOBLES_REHACER/otras-bases/tepic-prod-corregir-iva-alicuotas-3dec.sql`
+  - Las 21 NC ya timbradas quedan como están.
+- **El resto es análisis:** no cambia formularios ni SPs de tepic-prod.
 
 - Sobre una **copia** de tepic-prod (el backup del 25/11/2026 restaurado en tepic-test), regenerar el
   asiento de cada NC corregida con el generador del sistema (`GENERAR_ASIENTO_COMPROBANTE`, modelo de
@@ -65,7 +84,21 @@ Ninguna.
 ## Impact
 
 - **Formularios:** ninguno. No hay tools MCP de estructura.
-- **BD tepic-prod:** sin cambios. Solo se usó para consultas de lectura.
+- **BD tepic-prod:**
+  - Esquema: se creó la tabla descartable `TMP_NCD_ALI_3DEC_BKP`, que se borra cuando las NC estén
+    timbradas.
+  - Datos: `DET_COMPROBANTES_ALICUOTAS.IMPORTE` de 3.695 filas (1.743 NC fechadas el 25/11/2026), ver
+    What Changes.
+  - El resto solo fue lectura.
+- **Causa de origen (fuera de alcance):** está en `JKMT_ARREGLAR_DETCOMP_NC`, que se llama desde
+  `JKMT_REGENERAR_NC_DOBLES_MALAS` en los PASO 1 y 2.
+  - En la rama `ELSE` (factura con 2 o más artículos), la línea 71 del cuerpo
+    (`NUEVO_DETALLE= cast(...)`) prorratea en `DOUBLE PRECISION` sin redondear y le pasa ese valor a
+    `PROC_INSERT_DETALLE_COMPROBANTE`. El renglón queda a 2 decimales, pero la alícuota
+    (`NUMERIC(18,3)`) conserva el tercero.
+  - Se le informó al responsable de las NC. Arreglo sugerido: reparto por acumulado, como en
+    `PRV_INS_DET_NC_DESC_PRORR` (change 6788), o llamar directamente a ese SP. Un `ROUND` suelto puede
+    descuadrar 1 centavo contra `TOTAL_DESCUENTO`.
 - **BD copia (tepic-test, restaurada del backup del 25/11/2026):**
   - se crean `TMP_NCD_UNIVERSO`, `TMP_NCD_ASI_ACTUAL`, `TMP_NCD_ASI_NUEVO`, `TMP_NCD_CARGAR` y
     `TMP_NCD_REGENERAR`;

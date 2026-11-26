@@ -2,14 +2,32 @@
 
 Todo se corre en **tepic-test restaurada del backup de prod del 25/11/2026**
 (`firebird-clientes`, `base: "tepic-test"`). **Nunca en tepic-prod**: `TMP_NCD_REGENERAR` borra y
-regenera asientos de módulo reales (design D1, D4). tepic-prod solo se usa para las lecturas de
-control de 1.1.
+regenera asientos de módulo reales (design D1, D4). En tepic-prod solo se hacen las lecturas de
+control de 1.1 y la corrección de alícuotas del grupo 0, que está aplicada y tuvo su propio ok.
 
 - **DDL:** lo corre el desarrollador en IBExpert/isql (design D5).
 - **Ejecuciones de `TMP_NCD_*` y consultas:** las corre el agente por MCP, sin parámetro `change`,
   porque es una base de cliente fuera del flujo de `db-scripts/`.
 - **Scripts:** [tepic-test-01-regenerar-asientos-ncdobles.sql](../../../db-scripts/TEPIC_NCDOBLES_REHACER/otras-bases/tepic-test-01-regenerar-asientos-ncdobles.sql)
   y [tepic-test-02-comparacion-asientos-ncdobles.sql](../../../db-scripts/TEPIC_NCDOBLES_REHACER/otras-bases/tepic-test-02-comparacion-asientos-ncdobles.sql).
+
+## 0. Corregir las alícuotas con 3 decimales (tepic-prod, design D7)
+
+- [x] 0.1 Aplicar los pasos 0 a 3 de
+  [tepic-prod-corregir-iva-alicuotas-3dec.sql](../../../db-scripts/TEPIC_NCDOBLES_REHACER/otras-bases/tepic-prod-corregir-iva-alicuotas-3dec.sql)
+  con ok del desarrollador. Aplicado el 2026-11-25 por `firebird-clientes`, con parámetro `change`.
+
+  Verificación:
+  - paso 0: 1.743 NC / 3.695 filas / −2,537;
+  - respaldo: las mismas cifras;
+  - control: 0 filas;
+  - N-0002-00005602: 8,85 + 7,90 + 5,92 = 22,67.
+- [ ] 0.2 El área de NC reintenta el timbrado de las NC rechazadas. Verificación: con la misma consulta
+  de la exploración (`TIMBRADOS_XML_WS` con UUID), no queda ninguna NC del lote fechada el 25/11 sin
+  timbrar por CFDI40119/40221. Si alguna sigue rechazada, revisar su XML.
+- [ ] 0.3 Cuando todas estén timbradas, el desarrollador confirma y se borra el respaldo con
+  `DROP TABLE TMP_NCD_ALI_3DEC_BKP` (paso 5, con ok). Verificación: la tabla ya no figura en
+  `RDB$RELATIONS`.
 
 ## 1. Preparar la copia
 

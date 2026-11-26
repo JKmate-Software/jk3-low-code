@@ -124,6 +124,20 @@ las cuentas.
 - **Volumen:** el detalle tiene unas 14.000 filas y por el MCP se trae paginado por período. Si es muy
   pesado, el desarrollador lo exporta desde IBExpert y el agente solo da formato.
 
+### D7. Alícuotas con 3 decimales: igualarlas al IVA del renglón, no redondearlas
+
+- **Por qué no `ROUND(IMPORTE, 2)`:** en 14 NC el IVA termina en 5 (8,495, 9,575…). `ROUND` lo sube
+  (8,50) y queda 1 centavo arriba del renglón, que está grabado como 8,49.
+- **La regla elegida:** alícuota = `DET_COMPROBANTES.IVA_DISCRIMINADO` del renglón (`ORDEN_DETALLE`).
+  Con ella, la suma de las alícuotas da `COMPROBANTES.IVA` en las 1.743 NC sin tocar renglones, cabecera
+  ni asiento.
+- **Las NC ya timbradas no se tocan,** porque su XML ya se emitió.
+- **Cómo se aplicó:** respaldo en una tabla y luego `MERGE` condicionado al valor respaldado. Así el
+  script es idempotente y el rollback no pisa cambios posteriores.
+- **Efecto en el análisis de asientos (D1–D6):** el backup del 25/11 es posterior a esta corrección (verificarlo en 1.1: N-0002-00005602 con 7,90 / 5,92).
+  El generador usa las alícuotas para las líneas de IVA (variable 45), así que "debió ser" sale a 2
+  decimales.
+
 ## Risks / Trade-offs
 
 - **[La copia no es idéntica a prod en el momento de correrla]** → Antes de regenerar, comparar
