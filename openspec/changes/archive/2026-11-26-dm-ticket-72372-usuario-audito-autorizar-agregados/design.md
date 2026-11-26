@@ -43,7 +43,35 @@ El evento es idéntico en DESARROLLO y en plenitud-test. El formulario ya usa el
 6. **Sobrescribe** `COD_USUARIO_AUDITO`/`FECHA_HORA_AUDITO` si ya tenían valor: queda la última
    autorización, que es la que dejó el contrato aprobado.
 
+7. **Ampliación grilla: extender `PROC_BUSCAR_CERT_TEMP` en vez de un SP nuevo.** Tiene un solo consumidor
+   (`buscarCertificadoTemporal` → `CONTROL_FORM_100841909_CLICK` de este formulario), solo se agregan
+   salidas al final del `RETURNS` y el cuerpo es el mismo en DESARROLLO y en Plenitud (6.947 caracteres;
+   solo difiere `pp.`/`PP.` en una línea), así que un script sirve para ambas. El auditor se lee con
+   `CONFIG_CUOTAS_PERIODICAS LEFT JOIN USUARIOS`, reseteando las dos salidas en cada fila: un contrato en
+   Auditoria no tiene fila definitiva y uno aprobado antes del change tiene `COD_USUARIO_AUDITO` nulo.
+8. **Reutilizar la columna `ULTRESULTADO`, ocultar `COD_CLIENTE` y agregar `USUARIO_AUDITO` al final.**
+   `ULTRESULTADO` no la devuelve ningún SP (columna muerta); su único otro uso es el export, que se ajusta.
+   `COD_CLIENTE` no se reutiliza porque el JS lo lee de la fila (`TITULARES_SELECCIONFILA` →
+   `COD_CLIENTE_SEL`, `CargarGrillaMensaje`) y otros clientes lo traen cargado: solo se oculta.
+   `PRJ_FUTURO` oculta columnas por índice (5, 10, 11, 12, 13, 17, 18), así que nada se inserta antes.
+9. **Renombrar "Fecha hora auditoria" a "Fecha envío a auditoría"** (elección del desarrollador), para que
+   no se confunda con "Fecha y hora Audit": la primera es cuándo el contrato entró a Auditoria
+   (`PRE_CONFIG_PENDIENTES.FECHA_HORA_AUDITORIA`), la segunda cuándo se auditó y aprobó.
+10. **Export CSV con una función `armarFilaExportacion` que arma cada fila en un objeto nuevo**, con claves
+   en el orden de la grilla, en vez de renombrar y borrar campos sobre las filas de
+   `FuncionesGrillas.data("TITULARES").filas` (que son las filas vivas de la grilla). Se mantienen los
+   encabezados que ya existían (`ResponsablePago`, `Estado_Deuda`, etc.) para no cambiarle el archivo al
+   cliente más de lo necesario, y la omisión de columnas con `PRJ_FUTURO`. El código anterior queda
+   comentado con fecha, según la convención.
+
 ## Risks / Trade-offs
+
+- [`modificar_columna_grilla` sobrescribe `POSICION` con el orden] → restaurar `POSICION` después de cada
+  modificación y verificarla en `form.json`.
+- [Ocultar `COD_CLIENTE` aplica a todos los clientes] → en Plenitud ya salía vacía; en otros clientes era
+  un código crudo sin título legible. Se informa en el pase.
+- [`PROC_BUSCAR_CERT_TEMP` en la base del cliente cambia antes del pase] → al migrar, comparar contra la
+  versión vigente del cliente (hoy equivalente).
 
 - [Falla el registro del auditor tras aprobar] → aviso explícito al usuario; el dato queda vacío para
   ese contrato y se puede completar a mano.
