@@ -1,3 +1,5 @@
+-- Change: apt-tarea-5963-cruce-recupero-iva-mayor | Task: 2.1 | Base: tepic-prod | Modo: firebird-clientes (execute-query) | Aplicado: 2026-11-25, con ok del desarrollador
+-- Verificado: METODOS_WEBSERVICES 1702012 (unico, DATASET_SQL, categoria 1000, COD_MODIFICACION 1) con P_FECHA_DESDE/P_FECHA_HASTA tipo Date.
 -- Change: apt-tarea-5963-cruce-recupero-iva-mayor | Tarea JKmate #5963
 -- Base destino: tepic-prod (firebird-clientes, base "tepic-prod"), con ok puntual del desarrollador.
 --   Excepcion acordada hasta ~2026-12-01 (ver 01-tmp-cruces-recupero-iva.sql).
@@ -23,7 +25,7 @@ BEGIN
     SELECT P.COD_METODO_WEBSERVICE
     FROM PROC_INS_METODOS_WEBSERVICES(1522, 1000, 'PROC_LIST_CRUCE_RECUPERO_IVA', 'DATASET_SQL',
       'SELECT * FROM PROC_LIST_CRUCE_RECUPERO_IVA(@P_FECHA_DESDE, @P_FECHA_HASTA)',
-      'Cruce del reporte de recupero de IVA contra el mayor de CLIENTES CONTADO (solo diferencias)', 0) P
+      'Cruce del reporte de recupero de IVA contra el mayor de CLIENTES CONTADO e IVA TRASLADADO (solo diferencias)', 0) P
     INTO :V_COD_METODO_WEBSERVICE;
 
     SELECT P.COD_PARAM_METODO_WEBSERV
