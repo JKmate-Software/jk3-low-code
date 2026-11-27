@@ -40,11 +40,11 @@ su webservice 111741876 (`PROC_COBROS_ACT`, `DATASET_SQL`) llamaban a `PROC_COBR
 
 ## 6. Limpieza de objetos temporales (heredada de apt-isr-intelsis-cruce-importes)
 
-- [ ] 6.1 ≈ 2026-11-28, con ok propio, ejecutar en tepic-prod `openspec/changes/archive/2026-11-23-apt-isr-intelsis-cruce-importes/sql-prod/99-tmp-drop.sql` (21 sentencias: los 18 `TMP_` más `PROC_COBROS_ACT` y, desde 2026-11-23, `TMP_ISR_V2_EXCEL` y `TMP_ISR_V2_JK` de la tarea 6904, con respaldo en `99-rollback-proc-cobros-act.sql` de la misma carpeta). Antes, exportar `TMP_CUOTAS_INFLADAS`; `TMP_ISR_AJUSTES` ya está copiada en `ISR_AJUSTES`. Requiere la task 5.1 (sin consumidores de `PROC_COBROS_ACT`). Verificación: `RDB$RELATIONS`/`RDB$PROCEDURES` no devuelven ninguno de los 21 objetos.
+- [x] 6.1 Movida (2026-11-26) a `apt-limpieza-fin-excepcion-tepic-prod`, grupo 3 de sus tasks: ejecutar `openspec/changes/archive/2026-11-23-apt-isr-intelsis-cruce-importes/sql-prod/99-tmp-drop.sql` (hoy 28 sentencias: los `TMP_` del cruce ISR, `PROC_COBROS_ACT`, los `TMP_CORREGIR_*` de DIOT y los objetos de la tarea 6933). Los objetos y sus condiciones quedaron en `objetos-a-borrar.md` de ese change. Verificación: la sección "Script `99-tmp-drop.sql`" de ese archivo lista los 28 objetos.
 
 ## Workflow follow-up
 
-- `PROC_COBROS_ACT` se elimina junto con los `TMP_`: quedó como primera sentencia de `archive/2026-11-23-apt-isr-intelsis-cruce-importes/sql-prod/99-tmp-drop.sql` (task 6.1 de este change, 21 sentencias), con respaldo en `sql-prod/99-rollback-proc-cobros-act.sql`. Desde la task 5.1 de este change ya no tiene consumidores en tepic-prod (el panel 913 y el ws 111741876 usan `PROC_CONSULTA_ISR_TEPIC`).
+- `PROC_COBROS_ACT` se elimina junto con los `TMP_`: quedó como primera sentencia de `archive/2026-11-23-apt-isr-intelsis-cruce-importes/sql-prod/99-tmp-drop.sql` (28 sentencias; se ejecuta desde `apt-limpieza-fin-excepcion-tepic-prod`, task 3.3), con respaldo en `sql-prod/99-rollback-proc-cobros-act.sql`. Desde la task 5.1 de este change ya no tiene consumidores en tepic-prod (el panel 913 y el ws 111741876 usan `PROC_CONSULTA_ISR_TEPIC`).
 - En la migración a dev (≈ 2026-12-01): llevar también el panel 913 y el ws 111741876 a `PROC_CONSULTA_ISR_TEPIC`, que la migración de esquema no los cubre.
 - Al terminar la excepción de tepic-prod (≈ 2026-12-01), el desarrollador sube `ISR_AJUSTES`, `ISR_ABONOS_MIG` y `PROC_CONSULTA_ISR_TEPIC` al repositorio de migraciones (la carga de datos de las tablas no va por migración de esquema).
 - Change posterior: regla E+1 (los ajustes de saldo de E se descuentan de los abonos de E+1) y redondeo del saldo calculado.

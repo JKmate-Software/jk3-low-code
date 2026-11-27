@@ -13,13 +13,61 @@ lo anota acá, sin borrarlo.
 | Objeto | Tipo | Origen (change / task) | Condición para borrar | Sentencia |
 |---|---|---|---|---|
 | `TMP_NCD_ALI_3DEC_BKP` | Tabla | `apt-tarea-6957-ajuste-asientos-nc-dobles`, ex 0.3 (respaldo de la corrección de alícuotas, design D7) | Que el área de NC haya reintentado el timbrado de las NC rechazadas del lote del 25/11/2026 y que ninguna siga sin timbrar por CFDI40119/40221 (ex 0.2 de 6957). Se verifica con `TIMBRADOS_XML_WS` con UUID, con la consulta de la exploración. Pasado ese punto el respaldo ya no sirve de rollback. | `DROP TABLE TMP_NCD_ALI_3DEC_BKP;` (paso 5 de `db-scripts/TEPIC_NCDOBLES_REHACER/otras-bases/tepic-prod-corregir-iva-alicuotas-3dec.sql`) |
-| `PROC_COBROS_ACT` | Procedure | Reemplazado por `PROC_CONSULTA_ISR_TEPIC` (`apt-proc-consulta-isr-tepic`) | El desarrollador confirma que ya nada lo usa (webservice/formulario) y `get_dependencies` no devuelve dependientes. | `DROP PROCEDURE PROC_COBROS_ACT;` |
+
+### Script `99-tmp-drop.sql` (ex task 6.1 de `apt-proc-consulta-isr-tepic`)
+
+Los 28 objetos siguientes se borran con
+`openspec/changes/archive/2026-11-23-apt-isr-intelsis-cruce-importes/sql-prod/99-tmp-drop.sql`, en el
+orden del script (inverso de dependencias).
+
+**Antes de correrlo:**
+- copiar al documento de diferencias (`docs/explorations/isr-intelsis-cruce-importes-diferencias.md`)
+  el contenido de `TMP_CRUCE_ISR_CORRIDAS`;
+- exportar `TMP_CUOTAS_INFLADAS` (respaldo del rollback de `correcciones/01-cuotas-infladas-migracion`);
+- `TMP_ISR_AJUSTES` ya está copiada en `ISR_AJUSTES` (3.444 filas verificadas por concepto): exportarla es
+  opcional.
+
+**Al correrlo:** el encabezado del script nombra a `apt-isr-intelsis-cruce-importes`, pero cada
+sentencia lleva `change: "apt-limpieza-fin-excepcion-tepic-prod"`. Si no se cumple la condición de los
+3 objetos de la tarea 6933, se corren las primeras 25 sentencias y esas 3 quedan para después.
+
+| Objeto | Tipo | Origen (change / task) | Condición para borrar | Sentencia |
+|---|---|---|---|---|
+| `PROC_COBROS_ACT` | Procedure | Reemplazado por `PROC_CONSULTA_ISR_TEPIC` (`apt-proc-consulta-isr-tepic`; decisión del desarrollador del 2026-11-22) | Cumplida: sin consumidores desde la task 5.1 de `apt-proc-consulta-isr-tepic` (el panel 913 y el ws 111741876 usan el SP nuevo) y sin dependientes en `RDB$DEPENDENCIES`. Confirmarlo otra vez con `get_dependencies` antes del drop. Respaldo: `sql-prod/99-rollback-proc-cobros-act.sql`. | `DROP PROCEDURE PROC_COBROS_ACT;` |
+| `TMP_REGENERAR_COBROS_ACT` | Procedure | `apt-isr-intelsis-cruce-cobros-act` / `apt-isr-intelsis-cruce-importes` | Los requisitos de arriba | Script |
+| `TMP_CRUCE_IMPORTES` | Procedure | Ídem | Ídem | Script |
+| `TMP_EMPAREJAR_ISR` | Procedure | Ídem | Ídem | Script |
+| `TMP_PROC_COBROS_ACT` | Procedure | Ídem (v10, reemplazada por `PROC_CONSULTA_ISR_TEPIC`) | Ídem; depende de `TMP_ABONOS_MIG_MOV` y `TMP_ISR_AJUSTES`, por eso va antes | Script |
+| `TMP_CRUCE_ISR` | Procedure | Ídem | Ídem | Script |
+| `TMP_ISR_AJUSTES` | Tabla | Ídem | Ídem (ya copiada en `ISR_AJUSTES`) | Script |
+| `TMP_ABONOS_MIG_MOV` | Tabla | Ídem | Ídem (ya copiada en `ISR_ABONOS_MIG`) | Script |
+| `TMP_ABONOS_MIG_DELTA` | Tabla | Ídem | Ídem | Script |
+| `TMP_ABONOS_MIG_CUOTA` | Tabla | Ídem | Ídem | Script |
+| `TMP_ABONOS_MIG_CONTRATO` | Tabla | Ídem | Ídem | Script |
+| `TMP_ABONOS_MIG_ANIO` | Tabla | Ídem | Ídem | Script |
+| `TMP_CUOTAS_INFLADAS` | Tabla | Ídem | Exportada antes | Script |
+| `TMP_CRUCE_IMP_HIST` | Tabla | Ídem | Los requisitos de arriba | Script |
+| `TMP_ISR_PAR` | Tabla | Ídem | Ídem | Script |
+| `TMP_CRUCE_ISR_HIST` | Tabla | Ídem | Ídem | Script |
+| `TMP_CRUCE_ISR_CORRIDAS` | Tabla | Ídem | Contenido copiado al documento de diferencias | Script |
+| `TMP_COBROS_ACT_RES` | Tabla | Ídem | Los requisitos de arriba | Script |
+| `TMP_ISR_INTELSIS` | Tabla | Ídem | Ídem | Script |
+| `TMP_ISR_V2_EXCEL` | Tabla | `apt-tarea-6904-isr-cfdi-por-articulo` (cruce del Excel "Depurado") | Ídem | Script |
+| `TMP_ISR_V2_JK` | Tabla | Ídem | Ídem | Script |
+| `TMP_CORREGIR_TASA0_PROVEEDOR` | Procedure | DIOT, `db-scripts/exportar_diot/otras-bases/` | Sin dependientes | Script |
+| `TMP_CORREGIR_IVA_CONSTRUCCION` | Procedure | Ídem | Ídem | Script |
+| `TMP_CORREGIR_IVA_FACTURAS_ART` | Procedure | Ídem | Ídem | Script |
+| `TMP_CORREGIR_IVA_LOTE_ART` | Procedure | Ídem | Ídem | Script |
+| `PROC_FIX_TRASLADOS_ANT_CLI` | Procedure | `apt-tarea-6933-traslados-anticipos-duplicados` (archivado), ex 7.2 | Tasks 6.2 (volver a simular con los SP en tepic-prod) y 7.1 (contabilidad registró los asientos de ajuste) de ese change. Al borrar `FIX_TRASL_ANT_CLI_RESP` ya no se pueden revertir los datos. | Script (antepenúltima) |
+| `FIX_TRASL_ANT_CLI_RESP` | Tabla | Ídem | Ídem | Script (penúltima) |
+| `FIX_TRASL_ANT_CLI_CASOS` | Tabla | Ídem | Ídem | Script (última) |
 
 ## Candidatos por confirmar
 
 Inventario del 2026-11-26 en tepic-prod: tablas y SPs con prefijo `TMP_`/`BKP_` que por el nombre
 parecen de los trabajos de esta excepción (ISR, cobros, cruces, Recupero de IVA). No se sabe con
-certeza qué los creó.
+certeza qué los creó. Los `TMP_` del cruce ISR del inventario pasaron a "Confirmados" (script
+`99-tmp-drop.sql`).
 
 **Antes de mover uno a "Confirmados":**
 - que el desarrollador confirme que no se usa;
@@ -31,25 +79,6 @@ certeza qué los creó.
 
 | Objeto | Tipo | Pista |
 |---|---|---|
-| `TMP_PROC_COBROS_ACT` | Procedure | Variante de `PROC_COBROS_ACT` |
-| `TMP_REGENERAR_COBROS_ACT` | Procedure | Cobros ACT |
-| `TMP_COBROS_ACT_RES` | Tabla | Cobros ACT |
-| `TMP_CRUCE_ISR` | Procedure | Cruce ISR |
-| `TMP_EMPAREJAR_ISR` | Procedure | Cruce ISR |
-| `TMP_CRUCE_IMPORTES` | Procedure | Cruce ISR / importes |
-| `TMP_CRUCE_ISR_CORRIDAS` | Tabla | Cruce ISR |
-| `TMP_CRUCE_ISR_HIST` | Tabla | Cruce ISR |
-| `TMP_CRUCE_IMP_HIST` | Tabla | Cruce de importes |
-| `TMP_ISR_AJUSTES` | Tabla | ISR (no confundir con `ISR_AJUSTES`) |
-| `TMP_ISR_INTELSIS` | Tabla | ISR Intelsis |
-| `TMP_ISR_PAR` | Tabla | ISR |
-| `TMP_ISR_V2_EXCEL` | Tabla | ISR v2 |
-| `TMP_ISR_V2_JK` | Tabla | ISR v2 |
-| `TMP_ABONOS_MIG_ANIO` | Tabla | Abonos migrados (ISR) |
-| `TMP_ABONOS_MIG_CONTRATO` | Tabla | Abonos migrados (ISR) |
-| `TMP_ABONOS_MIG_CUOTA` | Tabla | Abonos migrados (ISR) |
-| `TMP_ABONOS_MIG_DELTA` | Tabla | Abonos migrados (ISR) |
-| `TMP_ABONOS_MIG_MOV` | Tabla | Abonos migrados (ISR) |
 | `TMP_CRUCES_RECUPERO_IVA` | Tabla | Recupero de IVA |
 | `BKP_PROC_20261106` | Tabla | Respaldo del 06/11/2026 |
 | `HIS_BEN_PAGO_COB_BKP_20261106` | Tabla | Respaldo del 06/11/2026 |

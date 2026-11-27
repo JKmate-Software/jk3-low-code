@@ -24,13 +24,32 @@ desarrollador y el parámetro `change: "apt-limpieza-fin-excepcion-tepic-prod"`.
   (sección "tepic-isr" de `objetos-a-borrar.md`). Lo corre el desarrollador o el agente con su ok.
   Verificación: `RDB$RELATIONS`/`RDB$PROCEDURES` de tepic-isr ya no muestran `TMP_NCD_*`.
 
-## 3. Cierre de la excepción
+## 3. Objetos temporales del cruce ISR, DIOT y tarea 6933 (desde `apt-proc-consulta-isr-tepic`, ex 6.1)
 
-- [ ] 3.1 Revisar con el desarrollador los "Candidatos por confirmar": pasar a "Confirmados" los que
+Script: `openspec/changes/archive/2026-11-23-apt-isr-intelsis-cruce-importes/sql-prod/99-tmp-drop.sql`
+(28 sentencias), con respaldo de `PROC_COBROS_ACT` en `99-rollback-proc-cobros-act.sql`, de la misma
+carpeta. Objetos y condiciones: sección "Script `99-tmp-drop.sql`" de `objetos-a-borrar.md`.
+
+- [ ] 3.1 Antes del drop: copiar `TMP_CRUCE_ISR_CORRIDAS` a
+  `docs/explorations/isr-intelsis-cruce-importes-diferencias.md` y exportar `TMP_CUOTAS_INFLADAS`.
+  Verificación: el documento tiene las corridas y el desarrollador confirma que tiene la exportación.
+- [ ] 3.2 Confirmar las condiciones de los 3 objetos de la tarea 6933 (tasks 6.2 y 7.1 de
+  `archive/2026-11-24-apt-tarea-6933-traslados-anticipos-duplicados`). Si no se cumplen, el grupo de
+  3.3 son las primeras 25 sentencias y las 3 últimas quedan para después. Verificación: el desarrollador
+  confirma qué grupo corre.
+- [ ] 3.3 Revisar `get_dependencies` de `PROC_COBROS_ACT`, mostrar el grupo de sentencias y, con ok
+  explícito, ejecutarlas en orden en tepic-prod, una por `execute-query` con
+  `change: "apt-limpieza-fin-excepcion-tepic-prod"`, parando al primer error. Verificación:
+  `RDB$RELATIONS`/`RDB$PROCEDURES` no devuelven ninguno de los objetos borrados. Pasarlos a "Borrados"
+  con la fecha.
+
+## 4. Cierre de la excepción
+
+- [ ] 4.1 Revisar con el desarrollador los "Candidatos por confirmar": pasar a "Confirmados" los que
   se borran y quitar los que se quedan.
-- [ ] 3.2 Para cada objeto confirmado, revisar dependencias (`get_dependencies` / `RDB$DEPENDENCIES`)
-  y su condición. Mostrar el grupo de sentencias `DROP` y esperar el ok explícito.
-- [ ] 3.3 Ejecutar los `DROP` en orden, una sentencia por llamada, parando al primer error. Cada
+- [ ] 4.2 Para cada objeto confirmado que siga sin borrar, revisar dependencias (`get_dependencies` /
+  `RDB$DEPENDENCIES`) y su condición. Mostrar el grupo de sentencias `DROP` y esperar el ok explícito.
+- [ ] 4.3 Ejecutar los `DROP` en orden, una sentencia por llamada, parando al primer error. Cada
   objeto borrado pasa a "Borrados" con la fecha. Verificación: ninguno figura en
   `RDB$RELATIONS`/`RDB$PROCEDURES`.
 
