@@ -17,9 +17,7 @@ SELECT
     (SELECT COALESCE(MAX(C.COD_CONFIGURACION), 0) + 1 FROM CONFIGURACION_GENERAL C),
     'MOD_FUNERA',
     'Formulario encuesta conformidad servicio',
-    'Plantilla de formulario (FORMULARIO_TEMA_ITEMS_CONFIG.COD_FORMULARIO) que abre el botón de '
-      || 'Encuestas Conformidad Servicio (abm/encuestasConfSerFut) como encuesta de conformidad del '
-      || 'servicio de sepelio. Se reutiliza la encuesta existente del servicio; si no tiene, se crea.',
+    'Encuesta de conformidad que abre Encuestas Conformidad Servicio',
     'Entero',
     0,
     'FORMULARIO_TEMA_ITEMS_CONFIG',
