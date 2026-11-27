@@ -171,6 +171,15 @@ BEGIN
 
     SELECT RESULTADO FROM PROC_ACT_TOTAL_COMPRO_DE_DET(:V_TAL, :V_DESTINO) INTO :R;
 
+    -- Alicuotas de IVA = IVA del renglon (design D5; criterio de la #6957, tepic-prod-corregir-iva-alicuotas-3dec):
+    -- el calculo de impuestos por renglon graba la alicuota con 3 decimales y el PAC rechaza si no suma el IVA.
+    MERGE INTO DET_COMPROBANTES_ALICUOTAS A
+    USING (SELECT D.COD_TALONARIO, D.NRO_COMPROBANTE, D.ORDEN, D.IVA_DISCRIMINADO FROM DET_COMPROBANTES D
+      WHERE D.COD_TALONARIO = :V_TAL AND D.NRO_COMPROBANTE = :V_DESTINO) D
+    ON A.COD_TALONARIO = D.COD_TALONARIO AND A.NRO_COMPROBANTE = D.NRO_COMPROBANTE AND A.ORDEN_DETALLE = D.ORDEN
+      AND A.TABLA_DETALLE = 'DET_COMPROBANTES' AND A.ES_IVA = 1 AND A.IMPORTE <> D.IVA_DISCRIMINADO
+    WHEN MATCHED THEN UPDATE SET A.IMPORTE = D.IVA_DISCRIMINADO;
+
     -- Controles (design D5)
     SELECT C.TOTAL, C.IVA FROM COMPROBANTES C WHERE C.COD_TALONARIO = :V_TAL AND C.NRO_COMPROBANTE = :V_DESTINO
     INTO :N_TOTAL, :N_IVA;
@@ -352,6 +361,8 @@ WHERE X.CATEGORIA IN ('MAL_REPARTO', 'MAL_IVA')
 --   WHERE COD_TALONARIO = <tal> AND NRO_COMPROBANTE = '<nro>';
 -- Rollback de una NC (solo si la nueva no esta timbrada):
 --   SELECT * FROM TMP_NCP_REVERTIR(<tal>, '<nro original>');
+-- Volver a refacturar una NC revertida (queda en REVERTIDA):
+--   UPDATE TEPIC_NCDESC_REHACER SET ESTADO = 'PENDIENTE' WHERE COD_TALONARIO = <tal> AND NRO_COMPROBANTE = '<nro>' AND ESTADO = 'REVERTIDA';
 
 -- 5. Controles (solo lectura) ----------------------------------------------------------------------------------------
 -- K1. Estado de la refacturacion

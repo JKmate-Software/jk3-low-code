@@ -105,7 +105,12 @@ Ver proposal.md (Why). Estado relevado el 2026-11-26 en tepic-prod (solo lectura
      - una llamada por factura de origen (`TMP_NCP_ORIGEN`);
      - `COD_PROPUESTA` de la NC;
      - `COD_CAT_IVA` del cliente, como `JKMT_ARREGLAR_DETCOMP_NC`.
-  3. Se recalcula el total con `PROC_ACT_TOTAL_COMPRO_DE_DET`.
+  3. Se recalcula el total con `PROC_ACT_TOTAL_COMPRO_DE_DET`. Después, cada alícuota de IVA de la NC toma
+     el `IVA_DISCRIMINADO` de su renglón, con el mismo criterio que la corrección de la #6957.
+     - **Por qué:** agregado el 2026-11-26, después del ensayo. `PRV_INS_DET_NC_DESC_PRORR`, vía el cálculo de
+       impuestos por renglón, graba alícuotas con 3 decimales; en la NC testigo saltó el control.
+     - **No es solo de este change:** el circuito vigente hace lo mismo. Hay 8 NC del 26/11 con 3 decimales,
+       y una (N-0004-00002435) no cuadraba con su IVA.
   4. Cabecera de la nueva:
      - copia los datos CFDI de la original;
      - `FECHA = CURRENT_DATE`;

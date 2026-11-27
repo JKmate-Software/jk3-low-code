@@ -22,18 +22,18 @@ Bases y scripts:
 
 ## 1. Relevamiento en tepic-prod
 
-- [ ] 1.1 Con ok, crear las tablas `TMP_NCP_*` y el SP `TMP_NCP_RELEVAR` (pasos 1 y 2 del script 01).
+- [x] 1.1 Con ok, crear las tablas `TMP_NCP_*` y el SP `TMP_NCP_RELEVAR` (pasos 1 y 2 del script 01).
   Anotar los 4 objetos en `openspec/changes/apt-limpieza-fin-excepcion-tepic-prod/objetos-a-borrar.md`
   (Confirmados).
 
   Verificación: `RDB$RELATIONS` muestra las 3 tablas y `RDB$PROCEDURES` muestra `TMP_NCP_RELEVAR` con
   `RDB$VALID_BLR = 1`; las 4 filas figuran en `objetos-a-borrar.md`.
-- [ ] 1.2 Prueba chica: `SELECT * FROM TMP_NCP_RELEVAR('2026-11-11', '2026-11-11')` y la consulta R4.
+- [x] 1.2 Prueba chica: `SELECT * FROM TMP_NCP_RELEVAR('2026-11-11', '2026-11-11')` y la consulta R4.
   Verificación:
   - N-0001-00006499 queda `MAL_REPARTO` con 2 líneas esperadas, ATAU-4200 + SERV-0007, que suman 125,27;
   - la factura de origen es F-0001-90003103, con `ORIGEN_TIPO = 'CUOTA'`;
   - se anota el tiempo de la corrida.
-- [ ] 1.3 Correr `TMP_NCP_RELEVAR` mes por mes, de 2025-01 a 2026-11. Si un mes tarda demasiado, lo corre
+- [x] 1.3 Correr `TMP_NCP_RELEVAR` mes por mes, de 2025-01 a 2026-11. Si un mes tarda demasiado, lo corre
   el desarrollador en SQLHammer.
 
   Verificación: R1 muestra los 23 meses, y desde 2026-11-14 no aparecen NC `MAL_*` (corte del circuito
@@ -41,7 +41,7 @@ Bases y scripts:
 
 ## 2. Validación del universo
 
-- [ ] 2.1 Revisar R1 y R3 y anotar en `docs/explorations/6979-refacturar-nc-desc-sin-prorrateo.md`:
+- [x] 2.1 Revisar R1 y R3 y anotar en `docs/explorations/6979-refacturar-nc-desc-sin-prorrateo.md`:
   - conteos por categoría y período;
   - una muestra de 5 casos `MAL_REPARTO` y de todos los `MAL_IVA`;
   - los `DOBLE_DESC`.
@@ -50,17 +50,17 @@ Bases y scripts:
   - `DOBLE_DESC` coincide con los 12 casos de ene–sep/2025; si no, se revisa el criterio de D3;
   - `MAL_IVA` está cerca de los 4 casos y `MAL_*` cerca de las 1.176 facturas del análisis de #6768. Si la
     diferencia es grande, se explica en la nota.
-- [ ] 2.2 Si `SIN_ORIGEN`, `ORIGEN_AMBIGUO` o `TOTAL_DISTINTO` tienen más de un puñado de casos, revisar 2 o
+- [x] 2.2 Si `SIN_ORIGEN`, `ORIGEN_AMBIGUO` o `TOTAL_DISTINTO` tienen más de un puñado de casos, revisar 2 o
   3 de cada uno con el desarrollador y decidir si se ajusta D2 (y se vuelve a relevar) o si quedan afuera.
 
   Verificación: la decisión queda anotada en la nota de 2.1 y, si cambia D2, también en design.md.
-- [ ] 2.3 El desarrollador valida el listado (R2 y la nota).
+- [x] 2.3 El desarrollador valida el listado (R2 y la nota).
 
   Verificación: su ok explícito sobre la cantidad de NC a refacturar, anotado en la nota con la fecha.
 
 ## 3. Ensayo de la refacturación en la copia
 
-- [ ] 3.1 El desarrollador restaura un backup de tepic-prod posterior al relevamiento en la copia, o
+- [x] 3.1 El desarrollador restaura un backup de tepic-prod posterior al relevamiento en la copia, o
   informa el alias. El agente corre los pasos 1 a 3 del script 02 en la copia y verifica que
   `TMP_NCP_UNIVERSO` coincide con prod (cantidad por categoría).
 
@@ -74,11 +74,11 @@ Bases y scripts:
   - `ASIENTOS_MODULOS` y `CUOTAS` apuntan a la nueva;
   - cabecera de la nueva revisada contra la original: datos CFDI, `FECHA_CONTABLE` y que no herede el UUID
     (riesgo de design).
-- [ ] 3.2 En la copia, probar `TMP_NCP_REVERTIR(10280, 'N-0001-00006499')` y volver a refacturar.
+- [x] 3.2 En la copia, probar `TMP_NCP_REVERTIR(10280, 'N-0001-00006499')` y volver a refacturar.
 
   Verificación: después de revertir, la original vuelve a `ANULADO = 0`, sin fila de cancelación y con
   `CUOTAS`/`ASIENTOS_MODULOS` apuntando a ella. Después de refacturar de nuevo, `ESTADO = 'OK'`.
-- [ ] 3.3 En la copia, refacturar todo por período con
+- [x] 3.3 En la copia, refacturar todo por período con
   `TMP_NCP_REFACTURAR(50, <cod_usuario>, <desde>, <hasta>, NULL, NULL)` hasta `PENDIENTES = 0`. Las NC que
   fallen se excluyen con el motivo del mensaje (`ESTADO = 'EXCLUIDA'`, `MOTIVO_EXCLUSION`).
 
@@ -89,28 +89,28 @@ Bases y scripts:
 
 ## 4. Comparación de asientos en la copia y entregable
 
-- [ ] 4.1 Correr los pasos 1 y 2 de `tepic-copia-03-...sql` en la copia.
+- [x] 4.1 Correr los pasos 1 y 2 de `tepic-copia-03-...sql` en la copia.
 
   Verificación: las 3 tablas `TMP_NCP_ASI_*` y los SPs `TMP_NCP_CARGAR`/`TMP_NCP_REGENERAR` están con
   `RDB$VALID_BLR = 1`.
-- [ ] 4.2 Antes de regenerar, el desarrollador confirma para este change la excepción `WHEN ANY DO` de
+- [x] 4.2 Antes de regenerar, el desarrollador confirma para este change la excepción `WHEN ANY DO` de
   `TMP_NCP_REGENERAR` (design D7).
 
   Verificación: ok explícito, anotado en la nota de 2.1. Sin ok, se reemplaza por tandas sin `WHEN` y se
   actualiza design D7.
-- [ ] 4.3 Correr `SELECT * FROM TMP_NCP_CARGAR` y `TMP_NCP_REGENERAR(5)`; después, `TMP_NCP_REGENERAR(200)`
+- [x] 4.3 Correr `SELECT * FROM TMP_NCP_CARGAR` y `TMP_NCP_REGENERAR(5)`; después, `TMP_NCP_REGENERAR(200)`
   en tandas hasta `PENDIENTES = 0`.
 
   Verificación: C1 de `tepic-copia-04-...sql` da todo `OK` o con el motivo explicado. N-0001-00006499
   regenerada queda balanceada y con el haber de 4104 = 125,27.
-- [ ] 4.4 Correr C2, C3 y B.
+- [x] 4.4 Correr C2, C3 y B.
 
   Verificación:
   - C3: `ACTUAL_4104 = DEBIO_4104 = TOTAL_ORIGINAL = TOTAL_VIGENTE` (±0,01), porque la refacturación no
     cambia totales;
   - B: cada período cierra (debe = haber ±0,01);
   - cada NC de C2 tiene su motivo anotado.
-- [ ] 4.5 Generar `docs/explorations/6979-ajuste-asientos-nc-desc-prorrateo.xlsx` (Python + openpyxl, script
+- [x] 4.5 Generar `docs/explorations/6979-ajuste-asientos-nc-desc-prorrateo.xlsx` (Python + openpyxl, script
   en el scratchpad), con 4 hojas:
   - **Ajuste mensual:** B.
   - **Detalle:** A.
@@ -120,7 +120,7 @@ Bases y scripts:
 
   Verificación: el agente relee el Excel; los totales por período de "Detalle" coinciden con "Ajuste
   mensual" y el conteo de NC coincide con C1.
-- [ ] 4.6 Completar la nota de 2.1 con el resultado (totales por período, cuentas que cambian, casos de
+- [x] 4.6 Completar la nota de 2.1 con el resultado (totales por período, cuentas que cambian, casos de
   control). Comentar la tarea #6979 con el resumen y la ruta del Excel (`agregar_comentario_tarea`, con el
   texto mostrado antes al desarrollador).
 
@@ -128,12 +128,12 @@ Bases y scripts:
 
 ## 5. Refacturación en tepic-prod
 
-- [ ] 5.1 Con ok, crear en tepic-prod `TEPIC_NCDESC_REHACER`, `TMP_EX_NCP_CONTROL`, `TMP_NCP_REFACTURAR` y
+- [x] 5.1 Con ok, crear en tepic-prod `TEPIC_NCDESC_REHACER`, `TMP_EX_NCP_CONTROL`, `TMP_NCP_REFACTURAR` y
   `TMP_NCP_REVERTIR` (pasos 1 y 2 del script 02). Anotar en `objetos-a-borrar.md` los SPs y la excepción.
   `TEPIC_NCDESC_REHACER` se anota como traza que no se borra.
 
   Verificación: objetos con `RDB$VALID_BLR = 1`, filas en `objetos-a-borrar.md`.
-- [ ] 5.2 Volver a correr `TMP_NCP_RELEVAR` en prod para los períodos del universo y comparar R1 con el
+- [x] 5.2 Volver a correr `TMP_NCP_RELEVAR` en prod para los períodos del universo y comparar R1 con el
   validado en 2.3. Con ok sobre la diferencia, si la hay, correr la carga (paso 3 del script 02).
 
   Verificación: `TEPIC_NCDESC_REHACER` tiene la cantidad validada, en `PENDIENTE`.

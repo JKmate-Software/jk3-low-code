@@ -13,6 +13,13 @@ lo anota acá, sin borrarlo.
 | Objeto | Tipo | Origen (change / task) | Condición para borrar | Sentencia |
 |---|---|---|---|---|
 | `TMP_NCD_ALI_3DEC_BKP` | Tabla | `apt-tarea-6957-ajuste-asientos-nc-dobles`, ex 0.3 (respaldo de la corrección de alícuotas, design D7) | Que el área de NC haya reintentado el timbrado de las NC rechazadas del lote del 25/11/2026 y que ninguna siga sin timbrar por CFDI40119/40221 (ex 0.2 de 6957). Se verifica con `TIMBRADOS_XML_WS` con UUID, con la consulta de la exploración. Pasado ese punto el respaldo ya no sirve de rollback. | `DROP TABLE TMP_NCD_ALI_3DEC_BKP;` (paso 5 de `db-scripts/TEPIC_NCDOBLES_REHACER/otras-bases/tepic-prod-corregir-iva-alicuotas-3dec.sql`) |
+| `TMP_NCP_REVERTIR` | Procedure | `apt-tarea-6979-refacturar-nc-desc-sin-prorrateo`, task 5.1 (rollback de la refacturación) | Que el change 6979 esté archivado y todas las NC nuevas estén timbradas (ya no se puede revertir por datos). | `DROP PROCEDURE TMP_NCP_REVERTIR;` (paso 99 de `db-scripts/TEPIC_NCDESC_REHACER/otras-bases/tepic-prod-02-refacturar-nc-desc.sql`) |
+| `TMP_NCP_REFACTURAR` | Procedure | Ídem, task 5.1 | Que el change 6979 esté archivado (refacturación terminada, task 5.4) | `DROP PROCEDURE TMP_NCP_REFACTURAR;` (ídem) |
+| `TMP_EX_NCP_CONTROL` | Excepción | Ídem, task 5.1 | Ídem, después de `TMP_NCP_REFACTURAR` y `TMP_NCP_REVERTIR` | `DROP EXCEPTION TMP_EX_NCP_CONTROL;` (ídem) |
+| `TMP_NCP_RELEVAR` | Procedure | `apt-tarea-6979-refacturar-nc-desc-sin-prorrateo`, task 1.1 (relevamiento de NC por descuento) | Que el change 6979 esté archivado (refacturación terminada, task 5.4). Va antes que sus tablas. | `DROP PROCEDURE TMP_NCP_RELEVAR;` (paso 99 de `db-scripts/TEPIC_NCDESC_REHACER/otras-bases/tepic-prod-01-relevamiento-nc-desc.sql`) |
+| `TMP_NCP_ESPERADO` | Tabla | Ídem | Ídem | `DROP TABLE TMP_NCP_ESPERADO;` (ídem) |
+| `TMP_NCP_ORIGEN` | Tabla | Ídem. La usa también `TMP_NCP_REFACTURAR` (task 5.1): borrarla después de ese SP | Ídem | `DROP TABLE TMP_NCP_ORIGEN;` (ídem) |
+| `TMP_NCP_UNIVERSO` | Tabla | Ídem | Ídem | `DROP TABLE TMP_NCP_UNIVERSO;` (ídem) |
 
 ### Script `99-tmp-drop.sql` (ex task 6.1 de `apt-proc-consulta-isr-tepic`)
 
@@ -76,6 +83,8 @@ certeza qué los creó. Los `TMP_` del cruce ISR del inventario pasaron a "Confi
 **No se borran:**
 - `ISR_AJUSTES` y `ISR_ABONOS_MIG`: son tablas productivas de `PROC_CONSULTA_ISR_TEPIC`;
 - `ARTICULOS.OMITIR_EN_DIOT`: es una columna productiva.
+- `TEPIC_NCDESC_REHACER` (change `apt-tarea-6979-refacturar-nc-desc-sin-prorrateo`): es la traza de la
+  refacturación de NC por descuento (original y nueva por NC). Queda como `TEPIC_NCDOBLES_REHACER`.
 
 | Objeto | Tipo | Pista |
 |---|---|---|
@@ -99,6 +108,24 @@ en IBExpert/isql) o el agente con su ok, siempre con `base: "tepic-isr"`.
 
 `TMP_NCD_ALI_3DEC_BKP` también existe en `tepic-isr`, porque vino con el backup. Se puede borrar
 junto con estos sin esperar el timbrado: la copia no se usa como rollback.
+
+## Otras bases: tepic-test (copia de prod del 26/11/2026, ensayo de la tarea 6979)
+
+El 26/11/2026, la copia en la que se ensayó la #6979 estaba en el alias `tepic-test`
+(`jardinestepictest.fdb`). Según el desarrollador, es la misma copia de `tepic-isr` con otro nombre: tiene
+los `TMP_NCD_*` de la #6957 y datos hasta el 26/11/2026 a las 10:22. Antes de borrar, confirmá con
+`list-databases` y con `RDB$RELATIONS` en qué alias están los objetos.
+
+Además de los objetos, en esta copia quedaron 1.782 NC refacturadas, con sus cancelaciones y sus asientos
+de módulo regenerados. Es un ensayo y no se revierte.
+
+| Objeto | Tipo | Origen (change / task) | Condición para borrar | Sentencia (en este orden) |
+|---|---|---|---|---|
+| `TMP_NCP_REGENERAR`, `TMP_NCP_CARGAR` | Procedures | `apt-tarea-6979-refacturar-nc-desc-sin-prorrateo`, tasks 4.1–4.4 | Que la contadora confirme que tiene `docs/explorations/6979-ajuste-asientos-nc-desc-prorrateo.xlsx` | `DROP PROCEDURE TMP_NCP_REGENERAR;` `DROP PROCEDURE TMP_NCP_CARGAR;` |
+| `TMP_NCP_ASI_NUEVO`, `TMP_NCP_ASI_ACTUAL`, `TMP_NCP_ASI_UNIVERSO` | Tablas | Ídem | Ídem, después de los procedures | `DROP TABLE TMP_NCP_ASI_NUEVO;` `DROP TABLE TMP_NCP_ASI_ACTUAL;` `DROP TABLE TMP_NCP_ASI_UNIVERSO;` |
+| `TMP_NCP_REFACTURAR`, `TMP_NCP_REVERTIR`, `TMP_NCP_RELEVAR` | Procedures | Ídem, tasks 3.1–3.3 | Que el change 6979 esté archivado | `DROP PROCEDURE TMP_NCP_REVERTIR;` `DROP PROCEDURE TMP_NCP_REFACTURAR;` `DROP PROCEDURE TMP_NCP_RELEVAR;` |
+| `TMP_EX_NCP_CONTROL` | Excepción | Ídem | Ídem, después de los procedures | `DROP EXCEPTION TMP_EX_NCP_CONTROL;` |
+| `TEPIC_NCDESC_REHACER`, `TMP_NCP_ESPERADO`, `TMP_NCP_ORIGEN`, `TMP_NCP_UNIVERSO` | Tablas | Ídem | Ídem. En la copia no hace falta conservar `TEPIC_NCDESC_REHACER` como traza | `DROP TABLE TEPIC_NCDESC_REHACER;` `DROP TABLE TMP_NCP_ESPERADO;` `DROP TABLE TMP_NCP_ORIGEN;` `DROP TABLE TMP_NCP_UNIVERSO;` |
 
 ## Borrados
 
