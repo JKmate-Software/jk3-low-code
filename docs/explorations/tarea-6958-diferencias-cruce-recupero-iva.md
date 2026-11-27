@@ -5,13 +5,15 @@ cruza `PROC_LIST_RECUPERO_IVA` contra las cuentas 4104 CLIENTES CONTADO y 4003 I
 Antecedente: change archivado `2026-11-25-apt-tarea-5963-cruce-recupero-iva-mayor` (tasks 1.4 y 1.5).
 
 Diferencias del mes (reporte - mayor): CLIENTES CONTADO 636,12; IVA TRASLADADO 1.934,57.
+Tras el change `apt-tarea-6958-diferencias-cruce-recupero-iva` (aplicado en tepic-prod el 2026-11-26):
+CLIENTES CONTADO 0,12; IVA TRASLADADO 1.846,85.
 
 ## Resumen por causa
 
 | # | Causa | Dónde se corrige | CLIENTES CONTADO | IVA TRASLADADO |
 |---|---|---|---|---|
-| A | Traslado que salda dos grupos se prorratea dos veces | `PROC_LIST_RECUPERO_IVA` | 636,00 | 87,72 |
-| B | NC de contado sin comprobante asociado que compensan facturas de servicio | `PROC_LIST_CRUCE_RECUPERO_IVA` (emparejar o mostrar aparte); neto -0,01 | - | -675,53 / +675,52 |
+| A | **Resuelta (2026-11-26).** Traslado que salda dos grupos se prorrateaba dos veces | `PROC_LIST_RECUPERO_IVA` (parte del traslado por grupo) | ~~636,00~~ 0 | ~~87,72~~ 0 |
+| B | **Resuelta (2026-11-26).** NC de contado sin comprobante asociado que compensan facturas de servicio | `PROC_LIST_CRUCE_RECUPERO_IVA`: clasificación `NC_COMPENSADA` (6 filas, neto -0,01) | - | -675,53 / +675,52 |
 | C1 | NC G-0001 por cancelación o promoción debitan IVA TRASLADADO | Modelo de asiento 76 (otro change; los asientos no se tocan) | - | 1.157,39 |
 | C2 | Asiento de la factura hija toma el IVA de una cuota no cobrada | Modelo de asiento 77 (otro change; los asientos no se tocan) | - | -257,20 |
 | D | Factura de agosto cobrada con anticipo y aplicada el 01/09 | Diferencia de período (esperada) | - | 824,83 |
@@ -91,8 +93,8 @@ El signo de B, C1 y C2 sigue la convención del listado; la suma de las filas da
 
 ## Pendiente de decidir
 
-- A: change sobre `PROC_LIST_RECUPERO_IVA` (consumidores con `JKMT_DONDE_SE_USA`).
-- B: ajuste del cruce.
+- ~~A: change sobre `PROC_LIST_RECUPERO_IVA`.~~ Resuelta en `apt-tarea-6958-diferencias-cruce-recupero-iva`.
+- ~~B: ajuste del cruce.~~ Resuelta en el mismo change (`NC_COMPENSADA`).
 - C1 y C2: change aparte de análisis de asientos (sin tocar los generados).
 - E: revisar por qué no se emiten las hijas de esos créditos.
 - F: definir si la línea de tasa 0 se excluye del prorrateo.

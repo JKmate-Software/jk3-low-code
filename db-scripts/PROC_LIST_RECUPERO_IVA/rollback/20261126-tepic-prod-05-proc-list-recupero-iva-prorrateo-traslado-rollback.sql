@@ -1,21 +1,6 @@
--- Tarea 6958 | Change: apt-tarea-6958-diferencias-cruce-recupero-iva | Task: 1.2
--- Base destino: tepic-prod (firebird-clientes, base "tepic-prod"), con ok puntual del desarrollador.
---   Excepcion acordada hasta ~2026-12-01: PROC_LIST_RECUPERO_IVA se trabaja directo en tepic-prod; el
---   desarrollador lo sube al repositorio de migraciones al terminar.
--- Destructivo: CREATE OR ALTER de PROC_LIST_RECUPERO_IVA existente. Firma sin cambios (2 entradas, 38 salidas).
--- Cambio: en CREDITOS y CTA CTE CONTADO, cuando la fila viene de un traslado (COD_MOVIMIENTO_TRAS_ANT), el
---   importe a prorratear es el total del traslado multiplicado por lo imputado al grupo y dividido por lo
---   imputado a todo el traslado (CUOTAS no anuladas con MONTO o DESCUENTO > 0). Antes cada grupo prorrateaba
---   el total del traslado: un traslado que salda cuotas de dos facturas hijas salia dos veces.
---   Caso: T-AC00-00016853 (mov. 677711, 636, credito 139854, cuotas 10 y 11 con hijas H-0009-00074299 y
---   H-0009-00077054): septiembre 2026 mostraba 1.272 y 87,72 de IVA de mas.
---   Con un solo grupo por traslado el resultado no cambia (lo imputado al grupo es todo lo imputado).
---   Si el traslado no tiene cuotas imputadas (suma 0 o nula) se conserva el total del traslado.
--- Sin cambios: PUNITORIOS (ya usa lo imputado), COMPROBANTES CONTADO y MANTENIMIENTO.
--- Usa el indice FK_CUOTAS4TRAS (CUOTAS.COD_MOVIMIENTO_TRAS_ANT).
--- Parte de la version vigente en tepic-prod (aplicados/20261123-03-...). Antes de aplicar, verificar que
---   siga igual: CHAR_LENGTH(RDB$PROCEDURE_SOURCE) = 24559.
--- Respaldo: rollback/05-proc-list-recupero-iva-prorrateo-traslado-rollback.sql (task 1.1)
+-- Rollback de apt-tarea-6958-diferencias-cruce-recupero-iva (05) | Base: tepic-prod | Extraido: 2026-11-26
+-- Estado previo de PROC_LIST_RECUPERO_IVA en tepic-prod = aplicados/20261123-03-proc-list-recupero-iva-plazo-meses-credito.sql
+--   Verificado: CHAR_LENGTH(RDB$PROCEDURE_SOURCE) = 24559 en tepic-prod y el cuerpo de este archivo mide lo mismo.
 
 SET TERM ^ ;
 
@@ -70,7 +55,6 @@ DECLARE VARIABLE TOTAL_FACTURA NUMERIC(18,3);
 DECLARE VARIABLE IMPORTE_PRORRATEAR NUMERIC(18,3);
 DECLARE VARIABLE PUNITORIO NUMERIC(18,3);
 DECLARE VARIABLE TOTAL_DETALLE NUMERIC(18,3);
-DECLARE VARIABLE IMPUTADO_TRASLADO NUMERIC(18,3);
 BEGIN
   TIPO = 'CREDITOS';
   FOR
@@ -130,19 +114,6 @@ BEGIN
     FROM MOVIMIENTOS_FONDOS M
     WHERE M.COD_MOVIMIENTO_FONDO = :COD_MOVIMIENTO_TRAS_ANT
     INTO :COD_TALONARIO_TRASLADO, :NRO_COMPROBANTE_TRASLADO, :FECHA_TRASLADO, :IMPORTE_TRASLADO;
-
-    -- Un traslado puede saldar cuotas de varios grupos (credito / factura hija): cada grupo prorratea
-    -- su parte del traslado (lo imputado al grupo sobre lo imputado al traslado), no el total.
-    IMPUTADO_TRASLADO = NULL;
-    IF (:COD_MOVIMIENTO_TRAS_ANT IS NOT NULL) THEN
-      SELECT SUM(CU.MONTO - COALESCE(CU.DESCUENTO, 0))
-      FROM CUOTAS CU
-      WHERE CU.COD_MOVIMIENTO_TRAS_ANT = :COD_MOVIMIENTO_TRAS_ANT
-      AND CU.ANULADO = 0
-      AND (CU.MONTO > 0 OR COALESCE(CU.DESCUENTO, 0) > 0)
-      INTO :IMPUTADO_TRASLADO;
-    IF (COALESCE(:IMPUTADO_TRASLADO, 0) <> 0) THEN
-      IMPORTE_TRASLADO = :IMPORTE_TRASLADO * :TOTAL_IMPUTADO / :IMPUTADO_TRASLADO;
 
     IMPORTE_PRORRATEAR = IIF(:COD_MOVIMIENTO_TRAS_ANT IS NULL, :TOTAL_IMPUTADO, :IMPORTE_TRASLADO);
 
@@ -536,19 +507,6 @@ BEGIN
     FROM MOVIMIENTOS_FONDOS M
     WHERE M.COD_MOVIMIENTO_FONDO = :COD_MOVIMIENTO_TRAS_ANT
     INTO :COD_TALONARIO_TRASLADO, :NRO_COMPROBANTE_TRASLADO, :FECHA_TRASLADO, :IMPORTE_TRASLADO;
-
-    -- Un traslado puede saldar cuotas de varios grupos (credito / factura hija): cada grupo prorratea
-    -- su parte del traslado (lo imputado al grupo sobre lo imputado al traslado), no el total.
-    IMPUTADO_TRASLADO = NULL;
-    IF (:COD_MOVIMIENTO_TRAS_ANT IS NOT NULL) THEN
-      SELECT SUM(CU.MONTO - COALESCE(CU.DESCUENTO, 0))
-      FROM CUOTAS CU
-      WHERE CU.COD_MOVIMIENTO_TRAS_ANT = :COD_MOVIMIENTO_TRAS_ANT
-      AND CU.ANULADO = 0
-      AND (CU.MONTO > 0 OR COALESCE(CU.DESCUENTO, 0) > 0)
-      INTO :IMPUTADO_TRASLADO;
-    IF (COALESCE(:IMPUTADO_TRASLADO, 0) <> 0) THEN
-      IMPORTE_TRASLADO = :IMPORTE_TRASLADO * :TOTAL_IMPUTADO / :IMPUTADO_TRASLADO;
 
     IMPORTE_PRORRATEAR = IIF(:COD_MOVIMIENTO_TRAS_ANT IS NULL, :TOTAL_IMPUTADO, :IMPORTE_TRASLADO);
 

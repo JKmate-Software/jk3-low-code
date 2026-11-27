@@ -1,18 +1,6 @@
--- Tarea 6958 | Change: apt-tarea-6958-diferencias-cruce-recupero-iva | Task: 2.2
--- Base destino: tepic-prod (firebird-clientes, base "tepic-prod"), con ok puntual del desarrollador.
---   Excepcion acordada hasta ~2026-12-01 (ver aplicados/20261125-01-tmp-cruces-recupero-iva.sql).
--- Destructivo: CREATE OR ALTER de PROC_LIST_CRUCE_RECUPERO_IVA existente. Firma sin cambios (2 entradas,
---   13 salidas). TMP_CRUCES_RECUPERO_IVA no cambia: se usa CUENTA = 'P' para marcar los pares.
--- Cambio: nueva CLASIFICACION 'NC_COMPENSADA' en IVA TRASLADADO. Una nota de credito que esta solo en el
---   mayor se empareja con una factura del mismo cliente (COMPROBANTES.COD_CLIENTE) presente en ambos lados
---   cuya diferencia anula la de la NC (suma de ambas diferencias hasta 0,05). Ambas filas se siguen
---   listando, con DIFERENCIA sin cambios, para que la contadora las pueda filtrar.
---   Caso septiembre 2026: N-0001-00004390 / S-0002-00000070 (cliente 253044), N-0001-00004407 /
---   S-0003-00000039 (36942) y N-0001-00004408 / S-0003-00000038 (35505).
---   Cada NC se empareja con una sola factura y cada factura con una sola NC.
--- Parte de la version vigente en tepic-prod (aplicados/20261125-02-...). Antes de aplicar, verificar que
---   siga igual: CHAR_LENGTH(RDB$PROCEDURE_SOURCE) = 9348.
--- Respaldo: rollback/05-proc-list-cruce-recupero-iva-nc-compensada-rollback.sql (task 2.1)
+-- Rollback de apt-tarea-6958-diferencias-cruce-recupero-iva (05) | Base: tepic-prod | Extraido: 2026-11-26
+-- Estado previo de PROC_LIST_CRUCE_RECUPERO_IVA en tepic-prod = aplicados/20261125-02-proc-list-cruce-recupero-iva.sql
+--   Verificado: CHAR_LENGTH(RDB$PROCEDURE_SOURCE) = 9348 en tepic-prod y el cuerpo de este archivo mide lo mismo.
 
 SET TERM ^ ;
 
@@ -47,10 +35,8 @@ AS
                  MOD_VENTAS del periodo (ASIENTOS_MODULOS), sin comprobantes anulados.
                Los lados se materializan en TMP_CRUCES_RECUPERO_IVA antes de agrupar (un JOIN contra el SP
                seleccionable no termina en tiempo razonable).
-               CLASIFICACION: SOLO_REPORTE, SOLO_MAYOR, REDONDEO (|dif| <= 0,05), IMPORTE_DISTINTO o
-               NC_COMPENSADA (solo IVA TRASLADADO: nota de credito solo en el mayor y factura del mismo
-               cliente cuyas diferencias se anulan, hasta 0,05; ambas filas se marcan).
-  Ultima modificacion: 2026-11-25 - apt-tarea-6958-diferencias-cruce-recupero-iva
+               CLASIFICACION: SOLO_REPORTE, SOLO_MAYOR, REDONDEO (|dif| <= 0,05) o IMPORTE_DISTINTO.
+  Ultima modificacion: 2026-11-25 - apt-tarea-5963-cruce-recupero-iva-mayor
 */
 DECLARE VARIABLE V_COD_CUENTA_CONTABLE INTEGER;
 DECLARE VARIABLE V_COD_CUENTA_IVA INTEGER;
@@ -69,10 +55,6 @@ DECLARE VARIABLE V_TOTAL DOUBLE PRECISION;
 DECLARE VARIABLE V_IVA DOUBLE PRECISION;
 DECLARE VARIABLE V_CANT_REPORTE INTEGER;
 DECLARE VARIABLE V_CANT_MAYOR INTEGER;
-DECLARE VARIABLE V_COD_TALONARIO_NC INTEGER;
-DECLARE VARIABLE V_NRO_COMPROBANTE_NC VARCHAR(60);
-DECLARE VARIABLE V_DIF_NC DECIMAL(18,3);
-DECLARE VARIABLE V_COD_CLIENTE_NC INTEGER;
 BEGIN
   RESULTADO = 1;
   MENSAJE_ERROR = NULL;
@@ -201,69 +183,6 @@ BEGIN
   AND AM.MODULO = 'MOD_VENTAS'
   AND COALESCE(AM.COMPROBANTE_ANULADO, 0) = 0;
 
-  -- NC compensadas (IVA TRASLADADO): el reporte trae la factura por lo cobrado (neto de la NC) y el mayor
-  -- trae la factura entera y la NC aparte. La NC no tiene comprobante asociado: se empareja con una
-  -- factura del mismo cliente presente en ambos lados cuya diferencia anula la de la NC (hasta 0,05).
-  -- Cada par se marca con dos filas CUENTA = 'P' (una por comprobante), que no entran al cruce.
-  FOR
-    SELECT X.COD_TALONARIO, X.NRO_COMPROBANTE, X.DIF, C.COD_CLIENTE
-    FROM (
-      SELECT T.COD_TALONARIO, T.NRO_COMPROBANTE,
-        SUM(IIF(T.ORIGEN = 'R', T.IMPORTE, 0)) - SUM(IIF(T.ORIGEN = 'M', T.IMPORTE, 0)) DIF,
-        SUM(IIF(T.ORIGEN = 'R', 1, 0)) CANT_REPORTE
-      FROM TMP_CRUCES_RECUPERO_IVA T
-      WHERE T.CUENTA = 'I'
-      GROUP BY T.COD_TALONARIO, T.NRO_COMPROBANTE
-    ) X
-    INNER JOIN COMPROBANTES C ON C.COD_TALONARIO = X.COD_TALONARIO AND C.NRO_COMPROBANTE = X.NRO_COMPROBANTE
-    INNER JOIN TIPOS_COMPROBANTES TC ON TC.COD_TIPO_COMPROBANTE = C.COD_TIPO_COMPROBANTE
-    WHERE X.CANT_REPORTE = 0
-    AND X.DIF > 0
-    AND C.COD_CLIENTE IS NOT NULL
-    AND TC.TIPO_COMPROBANTE STARTING WITH 'Nota de cr'
-    INTO :V_COD_TALONARIO_NC, :V_NRO_COMPROBANTE_NC, :V_DIF_NC, :V_COD_CLIENTE_NC
-  DO
-  BEGIN
-    V_COD_TALONARIO = NULL;
-    V_NRO_COMPROBANTE = NULL;
-
-    SELECT FIRST 1 Y.COD_TALONARIO, Y.NRO_COMPROBANTE
-    FROM (
-      SELECT T.COD_TALONARIO, T.NRO_COMPROBANTE,
-        SUM(IIF(T.ORIGEN = 'R', T.IMPORTE, 0)) - SUM(IIF(T.ORIGEN = 'M', T.IMPORTE, 0)) DIF,
-        SUM(IIF(T.ORIGEN = 'R', 1, 0)) CANT_REPORTE,
-        SUM(IIF(T.ORIGEN = 'M', 1, 0)) CANT_MAYOR
-      FROM TMP_CRUCES_RECUPERO_IVA T
-      WHERE T.CUENTA = 'I'
-      AND EXISTS (
-        SELECT 1
-        FROM COMPROBANTES C2
-        WHERE C2.COD_TALONARIO = T.COD_TALONARIO
-        AND C2.NRO_COMPROBANTE = T.NRO_COMPROBANTE
-        AND C2.COD_CLIENTE = :V_COD_CLIENTE_NC)
-      GROUP BY T.COD_TALONARIO, T.NRO_COMPROBANTE
-    ) Y
-    WHERE Y.CANT_REPORTE > 0
-    AND Y.CANT_MAYOR > 0
-    AND ABS(Y.DIF + :V_DIF_NC) <= 0.05
-    AND NOT EXISTS (
-      SELECT 1
-      FROM TMP_CRUCES_RECUPERO_IVA P
-      WHERE P.CUENTA = 'P'
-      AND P.COD_TALONARIO = Y.COD_TALONARIO
-      AND P.NRO_COMPROBANTE = Y.NRO_COMPROBANTE)
-    INTO :V_COD_TALONARIO, :V_NRO_COMPROBANTE;
-
-    IF (V_NRO_COMPROBANTE IS NOT NULL) THEN
-    BEGIN
-      INSERT INTO TMP_CRUCES_RECUPERO_IVA (CUENTA, COD_TALONARIO, NRO_COMPROBANTE, ORIGEN, IMPORTE)
-      VALUES ('P', :V_COD_TALONARIO_NC, :V_NRO_COMPROBANTE_NC, 'P', 0);
-
-      INSERT INTO TMP_CRUCES_RECUPERO_IVA (CUENTA, COD_TALONARIO, NRO_COMPROBANTE, ORIGEN, IMPORTE)
-      VALUES ('P', :V_COD_TALONARIO, :V_NRO_COMPROBANTE, 'P', 0);
-    END
-  END
-
   -- Diferencias por cuenta y clave
   FOR
     SELECT X.CUENTA, X.COD_MOVIMIENTO_FONDO, X.COD_TALONARIO, X.NRO_COMPROBANTE, X.TOTAL_REPORTE,
@@ -275,7 +194,6 @@ BEGIN
         SUM(IIF(T.ORIGEN = 'R', 1, 0)) CANT_REPORTE,
         SUM(IIF(T.ORIGEN = 'M', 1, 0)) CANT_MAYOR
       FROM TMP_CRUCES_RECUPERO_IVA T
-      WHERE T.CUENTA IN ('C', 'I')
       GROUP BY T.CUENTA, T.COD_MOVIMIENTO_FONDO, T.COD_TALONARIO, T.NRO_COMPROBANTE
     ) X
     WHERE X.TOTAL_REPORTE - X.NETO_MAYOR <> 0
@@ -294,14 +212,6 @@ BEGIN
       CLASIFICACION = 'REDONDEO';
     ELSE
       CLASIFICACION = 'IMPORTE_DISTINTO';
-
-    IF (V_CUENTA = 'I' AND EXISTS (
-      SELECT 1
-      FROM TMP_CRUCES_RECUPERO_IVA P
-      WHERE P.CUENTA = 'P'
-      AND P.COD_TALONARIO = :V_COD_TALONARIO
-      AND P.NRO_COMPROBANTE = :V_NRO_COMPROBANTE)) THEN
-      CLASIFICACION = 'NC_COMPENSADA';
 
     FECHA = NULL;
     TIPO_COMPROBANTE = NULL;
