@@ -1,3 +1,4 @@
+-- Change: apt-tarea-7008-isr-fecha-baja-por-contrato | Task: 3.1 | Base: tepic-prod | Modo: firebird-clientes | Aplicado: 2026-11-27
 /*
   Change: apt-tarea-7008-isr-fecha-baja-por-contrato | Tarea JKmate #7008 | Ticket JKmate #72215
   Base destino: tepic-prod (firebird-clientes, base "tepic-prod"). NO es DESARROLLO.

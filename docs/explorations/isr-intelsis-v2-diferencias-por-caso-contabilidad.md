@@ -275,6 +275,24 @@ crédito que habían quedado sin estado vuelven a aparecer.
 
 ---
 
+## Caso 9 — Fecha de baja copiada a todos los productos de la propuesta — CORREGIDO
+
+Tarea #7008. Cuando una propuesta migrada tenía un solo producto cancelado, el reporte informaba la
+fecha de baja (y la de cancelación) en **todos** sus productos, incluso en los vigentes. Ejemplo: la
+propuesta 98128 tiene cancelado solo el contrato 119848 (ATAU-4200, cancelación del 11/04/2022), y
+los vigentes 119846 y 119847 también salían dados de baja. Pasaba en unos 255 contratos vigentes.
+
+- **Causa:** la fecha se buscaba en las cancelaciones de Intelisis de toda la propuesta, sin mirar el
+  producto ni si la cancelación se había anulado.
+- **Corrección (27/11/2026):** cada contrato toma la última cancelación concluida de su propio
+  producto, igual que los importes de cancelación. No cambian importes ni cantidad de renglones.
+- **Datos:** 457 contratos cancelados tenían fecha de baja 01/01/1900, un valor de la migración.
+  Ahora tienen la fecha de cancelación de Intelisis (205) o el 31/07/2016 cuando Intelisis no la
+  tiene (252), con motivo de baja "Cancelación automática".
+- **Para IT:** 3 contratos están vigentes en JakeMate pero tienen una cancelación concluida en
+  Intelisis: 91575 (propuesta 51551), 107103 (85896) y 133820 (117145). En el reporte al 31/12/2025
+  no salen con fecha de baja; falta que IT confirme cuál es su estado real.
+
 ## Decisiones ya aplicadas que hoy no aparecen como diferencia
 
 Para tenerlas presentes: estas diferencias se resolvieron **ajustando el reporte de JakeMate para que

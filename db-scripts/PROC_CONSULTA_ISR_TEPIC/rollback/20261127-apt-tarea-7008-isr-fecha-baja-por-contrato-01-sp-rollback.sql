@@ -1,17 +1,9 @@
 /*
-  Change: apt-tarea-7008-isr-fecha-baja-por-contrato | Tarea JKmate #7008 | Ticket JKmate #72215
-  Base destino: tepic-prod (excepcion trabajo-en-tepic-prod). 1 sentencia: CREATE OR ALTER PROCEDURE
-  PROC_CONSULTA_ISR_TEPIC. Requiere ok del desarrollador.
-  Parte de aplicados/20261125-apt-tarea-6951-isr-sin-contado-2026.sql (version vigente, cambio p;
-  largo del cuerpo 27.299 = RDB$PROCEDURE_SOURCE en tepic-prod el 2026-11-27).
-  Cambio q (tarea 7008): en ventas migradas, FECHA_BAJA y FECHACANCELACION salen de la ultima
-  cancelacion CONCLUIDO de MIG_VENTA del articulo del contrato (exacto; si no, mismo prefijo de 5
-  sin otro contrato de la propuesta con ese articulo exacto), en vez de la primera cancelacion de
-  cualquier articulo de la propuesta. Sin cancelacion del articulo queda CONTRATOS.FECHA_BAJA.
-  Antes la cancelacion de un contrato se copiaba a todos los de la propuesta (ej. 98128).
-  Misma firma y mismas columnas: solo cambian FECHA_BAJA y FECHACANCELACION.
-  Inverso: rollback/apt-tarea-7008-isr-fecha-baja-por-contrato-01-sp-rollback.sql.
-  Ejecucion por MCP: enviar el CREATE OR ALTER PROCEDURE ... END sin SET TERM.
+  Respaldo (rollback) de PROC_CONSULTA_ISR_TEPIC antes de apt-tarea-7008-isr-fecha-baja-por-contrato.
+  Base: tepic-prod. Leido el 2026-11-27: CHAR_LENGTH(RDB$PROCEDURE_SOURCE) = 27.299, contiene
+  'cambio p' y no 'cambio q'. Es la version de aplicados/20261125-apt-tarea-6951-isr-sin-contado-2026.sql.
+  Restaura la version vigente antes del cambio q. Ejecucion por MCP: enviar el CREATE OR ALTER
+  PROCEDURE ... END sin SET TERM.
 */
 
 SET TERM ^ ;
@@ -87,7 +79,6 @@ AS
                Reglas de ventas migradas (< 01/01/2026): a) sin Factura JDSJ 1022; b) sin contado
                (PLAZO 0 y <= 3 cuotas; desde el cambio p, para todas las ventas); c) 1013 excluida salvo 5 propuestas; d) 8 propuestas
                omitidas por Intelisis; e) cancelacion/devolucion de MIG_VENTA /10000 por articulo;
-               q) fecha de baja/cancelacion de la ultima cancelacion CONCLUIDO del articulo;
                f/g) abonos = lo cobrado en Intelisis (ISR_ABONOS_MIG) por fecha del movimiento;
                h) bonificaciones = Notas Credito de Intelisis; i) saldo al corte; k) CFDI del
                modulo VTAS; m) CFDI de la venta del articulo del contrato (ATAU-5000 de JK =
@@ -95,7 +86,7 @@ AS
                propuestas financiadas (129644, 129819, 134083, 137194), con saldo 0. Para todas las ventas: j/l) resta los ajustes de ISR_AJUSTES del
                ejercicio de FECHA_HASTA.
                Pendiente: descontar los ajustes de SALDO_TOTAL de E en los abonos de E+1.
-  Ultima modificacion: 2026-11-27 (apt-tarea-7008-isr-fecha-baja-por-contrato)
+  Ultima modificacion: 2026-11-25 (apt-tarea-6951-isr-sin-contado-2026)
 */
 DECLARE VARIABLE COD_SUCURSAL INTEGER;
   DECLARE VARIABLE FECHA_DESDE_CONT DATE ;
@@ -129,7 +120,6 @@ DECLARE VARIABLE COD_SUCURSAL INTEGER;
   DECLARE VARIABLE AJ_TOTAL DOUBLE PRECISION;
   DECLARE VARIABLE BAJA_CONTRATO DATE; -- cambio o
   DECLARE VARIABLE PRIMER_SERVICIO DATE; -- cambio o
-  DECLARE VARIABLE BAJA_MIG DATE; -- cambio q
 BEGIN
   FECHA_DESDE_ANT ='01/01/1900' ;
   FECHA_HASTA_ANT = :FECHA_CORTE;
@@ -185,50 +175,23 @@ BEGIN
       WHERE MC.COD_PROPUESTA = :COD_PROPUESTA
       INTO :CATEGORIA;
 
-      ARTICULO_CONTRATO = NULL;
-      SELECT FIRST 1 D.COD_ARTICULO
-      FROM DET_COMPROBANTES D
-      WHERE D.COD_TALONARIO = :COD_TALONARIO AND D.NRO_COMPROBANTE = :NRO_COMPROBANTE
-      INTO :ARTICULO_CONTRATO;
-
-      /* cambio q (tarea 7008): fecha de baja/cancelacion por articulo del contrato, misma regla que los
-         importes del cambio e: solo cancelaciones CONCLUIDO, articulo exacto y, si no hay, mismo prefijo
-         de 5 sin otro contrato de la propuesta con ese articulo exacto. Varias: la ultima. Sin ninguna
-         queda CONTRATOS.FECHA_BAJA (valor del cursor). Antes era la primera cancelacion de la propuesta,
-         de cualquier articulo y estatus, y se copiaba a todos sus contratos (ej. propuesta 98128). */
-      BAJA_MIG = NULL;
-      SELECT MAX(CAST(MV.FECHAEMISION AS DATE))
+      SELECT FIRST 1 CAST(MV.FECHAEMISION AS DATE)
       FROM MIG_CONTRATO MC
       INNER JOIN MIG_VENTA MV ON MV.CONTRATOID = MC.ID AND MV.MOV IN ('Cancelacion Contrato', 'Cancela Contrato SS')
       WHERE MC.COD_PROPUESTA = :COD_PROPUESTA
-        AND MV.ESTATUS = 'CONCLUIDO'
-        AND MV.VVICSFCONTRATODARTICULO = :ARTICULO_CONTRATO
-      INTO :BAJA_MIG;
-
-      IF (:BAJA_MIG IS NULL) THEN
-        SELECT MAX(CAST(MV.FECHAEMISION AS DATE))
-        FROM MIG_CONTRATO MC
-        INNER JOIN MIG_VENTA MV ON MV.CONTRATOID = MC.ID AND MV.MOV IN ('Cancelacion Contrato', 'Cancela Contrato SS')
-        WHERE MC.COD_PROPUESTA = :COD_PROPUESTA
-          AND MV.ESTATUS = 'CONCLUIDO'
-          AND LEFT(MV.VVICSFCONTRATODARTICULO, 5) = LEFT(:ARTICULO_CONTRATO, 5)
-          AND NOT EXISTS (SELECT 1 FROM CONTRATOS C2
-                          INNER JOIN DET_COMPROBANTES D2 ON D2.COD_TALONARIO = C2.COD_TALONARIO AND D2.NRO_COMPROBANTE = C2.NRO_COMPROBANTE
-                          WHERE C2.COD_PROPUESTA = :COD_PROPUESTA AND C2.COD_CONTRATO <> :COD_CONTRATO
-                          AND D2.COD_ARTICULO = MV.VVICSFCONTRATODARTICULO)
-        INTO :BAJA_MIG;
-
-      IF (:BAJA_MIG IS NOT NULL) THEN
-      BEGIN
-        FECHA_BAJA = :BAJA_MIG;
-        FECHACANCELACION = :BAJA_MIG;
-      END
+      INTO :FECHA_BAJA;
+      FECHACANCELACION = :FECHA_BAJA;
 
       /* cambio e: importes de cancelacion y devolucion por articulo del contrato.
          ATENCION: los importes de MIG_VENTA (IMPORTE, IMPUESTOS, SALDO, PRECIOTOTAL, etc.) se migraron de
          Intelisis inflados x10.000 (diezmilesimos: 350749000.0000 = $35.074,90). Se dejan asi en la tabla
          (decision 2026-11-20) y se dividen por 10000 al leerlos, como ya hacen MIG_CUOTAS_PERIODICAS,
          MIG_CUOTAS_3, MIG_COMISIONES_TEPIC y JKMT_DAR_DESCU_X_CUOTA_PER. */
+      ARTICULO_CONTRATO = NULL;
+      SELECT FIRST 1 D.COD_ARTICULO
+      FROM DET_COMPROBANTES D
+      WHERE D.COD_TALONARIO = :COD_TALONARIO AND D.NRO_COMPROBANTE = :NRO_COMPROBANTE
+      INTO :ARTICULO_CONTRATO;
 
       SELECT SUM(MV.IMPORTE) / 10000, SUM(MV.IMPUESTOS) / 10000
       FROM MIG_CONTRATO MC

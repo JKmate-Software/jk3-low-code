@@ -158,3 +158,19 @@ y no tiene `FECHACANCELACION`.
 
 Va en el change `apt-tarea-7008-isr-fecha-baja-por-contrato`: el SP con la regla de arriba y la
 corrección de los 457 cancelados.
+
+## Resultado (2026-11-27, tepic-prod)
+
+- **SP (cambio q):** aplicado y válido. El largo de la fuente (28.974) coincide con el script.
+- **`CONTRATOS`:** 457 filas actualizadas.
+  - 205 con la fecha de Intelisis (24/08/2016 a 24/11/2025) y 252 con el 31/07/2016; las 457 con
+    `COD_MOTIVO_BAJA` = 4.
+  - Ninguna queda con la baja antes del alta.
+  - Testigos: 119848 en 11/04/2022, 103699 en 29/03/2022 y 110470 en 10/10/2023.
+  - Siguen con 1900-01-01 solo los 2 vigentes.
+- **ISR `('2025-12-31', '2024-12-31')`**, corrido por el desarrollador:
+  - 21.367 filas;
+  - saldo 147.982.798,96 y cancelación 97.745.860,65 / 6.201.420,02, iguales al control anterior;
+  - por estado: 5.220 cancelados (5.219 con fecha de baja) y 15.956 vigentes, ninguno con fecha de
+    baja. En ACTIVO, CONCLUIDO, OTORGADO y PARCIALMENTE OTORGADO tampoco hay fechas de baja.
+  - Los 3 contratos para IT no aparecen con fecha de baja, así que no entran en el reporte al corte.
