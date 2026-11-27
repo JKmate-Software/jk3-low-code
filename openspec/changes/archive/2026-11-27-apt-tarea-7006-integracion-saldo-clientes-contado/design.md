@@ -54,6 +54,13 @@ Para cada línea con `COD_MOVIMIENTO_FONDO`:
    con su `TOTAL`.
 4. Si no hay ninguna, una sola fila sin cartera.
 
+**Verificado en tepic-prod (2026-11-27), distinto de lo supuesto en el paso 1:** `COD_MOVIMIENTO_REVERTIDO` lo
+lleva el movimiento **original** y apunta a su reversión, no al revés. Además, al revertir, las cuotas quedan
+desvinculadas del cobro. Por eso el paso 1 trata el cobro original como reversión, pero no encuentra cuotas en
+ninguno de los dos movimientos: el cobro revertido y su reversión caen en facturas o sin cartera (paso 3 o 4)
+y salen como dos filas que se compensan (p. ej. R-0002-00004893 / R-0001-00000177, 1.492,25 haber / debe). Los
+totales del período no cambian, por lo que se acepta así y el código no se modifica.
+
 Con varios destinos, el debe y el haber de la línea se reparten en proporción al importe de cada destino,
 redondeado a 2 decimales; el último destino lleva el resto, así la suma es exacta.
 
@@ -67,17 +74,24 @@ redondeado a 2 decimales; el último destino lleva el resto, así la suma es exa
 - Reversión: saldo anterior = `MAX(SALDO_ANTERIOR)` del movimiento original menos lo imputado a ese crédito
   (es decir, el saldo después del cobro revertido), para que `SALDO_FINAL` vuelva al saldo previo al cobro.
 - Línea de módulos que es la factura de origen del crédito: 0.
-- Línea de módulos imputada a un crédito (NC, ND): saldo del crédito a la fecha de la línea =
-  `SUM(CUOTAS.MONTO)` de las cuotas con `CUOTA > 0`, no anuladas, sin pago o con
-  `COALESCE(FECHA_PAGO, FECHA_RENDICION) >= FECHA`. Es una hipótesis: la task 2.4 la valida con
-  N-0001-00002985 (54.421,68).
+- Línea de módulos cuyo crédito sale de las cuotas facturadas con el comprobante (D4 c, p. ej. una NC):
+  `MAX(CUOTAS.SALDO_ANTERIOR)` de esas cuotas, igual que en los cobros (opción A, elegida por el
+  desarrollador el 2026-11-27). Para N-0001-00002985 da 54.422,04 y saldo final 0,36: el Excel modelo
+  muestra 54.421,68 / 0; la diferencia es un resto de redondeo de las cuotas del crédito 137752. La hipótesis
+  original (`SUM(CUOTAS.MONTO)` impagas a la fecha) no sirve: la NC deja esas cuotas con `MONTO` 0.
+- Otra línea de módulos imputada a un crédito (por `COMPROBANTES.COD_CREDITO` o la factura asociada): saldo
+  del crédito a la fecha de la línea = `SUM(CUOTAS.MONTO)` de las cuotas con `CUOTA > 0`, no anuladas, sin
+  pago o con `COALESCE(FECHA_PAGO, FECHA_RENDICION) >= FECHA` (sin caso verificado).
 - Sin crédito: `NULL` (y `SALDO_FINAL` `NULL`).
 
 ### D4. Crédito de una línea de módulos
 
 En orden: (a) crédito cuya factura de origen es el comprobante (`CREDITOS.COD_TALONARIO_FACTURA` /
-`NUMERO_FACTURA`); (b) `COMPROBANTES.COD_CREDITO` del comprobante; (c) crédito cuya factura de origen es la
-factura asociada del comprobante (`COD_TALONARIO_ASOCIADO_1` / `NRO_COMPROBANTE_ASOCIADO_1`). Sin crédito, la
+`NUMERO_FACTURA`); (b) `COMPROBANTES.COD_CREDITO` del comprobante; (c) crédito de las cuotas facturadas con
+el comprobante (`CUOTAS.COD_TALONARIO_FACTURACION` / `NRO_COMPROBANTE_FACTURACION`, no anuladas; si hubiera
+más de un crédito, el de más cuotas): así se vinculan las NC que cancelan cuotas, que no tienen
+`COD_CREDITO` ni comprobante asociado (N-0001-00002985 → crédito 137752); (d) crédito cuya factura de origen
+es la factura asociada del comprobante (`COD_TALONARIO_ASOCIADO_1` / `NRO_COMPROBANTE_ASOCIADO_1`). Sin crédito, la
 cartera sale del comprobante o, si es una NC, de su factura asociada.
 
 ### D5. `COD_ASIENTO` = asiento contable general
@@ -117,14 +131,19 @@ idempotentes.
   si cambian los parámetros o las columnas usadas, se ajusta el script 03 antes del ok.
 - [Rendimiento: el SP base recorre el período y el listado agrega consultas por fila] → task 2.5 mide un mes;
   si tarda mucho más que el informe, materializar en una GTT como en `PROC_LIST_CRUCE_RECUPERO_IVA`.
-- [Hipótesis de saldo para NC (D3)] → task 2.4; si no da 54.421,68, se para y se reevalúa con el desarrollador.
-- [Reversiones cuyas cuotas quedaron desvinculadas del movimiento original] → caen en facturas o sin cartera
-  (D2); la task 2.3 revisa una reversión real.
+- [Saldo de las NC (D3)] → resuelto en la task 2.4 con la opción A (`MAX(SALDO_ANTERIOR)` de las cuotas que
+  la NC factura); la NC muestra el resto de redondeo del crédito en `SALDO_FINAL`.
+- [Reversiones cuyas cuotas quedaron desvinculadas del movimiento original] → confirmado en la task 2.3: el
+  cobro revertido y su reversión salen como dos filas sin cartera que se compensan (D2).
+- [Rendimiento] → resuelto en la task 2.5 sin tabla temporal: con `GROUP BY CU.COD_CREDITO`, Firebird 3
+  recorría el índice de `COD_CREDITO` en cada línea (13 min para junio). Agrupando por `COD_CREDITO + 0`,
+  junio tarda 10 s, frente a 1,8 s del SP base.
 - [`TABLA_TEMPORAL_FILTRO` persistente] → el listado borra sus filas al terminar; si la ejecución se corta,
   quedan filas huérfanas inofensivas (otro `FILTRO`), igual que con el SP base.
 
 ## Migration Plan
 
-Scripts en `db-scripts/exportador_excel/pendientes/` (orden 01 a 05), aplicados en tepic-prod con el ok del
-desarrollador. Todos crean objetos nuevos; el inverso está en el encabezado de cada uno. Al cerrar la
+Scripts en `db-scripts/exportador_excel/` (01 a 05, más 06 y 07: versiones nuevas de
+`PROC_LIST_INTEG_CLI_CONTADO` para la NC y el rendimiento), aplicados en tepic-prod con el ok del
+desarrollador el 2026-11-27 y registrados en `aplicados/`. Todos crean objetos nuevos; el inverso está en el encabezado de cada uno. Al cerrar la
 excepción, el desarrollador los sube al repositorio de migraciones.

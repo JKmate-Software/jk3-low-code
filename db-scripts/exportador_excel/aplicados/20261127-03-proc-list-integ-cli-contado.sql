@@ -1,3 +1,4 @@
+-- Change: apt-tarea-7006-integracion-saldo-clientes-contado | Task: 2.3 | Base: tepic-prod | Modo: firebird-clientes (execute-query) | Aplicado: 2026-11-27, con ok del desarrollador
 -- Change: apt-tarea-7006-integracion-saldo-clientes-contado | Tarea JKmate #7006 | Ticket JKmate #72183
 -- Base destino: tepic-prod (firebird-clientes, base "tepic-prod"), con ok puntual del desarrollador.
 --   Excepcion acordada hasta ~2026-12-01 (ver 01-prv-get-cartera-credito.sql).

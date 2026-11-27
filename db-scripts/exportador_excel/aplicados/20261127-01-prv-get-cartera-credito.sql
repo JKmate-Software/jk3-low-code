@@ -1,3 +1,4 @@
+-- Change: apt-tarea-7006-integracion-saldo-clientes-contado | Task: 2.1 | Base: tepic-prod | Modo: firebird-clientes (execute-query) | Aplicado: 2026-11-27, con ok del desarrollador
 -- Change: apt-tarea-7006-integracion-saldo-clientes-contado | Tarea JKmate #7006 | Ticket JKmate #72183
 -- Base destino: tepic-prod (firebird-clientes, base "tepic-prod"), con ok puntual del desarrollador.
 --   Excepcion acordada hasta ~2026-12-01: se trabaja directo en tepic-prod; el desarrollador lo sube al
@@ -75,9 +76,10 @@ BEGIN
     INTO :MODALIDAD_COBRO;
   END
 
-  SELECT FIRST 1 CAST(SUBSTRING(T.TIPO_CONTRATO FROM 1 FOR 100) AS VARCHAR(100))
-  FROM PROC_TIPO_CONT_POR_CREDITO(:P_COD_CREDITO) T
-  INTO :TIPO_CONTRATO;
+  /* EXECUTE PROCEDURE, como CONSULTA_DEUDA_CREDITOS_HIST4: PROC_TIPO_CONT_POR_CREDITO no hace SUSPEND
+     cuando el credito no tiene plan de venta, y con SELECT no devolveria fila */
+  EXECUTE PROCEDURE PROC_TIPO_CONT_POR_CREDITO(:P_COD_CREDITO)
+    RETURNING_VALUES :TIPO_CONTRATO;
 
   SELECT FIRST 1 K.COD_CONTRATO
   FROM PROC_CONTRATO_DE_CREDITO(:P_COD_CREDITO) K
@@ -97,9 +99,8 @@ BEGIN
 
   IF (V_COD_PROPUESTA IS NULL) THEN
   BEGIN
-    SELECT FIRST 1 PP.COD_PROPUESTA
-    FROM PROC_PROPUESTA_POR_CREDITO(:P_COD_CREDITO) PP
-    INTO :V_COD_PROPUESTA;
+    EXECUTE PROCEDURE PROC_PROPUESTA_POR_CREDITO(:P_COD_CREDITO)
+      RETURNING_VALUES :V_COD_PROPUESTA;
   END
 
   IF (V_COD_PROPUESTA IS NOT NULL) THEN

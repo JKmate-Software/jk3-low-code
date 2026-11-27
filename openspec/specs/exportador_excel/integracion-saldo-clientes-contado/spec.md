@@ -1,4 +1,4 @@
-# Spec Delta
+# exportador_excel/integracion-saldo-clientes-contado Specification
 
 ## Purpose
 
@@ -6,7 +6,7 @@ Permite a contabilidad explicar el saldo de la cuenta 1.1.06.004.001 CLIENTES CO
 desde el exportador Excel se listan las líneas contables de la cuenta con el saldo del crédito y los datos de
 cartera de cada una.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: Líneas contables de CLIENTES CONTADO
 `PROC_LIST_INTEG_CLI_CONTADO(P_FECHA_DESDE, P_FECHA_HASTA)` SHALL devolver las líneas que
@@ -64,7 +64,9 @@ importe original (la diferencia de redondeo va a la última fila).
 
 #### Scenario: Nota de crédito sobre un crédito
 - **WHEN** se lista el 01/06/2026 en tepic-prod
-- **THEN** la fila de N-0001-00002985 tiene `SALDO_ANTERIOR` 54.421,68, `MOVTO_HABER` 54.421,68 y `SALDO_FINAL` 0
+- **THEN** la fila de N-0001-00002985 tiene `COD_CREDITO` 137752 (el crédito de las cuotas que la NC factura),
+  `SALDO_ANTERIOR` 54.422,04 (`MAX(CUOTAS.SALDO_ANTERIOR)` de esas cuotas), `MOVTO_HABER` 54.421,68 y
+  `SALDO_FINAL` 0,36 (resto de redondeo del crédito; el Excel modelo muestra 54.421,68 / 0)
 
 ### Requirement: Datos de cartera desde el crédito
 Las filas con crédito SHALL tomar los datos de cartera del crédito: `PROPUESTA` (`PROPUESTA.LEGAJO`),
