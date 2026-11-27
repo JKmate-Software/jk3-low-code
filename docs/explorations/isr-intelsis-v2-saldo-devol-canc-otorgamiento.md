@@ -19,6 +19,10 @@
   cambio en el SP.
   - **Actualización 2026-11-25:** con el cambio o (`apt-tarea-6937-isr-otorgamiento-al-corte`,
     estatus a la fecha de corte) quedan **44 diferencias**. Ver la sección 4.1.
+  - **Actualización 2026-11-27:** IT respondió que CEN6084, CEN6364 y CEN7134 quedan como Intelisis
+    y que el resto está bien en JakeMate. Esos 3 contratos se corrigieron en JK
+    (`apt-tarea-6982-isr-otorgados-sin-servicio-it`). Quedan **40 diferencias**, todas aceptadas.
+    Ver la sección 4.2.
 
 ## 1. Conciliación de totales (Excel − JK)
 
@@ -172,6 +176,41 @@ servicio. "(nuevo)" marca los 14 que con el estatus de hoy coincidían con el Ex
 | CEN6923 | SERV-0007 (nuevo) | 20/01/2026 | Otorgado |
 | FRE861 | SERV-0018 (nuevo) | 20/01/2026 | Otorgado |
 | FRE861 | ATAU-4400 (nuevo) | 20/01/2026 | Otorgado |
+
+### 4.2 Respuesta de IT y corrección de O4 (2026-11-26 / 2026-11-27)
+
+IT revisó las 44 diferencias y respondió:
+
+- CEN6084, CEN6364 y CEN7134 "deben quedar como Intelisis", es decir "No Otorgado".
+- "El resto está bien en JakeMate".
+
+Change `apt-tarea-6982-isr-otorgados-sin-servicio-it` (tarea #6982):
+
+- `CONTRATOS.COD_ESTADO_OTORGAMIENTO` pasó de 3 (Otorgado) a 2 (No Otorgado) en tepic-prod, en
+  130855 y 130856 (CEN6084), 132905 (CEN6364) y 140713 (CEN7134). Fue una corrección de datos; el SP
+  no cambió.
+- Recarga de `ESTATUS_OTORG_CORTE` (solo el `MERGE` del `10`): 21.367 filas, importes iguales al
+  `09` y ningún valor con CR/LF.
+
+Matriz Excel × JK después de la corrección:
+
+| Excel \ JK | No Otorgado | Otorgado | Parcialmente Otorgado |
+|---|---:|---:|---:|
+| No Otorgado (15.528) | **15.524** | 4 | 0 |
+| Otorgado (5.738) | 26 | **5.702** | 10 |
+| Parcialmente Otorgado (101) | 0 | 0 | **101** |
+
+Quedan **40 diferencias**, todas aceptadas por IT como están en JakeMate:
+
+| Grupo | Renglones | Estado |
+|---|---:|---|
+| O2: cancelados en enero 2026 (situación C) | 9 | JK está bien (opción B, confirmado por IT). |
+| Otorgado en el Excel por un servicio de enero 2026 | 17 | JK está bien (opción B, confirmado por IT). |
+| O5: locales "Parcialmente Otorgado" con servicio hasta 2025 | 10 | JK está bien (IT). |
+| O4: otorgados sin servicio, locales CONCLUIDOS (MA6637, MA6970, MA9796, MA9884) | 4 | JK está bien (IT). |
+
+Detalle por renglón, con la columna `Respuesta_IT`:
+`docs/explorations/isr-intelsis-v2-otorgamiento-44-diferencias.csv` / `.xlsx`.
 
 ## 5. Consultas
 

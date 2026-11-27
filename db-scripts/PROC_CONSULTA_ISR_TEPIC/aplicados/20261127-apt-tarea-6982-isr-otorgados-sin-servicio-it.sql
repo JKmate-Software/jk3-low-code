@@ -1,3 +1,4 @@
+-- Change: apt-tarea-6982-isr-otorgados-sin-servicio-it | Task: 2.1 | Base: tepic-prod | Modo: firebird-clientes | Aplicado: 2026-11-27
 -- Change: apt-tarea-6982-isr-otorgados-sin-servicio-it
 -- Tarea JKmate #6982 | Ticket JKmate #72215
 -- Base destino: tepic-prod (firebird-clientes, base "tepic-prod"). NO es DESARROLLO.

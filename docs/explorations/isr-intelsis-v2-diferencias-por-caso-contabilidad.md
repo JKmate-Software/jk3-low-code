@@ -199,24 +199,28 @@ Otorgado" (como JakeMate y como los otros 101 del Excel) u "Otorgado"?
 
 ---
 
-## Caso 7 — JakeMate informa "Otorgado" sin ningún servicio registrado (8 renglones) — PENDIENTE
+## Caso 7 — JakeMate informa "Otorgado" sin ningún servicio registrado (8 renglones) — CERRADO
 
 **Qué pasa.** El Excel los informa como "No Otorgado". JakeMate los informa como "Otorgado", pero no
 tienen ningún servicio cargado.
 
-**Decisión: pendiente.** Lo revisamos nosotros contrato por contrato, para saber si en JakeMate falta
-cargar el servicio o si está mal el estatus.
+**Decisión (IT, 26/11/2026):**
+- CEN6084, CEN6364 y CEN7134 deben quedar como Intelisis ("No Otorgado").
+- Los 4 locales concluidos (MA6637, MA6970, MA9796 y MA9884) están bien en JakeMate como "Otorgado".
 
-| Contrato | Producto | Estado del contrato |
-|---|---|---|
-| CEN6084 | SERV-0007 | Activo |
-| CEN6084 | ATAU-4400 | Activo |
-| CEN6364 | SERV-0007 | Vigente |
-| CEN7134 | ATAU-4200 | Vigente |
-| MA6637 | LOCAL-0041 | Concluido |
-| MA6970 | LOCAL-0100 | Concluido |
-| MA9796 | LOCAL-0109 | Concluido |
-| MA9884 | LOCAL-0129 | Concluido |
+**Corregido (27/11/2026, tarea 6982).** El estado de otorgamiento de CEN6084, CEN6364 y CEN7134 pasó
+a "No Otorgado" en el sistema. Sus 4 renglones del reporte ya coinciden con el Excel.
+
+| Contrato | Producto | Estado del contrato | Resultado |
+|---|---|---|---|
+| CEN6084 | SERV-0007 | Activo | Corregido: No Otorgado |
+| CEN6084 | ATAU-4400 | Activo | Corregido: No Otorgado |
+| CEN6364 | SERV-0007 | Vigente | Corregido: No Otorgado |
+| CEN7134 | ATAU-4200 | Vigente | Corregido: No Otorgado |
+| MA6637 | LOCAL-0041 | Concluido | Queda Otorgado |
+| MA6970 | LOCAL-0100 | Concluido | Queda Otorgado |
+| MA9796 | LOCAL-0109 | Concluido | Queda Otorgado |
+| MA9884 | LOCAL-0129 | Concluido | Queda Otorgado |
 
 ---
 
@@ -290,8 +294,16 @@ informe lo mismo que el Excel**.
    pero las cancelaciones de enero de 2026 vayan al reporte de 2026?
 2. **Caso 2:** ¿se aceptan PVA2486, PVA2511 y PVA2560 igual que los otros 11?
 3. **Caso 6:** un local con algunos espacios usados, ¿"Parcialmente Otorgado" u "Otorgado"?
-4. **Caso 7:** lo revisa desarrollo.
+4. **Caso 7:** cerrado. IT respondió el 26/11/2026 y la corrección se aplicó el 27/11/2026.
 
 Los casos 3 y 5 quedaron corregidos en el reporte de JakeMate el 25/11/2026 (estatus al 31/12/2025 y
-cancelado = "Otorgado"). En estatus de otorgamiento quedan **44 diferencias** (antes 291): caso 1 (9),
-caso 4 (17, JakeMate está bien), caso 6 (10, pendiente) y caso 7 (8, pendiente).
+cancelado = "Otorgado"). En estatus de otorgamiento quedaban **44 diferencias** (antes 291).
+
+**Respuesta de IT (26/11/2026):** CEN6084, CEN6364 y CEN7134 quedan como Intelisis, y "el resto está
+bien en JakeMate". Con la corrección de esos 3 contratos quedan **40 diferencias**, todas aceptadas
+como están en JakeMate:
+- caso 1: 9;
+- caso 4: 17;
+- caso 6: 10. IT da por buena la versión de JakeMate ("Parcialmente Otorgado"), aunque la pregunta 3
+  estaba planteada a Contabilidad;
+- caso 7: 4 locales concluidos.
