@@ -1,3 +1,4 @@
+-- Change: apt-tarea-6953-form-correccion-iva-comprobantes | Task: 4.2 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-25
 -- Change: apt-tarea-6953-form-correccion-iva-comprobantes | Tarea 6953 | Ticket 73822 | Task: 4.2
 -- Crea PROC_GET_SEMI_CORR_IVA_PROV (público, webservice del mismo nombre): renglones de un lote de
 -- previsualización para la grilla del formulario. Ver design.md D1. Requiere 01.

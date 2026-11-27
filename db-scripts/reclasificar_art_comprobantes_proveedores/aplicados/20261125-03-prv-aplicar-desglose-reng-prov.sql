@@ -1,3 +1,4 @@
+-- Change: apt-tarea-6953-form-correccion-iva-comprobantes | Task: 2.3 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-25
 -- Change: apt-tarea-6953-form-correccion-iva-comprobantes | Tarea 6953 | Ticket 73822 | Task: 2.3
 -- Crea PRV_APLICAR_DESGLOSE_RENG_PROV (nuevo, privado): escribe en un renglón el desglose de
 -- PRV_DESGLOSE_RENG_PROV (importes, filas ES_IVA = 1) y ajusta la cabecera por diferencia. Lo usan

@@ -1,3 +1,4 @@
+-- Change: apt-tarea-6953-form-correccion-iva-comprobantes | Task: 2.1 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-25
 -- Change: apt-tarea-6953-form-correccion-iva-comprobantes | Tarea 6953 | Ticket 73822 | Task: 2.1
 -- Crea las tablas de la corrección de IVA de renglones de comprobantes de proveedor (design D1 y D7):
 --   SEMI_CORR_IVA_PROV        cabecera del lote de previsualización: filtros usados (patrón SEMI)

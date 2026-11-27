@@ -1,3 +1,4 @@
+-- Change: apt-tarea-6953-form-correccion-iva-comprobantes | Task: 4.4 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-25
 -- Change: apt-tarea-6953-form-correccion-iva-comprobantes | Tarea 6953 | Ticket 73822 | Task: 4.4
 -- Crea PROC_DEL_SEMI_CORR_IVA_PROV (público, webservice del mismo nombre): descarta un lote de
 -- previsualización (cabecera y renglones) o un renglón puntual. Ver design.md D1. Requiere 01.

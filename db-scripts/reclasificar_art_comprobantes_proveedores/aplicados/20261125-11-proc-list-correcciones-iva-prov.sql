@@ -1,3 +1,4 @@
+-- Change: apt-tarea-6953-form-correccion-iva-comprobantes | Task: 5.2 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-25
 -- Change: apt-tarea-6953-form-correccion-iva-comprobantes | Tarea 6953 | Ticket 73822 | Task: 5.2
 -- Crea PROC_LIST_CORRECCIONES_IVA_PROV (público, webservice del mismo nombre): historial de corridas de la
 -- corrección de IVA, de la más reciente a la más antigua. Ver design.md D7. Requiere 01.

@@ -1,3 +1,4 @@
+-- Change: apt-tarea-6953-form-correccion-iva-comprobantes | Task: 3.2 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-25
 -- Change: apt-tarea-6953-form-correccion-iva-comprobantes | Tarea 6953 | Ticket 73822 | Task: 3.2
 -- Modifica PRV_ALI_CAMBIO_ART_PROV (misma firma y misma salida): pasa a ser un wrapper de
 -- PRV_DESGLOSE_RENG_PROV con el artículo destino del staging SEMI_DET_DIV_RENGLONES_PROV, para que el cambio

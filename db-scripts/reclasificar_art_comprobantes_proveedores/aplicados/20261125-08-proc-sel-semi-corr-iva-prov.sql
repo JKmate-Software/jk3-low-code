@@ -1,3 +1,4 @@
+-- Change: apt-tarea-6953-form-correccion-iva-comprobantes | Task: 4.3 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-25
 -- Change: apt-tarea-6953-form-correccion-iva-comprobantes | Tarea 6953 | Ticket 73822 | Task: 4.3
 -- Crea PROC_SEL_SEMI_CORR_IVA_PROV (público, webservice del mismo nombre): fija SELECCION de un renglón del
 -- lote o de todo el lote. Los excluidos no se seleccionan. Ver design.md D1. Requiere 01.

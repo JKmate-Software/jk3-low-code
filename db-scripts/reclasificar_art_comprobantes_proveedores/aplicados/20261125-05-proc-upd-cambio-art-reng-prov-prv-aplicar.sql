@@ -1,3 +1,4 @@
+-- Change: apt-tarea-6953-form-correccion-iva-comprobantes | Task: 3.3 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-25
 -- Change: apt-tarea-6953-form-correccion-iva-comprobantes | Tarea 6953 | Ticket 73822 | Task: 3.3
 -- Modifica PROC_UPD_CAMBIO_ART_RENG_PROV (misma firma y salidas; formulario modificarComprobantesProveedores):
 -- en un contabilizado de tipo IVA no computable (TIPO_RECLASIF 3) la escritura de las filas de IVA del

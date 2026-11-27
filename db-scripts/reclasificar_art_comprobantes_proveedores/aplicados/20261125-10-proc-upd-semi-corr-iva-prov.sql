@@ -1,3 +1,4 @@
+-- Change: apt-tarea-6953-form-correccion-iva-comprobantes | Task: 5.1 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-25
 -- Change: apt-tarea-6953-form-correccion-iva-comprobantes | Tarea 6953 | Ticket 73822 | Task: 5.1
 -- Crea PROC_UPD_SEMI_CORR_IVA_PROV (público, webservice del mismo nombre): aplica los renglones seleccionados
 -- de un lote de previsualización en una corrida nueva de CORRECCIONES_IVA_PROV, con los valores previos para

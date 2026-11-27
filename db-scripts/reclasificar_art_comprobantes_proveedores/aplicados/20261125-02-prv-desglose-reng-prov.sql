@@ -1,3 +1,4 @@
+-- Change: apt-tarea-6953-form-correccion-iva-comprobantes | Task: 2.2 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-25
 -- Change: apt-tarea-6953-form-correccion-iva-comprobantes | Tarea 6953 | Ticket 73822 | Task: 2.2
 -- Crea PRV_DESGLOSE_RENG_PROV (nuevo, privado): desglose esperado de un renglón de comprobante de proveedor
 -- según un artículo, con el motor JKMT_TOTAL_IMP_ART_PROV_INV. Única definición del cálculo para la corrección
