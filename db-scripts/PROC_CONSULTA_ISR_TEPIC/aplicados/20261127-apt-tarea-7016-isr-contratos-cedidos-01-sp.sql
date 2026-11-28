@@ -1,3 +1,4 @@
+-- Change: apt-tarea-7016-isr-contratos-cedidos | Task: 2.1 | Base: tepic-prod | Modo: firebird-clientes | Aplicado: 2026-11-27
 /*
   Change: apt-tarea-7016-isr-contratos-cedidos | Tarea JKmate #7016 | Ticket JKmate #72215
   Base destino: tepic-prod (excepcion trabajo-en-tepic-prod). 1 sentencia: CREATE OR ALTER PROCEDURE

@@ -313,6 +313,28 @@ el tipo de cliente de Intelisis. Así no se podían comparar esas dos columnas.
 - El tipo de cliente sigue en su columna (**Tipo de cliente**). No cambian importes ni cantidad de
   renglones.
 
+---
+
+## Caso 11 — Contratos cedidos en JakeMate sin datos de cesión — CORREGIDO
+
+Tarea #7016. Las columnas **Cesión** y **Estatus productos cesión** solo se completaban con las
+cesiones migradas de Intelisis. Las cesiones de derechos registradas en JakeMate (cambios de titular
+por cesión voluntaria o juicio intestamentario, todas de 2026) no aparecían en el reporte.
+
+- **Corrección (27/11/2026):** para un contrato con una cesión registrada en JakeMate hasta la fecha
+  hasta del reporte (si tiene varias, la última):
+  - **Cesión:** nombre del nuevo titular;
+  - **Estatus productos cesión:** estatus de otorgamiento actual del contrato y su fecha de
+    otorgamiento (por ejemplo "Parcialmente Otorgado 24/07/2022"; sin fecha, solo el estatus);
+  - **Estatus de otorgamiento:** "Otorgado".
+- Las cesiones de Intelisis (hasta el 31/12/2025) no cambian. Una cesión posterior a la fecha hasta no
+  se tiene en cuenta: el reporte al 31/12/2025 no cambia.
+- **Resultado:** con fecha hasta 30/11/2026, 20 contratos del reporte muestran la cesión y pasan a
+  "Otorgado". No cambian importes ni cantidad de renglones.
+- **Para revisar aparte:** en el reporte al 31/12/2025 la columna **Cesión** sale vacía en todos los
+  renglones, aunque el Excel de Intelisis tiene 86 renglones con cesión: la lectura de las cesiones
+  migradas no completa ningún contrato.
+
 ## Decisiones ya aplicadas que hoy no aparecen como diferencia
 
 Para tenerlas presentes: estas diferencias se resolvieron **ajustando el reporte de JakeMate para que
