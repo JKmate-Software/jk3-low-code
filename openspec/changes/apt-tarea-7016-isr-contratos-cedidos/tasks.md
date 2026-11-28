@@ -11,11 +11,11 @@ Todo se aplica en **tepic-prod** con `firebird-clientes` (`base: "tepic-prod"`).
 ## 1. Respaldo y línea base
 
 - [ ] 1.1 Generar `db-scripts/PROC_CONSULTA_ISR_TEPIC/rollback/apt-tarea-7016-isr-contratos-cedidos-01-sp-rollback.sql`
-  a partir de `aplicados/20261127-apt-tarea-7008-isr-fecha-baja-por-contrato-01-sp.sql`: el `CREATE
+  a partir de `aplicados/20261127-apt-tarea-7014-isr-articulo-y-agrupacion-01-sp.sql`: el `CREATE
   OR ALTER` completo, con `SET TERM` y un encabezado de respaldo. Verificación:
-  - el largo del cuerpo es igual a `CHAR_LENGTH(RDB$PROCEDURE_SOURCE)` en tepic-prod (28.974 el
+  - el largo del cuerpo es igual a `CHAR_LENGTH(RDB$PROCEDURE_SOURCE)` en tepic-prod (30.454 el
     2026-11-27);
-  - la fuente contiene `cambio q` y no contiene `cambio r`.
+  - la fuente contiene `cambio r` (tarea 7014) y no contiene `cambio s`.
 - [ ] 1.2 El desarrollador corre la línea base antes de aplicar, con las dos fechas y anotando el
   tiempo de cada corrida:
   ```sql
@@ -30,8 +30,8 @@ Todo se aplica en **tepic-prod** con `firebird-clientes` (`base: "tepic-prod"`).
 ## 2. SP
 
 - [ ] 2.1 Aplicar `db-scripts/PROC_CONSULTA_ISR_TEPIC/pendientes/apt-tarea-7016-isr-contratos-cedidos-01-sp.sql`
-  (1 sentencia, cambio r). Verificación en `RDB$PROCEDURES`: `RDB$VALID_BLR` = 1, la fuente contiene
-  `cambio r` y su largo es igual al cuerpo del archivo.
+  (1 sentencia, cambio s). Verificación en `RDB$PROCEDURES`: `RDB$VALID_BLR` = 1, la fuente contiene
+  `cambio s` y su largo es igual al cuerpo del archivo.
 
 ## 3. Validación
 

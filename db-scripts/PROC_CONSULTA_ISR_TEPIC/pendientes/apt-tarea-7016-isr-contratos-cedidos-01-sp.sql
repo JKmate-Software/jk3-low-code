@@ -2,9 +2,9 @@
   Change: apt-tarea-7016-isr-contratos-cedidos | Tarea JKmate #7016 | Ticket JKmate #72215
   Base destino: tepic-prod (excepcion trabajo-en-tepic-prod). 1 sentencia: CREATE OR ALTER PROCEDURE
   PROC_CONSULTA_ISR_TEPIC. Requiere ok del desarrollador.
-  Parte de aplicados/20261127-apt-tarea-7008-isr-fecha-baja-por-contrato-01-sp.sql (version vigente,
-  cambio q; largo del cuerpo 28.974 = RDB$PROCEDURE_SOURCE en tepic-prod el 2026-11-27).
-  Cambio r (tarea 7016): contratos cedidos en JakeMate (ultimo tramite de HIST_CONTRATOS_CLIENTES con
+  Parte de aplicados/20261127-apt-tarea-7014-isr-articulo-y-agrupacion-01-sp.sql (version vigente,
+  cambio r; largo del cuerpo 30.454 = RDB$PROCEDURE_SOURCE en tepic-prod el 2026-11-27).
+  Cambio s (tarea 7016): contratos cedidos en JakeMate (ultimo tramite de HIST_CONTRATOS_CLIENTES con
   motivo ES_TRANFERENCIA_CONTRATO = 1 y fecha <= FECHA_HASTA): CESION = nombre del nuevo titular
   (ORDEN 1), ESTATUS_PRODUCTOS_CESION = estatus de otorgamiento actual + fecha de otorgamiento,
   ESTATUS_OTORGAMIENTO = 'Otorgado'. Las cesiones de Intelisis no cambian.
@@ -25,8 +25,8 @@ RETURNS (
   CESION                     VARCHAR(50),
   ESTATUS_PRODUCTOS_CESION   VARCHAR(50),
   FACTURA_CFDI               VARCHAR(100),
-  TIPO_CONTRATO              VARCHAR(50),
-  CATEGORIA                  VARCHAR(50),
+  TIPO_CONTRATO              VARCHAR(1000),
+  CATEGORIA                  VARCHAR(1000),
   FECHA_DE_VENTA             DATE,
   CLIENTE                    VARCHAR(100),
   NOMBRE_DEL_CLIENTE         VARCHAR(100),
@@ -88,13 +88,15 @@ AS
                (PLAZO 0 y <= 3 cuotas; desde el cambio p, para todas las ventas); c) 1013 excluida salvo 5 propuestas; d) 8 propuestas
                omitidas por Intelisis; e) cancelacion/devolucion de MIG_VENTA /10000 por articulo;
                q) fecha de baja/cancelacion de la ultima cancelacion CONCLUIDO del articulo;
+               r) para todas las ventas: TIPO_CONTRATO = articulos del comprobante del contrato y
+               CATEGORIA = sus agrupaciones (ARTICULOS -> SUBGRUPOS -> AGRUPACIONES), como Intelisis;
                f/g) abonos = lo cobrado en Intelisis (ISR_ABONOS_MIG) por fecha del movimiento;
                h) bonificaciones = Notas Credito de Intelisis; i) saldo al corte; k) CFDI del
                modulo VTAS; m) CFDI de la venta del articulo del contrato (ATAU-5000 de JK =
                ATAU-4820 de Intelisis); n) 4 contratos de contado de $1 sin credito, productos de
                propuestas financiadas (129644, 129819, 134083, 137194), con saldo 0. Para todas las ventas: j/l) resta los ajustes de ISR_AJUSTES del
                ejercicio de FECHA_HASTA.
-               r) cesiones de JakeMate (ultimo tramite con motivo de transferencia hasta FECHA_HASTA):
+               s) cesiones de JakeMate (ultimo tramite con motivo de transferencia hasta FECHA_HASTA):
                CESION = nuevo titular, ESTATUS_PRODUCTOS_CESION = estatus de otorgamiento actual +
                fecha de otorgamiento, ESTATUS_OTORGAMIENTO = 'Otorgado'.
                Pendiente: descontar los ajustes de SALDO_TOTAL de E en los abonos de E+1.
@@ -133,7 +135,7 @@ DECLARE VARIABLE COD_SUCURSAL INTEGER;
   DECLARE VARIABLE BAJA_CONTRATO DATE; -- cambio o
   DECLARE VARIABLE PRIMER_SERVICIO DATE; -- cambio o
   DECLARE VARIABLE BAJA_MIG DATE; -- cambio q
-  DECLARE VARIABLE COD_CAMBIO_CESION INTEGER; -- cambio r
+  DECLARE VARIABLE COD_CAMBIO_CESION INTEGER; -- cambio s
 BEGIN
   FECHA_DESDE_ANT ='01/01/1900' ;
   FECHA_HASTA_ANT = :FECHA_CORTE;
@@ -144,7 +146,7 @@ BEGIN
 
   FOR
     SELECT P.COD_PROPUESTA, P.LEGAJO, C.COD_CONTRATO, C.FECHA_BAJA, E.ESTADO ,
-    C.FECHA, tT.NOMBRE, t.NOMBRE, c.COD_CONDICION_VENTA    , c.FECHA_BAJA  ,
+    C.FECHA, c.COD_CONDICION_VENTA    , c.FECHA_BAJA  , -- cambio r: sin tT.NOMBRE / t.NOMBRE
     C.COD_SUCURSAL      , c.COD_TALONARIO, c.NRO_COMPROBANTE ,
     (SELECT E.DESCRIPCION FROM ESTADOS_OTORGAMIENTOS E WHERE  E.COD_ESTADO_OTORGAMIENTO = C.COD_ESTADO_OTORGAMIENTO)
     FROM CONTRATOS C
@@ -159,7 +161,7 @@ BEGIN
     AND TT.COD_TIPO_PROPUESTA <> 1016 -- PREGUNTAR SI LAS DE CESION DE DERECHO ENTRAN
     AND NOT (TT.COD_TIPO_PROPUESTA = 1022 AND C.FECHA < '01/01/2026') -- Factura JDSJ migrada no viene de Intelisis (grupo A)
     INTO :COD_PROPUESTA, :PROPUESTA, :COD_CONTRATO, :FECHA_BAJA, :ESTADO ,
-    :FECHA,:TIPO_CONTRATO,:CATEGORIA, :COD_CONDICION_VENTA,:FECHACANCELACION ,
+    :FECHA, :COD_CONDICION_VENTA,:FECHACANCELACION ,
      :COD_SUCURSAL, :COD_TALONARIO, :NRO_COMPROBANTE, :ESTATUS_OTORGAMIENTO
   DO
   BEGIN
@@ -175,6 +177,33 @@ BEGIN
     ESTATUS_PRODUCTOS_CESION = NULL;
     FACTURA_CFDI = NULL;
 
+    /* cambio r (tarea 7014): como el Excel de Intelisis, TIPO_CONTRATO = articulos del comprobante
+       del contrato (DET_COMPROBANTES, distintos, ordenados por codigo, separados por ', ') y
+       CATEGORIA = agrupaciones de esos articulos (ARTICULOS -> SUBGRUPOS -> AGRUPACIONES), sin
+       repetir, en el orden del primer articulo de cada una. Antes: nombre del tipo de propuesta y
+       del tipo de contrato (en migradas, CATEGORIA = MIG_CONTRATO.VICSFTIPOCLIENTE). */
+    TIPO_CONTRATO = NULL;
+    CATEGORIA = NULL;
+
+    SELECT CAST(LEFT(LIST(X.COD_ARTICULO, ', '), 1000) AS VARCHAR(1000))
+    FROM (SELECT DISTINCT D.COD_ARTICULO
+          FROM DET_COMPROBANTES D
+          WHERE D.COD_TALONARIO = :COD_TALONARIO AND D.NRO_COMPROBANTE = :NRO_COMPROBANTE
+            AND D.COD_ARTICULO IS NOT NULL
+          ORDER BY D.COD_ARTICULO) X
+    INTO :TIPO_CONTRATO;
+
+    SELECT CAST(LEFT(LIST(X.DESCRIPCION, ', '), 1000) AS VARCHAR(1000))
+    FROM (SELECT AG.DESCRIPCION, MIN(D.COD_ARTICULO) PRIMER_ARTICULO
+          FROM DET_COMPROBANTES D
+          INNER JOIN ARTICULOS A ON A.COD_ARTICULO = D.COD_ARTICULO
+          INNER JOIN SUBGRUPOS S ON S.COD_SUBGRUPO = A.COD_SUBGRUPO
+          INNER JOIN AGRUPACIONES AG ON AG.COD_AGRUPACION = S.COD_AGRUPACION
+          WHERE D.COD_TALONARIO = :COD_TALONARIO AND D.NRO_COMPROBANTE = :NRO_COMPROBANTE
+          GROUP BY AG.DESCRIPCION
+          ORDER BY 2) X
+    INTO :CATEGORIA;
+
     SELECT FIRST 1 MC.MOV, MC.MOVID
     FROM MIG_CONTRATO MC
     WHERE MC.COD_PROPUESTA = :COD_PROPUESTA
@@ -183,11 +212,6 @@ BEGIN
     IF (:FECHA < '01/01/2026') THEN
     BEGIN
       -- Estos datos los busco directamente en las tablas originales del sistema anterior
-
-      SELECT FIRST 1 MC.VICSFTIPOCLIENTE
-      FROM MIG_CONTRATO MC
-      WHERE MC.COD_PROPUESTA = :COD_PROPUESTA
-      INTO :CATEGORIA;
 
       ARTICULO_CONTRATO = NULL;
       SELECT FIRST 1 D.COD_ARTICULO
@@ -675,7 +699,7 @@ BEGIN
       ELSE IF (:PRIMER_SERVICIO > :FECHA_HASTA) THEN
         ESTATUS_OTORGAMIENTO = 'No Otorgado';
 
-      /* cambio r (tarea 7016): contratos cedidos en JakeMate. Se toma el ultimo tramite de cambio de
+      /* cambio s (tarea 7016): contratos cedidos en JakeMate. Se toma el ultimo tramite de cambio de
          titular con motivo de transferencia (MOTIVOS_CAMBIOS_TITULARES.ES_TRANFERENCIA_CONTRATO = 1:
          cesion voluntaria o juicio intestamentario) con fecha <= FECHA_HASTA; los posteriores se ignoran.
          - CESION: nombre del titular insertado en ORDEN 1 en ese tramite; si el tramite no inserto

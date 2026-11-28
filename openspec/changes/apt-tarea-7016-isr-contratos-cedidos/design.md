@@ -2,8 +2,8 @@
 
 ## Context
 
-Ver proposal.md - Why. En la versión vigente de `PROC_CONSULTA_ISR_TEPIC` (cambio q, 28.974
-caracteres en tepic-prod el 2026-11-27):
+Ver proposal.md - Why. En la versión vigente de `PROC_CONSULTA_ISR_TEPIC` (cambio r de
+`apt-tarea-7014-isr-articulo-y-agrupacion`, 30.454 caracteres en tepic-prod el 2026-11-27):
 
 - `CESION` / `ESTATUS_PRODUCTOS_CESION` se leen dentro del bloque `IF (:FECHA < '01/01/2026')`, con
   `MIG_CONTRATO.IDCONTRATOCD` (contrato destino de Intelisis y su estatus), `FIRST 1` por propuesta.
@@ -31,7 +31,7 @@ Cesiones en JakeMate (verificado en tepic-prod, 2026-11-27):
 ## Goals / Non-Goals
 
 **Goals:**
-- Un bloque nuevo (cambio r) al final del cálculo de cada fila, después del cambio o, para que pise
+- Un bloque nuevo (cambio s) al final del cálculo de cada fila, después del cambio o, para que pise
   los valores ya calculados solo en los contratos cedidos en JakeMate.
 
 **Non-Goals:**
@@ -68,7 +68,7 @@ solo el estatus. `LEFT(..., 50)` como resguardo del tamaño de la columna.
 posterior por construcción.
 
 Convenciones Firebird (`convenciones-jkmate:firebird-conventions`): `UPPER_SNAKE_CASE`, sin
-`WHEN ... DO`, encabezado actualizado (`Descripcion` con el cambio r y `Ultima modificacion`). El SP
+`WHEN ... DO`, encabezado actualizado (`Descripcion` con el cambio s y `Ultima modificacion`). El SP
 mantiene su nombre y su firma, que no siguen el prefijo `PROC_LIST_`: renombrarlo rompería el panel
 913.
 
@@ -88,5 +88,5 @@ mantiene su nombre y su firma, que no siguen el prefijo `PROC_LIST_`: renombrarl
 1. Respaldo de la versión vigente en `rollback/` (task 1.1).
 2. Aplicar `pendientes/apt-tarea-7016-isr-contratos-cedidos-01-sp.sql` en tepic-prod con el ok del
    desarrollador.
-3. Rollback: aplicar el respaldo, que restaura el cambio q.
+3. Rollback: aplicar el respaldo, que restaura el cambio r (tarea 7014).
 4. Subir el SP al repositorio de migraciones cuando termine la excepción de tepic-prod (≈ 2026-12-01).

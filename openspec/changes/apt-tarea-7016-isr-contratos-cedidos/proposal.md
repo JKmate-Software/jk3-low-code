@@ -14,7 +14,7 @@ juicio intestamentario). Como el reporte se arma por contrato original, una vent
 
 ## What Changes
 
-- **`PROC_CONSULTA_ISR_TEPIC` (cambio r):** para los contratos con una cesión cargada en JakeMate,
+- **`PROC_CONSULTA_ISR_TEPIC` (cambio s, sobre la versión de la tarea 7014):** para los contratos con una cesión cargada en JakeMate,
   es decir el último trámite de `HIST_CONTRATOS_CLIENTES` con motivo de transferencia
   (`ES_TRANFERENCIA_CONTRATO = 1`) y fecha anterior o igual a `FECHA_HASTA`:
   - `CESION` = nombre del nuevo titular (`ORDEN` 1 del trámite);
