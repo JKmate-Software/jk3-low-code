@@ -19,6 +19,10 @@ lo anota acá, sin borrarlo.
 | `TMP_NCP_RELEVAR` | Procedure | `apt-tarea-6979-refacturar-nc-desc-sin-prorrateo`, task 1.1 (relevamiento de NC por descuento) | Que el change 6979 esté archivado (refacturación terminada, task 5.4). Va antes que sus tablas. | `DROP PROCEDURE TMP_NCP_RELEVAR;` (paso 99 de `db-scripts/TEPIC_NCDESC_REHACER/otras-bases/tepic-prod-01-relevamiento-nc-desc.sql`) |
 | `TMP_NCP_ESPERADO` | Tabla | Ídem | Ídem | `DROP TABLE TMP_NCP_ESPERADO;` (ídem) |
 | `TMP_NCP_ORIGEN` | Tabla | Ídem. La usa también `TMP_NCP_REFACTURAR` (task 5.1): borrarla después de ese SP | Ídem | `DROP TABLE TMP_NCP_ORIGEN;` (ídem) |
+| `TMP_T7013_CARGAR_AJUSTE` | Procedure | `apt-tarea-7013-asientos-ajuste-nc`, task 2.2 (carga de los asientos de ajuste) | Que el change 7013 esté archivado y la contadora ya no pida revertir ni recargar un asiento. Va antes que la excepción y las tablas. | `DROP PROCEDURE TMP_T7013_CARGAR_AJUSTE;` (paso 99 de `db-scripts/TEPIC_AJUSTES_NC_T7013/otras-bases/tepic-prod-02-estructura.sql`) |
+| `TMP_EX_T7013_CONTROL` | Excepción | Ídem | Ídem, después de `TMP_T7013_CARGAR_AJUSTE` | `DROP EXCEPTION TMP_EX_T7013_CONTROL;` (ídem) |
+| `TMP_T7013_AJ_CC` | Tabla | Ídem (staging) | Ídem | `DROP TABLE TMP_T7013_AJ_CC;` (ídem) |
+| `TMP_T7013_AJ_CUENTA` | Tabla | Ídem (staging) | Ídem | `DROP TABLE TMP_T7013_AJ_CUENTA;` (ídem) |
 | `TMP_NCP_UNIVERSO` | Tabla | Ídem | Ídem | `DROP TABLE TMP_NCP_UNIVERSO;` (ídem) |
 
 ### Script `99-tmp-drop.sql` (ex task 6.1 de `apt-proc-consulta-isr-tepic`)

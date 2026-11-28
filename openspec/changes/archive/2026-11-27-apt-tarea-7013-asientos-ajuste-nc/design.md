@@ -80,21 +80,28 @@
 
 En Firebird no hay consultas entre bases sin `EXECUTE STATEMENT ... ON EXTERNAL`, y no se usa.
 
-1. **Se consulta la copia** (`tepic-test-01`, solo lectura). Los importes salen redondeados a 2
-   decimales y se descartan los ceros.
-   - **A. Cuenta:** `DIF = Σ(debió neto) − Σ(vigente neto)` por (origen, período, cuenta), desde las
-     tablas `TMP_*_ASI_ACTUAL`/`TMP_*_ASI_NUEVO`, las mismas de los Excel.
-   - **B. Centro de costo:** `DIF` por (origen, período, cuenta, centro de costo, sucursal):
+**Sin `UNION`** (decidido el 2026-11-27, al aplicar): el filtro `validateSql` de `firebird-clientes`
+rechaza cualquier `UNION` con `SECURITY_ERROR`. No se esquiva el filtro: cada consulta lee una sola fuente y
+el agente combina los resultados.
+
+1. **Se consulta la copia** (`tepic-test-01`, solo lectura). El agente resta, redondea a 2 decimales y
+   descarta los ceros.
+   - **A. Cuenta:** neto (Σdebe − Σhaber) por (período, cuenta), en cuatro consultas: A1 vigente y A2
+     debió de `NCD`, A3 vigente y A4 debió de `NCP`. Salen de las tablas
+     `TMP_*_ASI_ACTUAL`/`TMP_*_ASI_NUEVO`, las mismas de los Excel. `DIF = debió − vigente`.
+   - **B. Centro de costo:** neto por (período, cuenta, centro de costo, sucursal), en B1 a B4 con el mismo
+     reparto:
      - **vigente:** `IMPUTACIONES_DET_ASIENTOS` del `COD_ASIENTO_CONTABLE`, con signo
        `IIF(DEBE = 1, MONTO, -MONTO)`;
      - **debió:** `IMPUTACIONES_DET_MOD` unida a `DET_ASIENTOS_MODULOS` del `COD_ASIENTO_MOD_NUEVO`, con
        signo `IIF(D.DEBE > 0, I.MONTO, -I.MONTO)`, la regla del importador.
-2. **El agente genera `tepic-prod-03-datos-ajuste.sql`** con el resultado de A y B:
-   - empieza con `DELETE` de las dos tablas de staging;
-   - después, `INSERT INTO ... SELECT ... FROM RDB$DATABASE UNION ALL ...` en bloques de hasta 200 filas;
+2. **El agente genera `tepic-prod-03-datos-ajuste.sql`** con el resultado:
+   - un `INSERT ... VALUES` por fila, sin `DELETE`, porque las tablas se crean vacías;
    - el encabezado dice la fecha, la base de origen, la cantidad de filas y los totales por origen.
 
-   El desarrollador lo revisa antes de aplicarlo.
+   El desarrollador lo revisa antes de aplicarlo. Se ejecuta con `execute-batch-queries` en tandas de
+   hasta 20 `INSERT`: son datos de staging, no DDL. La PK impide duplicados y después se cuentan las
+   filas.
 3. **Staging en prod:**
    - `TMP_T7013_AJ_CUENTA` (`ORIGEN`, `PERIODO`, `COD_CUENTA`, `DIF`);
    - `TMP_T7013_AJ_CC` (`ORIGEN`, `PERIODO`, `COD_CUENTA`, `COD_CENTRO_COSTO`, `COD_SUCURSAL`, `DIF`).
@@ -155,9 +162,9 @@ imputación. El control D3 de `tepic-test-01` las cuenta.
 
 ### D6. Controles contra prod
 
-- **Antes de cargar (`tepic-prod-04`, sección PRE):** la misma consulta de agregados corre en la copia,
-  sobre los universos `TMP_*`, y en prod, sobre `TEPIC_NCDOBLES_REHACER` y `TEPIC_NCDESC_REHACER`, y el
-  agente compara los dos resultados. La consulta trae, por origen, período y cuenta:
+- **Antes de cargar (`tepic-prod-04`, sección PRE):** la misma consulta de agregados corre en la copia
+  (C1 y C2, sobre los universos `TMP_*`) y en prod (PRE-1a y PRE-1b, sobre `TEPIC_NCDOBLES_REHACER` y
+  `TEPIC_NCDESC_REHACER`), y el agente compara los dos resultados. La consulta trae, por origen, período y cuenta:
   - cantidad de asientos vigentes;
   - Σ(`DEBE` − `HABER`) de `DET_ASIENTOS`;
   - Σ con signo de `IMPUTACIONES_DET_ASIENTOS`.
@@ -168,16 +175,16 @@ imputación. El control D3 de `tepic-test-01` las cuenta.
   - la traza tiene 19 filas;
   - cada asiento cierra;
   - el detalle y las imputaciones son iguales al staging;
-  - Σ ajuste al debe por origen y período es igual al Excel: #6957 suma 732.500,08 y #6979 suma 237.134,36;
-  - el neto vigente en prod más el ajuste es igual al debió ser de la copia (consulta E de
-    `tepic-test-01`), por cuenta y período.
+  - Σ ajuste al debe por origen y período es igual al Excel: #6957 suma 737.041,26 (la 4104, 732.500,08) y #6979 suma 237.134,36;
+  - el neto vigente en prod más el ajuste es igual al debió ser de la copia (A2 y A4 de `tepic-test-01`),
+    por cuenta y período.
 
 ### D7. Ejecución
 
 - **DDL del script 02:** con ok, lo corre el agente con `change` en `firebird-clientes`
   (`base: "tepic-prod"`). Si `validateSql` lo rechaza, lo corre el desarrollador y lo confirma.
-- **Script 03 (datos de staging):** con ok sobre el archivo generado. Una sentencia por llamada, con
-  `change`.
+- **Script 03 (datos de staging):** con ok sobre el archivo generado. `execute-batch-queries` en tandas
+  de hasta 20, con `change` (D2).
 - **Carga:** un solo ok del desarrollador para los 19 asientos, después de que los controles PRE den bien.
   El agente llama al SP una vez por asiento, con `change`, en orden: primero `NCD` y después `NCP`, por
   período. Para al primer error.
@@ -201,7 +208,8 @@ imputación. El control D3 de `tepic-test-01` las cuenta.
 
 ## Migration Plan
 
-1. Consultas en la copia: A, B, C, D y E del script 01.
+1. Consultas en la copia: A1 a A4, B1 a B4 y C1 y C2 del script 01, más los controles D, que calcula el
+   agente.
 2. Se generan los datos de staging (script 03).
 3. Se crea la estructura en prod (script 02).
 4. Se cargan los datos de staging en prod (script 03).

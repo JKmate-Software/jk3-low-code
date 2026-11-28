@@ -78,6 +78,8 @@ DECLARE VARIABLE V_ITEM         INTEGER;
 DECLARE VARIABLE V_CANT         INTEGER;
 DECLARE VARIABLE V_SUMA         DECIMAL(18,2);
 DECLARE VARIABLE V_CTA_ERR      INTEGER;
+DECLARE VARIABLE V_ANIO         INTEGER;
+DECLARE VARIABLE V_MES          INTEGER;
 BEGIN
   /* Validaciones previas */
   IF (P_ORIGEN IS NULL OR P_ORIGEN NOT IN ('NCD', 'NCP') OR P_PERIODO IS NULL) THEN
@@ -110,13 +112,18 @@ BEGIN
     EXCEPTION TMP_EX_T7013_CONTROL 'Ajuste T7013: ' || P_ORIGEN || ' ' || P_PERIODO ||
       ' imputacion sin linea de cuenta (COD_CUENTA ' || V_CTA_ERR || ')';
 
-  /* Cabecera: ultimo dia del mes, CODIGO correlativo de la empresa 1 / ejercicio 1 */
-  FECHA = DATEADD(-1 DAY TO DATEADD(1 MONTH TO
-            CAST(TRIM(CAST(P_PERIODO / 100 AS VARCHAR(4))) || '-' ||
-                 TRIM(CAST(MOD(P_PERIODO, 100) AS VARCHAR(2))) || '-01' AS DATE)));
+  /* Cabecera: ultimo dia del mes, CODIGO correlativo de la empresa 1 / ejercicio 1.
+     Anio y mes en variables INTEGER: en tepic-prod MOD devuelve un valor con decimales
+     ("11.00000000000000"), que rompe el CAST a texto y a fecha (2026-11-27, task 4.1). */
+  V_MES = MOD(P_PERIODO, 100);
+  V_ANIO = (P_PERIODO - V_MES) / 100;
 
-  V_DESCRIPCION = 'AJUSTE T7013 ' || IIF(P_ORIGEN = 'NCD', 'NC DOBLES', 'NC DESC') || ' ' ||
-                  (P_PERIODO / 100) || '-' || IIF(MOD(P_PERIODO, 100) < 10, '0', '') || MOD(P_PERIODO, 100);
+  FECHA = DATEADD(-1 DAY TO DATEADD(1 MONTH TO
+            CAST(V_ANIO || '-' || V_MES || '-01' AS DATE)));
+
+  /* TRIM: IIF con literales devuelve CHAR del largo mayor ('NC DESC  ', ' '). */
+  V_DESCRIPCION = 'AJUSTE T7013 ' || TRIM(IIF(P_ORIGEN = 'NCD', 'NC DOBLES', 'NC DESC')) || ' ' ||
+                  V_ANIO || '-' || TRIM(IIF(V_MES < 10, '0', '')) || V_MES;
 
   SELECT COALESCE(MAX(A.CODIGO), 0) + 1
   FROM ASIENTOS A
