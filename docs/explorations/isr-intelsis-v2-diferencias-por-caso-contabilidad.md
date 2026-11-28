@@ -293,6 +293,26 @@ los vigentes 119846 y 119847 también salían dados de baja. Pasaba en unos 255 
   Intelisis: 91575 (propuesta 51551), 107103 (85896) y 133820 (117145). En el reporte al 31/12/2025
   no salen con fecha de baja; falta que IT confirme cuál es su estado real.
 
+---
+
+## Caso 10 — Columnas "Tipo de contrato" y "Categoría" distintas a Intelisis — CORREGIDO
+
+Tarea #7014. El Excel de Intelisis muestra en **Tipo de contrato** el producto vendido (por ejemplo
+SERV-0007) y en **Categoría** su agrupación ("SERVICIOS FUNERARIOS"). JakeMate mostraba otra cosa: el
+tipo de propuesta (por ejemplo "Necesidad Inmediata") y el tipo de contrato o, en las ventas migradas,
+el tipo de cliente de Intelisis. Así no se podían comparar esas dos columnas.
+
+- **Corrección (27/11/2026):** las dos columnas muestran lo mismo que Intelisis, en todas las ventas
+  (migradas y de 2026):
+  - **Tipo de contrato:** el producto de la factura del contrato. Si la factura tiene varios
+    productos, se muestran todos, separados por coma (por ejemplo "ATAU-4400, SERV-0018").
+  - **Categoría:** la agrupación de esos productos, sin repetir (por ejemplo "FERETROS, SERVICIOS
+    FUNERARIOS").
+- **Diferencia esperada:** el producto ATAU-5000 de JakeMate es el ATAU-4820 de Intelisis. Se muestra
+  como ATAU-5000, con la misma categoría ("URNAS").
+- El tipo de cliente sigue en su columna (**Tipo de cliente**). No cambian importes ni cantidad de
+  renglones.
+
 ## Decisiones ya aplicadas que hoy no aparecen como diferencia
 
 Para tenerlas presentes: estas diferencias se resolvieron **ajustando el reporte de JakeMate para que
