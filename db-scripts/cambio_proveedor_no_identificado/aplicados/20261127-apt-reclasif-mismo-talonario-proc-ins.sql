@@ -1,3 +1,4 @@
+-- Change: apt-reclasif-prov-ni-mismo-talonario | Task: 1.2 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-27
 -- Change: apt-reclasif-prov-ni-mismo-talonario | Modifica objeto existente (respaldo en rollback/apt-reclasif-mismo-talonario-proc-ins-rollback.sql)
 -- Quita P_COD_TIPO_COMPROBANTE y P_COD_TALONARIO: el movimiento nuevo usa el tipo y talonario del pago original.
 SET TERM ^ ;
