@@ -24015,6 +24015,15 @@
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
       "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 111741640,
+      "proceso": "refacturar_comprobante",
+      "nombre": "Refacturar Comprobantes",
+      "modulos": [],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
     }
   ]
 }
