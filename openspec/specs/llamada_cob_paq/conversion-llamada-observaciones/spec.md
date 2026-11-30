@@ -1,11 +1,11 @@
-# Spec Delta
+# conversion-llamada-observaciones Specification
 
 ## Purpose
 
 Que las observaciones cargadas al registrar una llamada de call center de funeraria no se pierdan al
 convertirla en servicio de sepelio: quedan en el servicio y como mensaje del servicio.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: Observaciones de la llamada en el servicio de sepelio
 Al convertir una llamada en servicio de sepelio, `PROC_LLAMADA_A_SERVICIO_SEP` (webservice
@@ -27,14 +27,20 @@ Al convertir una llamada en servicio de sepelio, `PROC_LLAMADA_A_SERVICIO_SEP` (
 ### Requirement: Observaciones de la llamada como mensaje del servicio
 Al convertir una llamada con observaciones, `PROC_LLAMADA_A_SERVICIO_SEP` SHALL registrar un mensaje
 del servicio con `PROC_AGREGAR_MENSAJE` (fuente `SERVICIO_SEPELIO`, clave `COD_SERVICIO_SEPELIO`) con el
-texto `OBSERVACIONES DE LA LLAMADA: ` seguido de la observación, además del mensaje
-`ALTA DE LA SOLICITUD WEB: <código>` que ya se genera.
+texto `OBSERVACIONES DE LA LLAMADA: ` seguido de la observación y la categoría de la macro `ALTSERVSEP`,
+para que lo muestre `consulta_serv_sepelio` (`PROC_GET_MSJ_SERV_SEP`).
 
 #### Scenario: Mensaje de observaciones registrado
 - **WHEN** se convierte una llamada cuyo `CALL_CENTER_LLAMADAS.OBERSVACIONES` tiene texto
 - **THEN** el servicio tiene dos mensajes nuevos de `PROC_AGREGAR_MENSAJE`: `ALTA DE LA SOLICITUD WEB: <código>`
-  y `OBSERVACIONES DE LA LLAMADA: <observación>`, este último registrado después del de alta y con el
-  mismo usuario (`CALL_CENTER_LLAMADAS.COD_USUARIO`)
+  y `OBSERVACIONES DE LA LLAMADA: <observación>`, este último registrado después del de alta, con el
+  mismo usuario (`CALL_CENTER_LLAMADAS.COD_USUARIO`) y con `COD_CATEGORIA_MENSAJE` = valor de la macro
+  `ALTSERVSEP` ("ALTA SERVICIO SEPELIO")
+
+#### Scenario: Mensaje visible en la consulta del servicio
+- **WHEN** se abre el servicio convertido en `abm/consulta_serv_sepelio` (webservice `Get_Mens_Ser_Sep`)
+- **THEN** el mensaje `OBSERVACIONES DE LA LLAMADA: <observación>` aparece en la lista de mensajes del
+  servicio
 
 #### Scenario: Sin observaciones no hay mensaje extra
 - **WHEN** se convierte una llamada cuyo `CALL_CENTER_LLAMADAS.OBERSVACIONES` es NULL, vacío o solo

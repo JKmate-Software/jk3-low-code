@@ -40,8 +40,12 @@ Motivación en proposal.md (Why). Hay que tener en cuenta lo siguiente:
    `PROC_CONFIRM_SERVICIO_SEPELIO` no escriben `OBSERVACIONES` del servicio (verificado), así que nada
    posterior la pisa dentro de la conversión.
 4. **El mensaje se genera con `PROC_AGREGAR_MENSAJE`, inmediatamente después del de
-   `ALTA DE LA SOLICITUD WEB`**, con los mismos parámetros (fuente `SERVICIO_SEPELIO`, categoría NULL,
-   usuario `COD_USUARIO` de la llamada) y el texto `'OBSERVACIONES DE LA LLAMADA: ' || obs`. El prefijo
+   `ALTA DE LA SOLICITUD WEB`**, con fuente `SERVICIO_SEPELIO`, usuario `COD_USUARIO` de la llamada y
+   categoría `COD_CAT_MSG_ALTA_SERV_SEP` (macro `ALTSERVSEP`, "ALTA SERVICIO SEPELIO", que el SP ya lee).
+   Corrección tras la prueba con la llamada 1700: con categoría NULL (como el mensaje de alta) el mensaje se
+   guardaba pero `PROC_GET_MSJ_SERV_SEP` lo filtra por su `INNER JOIN CAT_MENSAJE`. Se descartó pasar ese SP
+   a `LEFT JOIN`, porque haría visibles de golpe ~1.537 mensajes viejos sin categoría. Si la macro no está
+   configurada, el mensaje queda sin categoría (no se ve), sin error. El mensaje de alta no se toca y el texto `'OBSERVACIONES DE LA LLAMADA: ' || obs`. El prefijo
    permite distinguirlo en el historial de mensajes del servicio. Alternativa descartada: insertar en
    `MENSAJES_CLIENTES` como los mensajes `ALTSERVSEP`, que dependen de un titular de contrato y de una
    macro: no aplicaría a todas las llamadas.

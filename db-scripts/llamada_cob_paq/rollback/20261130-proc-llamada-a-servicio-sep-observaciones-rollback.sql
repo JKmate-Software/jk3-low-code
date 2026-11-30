@@ -1,14 +1,7 @@
--- Change: fl-ticket-68938-observaciones-llamada-a-sepelio | Tarea JKmate #7025 | Ticket JKmate #68938
--- Objeto: PROC_LLAMADA_A_SERVICIO_SEP (CREATE OR ALTER de un procedure existente, misma firma).
--- Base: version vigente en PLENITUD_TEST extraida el 2026-11-30 (no la del script de dm-ticket-73413).
--- Cambios (marcados con "-- 68938"):
---   1. Lee CALL_CENTER_LLAMADAS.OBERSVACIONES junto con el resto de los datos de la llamada.
---   2. Si tiene texto, lo copia a SERVICIO_SEPELIO.OBSERVACIONES despues de PROC_CONFIRM_SERVICIO_SEPELIO.
---   3. Si tiene texto, lo registra como mensaje del servicio con PROC_AGREGAR_MENSAJE, despues del
---      mensaje "ALTA DE LA SOLICITUD WEB".
--- Consumidores (JKMT_DONDE_SE_USA): Insertar_Llamada_a_Ser_Sep -> abm/consulta_llamadas_cc, abm/llamada_art,
---   abm/llamada_cob_paq. Firma sin cambios.
--- Rollback: rollback/proc-llamada-a-servicio-sep-observaciones-rollback.sql
+-- Rollback de proc-llamada-a-servicio-sep-observaciones.sql
+-- Change: fl-ticket-68938-observaciones-llamada-a-sepelio | Task: 1.1
+-- Estado previo de PROC_LLAMADA_A_SERVICIO_SEP en DESARROLLO (PLENITUD_TEST), extraído con extract_ddl (jk3-PLENITEST)
+-- el 2026-11-30. Verificado: CHAR_LENGTH(RDB$PROCEDURE_SOURCE) = 31596, sin SOLEDOBAJA. Firma: 9 entradas / 5 salidas.
 
 SET TERM ^ ;
 
@@ -31,14 +24,6 @@ RETURNS (
     CODIGO_SER_SEP INTEGER
 )
 AS
-/*
-  Nombre: PROC_LLAMADA_A_SERVICIO_SEP
-  Descripcion: Convierte una llamada de call center en servicio de sepelio (extinto, orden de servicio,
-               articulos, contratos, descuentos, coberturas, baja de afiliado de servicio social y mensajes).
-  Ultima modificacion: 2026-11-30 - fl-ticket-68938-observaciones-llamada-a-sepelio: copia las observaciones
-               de la llamada (CALL_CENTER_LLAMADAS.OBERSVACIONES) a SERVICIO_SEPELIO.OBSERVACIONES y las
-               registra como mensaje del servicio. Cambios marcados con "-- 68938".
-*/
 DECLARE VARIABLE cat_afiliado varchar(50);
   DECLARE VARIABLE COD_PROPUESTA INTEGER;
   DECLARE VARIABLE CANTIDAD_PROP INTEGER;
@@ -160,10 +145,6 @@ DECLARE VARIABLE cat_afiliado varchar(50);
   DECLARE VARIABLE COD_MONEDA_ART_LLAM INTEGER;
   DECLARE VARIABLE COTIZACION_ART_LLAM NUMERIC(18, 3);
 
-  -- 68938: observaciones de la llamada que pasan al servicio de sepelio
-  DECLARE VARIABLE OBSERVACIONES_LLAMADA BLOB SUB_TYPE 1 SEGMENT SIZE 80;
-  DECLARE VARIABLE HAY_OBS_LLAMADA SMALLINT;
-
 BEGIN
   COD_MOTIVO_BAJA_SS=NULL;
 
@@ -203,7 +184,7 @@ BEGIN
           CCL.OBERSVACIONES_DEST           ,
           CCL.CODIGO_POSTALL_DEST    , CCL.COD_CLIENTE_NUEVO_SS, CCL.ES_TITULAR_SS,
           CCL.COD_PROTEGIDO, CCL.NRO_DOC_EXTINTO, CCL.TIPO_DOC_EXTINTO, CCL.EXT_NOMBRE_SOLO_DOS,
-          CCL.COD_CLIENTE_FALLECIDO, CCL.OBERSVACIONES -- 68938
+          CCL.COD_CLIENTE_FALLECIDO
     FROM CALL_CENTER_LLAMADAS CCL
    WHERE CCL.COD_LLAMADA = :COD_LLAMADA
     INTO :APELLIDO_P_EXTINTO, :APELLIDO_M_EXTINTO, :NOMBRE_EXTINTO, :FECHA_DECESO,
@@ -228,10 +209,7 @@ BEGIN
           :ESTADO_DESTINO               ,
           :OBERSVACIONES_DEST           ,
           :CODIGO_POSTALL_DEST, :COD_CLIENTE_NUEVO_SS, :ES_TITULAR_SS, :COD_PROTEGIDO, :NRO_DOC_EXTINTO, :TIPO_DOC_EXTINTO, :NOMBRE_DOS_EXTINTO,
-          :COD_CLIENTE_FALLECIDO, :OBSERVACIONES_LLAMADA; -- 68938
-
-  -- 68938: la observacion cuenta solo si tiene texto (muchas llamadas la guardan vacia)
-  HAY_OBS_LLAMADA = IIF(CHAR_LENGTH(TRIM(COALESCE(:OBSERVACIONES_LLAMADA, ''))) > 0, 1, 0);
+          :COD_CLIENTE_FALLECIDO;
  /* IF (:ESTADO_LLAMADA IS NOT NULL) THEN
   BEGIN
     COD_ERROR            = -2;
@@ -335,15 +313,6 @@ BEGIN
                 SS.COD_USUARIO_REG_SERV = :COD_USUARIO_ENT,
                 SS.COD_PROTEGIDO = :COD_PROTEGIDO
          WHERE  SS.COD_SERVICIO_SEPELIO = :COD_SERVICIO_SEPELIO;
-
-    -- 68938: las observaciones de la llamada pasan al servicio (solo si tienen texto)
-    IF (:HAY_OBS_LLAMADA = 1) THEN
-    BEGIN
-      UPDATE SERVICIO_SEPELIO SS
-      SET    SS.OBSERVACIONES = :OBSERVACIONES_LLAMADA
-      WHERE  SS.COD_SERVICIO_SEPELIO = :COD_SERVICIO_SEPELIO;
-    END
-
     FOR
       SELECT CCLA.ORDEN, CCLA.COD_ARTICULO, CCLA.CANTIDAD, CCLA.PRECIO_UNIT, CCLA.DESCUENTO,
               CCLA.ES_ADICIONAL, CCLA.COD_CONTRATO, CCLA.COD_USUARIO_AUTORIZO, CCLA.ANULADO, CCLA.CUBIERTO,COD_COBERTURA,
@@ -730,28 +699,6 @@ BEGIN
     null,
     null
     )into :RES_MENSAJE;
-
-    -- 68938: las observaciones de la llamada tambien quedan como mensaje del servicio
-    IF (:HAY_OBS_LLAMADA = 1) THEN
-    BEGIN
-      select COD_MENSAJE from PROC_AGREGAR_MENSAJE (
-      'SERVICIO_SEPELIO',
-      :COD_SERVICIO_SEPELIO,
-      CURRENT_TIMESTAMP,
-      null,
-      :COD_USUARIO,
-      'OBSERVACIONES DE LA LLAMADA: ' || :OBSERVACIONES_LLAMADA,
-      0,
-      null,
-      null,
-      null,
-      null,
-      null,
-      null,
-      null,
-      null
-      )into :RES_MENSAJE;
-    END
 
     -- Crear todas las acciones para el servicio sepelio
     SELECT PCAS.RESULTADO
