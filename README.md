@@ -118,7 +118,20 @@ siempre desde la carpeta real del clon, nunca desde `Z:` (aborta si la ruta cae 
 También completa `REPO_REAL_PATH` y `JKMATE_COD_DESARROLLADOR` (lo pide si está vacío) en `.env` y agrega `<MountPoint>\<Instancia>` a
 `git.ignoredRepositories` en los settings de usuario de VS Code (pasos 2 y 3 de abajo; deja respaldo
 en `settings.json.bak`; solo necesario con ADA < 1.5.1, pero se aplica igual porque no hace daño).
-También avisa si el ADA instalado (`C:\jakemate\ADA_VFS\ada-release.json`) es anterior a 1.5.1.
+También avisa si el ADA instalado (`C:\jakemate\ADA_VFS\ada-release.json`) es anterior a 1.5.1, y
+si es anterior a 1.9.0: desde esa versión `jk3-<Instancia>` trae las tools para solicitar
+autorización, tomar, enviar y liberar formularios desde el agente con el comportamiento que asumen los
+skills `jkmate-form-checkout` y `jkmate-form-catalogo` (enviar sube las dependencias tomadas y libera
+todo, como el IDE). Además agrega a `permissions.allow` de `.claude\settings.local.json` la
+búsqueda en el VCS (`mcp__jk3-<Instancia>__buscar_formulario_vcs`, de solo lectura); las demás
+operaciones siguen pidiendo permiso.
+
+Solicitar autorización desde el agente usa además el webservice VCS con token: cargá
+`VcsWsApiKey`/`VcsWsApiSecret` (los provee JakeMate) en `ConfiguradorADAVFS`, opción "Configurar VCS
+de formularios". El MCP `jk3-<Instancia>` es un proceso aparte del servicio ADAJK3FS y lee esa
+configuración solo al arrancar: después de cargar o cambiar las credenciales, reconectalo con `/mcp`
+(reiniciar el servicio no alcanza). Si la solicitud responde `DATOS DE AUTENTICACION INVALIDOS`, el
+par key/secret no es válido o el MCP sigue con el anterior.
 
 Para las migraciones de `jkmate-archive` revisa el login de sesión de `firebird-desarrollo`
 (`FIREBIRD_LOGIN_*`: avisa si falta, falla si hay solo una de las dos) y ClienteFlutterMigraciones:

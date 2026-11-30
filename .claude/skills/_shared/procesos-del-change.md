@@ -1,8 +1,9 @@
 # Procesos de los formularios de un change
 
 Cómo se obtienen los `COD_PROCESO_SISTEMA` de los formularios que toca un change. Lo usan
-`jkmate-archive` (paso 7.3, `--cod-proceso` de `--subir`) y los skills que consultan migraciones
-pendientes (`_shared/migraciones-pendientes.md`, `--cod-proceso` de `--pendientes`).
+`jkmate-archive` (paso 7.3, `--cod-proceso` de `--subir`; paso 8.1, formularios tomados), los skills
+que consultan migraciones pendientes (`_shared/migraciones-pendientes.md`, `--cod-proceso` de
+`--pendientes`) y `jkmate-apply` (formularios no montados, al arrancar).
 
 ## Formularios
 

@@ -203,6 +203,21 @@ su `codScript`, o no subida y por qué (declinada, sin cambios, conflictos, herr
 disponible o error, con las filas pendientes con su change). Si el change no tenía DDL, no lo
 menciones.
 
+## 8.1 Formularios tomados
+
+Antes de ofrecer el commit, por cada formulario del change (`_shared/procesos-del-change.md`,
+"Formularios"):
+
+- Si faltan las tools `*_formulario_vcs` (ADA < 1.8.0, `_shared/vcs-formularios.md` sección 1), una
+  línea ("no puedo revisar desde acá si quedaron formularios tomados: enviá y liberá desde ADA") y
+  seguí al paso 9.
+- Si no, `buscar_formulario_vcs`. Los que estén `BLOQUEADO` por el desarrollador: ofrecé enviarlos
+  (con la `descripcion` armada desde el change y su tarea o ticket), cada uno con su confirmación de
+  `jkmate-form-checkout`. El envío sube también sus dependencias tomadas y libera todo: no ofrezcas
+  liberar después, salvo que el envío informe una liberación incompleta (o con ADA 1.8.x, que no
+  libera). El ok del archive no cuenta para ninguna operación.
+- Si el desarrollador declina, seguí igual y mencionalo en el resultado (formulario que sigue tomado).
+
 ## 9. Commit
 
 La migración no genera archivos en el repo: no suma rutas al commit.

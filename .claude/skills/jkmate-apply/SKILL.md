@@ -19,6 +19,20 @@ Invocá `openspec-apply-change` (Skill tool) como si el usuario hubiera escrito 
 y seguí su loop con las reglas 2 y 3 activas.
 Antes de crear controles o eventos, leé `docs/convenciones/preferencias-formularios.md`.
 
+**Formularios no montados** (antes de la primera task que toque un formulario): obtené los
+formularios del change según `_shared/procesos-del-change.md` ("Formularios") y, por cada uno sin
+carpeta `JK3-ADA/Forms/<cod>-<nombre>/`:
+
+- Si faltan las tools `*_formulario_vcs` (ADA < 1.8.0, `_shared/vcs-formularios.md` sección 1), una
+  línea ("`<nombre>` no está montado y este ADA no permite tomarlo desde el agente: tomalo desde ADA")
+  y seguí.
+- Si no, `buscar_formulario_vcs` y ofrecé solicitar o tomar según el `ESTADO`, con el flujo y las
+  confirmaciones de `jkmate-form-checkout` (el `motivo` cita este change y su tarea o ticket). Nunca
+  solicites ni tomes sin el ok explícito de esa confirmación; la aprobación del change no cuenta.
+- Mientras un formulario no esté montado (solicitud pendiente, rechazada, tomado por otro o declinado),
+  sus tasks quedan bloqueadas: decilo y seguí con las que no dependen de él (p. ej. scripts de BD,
+  documentación).
+
 ## 2. Regla: compilar y verificar antes de dar por hecha una tanda de estructura
 
 Las tools de estructura (`crear_control`, `modificar_control`, `mover_control`, `eliminar_control`,

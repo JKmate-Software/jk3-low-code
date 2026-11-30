@@ -4,7 +4,7 @@
 
 .DESCRIPTION
   Automatiza el "Setup inicial" y la sección "MCP servers" del README:
-    - requisitos (git, gh, node, OpenSpec, WinFsp, ADA y aviso si su versión es < 1.5.1) y git config
+    - requisitos (git, gh, node, OpenSpec, WinFsp, ADA y aviso si su versión es < 1.5.1 o < 1.9.0) y git config
       windows.appendAtomically=false (solo necesario con ADA < 1.5.1; se aplica igual)
     - clon del repo (Inicializar) o git pull --ff-only (si hay commits nuevos)
     - fork mcpFirebird: compilado del último GitHub Release + npm ci --omit=dev (o, si la carpeta
@@ -15,7 +15,8 @@
     - git.ignoredRepositories en los settings de usuario de VS Code (el repo visto por la unidad
       virtual; solo necesario con ADA < 1.5.1, se aplica igual)
     - .mcp.json (jk3-<Instancia>, firebird-desarrollo, firebird-clientes) con los datos de
-      appsettings.json de ADA, y enabledMcpjsonServers en .claude\settings.local.json
+      appsettings.json de ADA, y enabledMcpjsonServers y el permiso de buscar_formulario_vcs en
+      .claude\settings.local.json
     - variables de usuario con passwords (se piden ocultas, nunca se escriben en archivos)
     - plugin convenciones-jkmate y, con -ConPlaywright, el toolchain E2E
 
@@ -364,11 +365,18 @@ if (Test-Path -LiteralPath $adaExe) { Ok "ADA: $adaExe" } else { Falla "No exist
 $adaRelease = Join-Path $AdaPath 'ada-release.json'
 $adaVersion = $null
 try { $adaVersion = [version](Get-Content -LiteralPath $adaRelease -Raw -ErrorAction Stop | ConvertFrom-Json).version } catch { }
+$detalleVersion = if ($adaVersion) { "ADA $adaVersion" } else { "No pude leer la versión de ADA ($adaRelease)" }
 if ($adaVersion -and $adaVersion -ge [version]'1.5.1') {
-    Ok "ADA $adaVersion"
+    if ($adaVersion -ge [version]'1.9.0') { Ok "ADA $adaVersion" }
 } else {
-    $detalleVersion = if ($adaVersion) { "ADA $adaVersion" } else { "No pude leer la versión de ADA ($adaRelease)" }
     Aviso "$detalleVersion`: con un ADA anterior a 1.5.1 el append por shell sobre Z: borra código sin error y nada lo bloquea. Instalá el release 1.5.1 o superior."
+}
+# Desde 1.8.0, jk3-<Instancia> trae las tools de VCS de formularios con autorización previa para tomar
+# (skills jkmate-form-checkout / jkmate-form-catalogo); los skills asumen el comportamiento de 1.9.0
+# (listado de Forms\ tras crear, liberar con resultado por base, y enviar que sube las dependencias
+# tomadas y libera todo, como el IDE). Solo avisa, nunca falla.
+if (-not ($adaVersion -and $adaVersion -ge [version]'1.9.0')) {
+    Aviso "$detalleVersion`: con un ADA anterior a 1.9.0, jk3-$Instancia no trae (o trae con un comportamiento anterior: enviar no sube las dependencias ni libera) las tools para solicitar autorización, tomar, enviar y liberar formularios desde el agente (jkmate-form-checkout). Instalá el release 1.9.0 o superior."
 }
 $hayClaude = [bool](Get-Command claude -ErrorAction SilentlyContinue)
 if ($hayClaude) { Ok 'Claude Code CLI instalado' } else { Aviso 'No encontré el CLI claude en el PATH: se saltea el paso del plugin.' }
@@ -872,6 +880,30 @@ if (-not (Test-Path -LiteralPath $slPath)) {
         $sl | Add-Member -NotePropertyName enabledMcpjsonServers -NotePropertyValue ($habilitados + $faltan) -Force
         Escribir-Json $slPath $sl
     }) { $script:ReiniciarSesion = $true }
+}
+# Permiso sin pregunta solo para la búsqueda en el VCS (solo lectura). Solicitar, tomar, enviar y
+# liberar siguen pidiendo permiso: el nombre del server depende de la instancia, por eso va acá y no
+# en .claude\settings.json.
+$permisosVcs = @("mcp__jk3-${Instancia}__buscar_formulario_vcs")
+if (Test-Path -LiteralPath $slPath) {
+    $sl = Leer-Json $slPath
+    $allow = @()
+    if ($sl.PSObject.Properties['permissions'] -and $sl.permissions.PSObject.Properties['allow']) {
+        $allow = @($sl.permissions.allow | Where-Object { $_ })
+    }
+    $faltanPermisos = @($permisosVcs | Where-Object { $allow -notcontains $_ })
+    if ($faltanPermisos.Count -eq 0) {
+        Ok "permissions.allow incluye $($permisosVcs -join ', ')"
+    } elseif (Aplicar "Agregar a permissions.allow: $($faltanPermisos -join ', ') (el resto de las reglas queda igual)" {
+        if (-not $sl.PSObject.Properties['permissions']) {
+            $sl | Add-Member -NotePropertyName permissions -NotePropertyValue ([pscustomobject]@{}) -Force
+        }
+        $sl.permissions | Add-Member -NotePropertyName allow -NotePropertyValue ($allow + $faltanPermisos) -Force
+        Escribir-Json $slPath $sl
+    }) { $script:ReiniciarSesion = $true }
+} elseif ($SoloVerificar) {
+    Write-Host "  [pendiente] Agregar a permissions.allow: $($permisosVcs -join ', ')" -ForegroundColor DarkYellow
+    $script:Pendientes.Add("Agregar a permissions.allow: $($permisosVcs -join ', ')")
 }
 
 # --- 9. Passwords ----------------------------------------------------------------------------
