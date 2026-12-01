@@ -1,12 +1,8 @@
--- Change apt-bonificaciones-subgrupo-articulo | Base destino: DESARROLLO (firebird-desarrollo)
--- Destructivo: CREATE OR ALTER de PROC_LISTADO_BONIFICA_CONTABLES existente. Requiere aplicado antes
---   apt-bonificaciones-01-sync-prod.sql (parte de esa version, la de tepic-prod).
--- Cambio: nueva salida SUBGRUPO VARCHAR(80) al final del RETURNS (tipo de SUBGRUPOS.DESCRIPCION), con la
---   descripcion del subgrupo del articulo de cada fila (ARTICULOS.COD_SUBGRUPO -> SUBGRUPOS, LEFT JOIN:
---   articulo sin subgrupo -> SUBGRUPO NULL). Se carga en los tres FOR de detalle por articulo
---   (bloque 1 rama NC, bloque 1 rama resto, bloque 2). Resto del SP sin cambios.
--- Firma: 2 entradas, 28 salidas (27 + SUBGRUPO). Riesgo: BAJO (solo agrega un campo de resultado).
--- Respaldo: rollback/apt-bonificaciones-02-subgrupo-rollback.sql (= version de 01 aplicada).
+-- Rollback de pendientes/apt-bonificaciones-02-subgrupo.sql
+-- Change apt-bonificaciones-subgrupo-articulo | Base: DESARROLLO
+-- Estado de PROC_LISTADO_BONIFICA_CONTABLES despues de aplicar apt-bonificaciones-01-sync-prod.sql
+--   (= version de tepic-prod, 2 entradas, 27 salidas). Copia del cuerpo de ese script; la task 2.1
+--   verifica con extract_ddl que DESARROLLO quedo exactamente asi antes de aplicar el 02.
 
 SET TERM ^ ;
 
@@ -40,16 +36,8 @@ RETURNS (
   RECIBO VARCHAR(15),
   TIPO_NC VARCHAR(20),
   PLAZO VARCHAR(20),
-  FECHA_TIMBRADO VARCHAR(200),
-  SUBGRUPO VARCHAR(80))
+  FECHA_TIMBRADO VARCHAR(200))
 AS
-/*
-  Nombre: PROC_LISTADO_BONIFICA_CONTABLES
-  Descripcion: Reporte de Bonificaciones. Una fila por articulo de cada NC de bonificacion/pronto pago
-               (cuotas con DESCUENTO <> 0) y de cada NC de imputacion de creditos inactivos, con el
-               subgrupo del articulo (SUBGRUPO).
-  Ultima modificacion: 2026-12-01 (apt-bonificaciones-subgrupo-articulo: salida SUBGRUPO)
-*/
 DECLARE VARIABLE NRO_COMPROBANTE VARCHAR(15);
 DECLARE VARIABLE TIPO_COMPROBANTE VARCHAR(50);
 DECLARE VARIABLE COD_CONTRATO INTEGER;
@@ -128,12 +116,11 @@ BEGIN
               INTO :FOLIO_FISCAL, :FECHA_TIMBRADO;
 
               FOR
-                SELECT CA.DESCRIPCION, C.NETO, C.IVA_DISCRIMINADO+C.IVA_NO_DISCRIMINADO, SG.DESCRIPCION  FROM DET_COMPROBANTES C
+                SELECT CA.DESCRIPCION, C.NETO, C.IVA_DISCRIMINADO+C.IVA_NO_DISCRIMINADO  FROM DET_COMPROBANTES C
                 INNER JOIN ARTICULOS CA ON CA.COD_ARTICULO=C.COD_ARTICULO
-                LEFT JOIN SUBGRUPOS SG ON SG.COD_SUBGRUPO=CA.COD_SUBGRUPO
                 WHERE C.COD_TALONARIO=:COD_TALONARIO
                 AND C.NRO_COMPROBANTE=:NRO_COMPROBANTE
-                INTO :CONCEPTO, :SUBTOTAL, :IVA, :SUBGRUPO
+                INTO :CONCEPTO, :SUBTOTAL, :IVA
               DO
               BEGIN
                  SUSPEND;
@@ -142,12 +129,11 @@ BEGIN
             ELSE
             BEGIN
                FOR
-                SELECT CA.DESCRIPCION, SG.DESCRIPCION FROM DET_COMPROBANTES C
+                SELECT CA.DESCRIPCION FROM DET_COMPROBANTES C
                 INNER JOIN ARTICULOS CA ON CA.COD_ARTICULO=C.COD_ARTICULO
-                LEFT JOIN SUBGRUPOS SG ON SG.COD_SUBGRUPO=CA.COD_SUBGRUPO
                 WHERE C.COD_TALONARIO=:COD_TALONARIO
                 AND C.NRO_COMPROBANTE=:NRO_COMPROBANTE
-                INTO :CONCEPTO, :SUBGRUPO
+                INTO :CONCEPTO
               DO
               BEGIN
                  SUSPEND;
@@ -224,12 +210,11 @@ BEGIN
         INTO :FOLIO_FISCAL, :FECHA_TIMBRADO;
 
         FOR
-          SELECT CA.DESCRIPCION, D.NETO, D.IVA_DISCRIMINADO+D.IVA_NO_DISCRIMINADO, SG.DESCRIPCION FROM DET_COMPROBANTES d
+          SELECT CA.DESCRIPCION, D.NETO, D.IVA_DISCRIMINADO+D.IVA_NO_DISCRIMINADO FROM DET_COMPROBANTES d
           INNER JOIN ARTICULOS CA ON CA.COD_ARTICULO=d.COD_ARTICULO
-          LEFT JOIN SUBGRUPOS SG ON SG.COD_SUBGRUPO=CA.COD_SUBGRUPO
           WHERE d.COD_TALONARIO=:COD_TALONARIO
           AND d.NRO_COMPROBANTE=:NRO_COMPROBANTE
-          INTO :CONCEPTO, :SUBTOTAL, :IVA, :SUBGRUPO
+          INTO :CONCEPTO, :SUBTOTAL, :IVA
         DO
         BEGIN
             SUSPEND;

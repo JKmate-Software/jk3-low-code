@@ -65,5 +65,5 @@
 
 ## Open Questions
 
-- ¿Desde dónde se ejecuta el Reporte de Bonificaciones (sistema de escritorio, exportación, otro)? No
-  cambia el SP, pero define dónde tiene que aparecer la columna nueva para el usuario.
+_(ninguna)_ El change termina en el SP: mostrar la columna `SUBGRUPO` en el reporte queda en otro change, a
+cargo de otra persona.

@@ -38,8 +38,7 @@ _(ninguna)_
 
 - **Código / formulario**: ningún formulario ni reporte JK3. `JKMT_DONDE_SE_USA('PROC_LISTADO_BONIFICA_CONTABLES')`
   no devuelve consumidores ni en DESARROLLO ni en tepic-prod, y `listar_reportes` con filtro "bonifica" no
-  encuentra reportes web. El reporte se ejecuta desde fuera de JK3 (a confirmar desde dónde, ver
-  design.md): el consumidor solo ve una columna nueva al final.
+  encuentra reportes web. El change termina en el SP: mostrar la columna en el reporte es otro change, a cargo de otra persona.
 - **Riesgo por tipo de cambio**: agregar un campo de resultado → BAJO. La alineación con prod en
   DESARROLLO cambia la firma respecto de lo que había en DESARROLLO (quita salidas de la versión vieja),
   pero eso refleja lo que ya corre en producción; sin consumidores detectados.

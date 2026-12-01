@@ -1,14 +1,14 @@
+-- Change: apt-bonificaciones-subgrupo-articulo | Task: 2.2 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-12-01
+-- Verificado (task 2.3): RDB$VALID_BLR = 1; 28 salidas, SUBGRUPO VARCHAR(80) en la ultima posicion. PROC_LISTADO_BONIFICA_CONTABLES('2026-11-01','2026-11-30'): 733 filas, 527 NC, CONTADOR max 555, igual que con la version 01; las 733 con SUBGRUPO (729 bloque 1, 4 bloque 2) y 821/821 coincidencias contra DET_COMPROBANTES+ARTICULOS+SUBGRUPOS. Sin NC con articulos sin subgrupo desde 2025: el caso SUBGRUPO NULL queda cubierto por el LEFT JOIN, sin dato real para probarlo.
 -- Change apt-bonificaciones-subgrupo-articulo | Base destino: DESARROLLO (firebird-desarrollo)
--- Destructivo: CREATE OR ALTER de PROC_LISTADO_BONIFICA_CONTABLES existente en DESARROLLO.
--- Objetivo: alinear DESARROLLO con la version vigente en tepic-prod al 2026-12-01, sin cambios funcionales.
---   DESARROLLO hoy: 23 salidas, 3 bloques (incluye CUOTAS_PERIODICAS). tepic-prod: 27 salidas, 2 bloques.
---   Cambia la firma respecto de DESARROLLO (salidas COD_CONFIGURACION/CUOTA/PAGO se mantienen; se agregan
---   CANT_PERIODOS_EN_MESES, RECIBO, TIPO_NC, PLAZO, FECHA_TIMBRADO; desaparece ARTICULOS_ORIGINALES y el
---   bloque CUOTAS_PERIODICAS). JKMT_DONDE_SE_USA: sin consumidores en DESARROLLO ni en tepic-prod.
--- Fuente: RDB$PROCEDURE_SOURCE de tepic-prod (CHAR_LENGTH = 8190) y tipos de RDB$PROCEDURE_PARAMETERS.
---   Antes de aplicar, verificar que tepic-prod siga en CHAR_LENGTH(RDB$PROCEDURE_SOURCE) = 8190.
---   Los literales 'Nota de crédito', 'Cancelación', 'Devolución', 'Bonificación' estan asi en la fuente.
--- Respaldo: rollback/apt-bonificaciones-01-sync-prod-rollback.sql (version actual de DESARROLLO).
+-- Destructivo: CREATE OR ALTER de PROC_LISTADO_BONIFICA_CONTABLES existente. Requiere aplicado antes
+--   apt-bonificaciones-01-sync-prod.sql (parte de esa version, la de tepic-prod).
+-- Cambio: nueva salida SUBGRUPO VARCHAR(80) al final del RETURNS (tipo de SUBGRUPOS.DESCRIPCION), con la
+--   descripcion del subgrupo del articulo de cada fila (ARTICULOS.COD_SUBGRUPO -> SUBGRUPOS, LEFT JOIN:
+--   articulo sin subgrupo -> SUBGRUPO NULL). Se carga en los tres FOR de detalle por articulo
+--   (bloque 1 rama NC, bloque 1 rama resto, bloque 2). Resto del SP sin cambios.
+-- Firma: 2 entradas, 28 salidas (27 + SUBGRUPO). Riesgo: BAJO (solo agrega un campo de resultado).
+-- Respaldo: rollback/apt-bonificaciones-02-subgrupo-rollback.sql (= version de 01 aplicada).
 
 SET TERM ^ ;
 
@@ -42,8 +42,16 @@ RETURNS (
   RECIBO VARCHAR(15),
   TIPO_NC VARCHAR(20),
   PLAZO VARCHAR(20),
-  FECHA_TIMBRADO VARCHAR(200))
+  FECHA_TIMBRADO VARCHAR(200),
+  SUBGRUPO VARCHAR(80))
 AS
+/*
+  Nombre: PROC_LISTADO_BONIFICA_CONTABLES
+  Descripcion: Reporte de Bonificaciones. Una fila por articulo de cada NC de bonificacion/pronto pago
+               (cuotas con DESCUENTO <> 0) y de cada NC de imputacion de creditos inactivos, con el
+               subgrupo del articulo (SUBGRUPO).
+  Ultima modificacion: 2026-12-01 (apt-bonificaciones-subgrupo-articulo: salida SUBGRUPO)
+*/
 DECLARE VARIABLE NRO_COMPROBANTE VARCHAR(15);
 DECLARE VARIABLE TIPO_COMPROBANTE VARCHAR(50);
 DECLARE VARIABLE COD_CONTRATO INTEGER;
@@ -122,11 +130,12 @@ BEGIN
               INTO :FOLIO_FISCAL, :FECHA_TIMBRADO;
 
               FOR
-                SELECT CA.DESCRIPCION, C.NETO, C.IVA_DISCRIMINADO+C.IVA_NO_DISCRIMINADO  FROM DET_COMPROBANTES C
+                SELECT CA.DESCRIPCION, C.NETO, C.IVA_DISCRIMINADO+C.IVA_NO_DISCRIMINADO, SG.DESCRIPCION  FROM DET_COMPROBANTES C
                 INNER JOIN ARTICULOS CA ON CA.COD_ARTICULO=C.COD_ARTICULO
+                LEFT JOIN SUBGRUPOS SG ON SG.COD_SUBGRUPO=CA.COD_SUBGRUPO
                 WHERE C.COD_TALONARIO=:COD_TALONARIO
                 AND C.NRO_COMPROBANTE=:NRO_COMPROBANTE
-                INTO :CONCEPTO, :SUBTOTAL, :IVA
+                INTO :CONCEPTO, :SUBTOTAL, :IVA, :SUBGRUPO
               DO
               BEGIN
                  SUSPEND;
@@ -135,11 +144,12 @@ BEGIN
             ELSE
             BEGIN
                FOR
-                SELECT CA.DESCRIPCION FROM DET_COMPROBANTES C
+                SELECT CA.DESCRIPCION, SG.DESCRIPCION FROM DET_COMPROBANTES C
                 INNER JOIN ARTICULOS CA ON CA.COD_ARTICULO=C.COD_ARTICULO
+                LEFT JOIN SUBGRUPOS SG ON SG.COD_SUBGRUPO=CA.COD_SUBGRUPO
                 WHERE C.COD_TALONARIO=:COD_TALONARIO
                 AND C.NRO_COMPROBANTE=:NRO_COMPROBANTE
-                INTO :CONCEPTO
+                INTO :CONCEPTO, :SUBGRUPO
               DO
               BEGIN
                  SUSPEND;
@@ -216,11 +226,12 @@ BEGIN
         INTO :FOLIO_FISCAL, :FECHA_TIMBRADO;
 
         FOR
-          SELECT CA.DESCRIPCION, D.NETO, D.IVA_DISCRIMINADO+D.IVA_NO_DISCRIMINADO FROM DET_COMPROBANTES d
+          SELECT CA.DESCRIPCION, D.NETO, D.IVA_DISCRIMINADO+D.IVA_NO_DISCRIMINADO, SG.DESCRIPCION FROM DET_COMPROBANTES d
           INNER JOIN ARTICULOS CA ON CA.COD_ARTICULO=d.COD_ARTICULO
+          LEFT JOIN SUBGRUPOS SG ON SG.COD_SUBGRUPO=CA.COD_SUBGRUPO
           WHERE d.COD_TALONARIO=:COD_TALONARIO
           AND d.NRO_COMPROBANTE=:NRO_COMPROBANTE
-          INTO :CONCEPTO, :SUBTOTAL, :IVA
+          INTO :CONCEPTO, :SUBTOTAL, :IVA, :SUBGRUPO
         DO
         BEGIN
             SUSPEND;
