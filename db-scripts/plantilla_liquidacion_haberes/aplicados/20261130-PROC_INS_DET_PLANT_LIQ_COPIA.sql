@@ -1,3 +1,4 @@
+-- Change: jr-tarea-7011-copiar-conceptos-plantilla-liq | Task: 1.2 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-30
 -- Change: jr-tarea-7011-copiar-conceptos-plantilla-liq
 -- Formulario: abm/plantilla_liquidacion_haberes (100924740)
 -- SP nuevo: reemplaza los conceptos de una plantilla de liquidacion por los de la plantilla de otro
