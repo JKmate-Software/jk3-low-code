@@ -23,4 +23,4 @@
 
 ## 6. Pase a Jardín de la Paz (lo hace el desarrollador, fuera de db-scripts/)
 
-- [ ] 6.1 Después de que la columna y el SP lleguen por la migración, ejecutar en esa base `UPDATE CAT_MENSAJE SET OCULTA_EN_MENSAJES_CLIENTE = 1 WHERE COD_CATEGORIA_MENSAJE IN (16, 17, 40, 41, 42, 53)` y confirmar que en Consulta General de Cliente ya no aparecen las gestiones del CRM. Confirmación del desarrollador.
+- [x] 6.1 Después de que la columna y el SP lleguen por la migración, ejecutar en esa base `UPDATE CAT_MENSAJE SET OCULTA_EN_MENSAJES_CLIENTE = 1 WHERE COD_CATEGORIA_MENSAJE IN (16, 17, 40, 41, 42, 53)` y confirmar que en Consulta General de Cliente ya no aparecen las gestiones del CRM. Confirmación del desarrollador.
