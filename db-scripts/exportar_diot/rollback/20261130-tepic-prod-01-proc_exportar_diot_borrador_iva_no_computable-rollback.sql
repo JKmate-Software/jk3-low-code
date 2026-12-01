@@ -1,15 +1,8 @@
--- Change: apt-tarea-7029-diot-no-deducibles-col-38 | Tarea JKmate #7029 | Ticket JKmate #73822
--- Base destino: tepic-prod (firebird-clientes, base "tepic-prod"), con ok puntual del desarrollador.
---   Excepcion DIOT (design.md Context/D5): no pasa por DESARROLLO; el desarrollador lo sube al
---   repositorio de migraciones al terminar los cambios de DIOT.
--- Destructivo: CREATE OR ALTER de PROC_EXPORTAR_DIOT_BORRADOR existente. Agrega la salida 40
---   IVA_NO_COMPUTABLE SMALLINT (TIPOS_COMPROBANTES.IVA_NO_COMPUTABLE; 0 si es nulo y en comisiones) y
---   rotula 'IVA NO ACREDITABLE' los renglones con IVA de esos tipos (design.md D2/D3).
--- Aplicar ANTES de 02-proc_exportar_diot_iva_no_computable_col38.sql (que lee la salida nueva).
--- Respaldo: rollback/tepic-prod-01-proc_exportar_diot_borrador_iva_no_computable-rollback.sql (task 1.1)
--- Parte de aplicados/20261118-05-proc_exportar_diot_borrador_tipo_iva_omitidos.sql, igual a la version
---   vigente en tepic-prod (19662 caracteres, encabezado "2026-11-18 - apt-diot-borrador-tipo-iva-omitidos");
---   task 1.1 lo verifica.
+-- Rollback de pendientes/01-proc_exportar_diot_borrador_iva_no_computable.sql
+-- Change: apt-tarea-7029-diot-no-deducibles-col-38 | Base: tepic-prod
+-- Version vigente de PROC_EXPORTAR_DIOT_BORRADOR en tepic-prod al 2026-11-30 (39 salidas, 19662 caracteres,
+--   encabezado "2026-11-18 - apt-diot-borrador-tipo-iva-omitidos"), copiada de
+--   aplicados/20261118-05-proc_exportar_diot_borrador_tipo_iva_omitidos.sql y cotejada con RDB$PROCEDURE_SOURCE (HASH igual) y RDB$PROCEDURE_PARAMETERS.
 
 SET TERM ^ ;
 
@@ -55,8 +48,7 @@ RETURNS (
   IMPORTE_NO_GRAVADO NUMERIC(18,3),
   COD_CAT_IVA INTEGER,
   CAT_IVA VARCHAR(25),
-  ES_CONSTRUCCION_DIOT SMALLINT,
-  IVA_NO_COMPUTABLE SMALLINT)
+  ES_CONSTRUCCION_DIOT SMALLINT)
 AS
 /*
   Nombre: PROC_EXPORTAR_DIOT_BORRADOR
@@ -75,11 +67,7 @@ AS
     (facturas de construccion).
     En los renglones de articulos con ARTICULOS.OMITIR_EN_DIOT = 1, TIPO_IVA sale vacio (NULL): esos
     renglones no se informan en la DIOT y el borrador los muestra sin tipo de IVA.
-    IVA_NO_COMPUTABLE es TIPOS_COMPROBANTES.IVA_NO_COMPUTABLE del tipo del comprobante (0 si es nulo y
-    en comisiones): PROC_EXPORTAR_DIOT informa el IVA de esos renglones en la columna 38 (IVA no
-    acreditable: No Deducibles y construccion). En sus renglones con IVA, TIPO_IVA sale
-    'IVA NO ACREDITABLE' (salvo articulos omitidos, que siguen vacios).
-  Ultima modificacion: 2026-11-30 - apt-tarea-7029-diot-no-deducibles-col-38 (marca IVA_NO_COMPUTABLE)
+  Ultima modificacion: 2026-11-18 - apt-diot-borrador-tipo-iva-omitidos (TIPO_IVA vacio en omitidos)
 */
 DECLARE VARIABLE ORDEN INTEGER;
 DECLARE VARIABLE COD_MOVIMIENTO_TRAS_IVA INTEGER;
@@ -99,14 +87,12 @@ DECLARE VARIABLE V_EXENTO NUMERIC(18,3);
 DECLARE VARIABLE V_TIPO_IVA_TASA_0 VARCHAR(200);
 DECLARE VARIABLE V_TIPO_IVA_EXENTO VARCHAR(200);
 DECLARE VARIABLE V_OMITIR_EN_DIOT SMALLINT;
-DECLARE VARIABLE V_TIPO_IVA_NO_ACREDITABLE VARCHAR(200);
 BEGIN
   /* Alicuota propia de Tepic: 102 = IVA 0% (tasa 0). Un renglon con esa alicuota (ES_IVA = 1)
      informa su NETO en IMPORTE_TASA_0. */
   V_ALICUOTA_TASA_0 = 102;
   V_TIPO_IVA_TASA_0 = 'IVA TASA 0%';
   V_TIPO_IVA_EXENTO = 'EXENTO';
-  V_TIPO_IVA_NO_ACREDITABLE = 'IVA NO ACREDITABLE';
 
   -- Comprobantes de contado
   FOR
@@ -115,7 +101,7 @@ BEGIN
       CC.DESCRIPCION, CP.CONCEPTO, A.COD_ARTICULO, DC.DETALLE, SG.DESCRIPCION,
       CP.NRO_CAI, CP.COD_COMPROBANTE_PROVEEDOR, DC.ORDEN, AM.COD_ASIENTO, CP.COD_PROVEEDOR,
       DC.NETO, DC.NO_GRAVADO, P.COD_CAT_IVA, CI.CAT_IVA, DC.EXENTO, COALESCE(TC.ES_CONSTRUCCION_DIOT, 0),
-      A.OMITIR_EN_DIOT, COALESCE(TC.IVA_NO_COMPUTABLE, 0)
+      A.OMITIR_EN_DIOT
     FROM COMPROBANTES_PROVEEDORES CP
     INNER JOIN TIPOS_COMPROBANTES TC ON TC.COD_TIPO_COMPROBANTE = CP.COD_TIPO_COMPROBANTE
     INNER JOIN MOVIMIENTOS_FONDOS MF ON MF.COD_MOVIMIENTO_FONDO = CP.COD_MOVIMIENTO_FONDO
@@ -135,7 +121,7 @@ BEGIN
       :CENTRO_COSTO, :CONCEPTO, :ARTICULO, :DESCRIPCION, :SUBGRUPO,
       :UUID_XML, :COD_COMPROBANTE_PROVEEDOR, :ORDEN, :COD_ASIENTO, :COD_PROVEEDOR,
       :V_NETO, :V_NO_GRAVADO, :COD_CAT_IVA, :CAT_IVA, :V_EXENTO, :ES_CONSTRUCCION_DIOT,
-      :V_OMITIR_EN_DIOT, :IVA_NO_COMPUTABLE
+      :V_OMITIR_EN_DIOT
   DO
   BEGIN
     IF (EXISTS(SELECT 1 FROM DET_COMPROBANTES_PROV_ALICUOTAS D
@@ -185,10 +171,6 @@ BEGIN
       ELSE IF (COALESCE(:V_EXENTO, 0) > 0) THEN
         TIPO_IVA = :V_TIPO_IVA_EXENTO;
     END
-
-    -- Renglon con IVA de un tipo con IVA no computable: va a la columna 38 (IVA no acreditable)
-    IF (COALESCE(:IMPORTE_IVA, 0) <> 0 AND :IVA_NO_COMPUTABLE = 1) THEN
-      TIPO_IVA = :V_TIPO_IVA_NO_ACREDITABLE;
 
     -- Articulo omitido en la DIOT: TIPO_IVA vacio
     IF (:V_OMITIR_EN_DIOT = 1) THEN
@@ -255,7 +237,7 @@ FECHA_EMISION_XML UUID_XML RFC_XML PROVEEDOR_XML
     SELECT CP.FECHA, CU.FECHA_PAGO, TC.DESCRIPCION, CP.NRO_COMPROBANTE, COALESCE(MF.NRO_COMPROBANTE_FONDO, MF.NRO_COMPROBANTE),
       CU.MONTO_PAGADO, P.CUIT, P.RAZON_SOCIAL, CP.CONCEPTO, CP.TOTAL,
       CP.NRO_CAI, CP.COD_COMPROBANTE_PROVEEDOR, CU.COD_MOVIMIENTO_TRAS_IVA, AM.COD_ASIENTO, CP.COD_PROVEEDOR,
-      P.COD_CAT_IVA, CI.CAT_IVA, COALESCE(TC.ES_CONSTRUCCION_DIOT, 0), COALESCE(TC.IVA_NO_COMPUTABLE, 0)
+      P.COD_CAT_IVA, CI.CAT_IVA, COALESCE(TC.ES_CONSTRUCCION_DIOT, 0)
     FROM COMPROBANTES_PROVEEDORES CP
     INNER JOIN TIPOS_COMPROBANTES TC ON TC.COD_TIPO_COMPROBANTE = CP.COD_TIPO_COMPROBANTE
     INNER JOIN CREDITOS_PROVEEDORES CR ON CR.COD_CREDITO_PROVEEDOR = CP.COD_CREDITO_PROVEEDOR
@@ -272,7 +254,7 @@ FECHA_EMISION_XML UUID_XML RFC_XML PROVEEDOR_XML
     INTO :FECHA, :FECHA_PAGO, :TIPO_COMPROBANTE, :NRO_COMPROBANTE, :NRO_COMPROBANTE_PAGO, :IMPORTE_PAGADO,
       :RFC, :RAZON_SOCIAL, :CONCEPTO, :TOTAL_REAL_FACTURA,
       :UUID_XML, :COD_COMPROBANTE_PROVEEDOR, :COD_MOVIMIENTO_TRAS_IVA, :COD_ASIENTO, :COD_PROVEEDOR,
-      :COD_CAT_IVA, :CAT_IVA, :ES_CONSTRUCCION_DIOT, :IVA_NO_COMPUTABLE
+      :COD_CAT_IVA, :CAT_IVA, :ES_CONSTRUCCION_DIOT
   DO
   BEGIN
     COEFICIENTE = IIF(:TOTAL_REAL_FACTURA > 0, :IMPORTE_PAGADO / :TOTAL_REAL_FACTURA, 1);
@@ -342,10 +324,6 @@ FECHA_EMISION_XML UUID_XML RFC_XML PROVEEDOR_XML
         ELSE IF (COALESCE(:V_EXENTO, 0) > 0) THEN
           TIPO_IVA = :V_TIPO_IVA_EXENTO;
       END
-
-      -- Renglon con IVA de un tipo con IVA no computable: va a la columna 38 (IVA no acreditable)
-      IF (COALESCE(:IMPORTE_IVA, 0) <> 0 AND :IVA_NO_COMPUTABLE = 1) THEN
-        TIPO_IVA = :V_TIPO_IVA_NO_ACREDITABLE;
 
       -- Articulo omitido en la DIOT: TIPO_IVA vacio
       IF (:V_OMITIR_EN_DIOT = 1) THEN
@@ -510,7 +488,6 @@ FECHA_EMISION_XML UUID_XML RFC_XML PROVEEDOR_XML
       IMPORTE_TASA_0 = 0;
       IMPORTE_NO_GRAVADO = 0;
       ES_CONSTRUCCION_DIOT = 0;
-      IVA_NO_COMPUTABLE = 0;
 
       SUSPEND;
     END

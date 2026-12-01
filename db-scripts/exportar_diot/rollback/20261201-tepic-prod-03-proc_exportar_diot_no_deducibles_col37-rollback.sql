@@ -1,15 +1,7 @@
--- Change: apt-tarea-7029-diot-no-deducibles-col-38 | Tarea JKmate #7029 | Ticket JKmate #73822
--- Base destino: tepic-prod (firebird-clientes, base "tepic-prod"), con ok puntual del desarrollador.
---   Excepcion DIOT (design.md Context/D5): no pasa por DESARROLLO; el desarrollador lo sube al
---   repositorio de migraciones al terminar los cambios de DIOT.
--- Destructivo: CREATE OR ALTER de PROC_EXPORTAR_DIOT existente. Misma firma (3 entradas, 54 salidas).
---   El IVA de los renglones con IVA_NO_COMPUTABLE = 1 (No Deducibles y construccion) va entero a P_COL_38
---   y sale de 22/23/36; reemplaza la condicion ES_CONSTRUCCION_DIOT = 1 (design.md D1/D4).
--- Requiere 01-proc_exportar_diot_borrador_iva_no_computable.sql aplicado (salida IVA_NO_COMPUTABLE).
--- Respaldo: rollback/tepic-prod-02-proc_exportar_diot_iva_no_computable_col38-rollback.sql (task 1.1)
--- Parte de aplicados/20261118-01-proc_exportar_diot_construccion_col12.sql, igual a la version vigente en
---   tepic-prod (7255 caracteres, encabezado "2026-11-18 - apt-diot-construccion-neto-columna-12");
---   task 1.1 lo verifica.
+-- Rollback de 03-proc_exportar_diot_no_deducibles_col37.sql (change apt-tarea-7029-diot-no-deducibles-col-38, task 4.1)
+-- Base: tepic-prod. Version vigente antes del 03, verificada el 2026-12-01: 7353 caracteres,
+--   HASH(RDB$PROCEDURE_SOURCE) = 299169343859797604 (igual a aplicados/20261130-02-proc_exportar_diot_iva_no_computable_col38.sql).
+-- Vuelve P_COL_37 a INTEGER y todo el IVA no computable a la 38.
 
 SET TERM ^ ;
 

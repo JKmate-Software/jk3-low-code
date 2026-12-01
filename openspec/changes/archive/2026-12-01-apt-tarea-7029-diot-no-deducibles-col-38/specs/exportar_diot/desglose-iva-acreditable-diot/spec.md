@@ -6,8 +6,8 @@
 Por proveedor, la columna 22 (`IVA_ACREDITABLE_16`) SHALL ser la suma de `IMPORTE_IVA` de los renglones
 de `PROC_EXPORTAR_DIOT_BORRADOR` con `IVA_NO_COMPUTABLE` = 0 cuyo `TIPO_IVA` no sea `IVA NO IDENTIFICADO
 ACREDITABLE`, redondeada a 2 decimales. Se mantiene la regla vigente: vale 0 si `VALOR_TOTAL_ACTOS_16` no
-es mayor a 0. El IVA de los renglones con `IVA_NO_COMPUTABLE` = 1 va a la columna 38
-(`exportar_diot/iva-no-acreditable-diot`).
+es mayor a 0. El IVA de los renglones con `IVA_NO_COMPUTABLE` = 1 va a la columna 37 (No Deducibles,
+`exportar_diot/iva-no-acreditable-diot`) o a la 38 (construcción, `exportar_diot/comprobante-construccion-diot`).
 
 #### Scenario: Proveedor solo con IVA identificado
 - **WHEN** un proveedor tiene renglones con `TIPO_IVA` = 'IVA IDENTIFICADO ACREDITABLE' por un IVA total de 1600.456, todos con `IVA_NO_COMPUTABLE` = 0
@@ -19,7 +19,7 @@ es mayor a 0. El IVA de los renglones con `IVA_NO_COMPUTABLE` = 1 va a la column
 
 #### Scenario: IVA identificado de un No Deducible
 - **WHEN** un proveedor tiene 500.00 de IVA identificado de comprobantes con `IVA_NO_COMPUTABLE` = 0 y 80.00 de IVA de un comprobante 10940
-- **THEN** `IVA_ACREDITABLE_16` = 500.00 y los 80.00 van a `P_COL_38`
+- **THEN** `IVA_ACREDITABLE_16` = 500.00 y los 80.00 van a `P_COL_37`
 
 ### Requirement: IVA no identificado repartido entre las columnas 23 y 36
 Por proveedor, con N = suma de `IMPORTE_IVA` de los renglones con `IVA_NO_COMPUTABLE` = 0 cuyo `TIPO_IVA`
@@ -41,4 +41,4 @@ sea `IVA NO IDENTIFICADO ACREDITABLE`: `P_COL_23` SHALL ser `ROUND(N * P_FACTOR,
 
 #### Scenario: IVA no identificado de un No Deducible fuera del reparto
 - **WHEN** un proveedor tiene 300.00 de IVA no identificado de comprobantes con `IVA_NO_COMPUTABLE` = 0 y 147.80 de IVA no identificado de un comprobante 10731, con `P_FACTOR` = 1
-- **THEN** `P_COL_23` = 300.00, `P_COL_36` = 0 y los 147.80 van a `P_COL_38`
+- **THEN** `P_COL_23` = 300.00, `P_COL_36` = 0 y los 147.80 van a `P_COL_37`
