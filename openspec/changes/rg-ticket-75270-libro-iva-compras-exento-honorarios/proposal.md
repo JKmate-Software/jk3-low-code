@@ -15,9 +15,8 @@ tal como sale del sistema. Análisis completo en
   acumula).
 - El botón Exportar (`BTN_EXPORTAR`) respeta la opción "Libro de Honorario": el Excel trae solo los
   comprobantes de los tipos marcados como libro de honorarios, igual que el PDF y la grilla.
-- Efecto colateral aceptado: al partir de la versión de DESARROLLO del SP, en las bases de VU/PF la
-  fecha del detalle del PDF pasa de `dd/mm/aaaa` a `dd/mm/aa` (la de 4 dígitos se corta en la
-  columna del reporte).
+- El SP parte de la versión del VCS (la que tienen VU/PF, fecha del detalle `dd/mm/aaaa`): en los
+  clientes el único cambio es el total de Exento. DESARROLLO, que tenía `dd/mm/aa`, queda alineada.
 
 Fuera de alcance (pendiente de decisión interna): el formato del Excel pedido por el cliente
 (13 columnas, orden y títulos), una fila por comprobante en el Excel y el ancho de la columna fecha

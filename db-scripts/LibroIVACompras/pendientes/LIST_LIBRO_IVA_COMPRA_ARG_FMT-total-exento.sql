@@ -3,8 +3,8 @@
   Ticket JKmate: #75270
   Objeto: LIST_LIBRO_IVA_COMPRA_ARG_FMT (existente, CREATE OR ALTER, misma firma)
   Cambio: la banda 4 (Total General) devuelve EXENTO formateado (antes quedaba NULL).
-          Base: version de DESARROLLO (fecha del detalle 'DDMMAA').
-  Rollback: db-scripts/LibroIVACompras/rollback/LIST_LIBRO_IVA_COMPRA_ARG_FMT-rollback.sql
+          Base: version del VCS = VU/PF (fecha del detalle 'DDMMAAAA'); DESARROLLO tenia 'DDMMAA'.
+  Rollback: db-scripts/LibroIVACompras/rollback/LIST_LIBRO_IVA_COMPRA_ARG_FMT-total-exento-rollback.sql
 */
 
 SET TERM ^ ;
@@ -419,7 +419,7 @@ BEGIN
     TIPO_BANDA = 0;
 
     SELECT FECHA_SALIDA
-    FROM FORMATO_FECHA_COMP(:N_FECHA, 'DDMMAA', '/')
+    FROM FORMATO_FECHA_COMP(:N_FECHA, 'DDMMAAAA', '/')
     INTO :FECHA;
 
     SELECT SALIDA

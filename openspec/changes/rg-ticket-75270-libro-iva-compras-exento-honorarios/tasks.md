@@ -1,8 +1,8 @@
 ## 1. Base de datos: total de Exento en el PDF
 
-- [ ] 1.1 Extraer el DDL actual de `LIST_LIBRO_IVA_COMPRA_ARG_FMT` en DESARROLLO con `extract_ddl` de
+- [x] 1.1 Extraer el DDL actual de `LIST_LIBRO_IVA_COMPRA_ARG_FMT` en DESARROLLO con `extract_ddl` de
   `jk3-DESARROLLO` (envuelto en `SET TERM ^ ;` / `SET TERM ; ^`) a
-  `db-scripts/LibroIVACompras/rollback/LIST_LIBRO_IVA_COMPRA_ARG_FMT-rollback.sql`. Verificar que el
+  `db-scripts/LibroIVACompras/rollback/LIST_LIBRO_IVA_COMPRA_ARG_FMT-total-exento-rollback.sql`. Verificar que el
   archivo existe y que su banda 4 (`TIPO_BANDA = 4`) no asigna `EXENTO`.
 - [ ] 1.2 Aplicar `db-scripts/LibroIVACompras/pendientes/LIST_LIBRO_IVA_COMPRA_ARG_FMT-total-exento.sql`
   en DESARROLLO (dentro de `jkmate-apply`, con confirmación). Verificar con
