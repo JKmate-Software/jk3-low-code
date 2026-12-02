@@ -1,3 +1,4 @@
+-- Change: apt-tarea-7032-traslado-ant-prov-aplicaciones | Task: 2.2 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-12-01
 /*
   Change: apt-tarea-7032-traslado-ant-prov-aplicaciones (Tarea JKmate #7032)
   Objeto: PROC_GEN_TRASL_ANT_PROV_JK3 (modificación, misma firma)
