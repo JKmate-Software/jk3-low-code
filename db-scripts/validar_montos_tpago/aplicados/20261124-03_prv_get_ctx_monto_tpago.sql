@@ -1,3 +1,4 @@
+-- Change: dencinaodo-tpagos-validar-montos-contrato | Task: 1.3 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-24
 /* =====================================================================================
    Change   : dencinaodo-tpagos-validar-montos-contrato | Task 1.3 | Destino: DESARROLLO
    Script 03: PRV_GET_CTX_MONTO_TPAGO (NUEVO, privado).

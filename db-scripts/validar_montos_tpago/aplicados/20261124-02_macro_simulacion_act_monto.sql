@@ -1,3 +1,4 @@
+-- Change: dencinaodo-tpagos-validar-montos-contrato | Task: 1.2 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-24
 /* =====================================================================================
    Change   : dencinaodo-tpagos-validar-montos-contrato | Task 1.2 | Destino: DESARROLLO
    Script 02: macro TPAGACTSIM (CONFIGURACION_GENERAL).

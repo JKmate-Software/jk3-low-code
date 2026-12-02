@@ -1,3 +1,4 @@
+-- Change: dencinaodo-tpagos-validar-montos-contrato | Task: 1.5 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-24
 /* =====================================================================================
    Change   : dencinaodo-tpagos-validar-montos-contrato | Task 1.5 | Destino: DESARROLLO
    Script 05: PROC_VAL_ACT_MONTO_TPAGO (NUEVO, publico, lo invoca la funcion externa

@@ -1,3 +1,4 @@
+-- Change: dencinaodo-tpagos-validar-montos-contrato | Task: 1.4 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-24
 /* =====================================================================================
    Change   : dencinaodo-tpagos-validar-montos-contrato | Task 1.4 | Destino: DESARROLLO
    Script 04: PROC_LIST_DIF_MONTOS_TPAGO (NUEVO, publico, dataset de GRILLA_DIF_MONTOS).

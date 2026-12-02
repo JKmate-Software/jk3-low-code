@@ -69,12 +69,20 @@ Cada fila SHALL mostrar `ULT_FECHA_ACT` y `ULT_ESTADO_ACT`, tomados del último 
 - **THEN** la fila sigue apareciendo, porque el monto no cambió, y muestra `ULT_ESTADO_ACT = ERROR_API` con su fecha
 
 ### Requirement: Pantalla del listado
-El formulario `validar_montos_tpago` SHALL llenar la grilla `GRILLA_DIF_MONTOS` al pulsar `BTN_BUSCAR`, con el valor de `TXT_DIAS`. Cualquier error de la consulta se muestra con `BSAlert`. Un listado vacío es un resultado válido: indica que no hay diferencias.
+La solapa "Diferencias de monto" (`TAB_DIF_MONTOS`) del formulario `abm/LINKS_TPAGOS` SHALL llenar la grilla `GRILLA_DIF_MONTOS` al pulsar `BTN_BUSCAR_DIF`, con el valor de `TXT_DIAS`. La solapa "Links" (`TAB_LINKS`) conserva todo lo que el formulario hacía antes del change. Cualquier error de la consulta se muestra con `BSAlert`. Un listado vacío es un resultado válido: indica que no hay diferencias.
 
 #### Scenario: Búsqueda sin diferencias
-- **WHEN** el usuario pulsa `BTN_BUSCAR` y `PROC_LIST_DIF_MONTOS_TPAGO` no devuelve filas
+- **WHEN** el usuario pulsa `BTN_BUSCAR_DIF` y `PROC_LIST_DIF_MONTOS_TPAGO` no devuelve filas
 - **THEN** la grilla queda vacía y se informa que no hay diferencias en el período
 
 #### Scenario: Días inválidos
 - **WHEN** `TXT_DIAS` está vacío o no es un entero mayor que 0
 - **THEN** no se consulta y se muestra con `BSAlert` que los días son obligatorios y deben ser mayores que 0
+
+#### Scenario: Solapa Links sin cambios
+- **WHEN** el usuario abre `abm/LINKS_TPAGOS`
+- **THEN** la solapa `TAB_LINKS` muestra los mismos filtros, botones (`BTNBUSCAR`, Reintentar, Agregar, `BTN_EXPORTAR`) y `GRILLALINK` que antes, y la búsqueda, el detalle, la reversa, los reintentos y la generación de links funcionan igual
+
+#### Scenario: La solapa nueva no consulta sola
+- **WHEN** el usuario entra a `TAB_DIF_MONTOS` sin pulsar `BTN_BUSCAR_DIF`
+- **THEN** `GRILLA_DIF_MONTOS` queda vacía y no se llama a `PROC_LIST_DIF_MONTOS_TPAGO`
