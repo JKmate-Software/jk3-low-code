@@ -1,21 +1,27 @@
+# impresion-comprobantes-emitidos Specification
+
 ## Purpose
 
 Define qué comprobantes muestra Emisión de Comprobante V2 (`abm/emisioncomprobantev2`) al terminar una
 emisión (la factura y, en contado, el Recibo de Caja) y cómo los entrega según el destino de impresión
 de cada talonario.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: Al emitir de contado se muestran la factura y el Recibo de Caja
 Al terminar una emisión con cobro de contado (movimiento de fondos grabado desde el modal
-`MODAL_MOV_FONDOS`), `mostrarReporteComprobante` SHALL pedir a `PROC_GET_FORMATO_COMPROBANTE` el
-formato de la factura (`COD_TALONARIO`, `NRO_COMPROBANTE`) y el del Recibo de Caja
-(`COD_MOVIMIENTO_FONDO`), y entregar ambos, cada uno según su propio talonario, antes del mensaje
-"El proceso fue realizado con éxito".
+`MODAL_MOV_FONDOS` o con modelo de movimiento de fondos, vía `continuarMovimientoFondoInterno`),
+`mostrarReporteComprobante` SHALL pedir a `PROC_GET_FORMATO_COMPROBANTE` el formato de la factura
+(`COD_TALONARIO`, `NRO_COMPROBANTE`) y el del Recibo de Caja (`COD_MOVIMIENTO_FONDO`), y entregar
+ambos, cada uno según su propio talonario, antes del mensaje "El proceso fue realizado con éxito".
 
 #### Scenario: Factura de contado con talonarios en Pantalla
 - **WHEN** se emite una factura con condición de venta de contado, se graba el Recibo de Caja y los talonarios de la factura y del recibo tienen `DESTINO_IMPRESION` `Pantalla` (o vacío)
 - **THEN** se abre el reporte de la factura y también el del Recibo de Caja, y luego aparece "El proceso fue realizado con éxito"
+
+#### Scenario: Factura de contado con modelo de movimiento de fondos
+- **WHEN** el cobro de contado se graba con modelo de movimiento de fondos (`continuarMovimientoFondoInterno(codMovFondo)`, sin pasar por `MODAL_MOV_FONDOS`)
+- **THEN** `mostrarReporteComprobante` recibe el `COD_MOVIMIENTO_FONDO` grabado y entrega también el Recibo de Caja
 
 #### Scenario: Emisión sin cobro de contado
 - **WHEN** se emite una factura en cuenta corriente o sin movimiento de fondos

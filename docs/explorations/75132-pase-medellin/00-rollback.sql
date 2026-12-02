@@ -1,7 +1,23 @@
--- Change: rg-emision-v2-recibo-caja-destino-impresion | Ticket 75132
--- PROC_GET_FORMATO_COMPROBANTE: agrega la columna de salida MOSTRAR (regla de visualización al
--- emitir, réplica de CompImpresorComprobantes.pas). Misma firma de entrada; las demás salidas no
--- cambian. Respaldo: rollback/proc-get-formato-comprobante-mostrar-rollback.sql.
+-- =============================================================================
+-- Ticket #75132 - ROLLBACK del pase a MEDELLIN (medellin-test).
+-- 1) Vuelve FORM_SCRIPTS de 1126613961 a la version anterior (13366), insertandola como
+--    version nueva (no se borra historial).
+-- 2) Vuelve PROC_GET_FORMATO_COMPROBANTE a la version de Medellin sin MOSTRAR (con los
+--    literales con tilde bien codificados).
+-- Orden: primero el formulario y compilarlo; despues el SP (V2 nuevo sin MOSTRAR igual
+-- funciona: trata MOSTRAR ausente como 1).
+-- =============================================================================
+
+INSERT INTO PROCESOS_SISTEMAS_EVENTOS (COD_PROCESO_SISTEMA, COD_TIPO_EVENTO, NOMBRE_FUNCION,
+  CODIGO_JAVASCRIPT, OBS_PROGRAMADOR, FECHA_HORA_MODIFICACION, COD_DESARROLLADOR_MODIFICA)
+SELECT E.COD_PROCESO_SISTEMA, E.COD_TIPO_EVENTO, E.NOMBRE_FUNCION, E.CODIGO_JAVASCRIPT,
+  'Rollback ticket 75132: vuelve a la version 13366', CURRENT_TIMESTAMP, -1
+FROM PROCESOS_SISTEMAS_EVENTOS E
+WHERE E.COD_PROCESO_SISTEMA_EVENTO = 13366;
+
+COMMIT;
+
+-- >>> Compilar el formulario 1126613961 con la herramienta de JK3 <<<
 
 SET TERM ^ ;
 
@@ -22,19 +38,9 @@ RETURNS (
     JSON_PARAMETROS VARCHAR(1000),
     DESTINO_IMPRESION VARCHAR(23),
     RESULTADO SMALLINT,
-    MENSAJE_ERROR VARCHAR(100),
-    MOSTRAR SMALLINT
+    MENSAJE_ERROR VARCHAR(100)
 )
 AS
-/*
-  Nombre: PROC_GET_FORMATO_COMPROBANTE
-  Descripción: Devuelve el reporte web, sus parámetros y el destino de impresión de un comprobante,
-    movimiento de fondos o comprobante de proveedor. MOSTRAR (1/0) indica si el comprobante se
-    muestra al emitirlo según TALONARIOS.DESTINO_IMPRESION: 1 para Pantalla, Impresora, Archivo o
-    NULL; 0 para cualquier otro destino (impresora fiscal). Solo lo usan los flujos de emisión; las
-    consultas y reimpresiones lo ignoran.
-  Última modificación: 2026-10-30 - Ticket 75132 - columna MOSTRAR.
-*/
 DECLARE VARIABLE FACTURA_ELECTRONICA SMALLINT;
 DECLARE VARIABLE PARAMETRO VARCHAR(50);
 DECLARE VARIABLE NOMBRE_VALOR VARCHAR(100);
@@ -44,12 +50,9 @@ DECLARE VARIABLE COD_SUCURSAL INTEGER;
 DECLARE VARIABLE SOLO_UN_COMPROBANTE SMALLINT;
 DECLARE VARIABLE COD_VISACIONES INTEGER;
 DECLARE VARIABLE COD_USUARIO INTEGER;
-DECLARE VARIABLE COD_CONFIGURACION INTEGER; -- NUEVO
-DECLARE VARIABLE DESTINO_TALONARIO TYPE OF COLUMN TALONARIOS.DESTINO_IMPRESION;
 BEGIN
   SOLO_UN_COMPROBANTE = 0;
-  MOSTRAR = 1;
-  -- Primero busco los datos necesarios para determinar el formato según los parámetros de entrada
+  -- Primero busco los datos necesarios para determinar el formato segun los parametros de entrada
   IF (:COD_MOVIMIENTO_FONDO IS NOT NULL) THEN
   BEGIN
     SELECT T.TIPO_COMPROBANTE, M.COD_TALONARIO, M.NRO_COMPROBANTE, T.COD_EMPRESA, T.COD_SUCURSAL, M.COD_USUARIO
@@ -86,7 +89,7 @@ BEGIN
     AND M.NRO_COMPROBANTE = :NRO_COMPROBANTE
     INTO :COD_MOVIMIENTO_FONDO;
 
-    -- Si el comprobante es una Visación, busco COD_VISACIONES
+    -- Si el comprobante es una Visacion, busco COD_VISACIONES
     SELECT COALESCE(:COD_VISACIONES, V.COD_VISACION)
     FROM VISACIONES V
     WHERE V.COD_TALONARIO = :COD_TALONARIO
@@ -119,7 +122,7 @@ BEGIN
       AND M.NRO_COMPROBANTE = :NRO_COMPROBANTE
       INTO :COD_MOVIMIENTO_FONDO;
 
-      -- Si el comprobante es una Visación, busco COD_VISACIONES
+      -- Si el comprobante es una Visacion, busco COD_VISACIONES
       SELECT COALESCE(:COD_VISACIONES, V.COD_VISACION)
       FROM VISACIONES V
       WHERE V.COD_TALONARIO = :COD_TALONARIO
@@ -181,18 +184,7 @@ BEGIN
     END
   END
 
-  -- NUEVO: Servicios Sociales (Paviotti y similares) -- resuelvo COD_CONFIGURACION del movimiento
-  -- ya determinado, misma logica que CONS_RECIBO_MOVIMIENTO_ENCAB. NULL si no tiene cuotas
-  -- periodicas asociadas (ej. reportes que no son de este circuito).
-  IF (:COD_MOVIMIENTO_FONDO IS NOT NULL) THEN
-  BEGIN
-    SELECT FIRST 1 CU.COD_CONFIGURACION
-    FROM CUOTAS_PERIODICAS CU
-    WHERE CU.COD_MOVIMIENTO_FONDO = :COD_MOVIMIENTO_FONDO
-    INTO :COD_CONFIGURACION;
-  END
-
-  -- Busco el reporte según el talonario
+  -- Busco el reporte segun el talonario
   SELECT FI.REPORTE_JK3, T.FACTURA_ELECTRONICA, T.DESTINO_IMPRESION
   FROM TALONARIOS T
   INNER JOIN FORMATOS_IMPRESION FI ON FI.COD_FORMATO_IMPRESION = COALESCE(T.COD_FORMATO_IMPRESION_WEB3, T.COD_FORMATO_IMPRESION)
@@ -200,33 +192,18 @@ BEGIN
   AND NULLIF(TRIM(FI.REPORTE_JK3), '') IS NOT NULL
   INTO :REPORTE_JK3, :FACTURA_ELECTRONICA, :DESTINO_IMPRESION;
 
-  -- Regla de visualización al emitir (CompImpresorComprobantes.pas): el destino se lee del talonario
-  -- aunque no tenga formato web, y solo Pantalla, Impresora, Archivo o vacío se muestran.
-  SELECT T.DESTINO_IMPRESION
-  FROM TALONARIOS T
-  WHERE T.COD_TALONARIO = :COD_TALONARIO
-  INTO :DESTINO_TALONARIO;
-
-  MOSTRAR = IIF(:DESTINO_TALONARIO IS NULL OR :DESTINO_TALONARIO IN ('Pantalla', 'Impresora', 'Archivo'), 1, 0);
-
-  -- Aqui fuerzo los formatos según el precompilador
+  -- Aqui fuerzo los formatos segun el precompilador
+  -- (literales hex: 'Nota de credito' y 'Nota de debito', con tilde)
   IF (EXISTS(SELECT 1 FROM TABLA_PRECOMPILADORES T WHERE T.PRECOMPILADOR = 'PRJ_FUTURO')) THEN
   BEGIN
-    IF (:TIPO_COMPROBANTE IN ('Factura', 'Nota de débito') AND :COD_COMPROBANTE_PROVEEDOR IS NULL) THEN
+    IF (:TIPO_COMPROBANTE IN ('Factura', _ISO8859_1 x'4E6F7461206465206372E96469746F', _ISO8859_1 x'4E6F74612064652064E96269746F')
+      AND :COD_COMPROBANTE_PROVEEDOR IS NULL) THEN
     BEGIN
       IF (:FILTRO_COMP IS NULL OR :SOLO_UN_COMPROBANTE = 1) THEN
         REPORTE_JK3 = IIF(:FACTURA_ELECTRONICA = 1, 'Factura_Electronica_PY', 'Factura_Futuro');
       ELSE
         REPORTE_JK3 = IIF(:FACTURA_ELECTRONICA = 1, 'Factura_Elec_PY_Futuro', 'Factura_FuturoMultiple');
     END
-    ELSE IF (:TIPO_COMPROBANTE IN ('Nota de crédito') AND :COD_COMPROBANTE_PROVEEDOR IS NULL) THEN
-      REPORTE_JK3 = 'CR_Nota_Credito_Py';
-    ELSE IF (:TIPO_COMPROBANTE = 'Cobro') THEN
-      REPORTE_JK3 = 'reporteReciboCaja';
-    ELSE IF (:TIPO_COMPROBANTE = 'Pago') THEN
-      REPORTE_JK3 = 'pagoProveedores';
-    ELSE IF (:COD_MOVIMIENTO_FONDO IS NOT NULL OR :FILTRO_MOV IS NOT NULL) THEN
-      REPORTE_JK3 = 'CR_ComprobanteFondo';
   END
   ELSE IF (EXISTS(SELECT 1 FROM TABLA_PRECOMPILADORES T WHERE T.PRECOMPILADOR = 'PRJ_PARAGUAY')) THEN
   BEGIN
@@ -251,19 +228,18 @@ BEGIN
   -- busco el report por defecto segun el tipo de comprobante
   IF (:REPORTE_JK3 IS NULL) THEN
   BEGIN
-    IF (:TIPO_COMPROBANTE IN ('Factura', 'Nota de crédito', 'Nota de débito')) THEN
+    IF (:TIPO_COMPROBANTE IN ('Factura', _ISO8859_1 x'4E6F7461206465206372E96469746F', _ISO8859_1 x'4E6F74612064652064E96269746F')) THEN
       REPORTE_JK3 = IIF(:FILTRO_PROV IS NOT NULL OR :COD_COMPROBANTE_PROVEEDOR IS NOT NULL, 'FacturaProv', 'ReporteFacturaGenerico');
     ELSE IF (:TIPO_COMPROBANTE = 'Cobro') THEN REPORTE_JK3 = 'reporteReciboCaja';
     ELSE IF (:TIPO_COMPROBANTE = 'Pago') THEN REPORTE_JK3 = 'pagoProveedores';
-    ELSE IF (:TIPO_COMPROBANTE = 'Nota de pedido') THEN REPORTE_JK3 = 'ReporteNotaPedido';
-    ELSE IF (:TIPO_COMPROBANTE = 'Orden de compra') THEN REPORTE_JK3 = 'CR_OrdenDeCompra';
     ELSE IF (:COD_MOVIMIENTO_FONDO IS NOT NULL OR :FILTRO_MOV IS NOT NULL) THEN REPORTE_JK3 = 'CR_ComprobanteFondo';
   END
 
   IF (:REPORTE_JK3 IS NULL) THEN
   BEGIN
     RESULTADO = 0;
-    MENSAJE_ERROR = 'El comprobante no tiene configurado un reporte de impresión';
+    -- 'El comprobante no tiene configurado un reporte de impresion' (con tilde)
+    MENSAJE_ERROR = _ISO8859_1 x'456C20636F6D70726F62616E7465206E6F207469656E6520636F6E666967757261646F20756E207265706F72746520646520696D7072657369F36E';
     SUSPEND;
     EXIT;
   END
@@ -279,12 +255,13 @@ BEGIN
     AND UPPER(P.NOMBRE) CONTAINING 'FILTRO')) THEN
   BEGIN
     RESULTADO = 0;
-    MENSAJE_ERROR = 'El reporte no está preparado para imprimir varios comprobantes. Seleccione solo uno';
+    -- 'El reporte no esta preparado para imprimir varios comprobantes. Seleccione solo uno' (con tilde)
+    MENSAJE_ERROR = _ISO8859_1 x'456C207265706F727465206E6F20657374E12070726570617261646F207061726120696D7072696D697220766172696F7320636F6D70726F62616E7465732E2053656C656363696F6E6520736F6C6F20756E6F';
     SUSPEND;
     EXIT;
   END
 
-  -- Armo los parámetros
+  -- Armo los parametros
   JSON_PARAMETROS = '';
   FOR
     SELECT DISTINCT UPPER(TRIM(P.NOMBRE))
@@ -292,8 +269,6 @@ BEGIN
     INNER JOIN REPORTES_WEB_WEBSERVICES W ON W.COD_REPORTE_WEB = R.COD_REPORTE_WEB
     INNER JOIN PARAMS_METODOS_WEBSERV P ON P.COD_METODO_WEBSERVICE = W.COD_METODO_WEBSERVICE
     WHERE R.NOMBRE = :REPORTE_JK3
-    AND W.ACTIVO = 1
-    AND P.ACTIVO = 1
     INTO :PARAMETRO
   DO
   BEGIN
@@ -332,8 +307,6 @@ BEGIN
       NOMBRE_VALOR = '"' || :PARAMETRO || '" : ' || :COD_SUCURSAL;
     ELSE IF (:PARAMETRO CONTAINING 'COD_VIS' AND :COD_VISACIONES IS NOT NULL) THEN
       NOMBRE_VALOR = '"' || :PARAMETRO || '" : ' || :COD_VISACIONES;
-    ELSE IF (:PARAMETRO CONTAINING 'COD_CONFIG' AND :COD_CONFIGURACION IS NOT NULL) THEN -- NUEVO
-      NOMBRE_VALOR = '"' || :PARAMETRO || '" : ' || :COD_CONFIGURACION; -- NUEVO
 
     IF (:NOMBRE_VALOR <> '') THEN
       JSON_PARAMETROS = :JSON_PARAMETROS || IIF(:JSON_PARAMETROS = '', '', ', ') || :NOMBRE_VALOR;
@@ -357,3 +330,6 @@ END
 ^
 
 SET TERM ; ^
+
+COMMIT;
+
