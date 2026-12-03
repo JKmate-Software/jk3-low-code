@@ -1,9 +1,5 @@
--- Change: ap-ticket-75576-remision-oc-circuito-sin-autorizacion | Ticket JKmate #75576
--- Objeto: PROC_DET_REM_CIRCUITOS_COMPRAS (CREATE OR ALTER, misma firma)
--- Destructivo sobre objeto existente: respaldo previo en
---   db-scripts/autorizacion_nota_pedido/rollback/proc-det-rem-circuitos-compras-rollback.sql
--- Cambio: exige D.COD_USUARIO_AUTORIZO IS NOT NULL solo si el proceso desde del tramo que llega a la
---   remision es un proceso de autorizacion (PROCESOS.ES_PROCESO_AUTORIZACION = 1).
+-- Rollback: PROC_DET_REM_CIRCUITOS_COMPRAS (estado previo al change ap-ticket-75576-remision-oc-circuito-sin-autorizacion)
+-- Extraido de DESARROLLO con extract_ddl (jk3-DESARROLLO) el 2026-12-02.
 
 SET TERM ^ ;
 
@@ -17,15 +13,7 @@ RETURNS (
     SEMI_ORDEN_COMPRA_FILTRO INTEGER
 )
 AS
-/*
-  Nombre: PROC_DET_REM_CIRCUITOS_COMPRAS
-  Descripcion: Carga en SEMI_DET_CIRCUITO_COMPRAS los renglones de ordenes de compra pendientes de remitir
-               para el usuario, segun los tramos de DET_CIRCUITOS_MODELOS que llegan al proceso de remision.
-               Exige el renglon autorizado (COD_USUARIO_AUTORIZO) solo cuando el proceso desde del tramo es
-               un proceso de autorizacion (PROCESOS.ES_PROCESO_AUTORIZACION = 1). Devuelve el filtro del lote.
-  Ultima modificacion: 2026-12-02 - ticket 75576, autorizacion segun el circuito
-*/
-  DECLARE VARIABLE   COD_PROCESO_SISTEMA_DESDE  INTEGER;
+DECLARE VARIABLE   COD_PROCESO_SISTEMA_DESDE  INTEGER;
   DECLARE VARIABLE   COD_CIRCUITO_MODELO        INTEGER;
   DECLARE VARIABLE   COD_CIRCUITO               INTEGER;
   DECLARE VARIABLE   COD_COMPROBANTE_PROVEEDOR  INTEGER;
@@ -64,8 +52,6 @@ AS
   DECLARE VARIABLE   COD_TIPO_COMPROBANTE       T_CLAVE_UNICA;
   DECLARE VARIABLE   COD_EMPRESA                T_CLAVE_UNICA;
   DECLARE VARIABLE   COD_TALONARIO              T_CLAVE_UNICA;
-  -- 2026-12-02 ticket 75576: 1 si el tramo parte de un proceso de autorizacion
-  DECLARE VARIABLE   EXIGE_AUTORIZACION         SMALLINT;
 
 BEGIN
   SEMI_ORDEN_COMPRA_FILTRO = GEN_ID(GEN_SEMI_DET_CIRCUITO_COMPRAS, 1);
@@ -99,15 +85,6 @@ BEGIN
     COD_PROVEEDOR = NULL;
     PRECIO_COMPRA = NULL;
 
-    -- 2026-12-02 ticket 75576: la autorizacion del renglon solo se exige si el circuito la preve
-    -- (el tramo que llega a la remision parte de un proceso de autorizacion).
-    EXIGE_AUTORIZACION = 0;
-    SELECT COALESCE(P.ES_PROCESO_AUTORIZACION, 0)
-      FROM PROCESOS P
-     WHERE P.COD_PROCESO = :COD_PROCESO_SISTEMA_DESDE
-      INTO :EXIGE_AUTORIZACION;
-    EXIGE_AUTORIZACION = COALESCE(:EXIGE_AUTORIZACION, 0);
-
     FOR
       SELECT C.COD_CIRCUITO, D.COD_COMPROBANTE_PROVEEDOR, C.COD_PROVEEDOR,
         (SELECT P.RAZON_SOCIAL FROM PROVEEDORES P WHERE P.COD_PROVEEDOR = C.COD_PROVEEDOR),
@@ -131,8 +108,7 @@ BEGIN
         WHERE CPH.COD_COMPROBANTE_PROVEEDOR = D.COD_COMPROBANTE_PROVEEDOR
         AND CP.COD_CIRCUITO_MOELO = :COD_CIRCUITO_MODELO
         AND CPH.COD_PROCESO = :COD_PROCESO_SISTEMA_DESDE)
-      -- 2026-12-02 ticket 75576: antes era siempre AND D.COD_USUARIO_AUTORIZO IS NOT NULL
-      AND (:EXIGE_AUTORIZACION = 0 OR D.COD_USUARIO_AUTORIZO IS NOT NULL)
+      AND D.COD_USUARIO_AUTORIZO IS NOT NULL
       AND C.COD_USUARIO_REMITIO  IS NULL
       AND (:COD_FILTRO_PEND_REM IS NULL OR C.COD_COMPROBANTE_PROVEEDOR IN (SELECT CLAVE_UNICA FROM TABLA_TEMPORAL_FILTRO WHERE FILTRO = :COD_FILTRO_PEND_REM))
       INTO :COD_CIRCUITO , :COD_COMPROBANTE_PROVEEDOR, :COD_PROVEEDOR,:PROVEEDOR, :ORDEN,
