@@ -46,9 +46,12 @@ Según el tipo de cambio en el objeto modificado; si combina varios, el más alt
 `JKMT_DONDE_SE_USA` no ve el sistema Delphi. Cuando el objeto modificado es un **SP**, revisá
 también la copia local del código Delphi (sync e índice: `tools/delphi-sync/README.md`):
 
-1. Leé `DELPHI_SRC_PATH` de `.env` (raíz del repo). Si falta, o no existe
-   `<DELPHI_SRC_PATH>\_indice\sp-usos.json`, avisá en una línea ("No pude revisar consumidores
-   Delphi: falta `DELPHI_SRC_PATH` / el índice") y seguí solo con `JKMT_DONDE_SE_USA`.
+1. Leé `DELPHI_SRC_PATH` de `.env` (raíz del repo).
+   - Falta o está vacía: el desarrollador no usa código Delphi (p. ej. programadores externos).
+     Seguí solo con `JKMT_DONDE_SE_USA` **sin mencionar Delphi** en ningún lado.
+   - Definida, pero no existe `<DELPHI_SRC_PATH>\_indice\sp-usos.json`: avisá en una línea ("No pude
+     revisar consumidores Delphi: falta el índice en `<DELPHI_SRC_PATH>`; corré
+     `tools\delphi-sync\sync-delphi.ps1`") y seguí solo con `JKMT_DONDE_SE_USA`.
 2. Buscá el SP (en mayúsculas) como clave de `sp-usos.json`. Cada aparición trae `unidad`, `archivo`
    (relativo a `DELPHI_SRC_PATH`), `formulario`, `componente`, `linea`, `texto` y `proyecto`. Con
    `Grep` sobre el JSON (`"<SP>":`) alcanza; no hace falta leer el archivo entero.

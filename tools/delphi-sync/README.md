@@ -3,8 +3,8 @@
 Copia local **de solo lectura** del código Delphi (JEDI VCS) más un índice de SPs y formularios, para
 que los skills `jkmate-*` vean los consumidores Delphi de un SP
 (`.claude/skills/_shared/donde-se-usa.md`) y puedan leer la lógica de un formulario Delphi
-(`.claude/skills/_shared/delphi-referencia.md`). Es opcional: sin `DELPHI_SRC_PATH` los skills siguen
-como siempre, con una línea de aviso.
+(`.claude/skills/_shared/delphi-referencia.md`). Es opcional: sin `DELPHI_SRC_PATH` (p. ej. programadores
+externos, que no usan Delphi) los skills siguen como siempre, sin mencionar Delphi.
 
 - `sync-delphi.ps1`: corre `jvcs` (solo `listproject`/`openproject`/`getmodule` sin destino), baja
   los `.pas`/`.dfm` nuevos o con otra versión y, si bajó algo, corre el indexador.

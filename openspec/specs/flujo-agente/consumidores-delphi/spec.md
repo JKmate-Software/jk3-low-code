@@ -93,15 +93,20 @@ con unidad, formulario, componente, línea y proyecto de cada aparición.
 
 Cuando un change modifica un SP existente, los skills que siguen `_shared/donde-se-usa.md` SHALL
 consultar también `sp-usos.json` y reportar cada consumidor Delphi con la misma tabla de riesgo,
-aclarando que implica recompilar y redistribuir. Si `DELPHI_SRC_PATH` no está configurada o el índice
-no existe, SHALL avisarlo en una línea y seguir.
+aclarando que implica recompilar y redistribuir. Si `DELPHI_SRC_PATH` falta o está vacía, SHALL
+seguir sin mencionar Delphi; si está definida pero el índice no existe, SHALL avisarlo en una línea y
+seguir.
 
 #### Scenario: SP con consumidor Delphi en una propuesta
 - **WHEN** `jkmate-propose` modifica un SP que aparece en `sp-usos.json`
 - **THEN** `Impact` de `proposal.md` lista la unidad y el formulario Delphi con su riesgo y la nota de recompilar y redistribuir
 
+#### Scenario: Desarrollador sin código Delphi
+- **WHEN** `DELPHI_SRC_PATH` no está en `.env` o está vacía
+- **THEN** el skill sigue con `JKMT_DONDE_SE_USA` sin mencionar Delphi
+
 #### Scenario: Índice no disponible
-- **WHEN** `DELPHI_SRC_PATH` no está en `.env` o falta `_indice\sp-usos.json`
+- **WHEN** `DELPHI_SRC_PATH` está definida y falta `_indice\sp-usos.json`
 - **THEN** el skill informa en una línea que no pudo revisar consumidores Delphi y sigue con `JKMT_DONDE_SE_USA`
 
 ### Requirement: Respaldo por búsqueda directa ante índice desactualizado
