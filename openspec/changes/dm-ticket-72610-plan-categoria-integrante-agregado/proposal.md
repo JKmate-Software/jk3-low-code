@@ -1,0 +1,62 @@
+**Ticket JKmate:** #72610 -- Error en CRM (Protección Plenitud: mascota PLENIPET agregada en Modificar contratos se cobra como humano)
+
+## Why
+
+Al validar en testing el change `dm-ticket-72610-adicional-cliente-plantilla` (Meshada/PDF), el
+cliente observó que una mascota PLENIPET agregada a una solicitud desde Modificar contratos
+(`abm/modificarcontratos`) se cobra como un integrante humano: queda con el plan del titular en vez
+del plan PLENIPET, que sí toma cuando se carga en la venta inicial. El integrante nuevo lo da de alta
+`PROC_SYNC_PRE_CONFIG_CUOTAS` con el primer plan que encuentra en `CONFIG_CUOTA_PER_CLI_TEMP`, sin
+mirar la categoría; el alta (`PROC_INSERT_PRE_CONFIG`) en cambio toma el plan de la categoría en
+`PLAN_SERV_SOC_CAT_AFILIADO` (Plenitud: categoría 524 PLENIPET -> plan 201). Caso del cliente en
+plenitud-test: solicitud 727803. En plenitud-prod hay 5 solicitudes con 9 mascotas PLENIPET en el
+plan del titular (732257, 727281, 726980, 682102, 669396), ninguna confirmada por auditoría.
+
+## What Changes
+
+- `PROC_SYNC_PRE_CONFIG_CUOTAS` (misma firma): al insertar un integrante nuevo en
+  `CONFIG_CUOTA_PER_CLI_TEMP`, usa el plan de su `COD_CATEGORIA_AFILIADO` en
+  `PLAN_SERV_SOC_CAT_AFILIADO`; si la categoría no tiene plan asignado, usa el plan por defecto como
+  hasta ahora.
+- `PROC_SYNC_PRE_CONFIG_CUOTAS`: el plan por defecto se toma del primer integrante **por `ORDEN`**
+  (hoy `FIRST 1` sin orden, que puede devolver cualquier fila).
+- Sin cambios de JS, eventos, controles ni webservices.
+- Fuera de alcance: la categoría 532 MASCOTA (sin plan asignado en Plenitud; mantiene el
+  comportamiento actual), los planes adicionales incluidos del producto (`PRODUCTOS_PLAN_ADI_IND`
+  con `PRE_INCLUIDO = 1`) para integrantes agregados, `PRE_CONFIG_CLIENTE.COD_PLAN_SERVICIO`, y la
+  corrección de las solicitudes ya cargadas (la 669396, única no archivada, se revisa a mano con el
+  cliente).
+
+## Capabilities
+
+### New Capabilities
+- `modificarcontratos/plan-integrante-agregado`: qué plan recibe un integrante agregado a una
+  solicitud pre-auditoría (Modificar contratos y demás formularios que sincronizan la solicitud),
+  para que coincida con el que recibiría en la venta inicial.
+
+### Modified Capabilities
+(ninguna)
+
+## Impact
+
+- **Formularios/código**: ningún archivo de formulario cambia. Comportamiento afectado en
+  `JK3-ADA/Forms/100841137-modificarcontratos` (`BTNGUARDAR_CLICK` -> `sincronizarContrato` en
+  `FORM_SCRIPTS` -> ws `ws_crm_sincronizar_preconfig_temporales`).
+- **Tools MCP**: ninguna (sin cambios de estructura).
+- **BD** (script en `db-scripts/100841137-modificarcontratos/pendientes/`, con rollback previo):
+  - `PROC_SYNC_PRE_CONFIG_CUOTAS`: lógica interna, misma firma
+    (`pendientes/dm-ticket-72610-proc-sync-plan-categoria.sql`).
+  - Sin cambios de esquema ni de datos.
+- **Dependencias nuevas en `dependencias.json`**: ninguna.
+- **Consumidores (`JKMT_DONDE_SE_USA`)** de `PROC_SYNC_PRE_CONFIG_CUOTAS`, todos vía el ws
+  `ws_crm_sincronizar_preconfig_temporales` (riesgo MEDIO: misma firma, cambia el plan con que se
+  inserta un integrante nuevo cuyo `COD_CATEGORIA_AFILIADO` tiene plan en
+  `PLAN_SERV_SOC_CAT_AFILIADO`):
+  - `abm/modificarcontratos` (MEDIO): `FORM_SCRIPTS` (`sincronizarContrato`), caso del ticket.
+  - `abm/crm_paso2` (MEDIO): `BTNCOTIZAR_CLICK` (`btnCotizar`) y `FORM_SCRIPTS`.
+  - `abm/crm_cotizar_ss` (MEDIO): `FORM_SCRIPTS`.
+  - `abm/sf_paso1` (MEDIO): `FORM_SCRIPTS`.
+  - `abm/vss_paso2` (MEDIO): `FORM_SCRIPTS`.
+  En el alta, `PROC_INSERT_PRE_CONFIG` borra y recrea las filas de `CONFIG_CUOTA_PER_CLI_TEMP` con el
+  plan por categoría antes de sincronizar, así que la sincronización no encuentra integrantes nuevos:
+  no se espera cambio de resultado en esos flujos.
