@@ -33,8 +33,15 @@ modificar SPs; traer los SPs a DESARROLLO.
   Decisión confirmada por el desarrollador; evita un cambio de BD.
 - **Variable global `getConsultasHC`**: se mantiene con ese nombre (guarda el último resultado,
   cualquiera sea el webservice) para no tocar a quien la lea.
+- **Historias Clínicas: solo cambia el valor inicial de `#fecha_desde`** en el bloque `PRJ_CAPS` de
+  `FORM_ONLOAD` (`moment().subtract(1, 'year')` en vez de `moment().startOf('month')`).
+  `BTNACTUALIZAR_CLICK` ya convierte `#fecha_desde` a `PFECHA_DESDE` (`YYYY-MM-DD`), así que no se toca.
+  La primera carga al abrir sigue con `getConsultasHC` sin filtros (decisión del desarrollador).
 
 ## Risks / Trade-offs
+
+- [`#fecha_desde` vacía en Historias Clínicas] `moment` envía "Invalid date" como `PFECHA_DESDE` →
+  ya pasa hoy; fuera de alcance.
 
 - [Consultas sin `COD_PROVEEDOR`] quedan fuera en CAPS por el `INNER JOIN PROVEEDORES` del SP →
   aceptable: no son de ningún profesional.
