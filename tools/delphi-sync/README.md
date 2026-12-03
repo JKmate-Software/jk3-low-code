@@ -15,7 +15,9 @@ código Delphi no se versiona en este repo.
 
 ## 1. Requisitos
 
-- Cliente de línea de comando de JEDI VCS (`jvcs.exe`), instalado en el equipo.
+- Cliente de línea de comando de JEDI VCS (`jvcs.exe`), instalado en el equipo: se baja de
+  https://sourceforge.net/projects/jedivcs/files/latest/download y suele quedar en
+  `C:\Program Files (x86)\JEDI\JVCS\`. El sync se probó con la versión 2.4.5.
 - Un usuario JVCS **de solo lectura** (pedirlo al administrador del VCS).
 - Cliente de Firebird con `isql.exe` (`C:\Program Files\Firebird\Firebird_*\`), para que el indexador
   lea la lista de SPs de DESARROLLO.
