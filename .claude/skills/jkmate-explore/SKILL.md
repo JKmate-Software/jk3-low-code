@@ -38,6 +38,15 @@ sesión), sin filtros salvo que el desarrollador haya indicado formulario, tabla
 coincidentes, sumá el aviso al brief; si la base está al día, no lo menciones; si la herramienta no
 está disponible, una línea. No esperes respuesta: seguí con el paso 3.
 
+## 2d. Código Delphi, si el pedido lo involucra
+
+- Si el pedido refiere al sistema Delphi o a rehacer en JK3 un formulario que existe en Delphi,
+  ubicá el formulario y resumí su estructura y handlers según `_shared/delphi-referencia.md`, y sumalo
+  al brief.
+- Si el pedido nombra un archivo (`.pas`/`.dfm`) o formulario Delphi como referencia ("mirá cómo está
+  hecho abmclientes.pas"), aplicá "Referencia nombrada en un pedido" del mismo archivo: ubicarlo,
+  leer `.pas` y `.dfm`, y preguntar si hay varios candidatos o ninguno.
+
 ## 3. Modo explore
 
 Invocá `openspec-explore` (Skill tool) con el brief como argumento y seguí su postura: pensar en voz

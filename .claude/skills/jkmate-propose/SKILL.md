@@ -28,6 +28,12 @@ Resolvé cuál de estas fuentes aplica; si no es evidente, preguntá una sola ve
 
 La trazabilidad es opcional, nunca bloqueante.
 
+**Referencia Delphi**: si el pedido nombra un archivo (`.pas`/`.dfm`) o formulario Delphi como
+referencia ("mirá cómo está hecho abmclientes.pas"), aplicá "Referencia nombrada en un pedido" de
+`_shared/delphi-referencia.md` antes de invocar `openspec-propose`: ubicarlo (si hay varios
+candidatos o ninguno, preguntá), leer `.pas` y `.dfm`, y que `design.md` cite la ruta relativa a
+`DELPHI_SRC_PATH` y la lógica reutilizada.
+
 Si hay ticket y existe `docs/explorations/<ticket>-*-validacion.md` (de `jkmate-ticket-validate`),
 sumalo al brief: la propuesta resuelve la necesidad y la alternativa recomendada o confirmada, no el
 pedido literal, y las preguntas que sigan abiertas en "Pendiente" son ambigüedades de alcance (paso 7).
@@ -93,8 +99,9 @@ coincidentes (código `2`), el Resultado no agrega marcas.
 Si el change modifica (no crea) un SP, webservice, browser o reporte, corré `JKMT_DONDE_SE_USA` por
 cada uno según `.claude/skills/_shared/donde-se-usa.md`. Agregá cada consumidor a `Impact` en
 `proposal.md` con el riesgo de la tabla de ese archivo, aunque no estuviera en el alcance original
-(ej. "`FORM_X` (riesgo ALTO): usa `WEBSERVICE_Y`, que pierde el campo `CAMPO_Z`"). Es información de
-riesgo, no un motivo para pausar.
+(ej. "`FORM_X` (riesgo ALTO): usa `WEBSERVICE_Y`, que pierde el campo `CAMPO_Z`"). Para un SP, sumá
+también los consumidores Delphi ("Consumidores Delphi" del mismo archivo), con su riesgo y la nota de
+recompilar y redistribuir. Es información de riesgo, no un motivo para pausar.
 
 ## 6. Convenciones
 
