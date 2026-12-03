@@ -9,9 +9,14 @@ el mismo plan que le correspondería si se hubiera cargado en la venta inicial.
 ### Requirement: Plan por categoría del integrante agregado
 Cuando `PROC_SYNC_PRE_CONFIG_CUOTAS` da de alta en `CONFIG_CUOTA_PER_CLI_TEMP` un integrante de
 `PRE_CONFIG_CLIENTE` que todavía no tiene fila para su `ORDEN` (y no está de baja), el sistema SHALL
-grabarlo con el `COD_PLAN_SERVICIO_SOCIAL` asignado a su `COD_CATEGORIA_AFILIADO` en
-`PLAN_SERV_SOC_CAT_AFILIADO`, con el mismo criterio que usa `PROC_INSERT_PRE_CONFIG` en la venta
-inicial.
+grabarlo con uno de los `COD_PLAN_SERVICIO_SOCIAL` asignados a su `COD_CATEGORIA_AFILIADO` en
+`PLAN_SERV_SOC_CAT_AFILIADO`, eligiendo en este orden:
+1. un plan vigente: la fecha actual está entre `FECHA_VIGENCIA_DESDE` y `FECHA_VIGENCIA_HASTA` de
+   `PLAN_SERVICIOS_SOCIALES` (nulas: 2001-01-01 y 2070-01-01), el mismo criterio de `VIGENTE` que
+   `PROC_GET_PLANES_SERV_COMPAT_CAT`;
+2. si ninguno de los asignados está vigente, uno de ellos igual (como `PROC_INSERT_PRE_CONFIG` en la
+   venta inicial, que no mira la vigencia).
+Entre varios planes del mismo grupo, el de menor `COD_PLAN_SERVICIO_SOCIAL`.
 
 #### Scenario: Mascota PLENIPET agregada en Modificar contratos
 - **WHEN** en `abm/modificarcontratos` se agrega a una solicitud pre-auditoría un integrante de
@@ -19,6 +24,18 @@ inicial.
   `ws_crm_sincronizar_preconfig_temporales`
 - **THEN** la fila nueva de `CONFIG_CUOTA_PER_CLI_TEMP` para ese `ORDEN` queda con
   `COD_PLAN_SERVICIO` 201 (PLENIPET) y no con el plan del titular
+
+#### Scenario: Categoría con un plan vigente y otro vencido
+- **WHEN** la categoría del integrante agregado tiene en `PLAN_SERV_SOC_CAT_AFILIADO` el plan M1
+  (vigente) y el plan M2 (vencido), aunque M2 tenga menor código
+- **THEN** la fila nueva de `CONFIG_CUOTA_PER_CLI_TEMP` queda con M1
+
+#### Scenario: Categoría con todos sus planes vencidos
+- **WHEN** la categoría del integrante agregado solo tiene planes vencidos en
+  `PLAN_SERV_SOC_CAT_AFILIADO` (en Plenitud: 520 MASCOTA 1 -> 81 y 523 MASCOTA 2 -> 82, con
+  `FECHA_VIGENCIA_HASTA` 1900-01-01; en DESARROLLO: 45 MASCOTA -> 26)
+- **THEN** la fila nueva queda con el plan asignado a la categoría (81, 82 o 26), no con el plan del
+  titular
 
 #### Scenario: Recotización con el plan de la categoría
 - **WHEN** después de agregar el integrante de categoría con plan asignado se recalcula la

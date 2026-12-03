@@ -15,9 +15,10 @@ plan del titular (732257, 727281, 726980, 682102, 669396), ninguna confirmada po
 ## What Changes
 
 - `PROC_SYNC_PRE_CONFIG_CUOTAS` (misma firma): al insertar un integrante nuevo en
-  `CONFIG_CUOTA_PER_CLI_TEMP`, usa el plan de su `COD_CATEGORIA_AFILIADO` en
-  `PLAN_SERV_SOC_CAT_AFILIADO`; si la categoría no tiene plan asignado, usa el plan por defecto como
-  hasta ahora.
+  `CONFIG_CUOTA_PER_CLI_TEMP`, usa un plan de su `COD_CATEGORIA_AFILIADO` en
+  `PLAN_SERV_SOC_CAT_AFILIADO`, prefiriendo uno vigente si la categoría tiene varios (sin descartar
+  los vencidos: MASCOTA 1 y 2 de Plenitud figuran vencidos); si la categoría no tiene plan asignado,
+  usa el plan por defecto como hasta ahora.
 - `PROC_SYNC_PRE_CONFIG_CUOTAS`: el plan por defecto se toma del primer integrante **por `ORDEN`**
   (hoy `FIRST 1` sin orden, que puede devolver cualquier fila).
 - Sin cambios de JS, eventos, controles ni webservices.

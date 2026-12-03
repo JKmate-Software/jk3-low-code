@@ -49,10 +49,19 @@ Plenitud (test y prod): 520 MASCOTA 1 -> 81, 523 MASCOTA 2 -> 82, 524 PLENIPET -
    todos los humanos agregados, que no es parte del reclamo. Se agrega `ORDER BY ORDEN` porque el
    `FIRST 1` actual no garantiza qué fila devuelve.
 
-3. **Mismo criterio de lectura que el alta.** `FIRST 1` sobre `PLAN_SERV_SOC_CAT_AFILIADO` por
-   `COD_CATEGORIA_AFILIADO`, sin orden adicional, igual que `PROC_INSERT_PRE_CONFIG`: si una
-   categoría tuviera más de un plan, ambos procesos se comportan igual. Hoy cada categoría tiene una
-   sola fila en las bases revisadas.
+3. **Preferir el plan vigente, sin descartar los vencidos.** Una categoría puede tener varios planes
+   en `PLAN_SERV_SOC_CAT_AFILIADO` (lo prevé la spec `generacion_servicios_sociales/
+   planes-por-categoria-afiliado`, que ofrece en `ddlPlan` solo los vigentes). Se ordena por
+   vigencia, con el mismo cálculo de `VIGENTE` que `PROC_GET_PLANES_SERV_COMPAT_CAT`
+   (`CURRENT_DATE BETWEEN COALESCE(FECHA_VIGENCIA_DESDE, 2001-01-01) AND
+   COALESCE(FECHA_VIGENCIA_HASTA, 2070-01-01)` sobre `PLAN_SERVICIOS_SOCIALES`), y después por
+   `COD_PLAN_SERVICIO_SOCIAL` para que el resultado sea determinista.
+   Alternativa descartada: **filtrar** solo vigentes. Al 2026-12-03, 81 (MASCOTA 1) y 82 (MASCOTA 2)
+   de Plenitud tienen `FECHA_VIGENCIA_HASTA` 1900-01-01, y el único plan por categoría de DESARROLLO
+   (45 -> 26) venció en 2020. Con un filtro estricto esas mascotas volverían a quedar con el plan del
+   titular, que es justo el error del ticket, y no se podría probar en DESARROLLO.
+   El alta (`PROC_INSERT_PRE_CONFIG`, fuera de alcance) sigue con `FIRST 1` sin orden ni vigencia:
+   con una sola fila por categoría, como hoy, ambos eligen el mismo plan.
 
 4. **Sin contrato `RESULTADO`/`MENSAJE_ERROR` nuevo.** Es un cambio de lógica interna de un SP
    existente: se mantiene su firma y su salida (`RESULTADO`) para no afectar a los cinco
@@ -70,6 +79,12 @@ Plenitud (test y prod): 520 MASCOTA 1 -> 81, 523 MASCOTA 2 -> 82, 524 PLENIPET -
 - [El importe del integrante depende de la recotización] -> En DESARROLLO `jkmtEvalConfigAgregado`
   (`PRJ_FUTURO`) es un stub; el importe se verifica con `JKMT_EVAL_CONFIG` corrido a mano (con ok del
   desarrollador), como en el change anterior, y en plenitud-test por pantalla.
+
+- [Con varios planes vigentes para una categoría, el desempate por menor código es arbitrario] ->
+  Hoy no hay ninguna categoría con más de un plan; si se configura, el criterio queda documentado
+  aquí y se puede ajustar sin cambiar la firma.
+- [El alta y la sincronización eligen distinto si una categoría tiene planes vigentes y vencidos] ->
+  El alta no mira la vigencia; queda como posible ajuste aparte de `PROC_INSERT_PRE_CONFIG`.
 
 ## Migration Plan
 

@@ -3,8 +3,10 @@
 -- Rollback: db-scripts/100841137-modificarcontratos/rollback/dm-ticket-72610-proc-sync-plan-categoria-rollback.sql
 -- Parte de la versión vigente en DESARROLLO (igual a plenitud-test y plenitud-prod al 2026-12-03).
 -- Cambios:
---   1. El integrante nuevo se inserta en CONFIG_CUOTA_PER_CLI_TEMP con el plan de su categoría
---      (FIRST 1 de PLAN_SERV_SOC_CAT_AFILIADO, mismo criterio que PROC_INSERT_PRE_CONFIG).
+--   1. El integrante nuevo se inserta en CONFIG_CUOTA_PER_CLI_TEMP con un plan de su categoría en
+--      PLAN_SERV_SOC_CAT_AFILIADO: primero los vigentes (mismo criterio de vigencia que
+--      PROC_GET_PLANES_SERV_COMPAT_CAT sobre PLAN_SERVICIOS_SOCIALES), y si ninguno lo está, uno de
+--      los asignados igual (como PROC_INSERT_PRE_CONFIG). Desempate por COD_PLAN_SERVICIO_SOCIAL.
 --      Si la categoría no tiene plan asignado, sigue usando el plan por defecto (como hoy).
 --   2. El plan por defecto se toma ordenando por ORDEN (antes FIRST 1 sin ORDER BY).
 --   Sin cambios en bajas, fechas, vendedor, observaciones ni en PRE_CONFIG_CLIENTE.
@@ -42,8 +44,8 @@ BEGIN
     Nombre: PROC_SYNC_PRE_CONFIG_CUOTAS
     Descripción: Sincroniza los integrantes de PRE_CONFIG_CLIENTE con CONFIG_CUOTA_PER_CLI_TEMP
                  de una solicitud: da de alta los integrantes nuevos y procesa las bajas.
-                 El plan de un integrante nuevo es el asignado a su categoría en
-                 PLAN_SERV_SOC_CAT_AFILIADO (mismo criterio que PROC_INSERT_PRE_CONFIG en el alta);
+                 El plan de un integrante nuevo es uno de los asignados a su categoría en
+                 PLAN_SERV_SOC_CAT_AFILIADO, prefiriendo los vigentes (PLAN_SERVICIOS_SOCIALES);
                  si la categoría no tiene plan asignado, el del primer integrante por ORDEN.
     Última modificación: 2026-12-03 - Ticket JKmate #72610 (change
                  dm-ticket-72610-plan-categoria-integrante-agregado): plan por categoría del
@@ -187,13 +189,20 @@ BEGIN
                                    FECHA_INGRESO = CURRENT_DATE;
                                 END
 
-                                /* Plan del integrante nuevo: el de su categoría, igual que en el alta
-                                   (PROC_INSERT_PRE_CONFIG); si la categoría no tiene, el plan por defecto. */
+                                /* Plan del integrante nuevo: uno de los asignados a su categoría, primero
+                                   los vigentes (mismo criterio que PROC_GET_PLANES_SERV_COMPAT_CAT); si
+                                   ninguno está vigente, uno asignado igual, como en el alta
+                                   (PROC_INSERT_PRE_CONFIG). Si la categoría no tiene, el plan por defecto. */
                                 COD_PLAN_INTEGRANTE = NULL;
 
                                 SELECT FIRST 1 PCA.COD_PLAN_SERVICIO_SOCIAL
                                 FROM PLAN_SERV_SOC_CAT_AFILIADO PCA
+                                INNER JOIN PLAN_SERVICIOS_SOCIALES PS
+                                        ON PS.COD_PLAN_SERVICIO_SOCIAL = PCA.COD_PLAN_SERVICIO_SOCIAL
                                 WHERE PCA.COD_CATEGORIA_AFILIADO = :COD_CATEGORIA_AFILIADO
+                                ORDER BY IIF(CURRENT_DATE BETWEEN COALESCE(PS.FECHA_VIGENCIA_DESDE, DATE '2001-01-01')
+                                                 AND COALESCE(PS.FECHA_VIGENCIA_HASTA, DATE '2070-01-01'), 0, 1),
+                                         PCA.COD_PLAN_SERVICIO_SOCIAL
                                 INTO :COD_PLAN_INTEGRANTE;
 
                                 COD_PLAN_INTEGRANTE = COALESCE(:COD_PLAN_INTEGRANTE, :COD_PLAN_MAESTRO);

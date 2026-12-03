@@ -9,9 +9,10 @@
 ## 2. Base de datos (DESARROLLO)
 
 - [ ] 2.1 `PROC_SYNC_PRE_CONFIG_CUOTAS` (misma firma): el integrante nuevo se inserta en
-  `CONFIG_CUOTA_PER_CLI_TEMP` con el plan de su `COD_CATEGORIA_AFILIADO` en
-  `PLAN_SERV_SOC_CAT_AFILIADO` y, si no hay, con el plan por defecto; el plan por defecto se toma
-  con `ORDER BY ORDEN`. Script:
+  `CONFIG_CUOTA_PER_CLI_TEMP` con un plan de su `COD_CATEGORIA_AFILIADO` en
+  `PLAN_SERV_SOC_CAT_AFILIADO` (primero los vigentes según `PLAN_SERVICIOS_SOCIALES`, si no uno
+  vencido, desempate por `COD_PLAN_SERVICIO_SOCIAL`) y, si la categoría no tiene, con el plan por
+  defecto; el plan por defecto se toma con `ORDER BY ORDEN`. Script:
   `db-scripts/100841137-modificarcontratos/pendientes/dm-ticket-72610-proc-sync-plan-categoria.sql`.
   Verificación: el SP compila y `RDB$PROCEDURE_SOURCE` contiene `PLAN_SERV_SOC_CAT_AFILIADO` y
   `COD_PLAN_INTEGRANTE` (consulta por `query_database` de jk3, ver memoria del filtro de firebird).
@@ -19,9 +20,13 @@
 ## 3. Verificación de datos en DESARROLLO (solo SELECT)
 
 - [ ] 3.1 Después del caso 4.2, en la solicitud usada: la fila nueva del integrante de categoría 45
-  MASCOTA en `CONFIG_CUOTA_PER_CLI_TEMP` tiene `COD_PLAN_SERVICIO` 26 (`PLAN_SERV_SOC_CAT_AFILIADO`
-  de DESARROLLO) y la del integrante humano agregado tiene el plan del integrante de `ORDEN` 1. Las
+  MASCOTA en `CONFIG_CUOTA_PER_CLI_TEMP` tiene `COD_PLAN_SERVICIO` 26 (único plan de esa categoría
+  en `PLAN_SERV_SOC_CAT_AFILIADO` de DESARROLLO, vencido: cubre el escenario "todos sus planes
+  vencidos") y la del integrante humano agregado tiene el plan del integrante de `ORDEN` 1. Las
   filas que ya existían no cambiaron de plan ni de importe (comparar con un `SELECT` previo).
+  El escenario "un plan vigente y otro vencido" se verificó en la propuesta con un `SELECT`
+  equivalente al del SP (no hay en DESARROLLO una categoría con dos planes y no se agregan datos
+  de configuración para probarlo).
 - [ ] 3.2 Recotización: con ok del desarrollador, correr `JKMT_EVAL_CONFIG(<cod_configuracion>)` (en
   DESARROLLO `jkmtEvalConfigAgregado` es un stub por `PRJ_FUTURO`) y confirmar que el integrante
   mascota toma el importe de su plan y que `TOTAL_IMPORTE_CONFIG_TEMP` lo suma.
