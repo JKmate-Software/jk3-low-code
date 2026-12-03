@@ -39,6 +39,10 @@ envía el desarrollador por su canal; el agente no las envía.
 
   No bloquea el DDL; bloquea la 5.3. No se implementa la alternativa con `XLSX` sin esta respuesta.
 
+  **Reverificado 2026-11-17, sin cambios:** `:7950/js/cWebapiJKMT.js` sigue con Last-Modified del 04/09/2025
+  (7.078 bytes), sin `exportar(` ni `GenerarExcel`; `GET :7951/api/Export/GenerarExcel` da 404, igual que una
+  ruta inexistente. Sigue abierta hasta la respuesta de la consulta 3.
+
 ## 2. Base de datos (script en `db-scripts/consulta_afectacion_cuentas/pendientes/`)
 
 - [x] 2.1 Crear `PROC_LIST_AFECTACION_CUENTAS` según `01-proc-list-afectacion-cuentas.sql`, ya ajustado con lo
@@ -250,7 +254,7 @@ envía el desarrollador por su canal; el agente no las envía.
 
 ### Testing con Claude in Chrome
 
-- [ ] 5.2 En DESARROLLO, ejercitar el formulario y anotar lo visto:
+- [x] 5.2 En DESARROLLO, ejercitar el formulario y anotar lo visto:
   - (a) Buscar sin filtros: la grilla muestra todas las asignaciones.
   - (b) El combo `CUENTA` ofrece solo cuentas imputables. Elegir una asignada y buscar: solo esa cuenta.
   - (c) `TABLA` = `ARTICULOS` más texto en `ENTIDAD`: solo artículos que lo contienen.
@@ -313,8 +317,9 @@ envía el desarrollador por su canal; el agente no las envía.
     imputable) y sigue con 3.1.00.00 Recaudaciones a Depositar Gs. Respeta el orden del SP (código jerárquico,
     cuenta, tabla, entidad, rol). La segunda captura muestra una fila elegida con la columna "SEL".
 
-  La task sigue sin marcar hasta que el desarrollador la apruebe. La consola (e) solo la cubrió la prueba
-  automatizada.
+  La consola (e) solo la cubrió la prueba automatizada.
+
+  **Aprobada por el desarrollador el 2026-11-17**, con lo probado y sus capturas del 2026-10-26.
 - [ ] 5.3 Excel (V4). Primero, en la consola del formulario, `typeof WebapiJKMT.exportar`. Si es `'function'`:
   - (a) Buscar con `TABLA` = `CONCEPTOS_COMPRAS`, cambiar `TABLA` a "Todas" sin volver a buscar y exportar: el
     archivo trae solo `CONCEPTOS_COMPRAS` y exactamente las siete columnas del contrato.
@@ -324,9 +329,11 @@ envía el desarrollador por su canal; el agente no las envía.
   Si es `'undefined'` (estado al 2026-10-26), anotarlo y dejar la task abierta: el mecanismo depende de la
   respuesta de 1.5 (V4).
 
+  **2026-11-17:** el runtime de DESARROLLO sigue sin `exportar` (ver 1.5). Queda abierta.
+
 ### Verificación manual
 
-- [ ] 5.4 Layout: que la pantalla respete el mockup de la tarea (filtros arriba, grilla debajo) en el ancho
+- [x] 5.4 Layout: que la pantalla respete el mockup de la tarea (filtros arriba, grilla debajo) en el ancho
   habitual del cliente. Confirmación del desarrollador con captura.
 
   **Avance 2026-10-26:** `capturar_vista_previa_formulario` no está disponible en esta instancia (falta
@@ -338,7 +345,9 @@ envía el desarrollador por su canal; el agente no las envía.
   - El combo Tabla trae "Todas" más las nueve tablas. Los acentos se ven bien en el runtime.
   - Para decidir: la SELGRID muestra además la columna de selección "SEL", que no está en el mockup.
 
-  Falta la confirmación del desarrollador.
+  **Aprobado por el desarrollador el 2026-11-17, con la columna "SEL".** Esa columna viene con la SELGRID, que
+  GRID-01 exige en un formulario sin `NOMBRE_TABLA`, y no hay propiedad documentada para ocultarla. No se toca
+  la estructura.
 - [ ] 5.5 Después del pase a la base de Inmobiliaria de Cortés, revisar con datos reales:
   - qué filas salen como `(No existe en el plan de cuentas)`, en especial `COMPRA_4`, `*_ING_DIF` y
     `FIJA_DESCUENTO`;
