@@ -64,17 +64,32 @@ original del bloque. En cobros sin ND no hay cuotas con factura previa con punit
 `DET_COMPROBANTES_GASTOS` del mismo filtro. Con punitorio facturado, la línea de punitorio entra en ese prorrateo. Es
 el comportamiento ya previsto por ese SP (lee `D.TOTAL` de la línea, no el `IMPORTE` del filtro); no se cambia.
 
+### 5. Validar la configuración antes de grabar
+Al aplicar se vio que `DET_COMP`, ante punitorio sin `COD_GASTO` o gastos sin artículo de gastos de cobranza, corta con
+`ERROR` sin excepción ni `RESULTADO = 0`: `YF` no lo detecta y el cobro queda grabado con la factura incompleta (sin
+`PROC_ACT_TOTAL_COMPRO_DE_DET`). En PLENITEST ningún perfil tiene `COD_ARTICULO_GASTOS_COBRANZA`. Por eso `YF`, en un
+cobro sin nota de débito que factura punitorio o gastos (con el mismo tope por `CANCELA`), valida esa configuración
+antes de cualquier escritura (junto a la validación del movimiento de fondos) y, si falta, devuelve `RESULTADO = 0` y
+`ERROR` sin grabar nada. Decidido con el desarrollador el 2026-12-03.
+
+- Alternativa descartada: si falta la configuración, seguir sin discriminar ese concepto. Nunca bloquea, pero el
+  punitorio o los gastos se seguirían perdiendo sin aviso.
+
 ## Risks / Trade-offs
 
 - [Cobros con punitorio sin categoría de moratorio] Hoy no fallan porque el punitorio nunca llega a `DET_COMP`; ahora
-  `DET_COMP` exige `COD_GASTO` ("FALTA EL PARAMETRO COD_GASTO"). -> El formulario ya exige "Cat. Cliente Moratorio"
-  con punitorio (salvo `PRJ_TEPIC`) y `YF` toma `COD_GASTO` del perfil si no viene. Verificar el perfil del cliente
-  antes de desplegar.
-- [Gastos de cobranza sin artículo en el perfil] Mismo caso con "FALTA EL PARAMETRO DEL ARTICULO GASTO EN EL PERFIL".
-  -> Verificar `PERFIL_IMPUT_FACT.COD_ARTICULO_GASTOS_COBRANZA`.
+  se rechazan con un mensaje claro (Decision 5). -> El formulario ya exige "Cat. Cliente Moratorio" con punitorio
+  (salvo `PRJ_TEPIC`) y `YF` toma `COD_GASTO` del perfil si no viene. Verificar el perfil del cliente antes de
+  desplegar.
+- [Gastos de cobranza sin artículo en el perfil] Mismo caso: el cobro con gastos se rechaza hasta configurar
+  `PERFIL_IMPUT_FACT.COD_ARTICULO_GASTOS_COBRANZA` (ningún perfil de PLENITEST lo tiene). -> Configurarlo en PLENITEST
+  para la prueba 3.3 y verificarlo en el cliente antes de desplegar.
 - [Cambio visible en todas las instalaciones] La factura pasa a discriminar punitorio y gastos (mismo total), y la
   cuota los guarda. -> Es el comportamiento esperado; se avisa en la tarea.
 - [`abm/movimientosfondos` también usa `setProcesarPagosYF`] -> Misma lógica, misma firma; probar un cobro desde ahí.
+- [Pago parcial que no cubre el punitorio] Lo cobrado va primero a gastos y punitorio: la factura lleva la línea de la
+  cuota en 0 y el punitorio no cubierto no pasa al pago pendiente (el saldo pendiente ya se calculaba así). Visto en la
+  prueba 3.5 (M-0012-00421685). -> Comportamiento previo, fuera de alcance; queda para otro change si hace falta.
 - [Caso "Generar nota de crédito" sigue perdiendo el punitorio de cuotas sin factura previa] -> Documentado como
   limitación; queda para otro change coordinado con quien mantiene la rama de ND.
 

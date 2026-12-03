@@ -59,7 +59,13 @@ por lo cobrado más el descuento menos ese punitorio y esos gastos. El total de 
 
 #### Scenario: Falta la categoría de moratorio
 - **WHEN** se cobra una cuota sin factura con punitorio mayor a 0, sin `COD_GASTO` en la llamada y sin categoría de gasto en el perfil (`DET_PERFIL_CAT_GASTOS`)
-- **THEN** `setProcesarPagosYF` devuelve el error "FALTA EL PARAMETRO COD_GASTO" y no se graba el cobro
+- **THEN** `setProcesarPagosYF` devuelve `RESULTADO` 0 con un `ERROR` que indica que falta la categoría de gasto de moratorio, antes de cualquier escritura
+- **AND** no se graba nada del cobro (ni movimiento de fondos, ni factura, ni cuotas)
+
+#### Scenario: Falta el artículo de gastos de cobranza
+- **WHEN** se cobra una cuota sin factura con gastos de cobranza mayores a 0 y el perfil de imputación no tiene `COD_ARTICULO_GASTOS_COBRANZA`
+- **THEN** `setProcesarPagosYF` devuelve `RESULTADO` 0 con un `ERROR` que indica que el perfil no tiene artículo de gastos de cobranza, antes de cualquier escritura
+- **AND** no se graba nada del cobro
 
 ### Requirement: Recargos en el cargo del cobrador
 Para cada cuota sin factura previa de un cobro sin nota de débito, `PROC_PROCESAR_PAGOS_YF` SHALL imputar en el cargo de

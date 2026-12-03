@@ -1,3 +1,4 @@
+-- Change: fl-tarea-7099-punitorio-gastos-en-cuota | Task: 2.1 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-12-03
 -- Change fl-tarea-7099-punitorio-gastos-en-cuota (tarea #7099, ticket #75522)
 -- PROC_PROCESAR_PAGOS_YF_DET_COMP: tope por cuota de punitorio y gastos cuando el tope global llega en NULL.
 -- Misma firma. Aplicar ANTES que fl-7099-proc_procesar_pagos_yf.sql.

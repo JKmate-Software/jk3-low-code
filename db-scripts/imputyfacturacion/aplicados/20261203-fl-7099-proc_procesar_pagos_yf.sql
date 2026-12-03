@@ -1,3 +1,4 @@
+-- Change: fl-tarea-7099-punitorio-gastos-en-cuota | Task: 2.2 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-12-03
 -- Change fl-tarea-7099-punitorio-gastos-en-cuota (tarea #7099, ticket #75522)
 -- PROC_PROCESAR_PAGOS_YF: en cobros sin nota de debito pasa el tope en NULL a DET_COMP y aplica el mismo tope
 -- por cuota y los recargos en los cargos del cobrador. Misma firma.
