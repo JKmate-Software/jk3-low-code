@@ -56,7 +56,7 @@ Solo si hay tarea o ticket y el archive terminó bien. Seguí "Mensajes de inici
 - **Tarea:** el comentario técnico de cierre se guarda sin preguntar. Si el paso 7 sube una
   migración, comentá después de él para incluir el `codScript`. Marcarla como terminada no tiene
   tool: queda manual.
-- **Ticket:** mostrá el mensaje público (≤ 2000 caracteres) y publicalo solo con ok o tras el ajuste
+- **Ticket:** mostrá el mensaje público (≈ 500-600 caracteres) y publicalo solo con ok o tras el ajuste
   que pida el desarrollador. Junto con ese pedido, ofrecé cambiarle el estado (código con
   `listar_resultados_reclamo`, va en la misma llamada); si no lo quiere, solo el mensaje.
 

@@ -118,10 +118,10 @@ aplica).
   `openspec/changes/<name>/`.
 
 **Cierre (`jkmate-archive`)**
-- Ticket: qué se hizo, en lenguaje del cliente. Puede explicar brevemente cómo funciona lo nuevo o
-  cómo se usa (dónde está, qué cambia para el usuario), pero **no más de 2000 caracteres**: contalos
-  antes de mostrarlo y recortá si se pasa. No prometas fechas de pase a producción ni nada que el
-  change no haga.
+- Ticket: qué se hizo, en lenguaje del cliente, y en una o dos oraciones cómo se usa o qué cambia
+  para el usuario (dónde está). Extensión **entre 500 y 600 caracteres aprox.**: contalos antes de
+  mostrarlo y recortá si se pasa (priorizá qué se hizo y qué cambia; sin detalle paso a paso). No
+  prometas fechas de pase a producción ni nada que el change no haga.
 - Tarea: resumen técnico de lo implementado (objetos de BD creados/modificados, controles y eventos
   tocados, scripts aplicados, migración subida con su `codScript` si la hubo), carpeta del archive y
   pendientes manuales que queden (scripts sin aplicar, marcar la tarea como terminada).
