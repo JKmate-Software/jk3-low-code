@@ -1,3 +1,4 @@
+-- Change: dm-ticket-75295-filtro-fechas-comp-asignados | Task: 1.2 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-12-03
 -- Change: dm-ticket-75295-filtro-fechas-comp-asignados | Ticket JKmate #75295
 -- Crea en DESARROLLO el SP PROC_LIST_COMPROBANTES_ASIG_JK3, que hoy existe solo en las bases de Tepic.
 -- Parte del texto vigente en tepic-prod (10431 caracteres, HASH 160621872482879520) y solo cambia:
