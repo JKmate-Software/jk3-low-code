@@ -38,9 +38,10 @@ actual (`PROC_GET_CUPONES_PEND_FACTU`).
 ## Impact
 
 - **Formulario**: `JK3-ADA/Forms/1125813949-linksCuponesPagoZunda/` (`abm/linksCuponesPagoZunda`).
-  Controles nuevos: DIV `divGenerarCodigo`, INPUT INT `txtNroSolicitud`, BUTTON `btnBuscarSolicitud`,
-  HTMLBOX `htmlResultadoSolicitud`, BUTTON `btnGenerarCodigo`. Eventos nuevos: click de los dos botones y
-  keyup de `txtNroSolicitud`. Código en `eventos/1125813949-FORM_SCRIPTS.js` y `FORM_ONLOAD.js` (hoy `//`).
+  Controles nuevos: PANEL `pnlGenerarCodigo`, INPUT SEARCH `txtBuscarSolicitud`, STATIC
+  `lblTitularSolicitud` y `lblEstadoCodigo`, BUTTON `btnGenerarCodigo`. Eventos nuevos: ClickBuscar,
+  ClickLimpiar y keyup de `txtBuscarSolicitud`, click de `btnGenerarCodigo`. Código en
+  `eventos/1125813949-FORM_SCRIPTS.js` (conserva `copiarAlPortapapeles`) y `FORM_ONLOAD.js` (hoy `//`).
   El listado existente (`selCliente`, `selCodConfig`, `btnBuscar`, `GRID_CUPONES`) no cambia.
 - **Tools MCP**: `crear_control`, `mover_control`/`modificar_control` (orden), `crear_evento_control`,
   `crear_webservice_desde_procedure`, `compilar_y_previsualizar`.

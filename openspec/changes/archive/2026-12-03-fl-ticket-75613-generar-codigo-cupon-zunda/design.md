@@ -33,35 +33,43 @@ código: la tabla no tiene columna para eso y no se pidió.
    explícitos. No usa `WHEN ... DO` (firebird-conventions): las excepciones de la base se propagan.
    Prefijo `PROC_GEN_`, como `PROC_GEN_MOV_TRASL_ANT_CLI_JK3` (30 caracteres, dentro de 31).
    Alternativa descartada: un SP público con un `PRV_` que haga el trabajo. Un solo `UPDATE` no lo justifica.
-3. **Buscador INPUT INT + Buscar, no SELECT AJAX.** Lo decidió el desarrollador. En DESARROLLO hay
+3. **Buscador INPUT SEARCH por número, no SELECT AJAX.** Lo decidió el desarrollador. En DESARROLLO hay
    611.051 configuraciones sin código, y en Zunda muchas afiliaciones no llevan cupón: un SELECT AJAX que
    las liste todas no escala. Acotarlo por fecha de carga sería un criterio inventado.
    `PROC_GET_CONF_COD_VALID_ZUNDA(P_COD_CONFIGURACION)` (29 caracteres) devuelve `COD_CONFIGURACION`,
    `TITULAR` (`CLIENTES.NOMBRE` por `C.COD_CLIENTE`, `LEFT JOIN`), `TIENE_CODIGO` (0/1), `RESULTADO` y
    `MENSAJE_ERROR` (`RESULTADO` = 0 si falta el parámetro o la solicitud no existe). Que la solicitud ya
-   tenga código no es un error: la búsqueda lo informa con `TIENE_CODIGO`. `txtNroSolicitud` es INPUT INT
-   (24): es un código (CTRL-03, sin clase numérica). No se reusa `selCodConfig`, que filtra el listado
-   existente y tiene otro propósito.
+   tenga código no es un error: la búsqueda lo informa con `TIENE_CODIGO`. `txtBuscarSolicitud` es INPUT
+   SEARCH (34): trae lupa (ClickBuscar, 3000) y goma (ClickLimpiar, 3005) integradas, sin botón Buscar
+   aparte. Enter no dispara ClickBuscar de forma nativa, así que el keyup (14) lo llama ante Enter. El JS
+   valida que el valor sea numérico. No se reusa `selCodConfig`, que filtra el listado existente.
+   (La primera versión usaba INPUT INT + botón Buscar; el desarrollador pidió INPUT SEARCH al revisarla.)
 4. **El botón genera sobre la solicitud buscada, no sobre lo escrito.** `FORM_SCRIPTS` guarda en
    `codSolicitudBuscada` el `COD_CONFIGURACION` devuelto por la búsqueda, y `btnGenerarCodigo` envía ese
-   valor. El keyup (14) de `txtNroSolicitud` lo borra, deshabilita el botón y limpia
-   `htmlResultadoSolicitud`. Así no se genera para un número distinto del que el usuario vio con su titular.
-   `FORM_ONLOAD` deshabilita el botón al abrir.
+   valor. Cualquier tecla distinta de Enter en `txtBuscarSolicitud`, y la goma, lo borran, ocultan el
+   botón y vacían los STATIC. Así no se genera para un número distinto del que el usuario vio con su
+   titular. `FORM_ONLOAD` oculta el botón al abrir; solo se muestra cuando la búsqueda encuentra una
+   solicitud sin código.
 5. **Sin link al generar.** Solo se avisa; el link sale de `GRID_CUPONES` (emitidas no facturadas). Lo
-   decidió el desarrollador: sin cuota emitida, la página del cupón queda en blanco. Tras el éxito, se
-   repite la búsqueda para mostrar el estado actualizado ("ya tiene código" y botón deshabilitado).
-6. **Resultado en HTMLBOX (29).** `htmlResultadoSolicitud` muestra el titular y el estado con
-   `$("#htmlResultadoSolicitud").html(...)`, con el nombre escapado con `$("<span>").text(...)`. No se usa
-   PARRAFO porque no muestra el texto (gotcha conocido del proyecto).
-7. **Layout.** Un DIV `divGenerarCodigo` (`col-md-12`) con ORDEN 1 en la raíz, que contiene
-   `txtNroSolicitud` (`col-md-4`), `btnBuscarSolicitud` (`col-md-2`), `btnGenerarCodigo` (`col-md-2`) y
-   `htmlResultadoSolicitud` (`col-md-12`), con ORDEN 1-4. Los controles existentes pasan a ORDEN 2-5.
-   Anchos solo por `RESPONSIVE`.
-8. **JS.** Funciones `buscarSolicitudCupon()`, `generarCodigoCupon()` y `limpiarResultadoSolicitud()` en
-   `FORM_SCRIPTS`. Los eventos click (2) de los botones y keyup (14) de `txtNroSolicitud` solo las llaman
-   (los dos tipos de evento están permitidos según `relaciones_controles`). Se avisa con `BSAlert` en los
-   tres caminos de fallo (jk3-javascript-conventions), y cada llamada arma su propio objeto de parámetros
-   (EVT-02).
+   decidió el desarrollador: sin cuota emitida, la página del cupón queda en blanco. Tras el éxito, el
+   panel se vacía (número, STATIC y botón oculto) para la próxima solicitud, a pedido del desarrollador:
+   que el resultado quede a la vista confundía. Si el SP rechaza (otro usuario generó antes), se repite
+   la búsqueda para mostrar el estado "Generado".
+6. **Resultado en STATIC (6).** `lblTitularSolicitud` ("Titular") y `lblEstadoCodigo` ("Código de cupón")
+   se cargan con `.val()` (el STATIC se renderiza como input de solo lectura con su etiqueta). El
+   desarrollador pidió campos rotulados en vez de texto suelto; reemplazan al HTMLBOX de la primera
+   versión. Estado: "Sin generar" o "Generado (el link está en el listado)".
+7. **Layout.** Un PANEL (11) `pnlGenerarCodigo` ("Generar código de cupón", `col-md-12`) con ORDEN 1 en
+   la raíz, separado del listado. Adentro, en una fila: `txtBuscarSolicitud` (`col-md-3`),
+   `lblTitularSolicitud` (`col-md-4`), `lblEstadoCodigo` (`col-md-3`) y `btnGenerarCodigo` (`col-md-2`),
+   ORDEN 1-4. Los controles existentes pasan a ORDEN 2-5. Anchos solo por `RESPONSIVE`.
+8. **JS.** Funciones `buscarSolicitudCupon()`, `generarCodigoCupon()`, `limpiarResultadoSolicitud()` y
+   `mostrarResultadoSolicitud(fila)` en `FORM_SCRIPTS` (se conserva `copiarAlPortapapeles`, que usa la
+   grilla). Los eventos ClickBuscar, ClickLimpiar y keyup de `txtBuscarSolicitud` y click (2) de
+   `btnGenerarCodigo` solo las llaman (tipos permitidos según `relaciones_controles` para 34 y 25). Se
+   avisa con `BSAlert` en los tres caminos de fallo (jk3-javascript-conventions), y cada llamada arma su
+   propio objeto de parámetros (EVT-02). Los eventos de los controles de la primera versión, ya
+   eliminados, quedan huérfanos en la base: no hay tool para borrar eventos.
 
 ## Risks / Trade-offs
 

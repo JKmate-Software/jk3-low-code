@@ -1,3 +1,4 @@
+-- Change: fl-ticket-75613-generar-codigo-cupon-zunda | Task: 1.1 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-12-03
 -- Change: fl-ticket-75613-generar-codigo-cupon-zunda | Tarea JKmate #7111 | Ticket JKmate #75613
 -- Formulario: abm/linksCuponesPagoZunda (1125813949)
 -- Objetos nuevos: PROC_GET_CONF_COD_VALID_ZUNDA, PROC_GEN_COD_VALID_CUPON_ZUNDA
