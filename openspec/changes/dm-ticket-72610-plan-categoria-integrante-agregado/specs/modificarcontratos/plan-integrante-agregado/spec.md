@@ -60,10 +60,36 @@ sistema SHALL grabarlo con el `COD_PLAN_SERVICIO` del integrante de menor `ORDEN
 - **THEN** la fila nueva queda con el plan del integrante de `ORDEN` más bajo (comportamiento
   actual, sin cambios)
 
+### Requirement: Plan visible en la grilla de integrantes
+Cuando `PROC_SYNC_PRE_CONFIG_CUOTAS` da de alta un integrante nuevo en `CONFIG_CUOTA_PER_CLI_TEMP`,
+el sistema SHALL grabar el mismo plan en `PRE_CONFIG_CLIENTE.COD_PLAN_SERVICIO` de ese
+`COD_CONFIGURACION` y `ORDEN` si ese campo está vacío, para que `GRILLABENEFICIARIOS` de
+`abm/modificarcontratos` (que lo lee con `PROC_GET_PRE_CONFIG_CLIENTE`) muestre el plan, como para
+un integrante cargado en la venta inicial. Si el campo ya tiene un plan, no lo cambia.
+
+#### Scenario: Mascota agregada visible en la grilla
+- **WHEN** en `abm/modificarcontratos` se agrega a una solicitud pre-auditoría una mascota PLENIPET
+  (524 en Plenitud) y se guarda
+- **THEN** su fila de `PRE_CONFIG_CLIENTE` queda con `COD_PLAN_SERVICIO` 201 y, después del
+  refresco, `GRILLABENEFICIARIOS` muestra PLENIPET como plan principal de ese integrante
+
+#### Scenario: Persona agregada visible en la grilla
+- **WHEN** se agrega a una solicitud pre-auditoría un integrante de una categoría sin plan asignado
+  (por ejemplo, un hijo)
+- **THEN** su fila de `PRE_CONFIG_CLIENTE` queda con el plan del integrante de `ORDEN` más bajo y la
+  grilla lo muestra
+
+#### Scenario: Plan ya cargado en PRE_CONFIG_CLIENTE
+- **WHEN** el integrante nuevo ya tiene `PRE_CONFIG_CLIENTE.COD_PLAN_SERVICIO` informado
+- **THEN** ese valor no cambia
+
 ### Requirement: Integrantes existentes y bajas sin cambios
 `PROC_SYNC_PRE_CONFIG_CUOTAS` SHALL mantener sin cambios el plan de los integrantes que ya tienen
 fila en `CONFIG_CUOTA_PER_CLI_TEMP`, el tratamiento de las bajas, las fechas de ingreso y
-habilitación, el vendedor, las observaciones (`AGG EXPRESS`) y `PRE_CONFIG_CLIENTE`.
+habilitación, el vendedor, las observaciones (`AGG EXPRESS`) y `PRE_CONFIG_CLIENTE`, salvo completar
+el plan vacío del integrante que da de alta (requirement "Plan visible en la grilla de
+integrantes"). No completa el plan vacío de integrantes que ya tenían fila en
+`CONFIG_CUOTA_PER_CLI_TEMP`.
 
 #### Scenario: Sincronización sin integrantes nuevos
 - **WHEN** se ejecuta `ws_crm_sincronizar_preconfig_temporales` sobre una solicitud cuyos integrantes

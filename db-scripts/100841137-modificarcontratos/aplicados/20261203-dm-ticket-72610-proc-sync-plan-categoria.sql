@@ -1,3 +1,4 @@
+-- Change: dm-ticket-72610-plan-categoria-integrante-agregado | Task: 2.1 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-12-03
 -- Change: dm-ticket-72610-plan-categoria-integrante-agregado (Ticket JKmate #72610)
 -- Objeto: PROC_SYNC_PRE_CONFIG_CUOTAS (existente, CREATE OR ALTER, misma firma)
 -- Rollback: db-scripts/100841137-modificarcontratos/rollback/dm-ticket-72610-proc-sync-plan-categoria-rollback.sql

@@ -21,12 +21,20 @@ plan del titular (732257, 727281, 726980, 682102, 669396), ninguna confirmada po
   usa el plan por defecto como hasta ahora.
 - `PROC_SYNC_PRE_CONFIG_CUOTAS`: el plan por defecto se toma del primer integrante **por `ORDEN`**
   (hoy `FIRST 1` sin orden, que puede devolver cualquier fila).
+- `PROC_SYNC_PRE_CONFIG_CUOTAS`: al dar de alta el integrante nuevo (mascota o persona), también
+  graba ese plan en `PRE_CONFIG_CLIENTE.COD_PLAN_SERVICIO` de su `ORDEN` si está vacío, para que se
+  vea en `GRILLABENEFICIARIOS` (que lo lee con `getDatosClientesCrmXConfig` ->
+  `PROC_GET_PRE_CONFIG_CLIENTE`), como ya pasa con los integrantes cargados en la venta inicial.
+  Hallado al validar en plenitud-test: en la 727803 las mascotas agregadas (órdenes 4 y 5) quedaban
+  sin plan en la grilla; en la 727805 (alta) la mascota muestra PLENIPET.
 - Sin cambios de JS, eventos, controles ni webservices.
 - Fuera de alcance: la categoría 532 MASCOTA (sin plan asignado en Plenitud; mantiene el
   comportamiento actual), los planes adicionales incluidos del producto (`PRODUCTOS_PLAN_ADI_IND`
-  con `PRE_INCLUIDO = 1`) para integrantes agregados, `PRE_CONFIG_CLIENTE.COD_PLAN_SERVICIO`, y la
-  corrección de las solicitudes ya cargadas (la 669396, única no archivada, se revisa a mano con el
-  cliente).
+  con `PRE_INCLUIDO = 1`) para integrantes agregados, la corrección de las solicitudes ya cargadas
+  (la 669396, única no archivada, se revisa a mano con el cliente; tampoco se completa el plan vacío
+  de integrantes agregados antes del cambio, como el orden 4 de la 727803), y el combo de plan vacío
+  del titular en `GRILLABENEFICIARIOS` (`generarSelectPlanes` pide a `ws_crm_obtener_planes` solo
+  los planes no vigentes, `VIGENTE = 0`, cuando el titular es un cliente existente).
 
 ## Capabilities
 
@@ -46,8 +54,14 @@ plan del titular (732257, 727281, 726980, 682102, 669396), ninguna confirmada po
 - **Tools MCP**: ninguna (sin cambios de estructura).
 - **BD** (script en `db-scripts/100841137-modificarcontratos/pendientes/`, con rollback previo):
   - `PROC_SYNC_PRE_CONFIG_CUOTAS`: lógica interna, misma firma
-    (`pendientes/dm-ticket-72610-proc-sync-plan-categoria.sql`).
-  - Sin cambios de esquema ni de datos.
+    (`pendientes/dm-ticket-72610-proc-sync-plan-categoria.sql`, ya aplicado en DESARROLLO, y
+    `pendientes/dm-ticket-72610-proc-sync-plan-pre-config-cliente.sql`, que agrega la grabación del
+    plan en `PRE_CONFIG_CLIENTE`).
+  - Sin cambios de esquema. El SP pasa a escribir `PRE_CONFIG_CLIENTE.COD_PLAN_SERVICIO` (solo si
+    está vacío, solo para el integrante que da de alta); la tabla no tiene triggers.
+  - Otros SPs leen `PRE_CONFIG_CLIENTE.COD_PLAN_SERVICIO` (por ejemplo `PROC_GET_PRE_CONFIG_CLIENTE`,
+    `PROC_GET_CLI_PLAN_CON_BENF_TEMP`, los `PROC_CAMBIAR_PLAN_*_TMP_SS` del CRM): para el integrante
+    agregado van a encontrar el plan, como para uno cargado en la venta inicial.
 - **Dependencias nuevas en `dependencias.json`**: ninguna.
 - **Consumidores (`JKMT_DONDE_SE_USA`)** de `PROC_SYNC_PRE_CONFIG_CUOTAS`, todos vía el ws
   `ws_crm_sincronizar_preconfig_temporales` (riesgo MEDIO: misma firma, cambia el plan con que se
