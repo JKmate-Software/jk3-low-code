@@ -1,4 +1,4 @@
-# Spec Delta
+# remision-oc-circuito Specification
 
 ## Purpose
 
@@ -6,7 +6,7 @@ Define qué órdenes de compra lista la remisión de OC (formulario `autorizacio
 `REM_ORDEN_COMPRA`) según el circuito de compras de cada OC, y cómo informa al usuario cuando no hay OC
 pendientes de remitir.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: Autorización exigida solo si el circuito la prevé
 `PROC_DET_REM_CIRCUITOS_COMPRAS` SHALL exigir `DET_COMPROBANTES_PROVEEDORES.COD_USUARIO_AUTORIZO IS NOT NULL`
@@ -58,3 +58,18 @@ mostrándose con su detalle.
 #### Scenario: Modalidades de autorización sin cambios
 - **WHEN** el formulario se abre en modalidad `AUT_NOTA_PEDIDO` o `AUT_ORDEN_COMPRA`
 - **THEN** su comportamiento ante grilla vacía no cambia
+
+### Requirement: Unidades de stock y compra en la grilla de OC
+`PROC_GET_DET_CIRCUITOS_COMPRAS` (webservice `getDetCircuitosComprasFormAutNotComp`) SHALL devolver, por cada
+renglón, `UNIDAD_STOCK`, `UNIDAD_COMPRA`, `CLAVE_UNIDAD_STOCK` y `CLAVE_UNIDAD_COMPRA` del artículo (la clave
+cae a la descripción de la unidad si no tiene `CLAVE_UNIDAD`), igual que en las bases de los clientes, en lugar
+de la salida `UNIDAD`. El resto de la firma y los filtros no cambian.
+
+#### Scenario: Renglón de artículo con unidades
+- **WHEN** la grilla `ORDENES_COMPRAS` de `autorizacion_nota_pedido` carga un renglón de un artículo con
+  `COD_UNIDAD_STOCK` y `COD_UNIDAD_COMPRA` cargados
+- **THEN** las columnas `CLAVE_UNIDAD_STOCK` y `CLAVE_UNIDAD_COMPRA` muestran la clave de cada unidad
+
+#### Scenario: Renglón de concepto de compra
+- **WHEN** el renglón es de un concepto de compra (sin `COD_ARTICULO`)
+- **THEN** las cuatro columnas de unidades vienen nulas y el renglón se lista igual

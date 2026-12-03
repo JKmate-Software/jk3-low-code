@@ -124,7 +124,8 @@ autorización, tomar, enviar y liberar formularios desde el agente con el compor
 skills `jkmate-form-checkout` y `jkmate-form-catalogo` (enviar sube las dependencias tomadas y libera
 todo, como el IDE). Además agrega a `permissions.allow` de `.claude\settings.local.json` la
 búsqueda en el VCS (`mcp__jk3-<Instancia>__buscar_formulario_vcs`, de solo lectura); las demás
-operaciones siguen pidiendo permiso.
+operaciones siguen pidiendo permiso. Si `.env` define `DELPHI_SRC_PATH` (código Delphi, paso 5),
+agrega esa carpeta a `permissions.additionalDirectories`.
 
 Solicitar autorización desde el agente usa además el webservice VCS con token: cargá
 `VcsWsApiKey`/`VcsWsApiSecret` (los provee JakeMate) en `ConfiguradorADAVFS`, opción "Configurar VCS
@@ -233,6 +234,15 @@ reiniciar VS Code / Claude Code y probar los servers con `/mcp`.
      ```
      `porFormulario` es opcional, solo para overrides puntuales (clave = nombre de carpeta en
      `Forms/`). Detalle completo en `docs/testing/playwright-config.md`.
+
+5. **Código Delphi (JEDI VCS)** — opcional: copia local de solo lectura del sistema Delphi más un
+   índice de SPs y formularios, para que los skills reporten los consumidores Delphi de un SP que un
+   change modifica y puedan leer un formulario Delphi como referencia. Requiere `jvcs.exe`, un
+   usuario JVCS de solo lectura, completar `DELPHI_SRC_PATH` y `JVCS_*` en `.env`, la password en la
+   variable de usuario `JVCS_PASSWORD` y registrar la tarea programada diaria. Después, volvé a
+   correr `tools/setup-entorno.ps1` para que agregue `DELPHI_SRC_PATH` a
+   `permissions.additionalDirectories`. Paso a paso en
+   [tools/delphi-sync/README.md](tools/delphi-sync/README.md).
 
 ## MCP servers
 

@@ -14,6 +14,14 @@ Ver proposal.md (Why). Estado actual relevado en DESARROLLO y en plenitud-prod (
   compras." ante cualquier valor distinto de `""`.
 - `PROC_SET_DET_REM_CIRC_COMPRAS` y `PROC_REMITIR_ORDENES_COMPRA` no leen `COD_USUARIO_AUTORIZO`: remitir una
   OC sin autorizar no requiere más cambios.
+- Comparación de los SP del circuito de remisión (hash y fuente de `RDB$PROCEDURES`, 2026-12-02):
+
+  | SP | DESARROLLO vs honduras / tepic-prod / plenitud-prod |
+  |---|---|
+  | `PROC_DET_REM_CIRCUITOS_COMPRAS` | Igual a honduras y tepic. Plenitud: filtro de `TIPOS_COMP_USUARIOS_ASIG` en el `ON` en vez del `WHERE` (INNER JOIN, mismo resultado) |
+  | `PROC_GET_DET_CIRCUITOS_COMPRAS` | **Distinto**: los tres clientes (idénticos entre sí) devuelven `UNIDAD_STOCK`, `UNIDAD_COMPRA`, `CLAVE_UNIDAD_STOCK`, `CLAVE_UNIDAD_COMPRA` en vez de `UNIDAD` |
+  | `PROC_REMITIR_ORDENES_COMPRA` | Solo una línea en blanco |
+  | `PROC_SET_DET_REM_CIRC_COMPRAS`, `PROC_DEL_FILTRO_CBTE_CIRCUITO`, `TIPOS_COMP_USUARIOS_ASIG` | Iguales |
 
 ## Goals / Non-Goals
 
@@ -82,6 +90,19 @@ valor explícito deja claro el caso.
 
 No se borra código: lo reemplazado se comenta con fecha, según la convención JS del IDE.
 
+### 4. Alinear `PROC_GET_DET_CIRCUITOS_COMPRAS` con los clientes
+
+Se trae a DESARROLLO la versión de honduras/tepic-prod/plenitud-prod tal cual (cuerpo sin comentarios
+agregados, para que el fuente coincida): la salida `UNIDAD VARCHAR(30)` se reemplaza por `UNIDAD_STOCK`,
+`UNIDAD_COMPRA`, `CLAVE_UNIDAD_STOCK` y `CLAVE_UNIDAD_COMPRA` (`VARCHAR(20)`), con `LEFT JOIN` a `UNIDADES` por
+`COD_UNIDAD_STOCK` y `COD_UNIDAD_COMPRA` (la clave cae a la descripción si no tiene `CLAVE_UNIDAD`). Las
+grillas `ORDENES_COMPRAS` de 1002011559, 1002011641 y 1002011643 ya tienen esas columnas; el único consumidor
+es `getDetCircuitosComprasFormAutNotComp` y ninguna grilla lee `UNIDAD` de él. La trazabilidad va en el
+encabezado del script, fuera del cuerpo.
+
+**Alternativa descartada: conservar también `UNIDAD`.** Sería compatible con un consumidor que no existe, y
+dejaría DESARROLLO distinto de los clientes, que es lo que se busca evitar.
+
 ## Risks / Trade-offs
 
 - [Riesgo] Un cliente con un circuito Orden de compra → Remisión que contaba con el filtro para no remitir OC
@@ -95,7 +116,9 @@ No se borra código: lo reemplazado se comenta con fecha, según la convención 
 
 ## Migration Plan
 
-1. Rollback: `extract_ddl` del SP actual a `db-scripts/autorizacion_nota_pedido/rollback/`.
-2. Aplicar `db-scripts/autorizacion_nota_pedido/pendientes/proc-det-rem-circuitos-compras.sql` en
-   DESARROLLO (con ok del programador, vía `jkmate-apply`).
-3. Volver atrás: ejecutar el script de rollback (la firma no cambia, el webservice no se toca).
+1. Rollback: `extract_ddl` de los dos SP actuales a `db-scripts/autorizacion_nota_pedido/rollback/`.
+2. Aplicar `db-scripts/autorizacion_nota_pedido/pendientes/proc-det-rem-circuitos-compras.sql` y
+   `proc-get-det-circuitos-compras.sql` en DESARROLLO (un solo ok del programador para el grupo, vía
+   `jkmate-apply`).
+3. Volver atrás: ejecutar los scripts de rollback (el webservice no se toca; `PROC_GET_DET_CIRCUITOS_COMPRAS`
+   vuelve a devolver `UNIDAD`).
