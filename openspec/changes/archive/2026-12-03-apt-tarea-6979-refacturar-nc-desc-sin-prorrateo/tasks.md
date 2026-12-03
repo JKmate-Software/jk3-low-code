@@ -137,7 +137,7 @@ Bases y scripts:
   validado en 2.3. Con ok sobre la diferencia, si la hay, correr la carga (paso 3 del script 02).
 
   Verificación: `TEPIC_NCDESC_REHACER` tiene la cantidad validada, en `PENDIENTE`.
-- [ ] 5.3 Refacturar en prod el caso testigo y después período por período (tanda según 3.3), con ok por
+- [x] 5.3 Refacturar en prod el caso testigo y después período por período (tanda según 3.3), con ok por
   período. Entre período y período:
   - K2: las NC nuevas del período anterior timbradas o en cola, sin rechazos del PAC;
   - K3: 0 filas.
@@ -146,7 +146,7 @@ Bases y scripts:
 
   Verificación: K1 da todo `OK` o `EXCLUIDA` con motivo. K2 sin rechazos y K3 vacío al terminar cada
   período.
-- [ ] 5.4 Al terminar, K2 completo: las NC nuevas timbradas y las originales con la cancelación procesada.
+- [x] 5.4 Al terminar, K2 completo: las NC nuevas timbradas y las originales con la cancelación procesada.
   Las cancelaciones que el SAT deja pendientes de aceptación del receptor se listan en la nota como
   pendiente, sin bloquear.
 
