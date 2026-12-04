@@ -42,6 +42,14 @@ Skills relevantes (usar el Skill tool, no reinventar el flujo a mano):
   change existente.
 - **`openspec-apply-change`**: ejecuta las tasks de un change (implementación real).
 - **`openspec-archive-change`**: archiva un change ya implementado.
+- **`jkmate-form-checkout`**: solicitar autorización, tomar, enviar y liberar formularios contra el
+  VCS de JK3 desde el agente (ADA ≥ 1.9.0), siempre buscando antes el estado en la central y con un ok
+  explícito por operación. Enviar sube también las dependencias linkeadas que el desarrollador tiene
+  tomadas y libera todo, como el IDE. `jkmate-apply` lo ofrece para los formularios del change no
+  montados y `jkmate-archive` para enviar los que siguen tomados (el envío los libera).
+- **`jkmate-form-catalogo`**: buscar formularios en la central (estado, quién lo tiene tomado),
+  inspeccionarlos sin tomarlos (`JK3-ADA/Inspect/`) y crear un formulario común vacío con
+  confirmación. Reglas comunes de ambos: `.claude/skills/_shared/vcs-formularios.md`.
 
 El flujo esperado es secuencial: (validar la necesidad, opcional) → explorar → proponer → aplicar →
 archivar. No saltar a `openspec-apply-change`/editar código de un formulario si el change todavía no
@@ -197,7 +205,11 @@ puntual de un formulario va dentro de la carpeta `docs/` en la raíz del repo, n
   `ADA-JK3-FS.exe`, p.ej. `jk3-DESARROLLO`): el VFS/API de la plataforma Low-Code — todas las
   tools `crear_*`/`modificar_*`/`listar_*`/`consultar_*` mencionadas arriba, más acceso directo a
   Firebird (`query_database`, `extract_ddl`, `get_dependencies`, `get_constraints`, `get_indices`,
-  `search_objects`). Cada instancia tiene su propia carpeta física del repositorio (checkout
+  `search_objects`). Desde ADA 1.8 trae también el VCS de formularios: `buscar_formulario_vcs`,
+  `solicitar_formulario_vcs`, `tomar_formulario_vcs` (solo con la solicitud aprobada por un admin,
+  como en el IDE), `enviar_formulario_vcs` (desde 1.9.0 sube las dependencias tomadas y libera) y
+  `liberar_formulario_vcs`; se usan a través de
+  `jkmate-form-checkout`/`jkmate-form-catalogo`. Cada instancia tiene su propia carpeta física del repositorio (checkout
   independiente, con su propio `.git`, `.mcp.json`, `.claude/settings.local.json` y `.env`), así
   que cada `.mcp.json` declara un único server `jk3-*` — no hace falta resolver ambigüedad entre
   instancias.

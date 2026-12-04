@@ -49,5 +49,6 @@ pie del grupo de proveedor (grupo externo, `{wsListRetenciones.CODIGO_PROVEEDOR}
   "Total Proveedor:" con la suma de ambos regímenes
 
 #### Scenario: Exportación sin cambios
-- **WHEN** el usuario usa `btnExportar` con la misma configuración
-- **THEN** el archivo generado (columna `LINEA` de `PROC_LIST_RETENCIONES`) es idéntico al anterior al cambio
+- **WHEN** el usuario usa `btnExportar` con la misma configuración que imprimió
+- **THEN** el Excel descargado (ver `listado-retenciones-pantalla-excel`) contiene las mismas retenciones
+  que el listado impreso; el diseño del impreso no afecta a la exportación

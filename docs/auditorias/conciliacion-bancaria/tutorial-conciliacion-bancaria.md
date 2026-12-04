@@ -56,6 +56,9 @@ la izquierda y el formato original de fechas e importes) y anotar:
 | ¿Cómo se distingue un débito de un crédito? | Dos columnas (Cargo / Abono) |
 | ¿Hay celdas vacías? | Sí: en cada fila, Cargo **o** Abono viene vacío |
 
+Los totales, notas o resúmenes que el banco pone **al final** del archivo no hace falta quitarlos: el
+sistema ignora lo que viene después de la última línea con fecha (ver §4.1).
+
 Ejemplo de archivo (se usa en todo el tutorial):
 
 ```text
@@ -243,7 +246,8 @@ formato, así que se configura igual que un CSV con estas reglas:
 | **Importes** | Si la celda es un **número de Excel**: separador decimal `.` y sin miles, el lector entrega `1234.5` aunque la planilla muestre `1.234,50`. Si es **texto** (frecuente en extractos bancarios): llega tal cual (`-394.659`) y se configuran los separadores que se ven (decimal `,`, miles `.`). |
 | **Tipo de archivo** | `Xls` (es informativo; la pantalla reconoce el Excel por su contenido). |
 
-Se lee solo la **primera hoja visible**. Una fórmula se lee por su último valor calculado.
+Se lee solo la **primera hoja visible**. Una fórmula se lee por su último valor calculado. Los
+registros que la planilla trae después del detalle (totales, notas) se ignoran (ver §4.1).
 
 ---
 
@@ -307,6 +311,15 @@ secciones:
 - Si el formato tiene columna de fecha, las **líneas sin fecha** (totales, notas al pie) no se
   graban ni suman: la vista previa avisa cuántas se ignorarán y el mensaje final lo repite. Si
   ninguna línea tiene fecha, la vista previa pide revisar la columna de la fecha del formato.
+- **Todo lo que viene después de la última línea con fecha válida se ignora**, tenga texto, importes
+  o ambos (por ejemplo "Total de movimientos:" o una fila de totales): no hace falta borrarlo del
+  archivo ni configurar nada en el formato, y se cuenta en el aviso de líneas ignoradas.
+- Una **fecha con hora** (`02/11/2026 00:00:00`) se lee como la fecha.
+- Una celda de fecha **no vacía e inválida entre líneas con fecha válida** corta la lectura con un
+  mensaje que indica la línea y el valor (`Línea 57: la fecha "xx/yy" no tiene el formato del
+  archivo`), y no se graba nada. Una celda de fecha vacía en medio se sigue ignorando.
+- **Límite:** un formato sin columna de fecha no puede reconocer el pie: lee todas las líneas. Y un
+  pie que traiga una fecha válida ("Saldo al 30/11/2021") se tomaría como un movimiento.
 
 ### 4.2 Qué conviene revisar a mano
 

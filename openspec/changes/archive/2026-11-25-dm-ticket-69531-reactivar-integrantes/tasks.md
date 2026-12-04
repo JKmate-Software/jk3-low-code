@@ -1,0 +1,31 @@
+## 1. Base de datos (DESARROLLO)
+
+- [x] 1.1 Extraer el DDL vigente de `PRV_REACTIVAR_CONFIG_AL_DIA` con `extract_ddl` (`jk3-DESARROLLO`, type `procedure`) a `db-scripts/imputyfacturacion/rollback/<AAAAMMDD>-01-PRV_REACTIVAR_CONFIG_AL_DIA-integrantes-rollback.sql`, ejecutable (`SET TERM` + `CREATE OR ALTER`). Verificación: `HASH(RDB$PROCEDURE_SOURCE)` en la base = 622283833563063812 (versión de `aplicados/20261119-02-PRV_REACTIVAR_CONFIG_AL_DIA.sql`) y el cuerpo del archivo coincide con ese script. Si difiere, rehacer el script 01 sobre lo vigente.
+- [x] 1.2 Revisar `db-scripts/imputyfacturacion/pendientes/01-PRV_REACTIVAR_CONFIG_AL_DIA-integrantes.sql` (design, Decisiones 1 y 2; sin `WHEN ANY`, `UPDATE` set-based). Verificación: el diff contra `aplicados/20261119-02-PRV_REACTIVAR_CONFIG_AL_DIA.sql` muestra solo el encabezado, la variable `V_FECHA_BAJA`, `C.FECHA_BAJA` en el `SELECT ... INTO` y el `UPDATE CONFIG_CUOTA_PER_CLIENTES` antes del `UPDATE` de la cabecera; misma firma. Después de aplicarlo, `RDB$VALID_BLR = 1` en `PRV_REACTIVAR_CONFIG_AL_DIA` y en `PROC_PROCESAR_PAGOS_YF`.
+  (Hecho 2026-11-25 con `firebird-desarrollo` → `aplicados/20261125-01-PRV_REACTIVAR_CONFIG_AL_DIA-integrantes.sql`; respaldo `rollback/20261125-01-...-rollback.sql`. `RDB$VALID_BLR = 1` en ambos SPs; `HASH()` del PRV = 4385967743955238628, 3.882 bytes, LF.)
+
+## 2. Verificación funcional en DESARROLLO
+
+- [x] 2.1 Aplicar `db-scripts/imputyfacturacion/datos-prueba/dm-ticket-69531-reactivar-integrantes.sql`. Verificación: `SELECT` de la configuración 37100 muestra `COD_CONTRATO_SS = 1` y `FECHA_BAJA` 01/01/2020; los integrantes 50113, 85459 y 85312 con `FECHA_SALIDA` 01/01/2020 y el 85568 con 01/01/1900.
+- [x] 2.2 En `abm/imputyfacturacion`, buscar por documento 2217960, elegir la solicitud 37100 y cobrar la cuota 15 completa. Verificación: "El proceso fue realizado con éxito"; 37100 queda con `COD_ESTADO_DEUDA = 1` y `FECHA_BAJA`/`COD_USUARIO_BAJA` en `NULL`; los integrantes 50113, 85459 y 85312 con `FECHA_SALIDA`, `COD_MOTIVO_SALIDA`, `COD_USUARIO_BAJA` y `FECHA_HORA_BAJA` en `NULL`; el 85568 sigue con `FECHA_SALIDA` 01/01/1900 y motivo 1 (spec, escenarios "Integrantes que salieron con la baja" e "Integrante que salió antes de la baja").
+  (Hecho 2026-11-25 por el desarrollador: cuota 15 cobrada, movimiento 1075051947. Verificado por el agente: 37100 en estado 1 con `FECHA_BAJA`/`COD_USUARIO_BAJA` NULL; 50113, 85459 y 85312 con los 4 campos de salida en NULL; 85568 sigue con `FECHA_SALIDA` 01/01/1900 y motivo 1.)
+- [ ] 2.3 Sin regresión: cobrar una cuota de una configuración activa (estado 1). Verificación: se graba igual que antes y ni la configuración ni sus integrantes cambian.
+  (OMITIDA 2026-11-25 por decisión del desarrollador: no hace falta la prueba de regresión. Sin marcar porque no se ejecutó.)
+- [x] 2.4 Revertir los datos de prueba con el inverso del encabezado de `datos-prueba/dm-ticket-69531-reactivar-integrantes.sql`. Verificación: `SELECT` muestra los valores previos del encabezado.
+  (Hecho 2026-11-25 con `firebird-desarrollo`: 37100 en estado 23, `FECHA_BAJA` 01/01/1900, `COD_CONTRATO_SS` NULL; sus 4 integrantes con `FECHA_SALIDA` 01/01/1900 y motivo 1; vencimiento 1 con `REACTIVA_AL_DIA` NULL. El cobro de prueba (movimiento 1075051947, cuota 15 pagada) queda en DESARROLLO.)
+
+## 3. Despliegue en Plenitud
+
+- [ ] 3.1 Agregar a `docs/despliegues/plenitud/` un README corto para este change: verificar antes que `PRV_REACTIVAR_CONFIG_AL_DIA` tenga `HASH()` 1146282883626055764 (versión CRLF del change anterior), aplicar `pendientes/01-...` (o su copia en `aplicados/` tras 1.2) y verificar `RDB$VALID_BLR = 1` en el PRV y en `PROC_PROCESAR_PAGOS_YF`; respaldo = el `.sql` del change anterior. Verificación: el archivo existe y nombra el HASH previo, el script, la verificación posterior y el rollback.
+  (OMITIDA 2026-11-25 por decisión del desarrollador: no se escribe README de despliegue. Para Plenitud alcanza con aplicar `aplicados/20261125-01-PRV_REACTIVAR_CONFIG_AL_DIA-integrantes.sql` y verificar `RDB$VALID_BLR = 1` en el PRV y en `PROC_PROCESAR_PAGOS_YF`.)
+- [x] 3.2 El desarrollador lo aplica en `plenitud-test` (a mano, con su ok, fuera de `db-scripts/`) y prueba con la solicitud 681263 (estado 5000, `FECHA_BAJA` 15/09/2026, 4 integrantes con esa `FECHA_SALIDA`): cobrar todas las cuotas vencidas. Verificación (agente, solo lectura): 681263 en estado 1 y sus 4 integrantes con `FECHA_SALIDA` en `NULL`; en `HIST_CONFIG_CUOTA_PER_CLI` quedan las 4 filas anteriores; la consulta de mostrador con "solo activas", por solicitud 681263, devuelve los integrantes.
+  (Hecho 2026-11-25 en `plenitud-test-viejo` (192.168.100.3, `PLENITUD_TEST.FDB`), no en `plenitud-test`: esa base quedó restaurada a una versión anterior al 20/11, sin `PRV_REACTIVAR_CONFIG_AL_DIA`. PRV con `HASH()` 956159520956025348 (3.963 bytes, CRLF), `RDB$VALID_BLR = 1`. La 681263 no sirvió: ya estaba en estado 1 desde la prueba del 20/11 (sale por "Estado activo"). Caso usado: solicitud 472763 (cliente 5096762, documento 1128385916, estado 5000, `FECHA_BAJA` 17/09/2026, Vencimiento 1), cuota 41 cobrada (movimiento 1606515): queda en estado 1 con `FECHA_BAJA` NULL; los 8 integrantes con salida 17/09/2026 (motivo 14) quedan con los 4 campos de salida en NULL; el 6486423 (salida 13/03/2024, motivo 1) sin cambios; 8 filas `MODIFICACION` en `HIST_CONFIG_CUOTA_PER_CLI` con los valores previos.)
+
+## 4. Testing automatizado (Playwright)
+
+- [x] 4.1 Correr el smoke de `imputyfacturacion`, que ya está en `playwright/formularios.json`: `npm test -- -g "imputyfacturacion"`. No hace falta spec nuevo: el cambio no agrega controles ni pasos previos. Verificación: en verde. Un verde es solo smoke: no reemplaza las verificaciones de la sección 2.
+
+## 5. Verificación manual
+
+- [x] 5.1 Después de 3.2, el desarrollador busca la solicitud 681263 en la consulta de mostrador con "solo activas" marcado y confirma (captura o descripción) que aparecen los integrantes. Es el síntoma que reportó el cliente y depende de la pantalla real en `plenitud-test`.
+  (Hecho 2026-11-25 en `plenitud-test-viejo` con la solicitud 472763 en lugar de la 681263: el desarrollador confirma que con "solo activas" aparecen los 8 integrantes reactivados.)

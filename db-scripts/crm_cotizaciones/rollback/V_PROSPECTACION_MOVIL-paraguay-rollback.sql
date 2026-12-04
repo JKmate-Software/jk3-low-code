@@ -1,0 +1,70 @@
+/* =====================================================================================
+   Change   : dm-crm-cotizaciones-prospecciones-csv | Tarea JKmate #6941 | Task 1.1
+   Respaldo : V_PROSPECTACION_MOVIL tal como existe en Jardines Paraguay ANTES del change.
+   Origen   : jardines-paraguay-test (firebird-clientes, solo lectura): RDB$VIEW_SOURCE y
+              RDB$RELATION_FIELDS por RDB$FIELD_POSITION, leidos el 2026-11-25.
+
+   Nota: en DESARROLLO la vista no existia; ahi el inverso del script 01 es
+   DROP VIEW V_PROSPECTACION_MOVIL (despues de DROP PROCEDURE PROC_LIST_PROSPECCIONES_VEND).
+   Este respaldo sirve para revertir en Jardines Paraguay. Antes de aplicarlo alli hay que
+   dropear PROC_LIST_PROSPECCIONES_VEND, que depende de las columnas nuevas de la vista.
+   ===================================================================================== */
+
+CREATE OR ALTER VIEW V_PROSPECTACION_MOVIL (
+    COD_PROSPECTACION_MOVIL,
+    FECHA_HORA_AGENDA,
+    CATEGORIA_MENSAJE,
+    RESULTADO_RECLAMO,
+    MENSAJE,
+    NRO_DOCUMENTO,
+    NOMBRE_PROSPECTO,
+    EMAIL,
+    FECHA_NACIMIENTO,
+    EDAD,
+    DOMICILIO,
+    TELEFONO,
+    TELEFONO_MOVIL,
+    COD_PROSPECTO,
+    NOMBRE_VENDEDOR,
+    EQUIPO_VENDEDOR,
+    CATEGORIA_VENDEDOR,
+    GERENCIA_VENTA,
+    SUCURSAL
+) AS
+SELECT
+    PM.COD_PROSPECTACION_MOVIL,
+    PM.FECHA_HORA_AGENDA,
+    CA.CATEGORIA,
+    R.DESCRIPCION,
+    PM.MENSAJE,
+    PM.NRO_DOCUMENTO,
+    P.NOMBRE,
+    P.EMAIL,
+    PM.FECHA_NACIMIENTO,
+    P.EDAD,
+    PM.DOMICILIO,
+    PM.TELEFONO,
+    PM.TELEFONO_MOVIL,
+    P.COD_PROSPECTO,
+    V.NOMBRE,
+    EQ.DESCRIPCION,
+    CV.CATEGORIA,
+    GR.DESCRIPCION,
+    S.NOMBRE
+FROM PROSPECTACION_MOVIL PM
+LEFT JOIN VENDEDOR V
+    ON V.COD_VENDEDOR = PM.COD_VENDEDOR
+LEFT JOIN PROSPECTOS P
+    ON P.COD_PROSPECTO = PM.COD_PROSPECTO
+LEFT JOIN EQUIPO_VENDEDORES EQ
+    ON EQ.COD_EQUIPO = V.COD_EQUIPO
+LEFT JOIN CAT_MENSAJE CA
+    ON CA.COD_CATEGORIA_MENSAJE = PM.COD_CATEGORIA_MENSAJE
+LEFT JOIN RESULTADOS_RECLAMOS R
+    ON R.COD_RESULTADO_RECLAMO = PM.COD_RESULTADO_RECLAMO
+LEFT JOIN SUCURSALES S
+    ON S.COD_SUCURSAL = EQ.COD_SUCURSAL
+LEFT JOIN CAT_VENDEDORES CV
+    ON CV.COD_CAT_VENDEDOR = V.COD_CATEGORIA
+LEFT JOIN GERENCIAS_VENTAS GR
+    ON GR.COD_GERENCIA_VENTA = EQ.COD_GERENCIA_VENTA;

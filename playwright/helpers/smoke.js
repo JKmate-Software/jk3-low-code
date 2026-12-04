@@ -86,12 +86,20 @@ const RUIDO_AVISO_VERSION_CKEDITOR = /^This CKEditor [\d.]+(?:-lts)? version is 
 // ReferenceError siguen contando.
 const RUIDO_GOOGLE_NO_DEFINIDO = /^google is not defined$/;
 
+// También el aviso de Google Maps por script incluido más de una vez. Lo emite la
+// propia API de Maps cuando el sitio la carga dos veces; el formulario no la incluye
+// (no aparece en su form.html). Visto en 100924740-plantilla_liquidacion_haberes
+// (tarea 7011). Mensaje exacto: cualquier otro error de Maps sigue contando.
+const RUIDO_GOOGLE_MAPS_DUPLICADO =
+  /^You have included the Google Maps JavaScript API multiple times on this page\. This may cause unexpected errors\.$/;
+
 function esErrorDeJavaScript(texto) {
   const mensaje = String(texto).trim();
   return (
     !RUIDO_CARGA_DE_RECURSO.test(mensaje) &&
     !RUIDO_AVISO_VERSION_CKEDITOR.test(mensaje) &&
-    !RUIDO_GOOGLE_NO_DEFINIDO.test(mensaje)
+    !RUIDO_GOOGLE_NO_DEFINIDO.test(mensaje) &&
+    !RUIDO_GOOGLE_MAPS_DUPLICADO.test(mensaje)
   );
 }
 

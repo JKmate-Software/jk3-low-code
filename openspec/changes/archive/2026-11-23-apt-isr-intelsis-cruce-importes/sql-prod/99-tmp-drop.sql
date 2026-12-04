@@ -3,7 +3,8 @@
   Base destino: tepic-prod (firebird-clientes, base: "tepic-prod"). NO es un script de db-scripts/.
   Requiere ok propio del desarrollador. Limpieza final de TODOS los objetos TMP_ del cruce ISR: los de
   este change y los heredados de apt-isr-intelsis-cruce-cobros-act (design D1 y D8), en orden
-  inverso de dependencias. 21 sentencias.
+  inverso de dependencias. 21 sentencias del cruce ISR (28 en total, ver abajo).
+  Se ejecuta desde apt-limpieza-fin-excepcion-tepic-prod (task 3.3), con change: "apt-limpieza-fin-excepcion-tepic-prod".
   Agregadas 2026-11-23 (tarea 6904, apt-tarea-6904-isr-cfdi-por-articulo, a pedido del desarrollador):
   TMP_ISR_V2_EXCEL y TMP_ISR_V2_JK (cruce del Excel "Depurado"; equivalen a workspace/ISR/carga-v2/99-drop.sql).
   Incluye PROC_COBROS_ACT (decision del desarrollador, 2026-11-22): lo reemplaza

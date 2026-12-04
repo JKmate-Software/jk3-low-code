@@ -10,9 +10,9 @@ el detalle fila por fila de los servicios de sepelio que componen ese monto agre
 ### Requirement: Modal de detalle al hacer clic en "PENDIENTE DE COBRO"
 El formulario `abm/funeraria_calendario_cierre` SHALL abrir una modal con una grilla de detalle al
 hacer clic en el recuadro "PENDIENTE DE COBRO" (HTMLBOX `11258265`, `id="pendienteCobroBox"`, con
-un `<button id="pendienteCobroBtn">` fijo en su HTML estático — el JS solo actualiza el texto del
-monto vía `#pendienteCobroValor`, nunca reconstruye el markup). El botón "Consultar" (`1125848`)
-NO SHALL verse afectado por este change.
+un elemento clickeable `id="pendienteCobroBtn"` fijo en su HTML estático, que envuelve toda la
+tarjeta y toma su alto — el JS solo actualiza el texto del monto vía `#pendienteCobroValor`, nunca
+reconstruye el markup). El botón "Consultar" (`1125848`) NO SHALL verse afectado por este change.
 
 #### Scenario: Clic en el recuadro abre la modal
 - **WHEN** el usuario hace clic en el recuadro "PENDIENTE DE COBRO"
@@ -20,6 +20,11 @@ NO SHALL verse afectado por este change.
 - **AND** la primera vez que se abre en esa carga de página, la grilla se carga ejecutando el
   nuevo webservice de detalle con la misma fecha de referencia vigente que usa
   `PROC_GET_RECAUDACION_SERV_SEP`
+
+#### Scenario: Toque en el recuadro desde una tablet
+- **WHEN** el usuario toca cualquier parte visible del recuadro "PENDIENTE DE COBRO" en una tablet o
+  celular
+- **THEN** se abre la modal de detalle, igual que con un clic en escritorio
 
 #### Scenario: El botón "Consultar" no cambia su comportamiento
 - **WHEN** el usuario hace clic en el botón "Consultar" (control `1125848`)

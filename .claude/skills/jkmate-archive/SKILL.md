@@ -56,7 +56,7 @@ Solo si hay tarea o ticket y el archive terminó bien. Seguí "Mensajes de inici
 - **Tarea:** el comentario técnico de cierre se guarda sin preguntar. Si el paso 7 sube una
   migración, comentá después de él para incluir el `codScript`. Marcarla como terminada no tiene
   tool: queda manual.
-- **Ticket:** mostrá el mensaje público (≤ 2000 caracteres) y publicalo solo con ok o tras el ajuste
+- **Ticket:** mostrá el mensaje público (≈ 500-600 caracteres) y publicalo solo con ok o tras el ajuste
   que pida el desarrollador. Junto con ese pedido, ofrecé cambiarle el estado (código con
   `listar_resultados_reclamo`, va en la misma llamada); si no lo quiere, solo el mensaje.
 
@@ -202,6 +202,21 @@ estado cambiado / MCP no disponible, con el texto para cargarlo a mano). Si el p
 su `codScript`, o no subida y por qué (declinada, sin cambios, conflictos, herramienta no
 disponible o error, con las filas pendientes con su change). Si el change no tenía DDL, no lo
 menciones.
+
+## 8.1 Formularios tomados
+
+Antes de ofrecer el commit, por cada formulario del change (`_shared/procesos-del-change.md`,
+"Formularios"):
+
+- Si faltan las tools `*_formulario_vcs` (ADA < 1.8.0, `_shared/vcs-formularios.md` sección 1), una
+  línea ("no puedo revisar desde acá si quedaron formularios tomados: enviá y liberá desde ADA") y
+  seguí al paso 9.
+- Si no, `buscar_formulario_vcs`. Los que estén `BLOQUEADO` por el desarrollador: ofrecé enviarlos
+  (con la `descripcion` armada desde el change y su tarea o ticket), cada uno con su confirmación de
+  `jkmate-form-checkout`. El envío sube también sus dependencias tomadas y libera todo: no ofrezcas
+  liberar después, salvo que el envío informe una liberación incompleta (o con ADA 1.8.x, que no
+  libera). El ok del archive no cuenta para ninguna operación.
+- Si el desarrollador declina, seguí igual y mencionalo en el resultado (formulario que sigue tomado).
 
 ## 9. Commit
 

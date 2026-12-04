@@ -2,7 +2,7 @@
 
 ## Context
 
-La motivación está en proposal.md, en "Why"; los requisitos, en las dos specs de `validar_montos_tpago/`.
+La motivación está en proposal.md, en "Why"; los requisitos, en las dos specs de `LINKS_TPAGOS/` (`diferencias-monto-suscripcion` y `actualizacion-monto-suscripcion`).
 
 El estado actual que condiciona el diseño:
 
@@ -63,7 +63,7 @@ Decisión del desarrollador: una fila por contrato. `PERMITE_ACTUALIZAR = 1` sol
 - Va en el mismo SP que la auditoría, para que el registro y el cambio local sean atómicos.
 - No revalida la ambigüedad, porque Bancard ya aceptó el cambio y lo local tiene que reflejarlo. Solo verifica que el link exista.
 
-Todo SQL va en `db-scripts/validar_montos_tpago/pendientes/`. Todos los objetos son nuevos: no hacen falta scripts de rollback, y el inverso va en el encabezado de cada script.
+Todo SQL va en `db-scripts/validar_montos_tpago/` (carpeta con el nombre original de la pantalla; ya aplicados, en `aplicados/`). Todos los objetos son nuevos: no hacen falta scripts de rollback, y el inverso va en el encabezado de cada script.
 
 ### D5. Acción `ACTUALIZAR_MONTO` en `LINKS_TPAGOS`, por lote
 
@@ -92,7 +92,7 @@ Va en una sola llamada por tanda, según la convención de no invocar en loop de
 | Excepción de comunicación o cuerpo no interpretable | `ERROR_COMUNICACION` |
 
 - **Aislamiento:** cada ítem va en su propio `try/catch`, así que un error no corta el lote.
-- **Salida:** `RESULTADOS` (un objeto por ítem: `codLinkTpago`, `codConfiguracion`, `estado`, `mensaje`) y totales por estado.
+- **Salida:** `RESULTADOS`, con un objeto por ítem: `COD_LINK_TPAGO`, `COD_CONFIGURACION`, `ESTADO` y `MENSAJE`, en mayúsculas como el resto de `ParametroEntrada`. Newtonsoft los serializa con su camelCase raro (`coD_CONFIGURACION`), y el JS los lee con `campoRespuesta`, que no distingue mayúsculas, igual que en la reversa. También van los totales por estado.
 - **Helper HTTP:** `ApiPutJson(url, body, user, pass, out httpStatus)`, nuevo, igual que `ApiReversaPago` pero con body JSON. Loguea la URL y el body antes del `PUT` y la respuesta después; la clave no se loguea.
 - **Convenciones .NET:** se aplican las compatibles con el runtime de funciones externas de JK3 (comentarios con el porqué y la fecha; nada hardcodeado, todo por macros). El método `Ejecutar()` es síncrono, impuesto por `BaseFuncionesCSharp`. Por eso se mantiene el `.Result` que ya usan `ApiAutBearer` y `ApiReversaPago`: es una excepción del runtime, no un criterio nuevo.
 
@@ -102,52 +102,96 @@ Con `ACTUALIZADO`, el monto local pasa a ser el que acaba de aceptar Bancard, y 
 ### D7. Macro propia `TPAGACTSIM`, no reutilizar `TPAGREVSIM`
 Las dos simulaciones se prenden y apagan en momentos distintos: la de reversa está en 1 en DESARROLLO por las pruebas pendientes del otro change. Una macro por acción evita que una prueba de reversa deje simulando las actualizaciones, o al revés. La macro se crea en 0. En DESARROLLO se pone en 1 solo para la prueba de punta a punta, y se vuelve a 0 al terminar.
 
-### D8. Formulario: SELGRID con multiselección y modal de confirmación
+### D8. Solapa "Diferencias de monto" en `abm/LINKS_TPAGOS`, con grilla y confirmación en línea
 
-**Estructura:**
-- Formulario sin tabla (no ABM).
-- Filtro `TXT_DIAS` (INPUT INT, 30 por defecto) y `BTN_BUSCAR`.
-- `GRILLA_DIF_MONTOS`, una SELGRID (GRID-01) llenada con `FuncionesGrillas.llenarGrilla` desde el webservice `PROC_LIST_DIF_MONTOS_TPAGO`, con `FuncionesGrillas.modoMultiseleccion(true, "GRILLA_DIF_MONTOS")`, como `GRILLA_REINTENTOS` en `abm/LINKS_TPAGOS`.
+Decisión del desarrollador (2026-11-24): la pantalla va dentro del formulario de TPago que ya existe, en una solapa aparte, con grilla y sin modal. Antes se planeaba un formulario nuevo `validar_montos_tpago` con modal de confirmación.
+
+**Solapas.** Hoy `abm/LINKS_TPAGOS` (1119813980) no tiene solapas: todo está en la raíz. Se crea con `crear_control`:
+- `TAB_LINKS_TPAGOS`, un `TABCONTAINER` (12), en la raíz, con orden 1;
+- `TAB_LINKS` ("Links"), un `TABPANEL` (13): con `mover_control` recibe los controles raíz visibles de hoy, `FECHADESDE`, `FECHAHASTA`, `NUMERODOCUMENTO`, `NOMBRECL`, `BTNBUSCAR`, `CONTROL_FORM_111982859` (Reintentar), `CONTROL_FORM_111982823` (Agregar), `GRILLALINK` y `CONTROL_FORM_111251133` (DIV con `BTN_EXPORTAR`), en su orden actual;
+- `TAB_DIF_MONTOS` ("Diferencias de monto"), un `TABPANEL` (13): los controles nuevos.
+
+Los modales (`MODALAGREGAR`, `MODAL_DETALLE`, `MODAL_REINTENTOS`, `MODAL_REVERSA`) y `CARGANDO` quedan en la raíz: son ventanas flotantes y no conviene que dependan de una solapa. Mover no cambia los `ID`, así que el JS existente (`$("#...")`, `FuncionesGrillas.*("GRILLALINK")`) y los eventos siguen apuntando a lo mismo. El riesgo está en el layout, y se cubre con la regresión manual de la solapa "Links".
+
+**Contenido de `TAB_DIF_MONTOS`:**
+- Filtro `TXT_DIAS` (INPUT INT, 30 por defecto, `col-md-2`), `BTN_BUSCAR_DIF` y `BTN_ACTUALIZAR_BANCARD`. El nombre `BTN_BUSCAR_DIF` es para no confundirlo con el `BTNBUSCAR` que ya existe.
+- `GRILLA_DIF_MONTOS`, una SELGRID (GRID-01) llenada con `FuncionesGrillas.llenarGrilla` desde el webservice `PROC_LIST_DIF_MONTOS_TPAGO`, con `FuncionesGrillas.modoMultiseleccion(true, "GRILLA_DIF_MONTOS")`, como ya hace `GRILLA_REINTENTOS` en el mismo formulario.
+- `PNL_CONFIRMAR_ACT`: un DIV (10) debajo de la grilla, oculto por defecto, con `LBL_RESUMEN_ACT` (STATIC), `BTN_CONFIRMAR_ACT` y `BTN_CANCELAR_ACT`.
+
+La solapa no consulta sola al entrar: la consulta recorre las cuotas del período y no tiene sentido pagarla en cada apertura del formulario.
 
 **Columnas:**
 - Importes con `jk_Numero` (GRID-02, EVT-01).
 - La fecha formateada en `ONPINTARCELDA` (EVT-03).
-- `COD_LINK_TPAGO` y `PERMITE_ACTUALIZAR`, ocultas.
+- `COD_LINK_TPAGO`, `COD_CLIENTE` y `PERMITE_ACTUALIZAR`, ocultas.
 
 **Filas bloqueadas:** que una fila con `PERMITE_ACTUALIZAR = 0` no se pueda marcar se resuelve al aplicar, según lo que admita `FuncionesGrillas` y `skills/esquema-eventos.json` del formulario. La regla se cumple igual en tres capas:
 - el JS descarta del lote las filas con `PERMITE_ACTUALIZAR = 0` y lo avisa;
 - `PROC_VAL_ACT_MONTO_TPAGO` las rechaza;
 - `ONPINTARCELDA` muestra el `MOTIVO_BLOQUEO` resaltado.
 
-**Confirmación:** `BTN_ACTUALIZAR_BANCARD` abre `MODAL_CONFIRMAR_ACT`, con cantidad y suma de diferencias, y los botones `BTN_CONFIRMAR_ACT` / `BTN_CANCELAR_ACT`. Se usa un modal porque no hay `BSConfirm`; es el mismo criterio que `MODAL_REVERSA`.
+**Confirmación en línea, sin modal:** `BTN_ACTUALIZAR_BANCARD` valida la selección, arma `LBL_RESUMEN_ACT` (cantidad y suma de diferencias) y muestra `PNL_CONFIRMAR_ACT`. Mientras está visible, se deshabilita `BTN_ACTUALIZAR_BANCARD`. `BTN_CONFIRMAR_ACT` envía y `BTN_CANCELAR_ACT` oculta la barra. Si el usuario cambia la selección o vuelve a buscar, la barra se oculta, para que nunca se confirme un resumen viejo. Es el mismo resguardo que daba el modal, pero sin sacar al usuario de la grilla.
 
-**Funciones en `FORM_SCRIPTS`:**
+**Funciones nuevas en `FORM_SCRIPTS`** (se agregan al final del `.js` existente, que se escribe completo y se relee contra el original):
 - `buscarDiferenciasMontos()`
-- `abrirConfirmacionActualizacion()`
+- `mostrarConfirmacionActualizacion()`
+- `ocultarConfirmacionActualizacion()`
 - `actualizarMontosTpago()`: arma tandas de 50, llama a `WebserviceJKMT.FuncionExterna("LINKS_TPAGOS", {ACCION: "ACTUALIZAR_MONTO", ITEMS, COD_USUARIO}, ok, error)` de forma secuencial, acumula los resultados, muestra el resumen con `BSAlert` y recarga la grilla.
 
 Cada llamada recibe su propio objeto de parámetros (EVT-02). Los eventos de los controles solo llaman a estas funciones.
+
+### D9. La actualización corre en el servidor, desde una cola: el usuario no espera
+
+Decisión del desarrollador (2026-11-25): el usuario no tiene que quedarse en el formulario mientras se actualiza. Las tandas recorridas por el navegador quedan descartadas, porque si el usuario se va se corta todo.
+
+**Cola en `ACT_MONTOS_TPAGOS`.** La tabla de auditoría (D4) pasa a ser también la cola (script 08):
+- `COD_LOTE`, que sale de `GEN_LOTES_ACT_MONTO_TPAGO`;
+- `FECHA_HORA_PROCESO`;
+- estados nuevos `PENDIENTE`, `EN_PROCESO` y `NO_VALIDO`.
+
+Cada intento sigue siendo una fila; la fila nace `PENDIENTE` y termina en su estado final.
+
+**Flujo:**
+1. **Confirmar** (`BTN_CONFIRMAR_ACT`): una sola llamada al webservice `PROC_INS_LOTE_ACT_MONTO_TPAGO`, con `P_ITEMS` en formato `COD_LINK_TPAGO;COD_CONFIGURACION`, una línea por fila (BLOB, según la convención de no llamar en loop).
+   - El SP valida cada ítem con `PROC_VAL_ACT_MONTO_TPAGO`, rechaza los que ya tienen una actualización en curso y encola el resto como `PENDIENTE` bajo un lote nuevo.
+   - Es instantáneo: el usuario ve "N en cola, M rechazadas" y puede seguir trabajando o cerrar el formulario.
+2. **Disparo del proceso**: en seguida el JS llama a `WebserviceJKMT.FuncionExterna("LINKS_TPAGOS", {ACCION: "PROCESAR_PENDIENTES", COD_LOTE, COD_USUARIO})` y no bloquea la pantalla. El servidor procesa la petición completa aunque el navegador se vaya. Si el usuario sigue en el formulario, al terminar se refresca la grilla en silencio.
+3. **La función externa, por cada ítem** de `PROC_LIST_PEND_ACT_MONTO_TPAGO(COD_LOTE)`:
+   1. `PROC_SET_ACT_MONTO_TPAGO_INI`: toma el ítem (`EN_PROCESO`, con un UPDATE condicionado al estado, así no lo procesan dos corridas a la vez) y lo revalida. Si ya no corresponde, lo cierra como `NO_VALIDO` sin llamar a Bancard.
+   2. El PUT a Bancard, o `SIMULADO` con `TPAGACTSIM` en 1.
+   3. `PROC_SET_ACT_MONTO_TPAGO_FIN`: cierra el ítem y, solo con `ACTUALIZADO`, sincroniza `LINKS_TPAGOS.MONTO`.
+4. **Reprocesar pendientes** (`BTN_REPROCESAR_PEND`): llama a `PROCESAR_PENDIENTES` sin lote. Retoma los `PENDIENTE` y los `EN_PROCESO` de hace más de 10 minutos (corrida cortada por reinicio o timeout). Reenviar a Bancard el mismo `amount` es inocuo.
+
+**Estado visible.** `PROC_LIST_DIF_MONTOS_TPAGO` (script 09) muestra el último estado del link. Con `PENDIENTE` o `EN_PROCESO`, la fila sale con `PERMITE_ACTUALIZAR = 0` y el motivo "Actualizacion en curso (lote N)".
+
+**Alternativas descartadas:**
+- Un hilo en segundo plano dentro de la función externa: el runtime de JK3 no garantiza el contexto (conexión, log) después de que `Ejecutar()` devuelve.
+- Un proceso programado externo: no existe en esta instalación y agregaría infraestructura.
+
+`PROC_INS_ACT_MONTO_TPAGO` (script 06) queda sin uso, reemplazado por `PROC_SET_ACT_MONTO_TPAGO_INI`/`_FIN`. No va al despliegue de producción.
 
 ## Risks / Trade-offs
 
 - **Un documento con más de un cliente, o un link a nombre de otra persona, puede dar un falso positivo.** → El SP vincula por documento igual que `TPAGO_EVENTO`, así que el listado refleja cómo se imputa hoy. Además, el usuario ve nombre, documento y alias antes de confirmar, y la ambigüedad bloquea la actualización.
 - **El monto de Bancard puede haberse cambiado por fuera** (desde el portal) y `LINKS_TPAGOS.MONTO` estar desactualizado. → Que Bancard reciba un `amount` igual al que ya tiene no es dañino. El riesgo es que el listado muestre una diferencia que no existe, o esconda una real. Mitigación posterior, no en este change: consultar el link en Bancard antes de listarlo.
-- **Una actualización exitosa cambia lo que se cobra desde el próximo débito.** → Hay confirmación explícita en el modal, revalidación en el servidor, auditoría completa y, para las pruebas, modo simulación.
-- **Las tandas secuenciales pueden tardar** (una llamada HTTP por ítem). → El tope de 50 por llamada mantiene cada invocación corta. `#CARGANDO` queda visible mientras se procesa.
-- **Puede fallar el registro después de que Bancard aceptó** (`ACTUALIZADO_SIN_REGISTRO`). → Es poco probable, porque `PROC_INS_ACT_MONTO_TPAGO` solo inserta y actualiza por PK. Se informa al usuario y queda en `LogTPago`. Al buscar de nuevo, la fila sigue apareciendo con el monto viejo local: hay que conciliarla a mano.
+- **Una actualización exitosa cambia lo que se cobra desde el próximo débito.** → Hay confirmación explícita en la barra `PNL_CONFIRMAR_ACT`, revalidación en el servidor, auditoría completa y, para las pruebas, modo simulación.
+- **Un lote grande puede tardar más que el timeout de la petición** (una llamada HTTP a Bancard por ítem). → No bloquea a nadie (D9): los ítems que no se llegaron a procesar quedan `PENDIENTE` y se retoman con "Reprocesar pendientes".
+- **Puede fallar el cierre después de que Bancard aceptó.** → El ítem queda `EN_PROCESO` y queda en el log de la función. A los 10 minutos "Reprocesar pendientes" lo retoma y reenvía el mismo monto, lo cual es inocuo, y con eso se cierra.
+- **Mover los controles existentes a `TAB_LINKS` puede romper el layout o algún selector del formulario de TPago que se usa a diario.** → Los IDs no cambian. Se compila, se relee `form.json`/`form.html` en frío y se hace la regresión manual de la solapa "Links" (búsqueda, detalle, reversa, reintentos, agregar, exportar) antes de dar la tanda por hecha. Si algo se rompe, se vuelve con `mover_control` a la raíz.
 - **Los datos de DESARROLLO terminan en abril de 2026.** → Las pruebas usan `P_DIAS` amplio (365). La prueba real con Bancard se hace en producción con una suscripción propia de prueba, como en el change de reversa.
 
 ## Migration Plan
 
-1. Aplicar en DESARROLLO los scripts de `db-scripts/validar_montos_tpago/pendientes/`, en orden y con `jkmate-apply` (confirmación del desarrollador).
+1. Aplicar en DESARROLLO los scripts de `db-scripts/validar_montos_tpago/`. Hecho el 2026-11-24 con `jkmate-apply`; están en `aplicados/`.
 2. Publicar `codigo/LINKS_TPAGOS.cs` desde el IDE JK3. Lo hace el desarrollador.
-3. Crear el formulario y compilarlo.
+3. Agregar las solapas a `abm/LINKS_TPAGOS`, compilar y hacer la regresión de la solapa "Links".
 4. Prueba de punta a punta con `TPAGACTSIM = 1`, y después la macro vuelve a 0.
-5. **Producción:** un script de despliegue con los mismos objetos y la macro en 0; publicar la función externa y migrar el formulario. Después, una prueba con una suscripción propia.
+5. **Producción:** un script de despliegue con los mismos objetos y la macro en 0; publicar la función externa y migrar `abm/LINKS_TPAGOS`. Después, una prueba con una suscripción propia.
 
 **Rollback:**
 - La tabla, el generador, el trigger, los SPs y la macro son nuevos y se borran con el inverso de cada encabezado.
 - La función externa vuelve a su `COD_MODIFICACION` anterior desde el IDE JK3.
+- En el formulario: los controles de `TAB_LINKS` vuelven a la raíz con `mover_control`, y la solapa nueva se desactiva (`ACTIVO = 0` con `modificar_control`; los eventos no se pueden borrar).
 - Los montos ya actualizados en Bancard no se revierten solos: con `ACT_MONTOS_TPAGOS` se puede reconstruir el monto anterior de cada link.
 
 ## Open Questions

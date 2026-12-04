@@ -98,7 +98,8 @@ En las mismas condiciones, cuando una caja de `NROTALONARIO` pierde el foco y su
 
 #### Scenario: Fuera de FC/NC/ND de Honduras
 - **WHEN** la modalidad es `ORDENCOMPRA` o `NOTAPEDIDO`, o la base no tiene `PRJ_HONDURAS`
-- **THEN** las cajas no se completan al perder el foco (se mantiene el comportamiento actual)
+- **THEN** las cajas se completan con los largos de `ordenescompra/autocompletar-numero-comprobante` (en
+  Honduras, `ORDENCOMPRA`/`NOTAPEDIDO` usan 1-4-8, que conserva el formato `'P-0011-NNNNNNNN'`)
 
 ### Requirement: Sin cambios fuera de FC/NC/ND de Honduras
 

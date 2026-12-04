@@ -98,6 +98,9 @@ o "Parcialmente Otorgado" (67), porque el servicio se realizó **durante 2026** 
 al 31/12/2025), **el Excel está bien**. Hay que corregir el reporte de JakeMate para que tome el
 estatus a la fecha de corte.
 
+**Corregido (25/11/2026).** El reporte de JakeMate ahora informa el estatus al 31/12/2025: estos 250
+renglones salen "No Otorgado", igual que el Excel.
+
 Contratos por mes del primer servicio. "(P)" marca los que JakeMate informa como "Parcialmente
 Otorgado".
 
@@ -115,20 +118,41 @@ Otorgado".
 
 ---
 
-## Caso 4 — Estatus de otorgamiento: el Excel toma servicios de enero de 2026 (3 renglones)
+## Caso 4 — Estatus de otorgamiento: el Excel toma servicios de enero de 2026 (17 renglones)
 
 **Qué pasa.** Es el mismo problema del caso 1, pero en el estatus. El Excel informa "Otorgado" por un
-servicio realizado en **enero de 2026**. Al 31/12/2025 todavía no estaban otorgados.
+servicio realizado en **enero de 2026** (del 06/01 al 20/01). Al 31/12/2025 todavía no estaban
+otorgados.
 
-**Decisión:** la del caso 1 (opción B): se informa como estaba al 31/12/2025. **JakeMate debe
-informar "No Otorgado".** Hoy JakeMate informa "No Otorgado" en MA5212, pero "Parcialmente Otorgado"
-en los otros dos, y eso se corrige con el caso 3.
+**Decisión:** la del caso 1 (opción B): se informa como estaba al 31/12/2025. **JakeMate informa "No
+Otorgado"** desde el 25/11/2026.
 
-| Contrato | Producto | Servicio | Excel | JakeMate hoy | Correcto al 31/12/2025 |
-|---|---|---|---|---|---|
-| MA5212 | ATAU-4820 | 19/01/2026 | Otorgado | No Otorgado | No Otorgado |
-| MA6822 | LOCAL-0061 | 17/01/2026 | Otorgado | Parcialmente Otorgado | No Otorgado |
-| MA7962 | LOCAL-0100 | 13/01/2026 | Otorgado | Parcialmente Otorgado | No Otorgado |
+Antes de esa corrección solo se veían 3 renglones. Los otros **14 coincidían con el Excel** porque
+JakeMate informaba el estatus de hoy; con el estatus al 31/12/2025 pasan a ser diferencia (marcados
+"nuevo").
+
+| Contrato | Producto | Servicio | Excel | JakeMate (al 31/12/2025) |
+|---|---|---|---|---|
+| PVA2569 | SERV-0029 (nuevo) | 06/01/2026 | Otorgado | No Otorgado |
+| PVA2569 | ATAU-4438 (nuevo) | 06/01/2026 | Otorgado | No Otorgado |
+| BR4545 | ATAU-4437 (nuevo) | 07/01/2026 | Otorgado | No Otorgado |
+| PVA2513 | ATAU-4438 (nuevo) | 07/01/2026 | Otorgado | No Otorgado |
+| BR4529 | ATAU-4307 (nuevo) | 13/01/2026 | Otorgado | No Otorgado |
+| CEN6270 | SERV-0007 (nuevo) | 13/01/2026 | Otorgado | No Otorgado |
+| CEN6270 | ATAU-4200 (nuevo) | 13/01/2026 | Otorgado | No Otorgado |
+| CEN7027 | SERV-0007 (nuevo) | 13/01/2026 | Otorgado | No Otorgado |
+| CEN7027 | ATAU-4200 (nuevo) | 13/01/2026 | Otorgado | No Otorgado |
+| MA7962 | LOCAL-0100 | 13/01/2026 | Otorgado | No Otorgado |
+| MA10969 | SERV-0027 (nuevo) | 17/01/2026 | Otorgado | No Otorgado |
+| MA6822 | LOCAL-0061 | 17/01/2026 | Otorgado | No Otorgado |
+| MA5212 | SERV-0005 (nuevo) | 19/01/2026 | Otorgado | No Otorgado |
+| MA5212 | ATAU-4820 | 19/01/2026 | Otorgado | No Otorgado |
+| CEN6923 | SERV-0007 (nuevo) | 20/01/2026 | Otorgado | No Otorgado |
+| FRE861 | SERV-0018 (nuevo) | 20/01/2026 | Otorgado | No Otorgado |
+| FRE861 | ATAU-4400 (nuevo) | 20/01/2026 | Otorgado | No Otorgado |
+
+> Si Contabilidad decide tomar los movimientos de enero de 2026 también en el estatus (como en el
+> saldo, ver la nota del caso 1), estos 17 renglones volverían a "Otorgado".
 
 ---
 
@@ -139,6 +163,8 @@ como "No Otorgado".
 
 **Decisión (24/11/2026):** un contrato **cancelado se informa como "Otorgado"**. El Excel está bien.
 Hay que corregir el reporte de JakeMate.
+
+**Corregido (25/11/2026).** Estos 11 renglones salen "Otorgado", igual que el Excel.
 
 MA7545 (LOCAL-0099, cancelado el 31/12/2025) · MA10269 (LOCAL-0130) · MA10326 (LOCAL-0129) ·
 MA10342 (LOCAL-0129) · MA10361 (LOCAL-0130) · MA10414 (LOCAL-0130) · MA10541 (LOCAL-0130) · MA10607
@@ -173,26 +199,141 @@ Otorgado" (como JakeMate y como los otros 101 del Excel) u "Otorgado"?
 
 ---
 
-## Caso 7 — JakeMate informa "Otorgado" sin ningún servicio registrado (8 renglones) — PENDIENTE
+## Caso 7 — JakeMate informa "Otorgado" sin ningún servicio registrado (8 renglones) — CERRADO
 
 **Qué pasa.** El Excel los informa como "No Otorgado". JakeMate los informa como "Otorgado", pero no
 tienen ningún servicio cargado.
 
-**Decisión: pendiente.** Lo revisamos nosotros contrato por contrato, para saber si en JakeMate falta
-cargar el servicio o si está mal el estatus.
+**Decisión (IT, 26/11/2026):**
+- CEN6084, CEN6364 y CEN7134 deben quedar como Intelisis ("No Otorgado").
+- Los 4 locales concluidos (MA6637, MA6970, MA9796 y MA9884) están bien en JakeMate como "Otorgado".
 
-| Contrato | Producto | Estado del contrato |
-|---|---|---|
-| CEN6084 | SERV-0007 | Activo |
-| CEN6084 | ATAU-4400 | Activo |
-| CEN6364 | SERV-0007 | Vigente |
-| CEN7134 | ATAU-4200 | Vigente |
-| MA6637 | LOCAL-0041 | Concluido |
-| MA6970 | LOCAL-0100 | Concluido |
-| MA9796 | LOCAL-0109 | Concluido |
-| MA9884 | LOCAL-0129 | Concluido |
+**Corregido (27/11/2026, tarea 6982).** El estado de otorgamiento de CEN6084, CEN6364 y CEN7134 pasó
+a "No Otorgado" en el sistema. Sus 4 renglones del reporte ya coinciden con el Excel.
+
+| Contrato | Producto | Estado del contrato | Resultado |
+|---|---|---|---|
+| CEN6084 | SERV-0007 | Activo | Corregido: No Otorgado |
+| CEN6084 | ATAU-4400 | Activo | Corregido: No Otorgado |
+| CEN6364 | SERV-0007 | Vigente | Corregido: No Otorgado |
+| CEN7134 | ATAU-4200 | Vigente | Corregido: No Otorgado |
+| MA6637 | LOCAL-0041 | Concluido | Queda Otorgado |
+| MA6970 | LOCAL-0100 | Concluido | Queda Otorgado |
+| MA9796 | LOCAL-0109 | Concluido | Queda Otorgado |
+| MA9884 | LOCAL-0129 | Concluido | Queda Otorgado |
 
 ---
+
+## Caso 8 — Reporte de enero de 2026: ventas de contado (20 contratos) — CORREGIDO
+
+**Qué pasa.** El reporte de ISR de enero de 2026 (al 31/01/2026, corte 31/12/2025) informaba 20
+contratos que no deberían salir (`workspace/isr/ISR Enero 2026.xlsx`). Son ventas de contado de enero
+de 2026: condición de venta 68 "CONTADO CTTO" (plazo 0 meses), sin cuotas, pagadas al firmar.
+
+**Causa.** El reporte ya excluía el contado (plazo 0 y 3 cuotas o menos), pero solo en las ventas
+migradas, anteriores al 01/01/2026. Las ventas cargadas directamente en JakeMate no pasaban por esa
+regla.
+
+**Corrección (25/11/2026, tarea 6951, cambio p de `PROC_CONSULTA_ISR_TEPIC`).** La regla del contado
+vale para todas las ventas, con el mismo criterio. Los 20 contratos dejan de salir: el reporte de enero
+pasa de 21.621 a 21.601 renglones. En todo 2026 hay 165 contratos de contado (condiciones 68 y 77), que
+tampoco salen en los meses siguientes. El reporte al 31/12/2025 no cambia.
+
+| Contrato | Fecha | Total |
+|---|---|---:|
+| 142314 | 06/01/2026 | $68.295,00 |
+| 142316 | 06/01/2026 | $12.589,20 |
+| 142319 | 06/01/2026 | $15.498,00 |
+| 142328 | 06/01/2026 | $15.498,00 |
+| 142329 | 06/01/2026 | $14.998,00 |
+| 142333 | 10/01/2026 | $27.000,00 |
+| 142336 | 12/01/2026 | $11.005,00 |
+| 142340 | 16/01/2026 | $41.534,01 |
+| 142353 | 19/01/2026 | $11.500,00 |
+| 142355 | 17/01/2026 | $27.230,00 |
+| 144830 | 20/01/2026 | $38.700,00 |
+| 144831 | 20/01/2026 | $47.187,50 |
+| 144836 | 20/01/2026 | $27.000,00 |
+| 144842 | 21/01/2026 | $29.610,00 |
+| 144843 | 21/01/2026 | $29.610,00 |
+| 144845 | 26/01/2026 | $14.620,00 |
+| 144851 | 21/01/2026 | $43.920,00 |
+| 144912 | 29/01/2026 | $14.395,00 |
+| 144941 | 29/01/2026 | $12.600,00 |
+| 144982 | 31/01/2026 | $16.920,00 |
+
+**Nota: contratos que desaparecían del reporte al cargar una inhumación (25/11/2026, tarea 6951).**
+Al verificar esta corrección, el reporte del 31/12/2025 perdió 3 contratos: 114561, 117095 y 133725,
+inhumados el 24 y 25/11/2026. La inhumación deja el contrato en "Parcialmente Otorgado" cuando le
+quedan lugares, pero ese estado se toma de un parámetro de configuración (`ESTCONPARU`) que no
+existía. Por eso el contrato quedaba sin estado, y el reporte de ISR solo muestra contratos que tienen
+estado. Se creó el parámetro con el estado 2001 "PARCIALMENTE OTORGADO", y se corrigieron los
+contratos que habían quedado sin estado: 189 pasaron a "Parcialmente Otorgado" y 2 a "Otorgado".
+Los 3 contratos, que se habían restaurado a "Vigente", pasaron a "Parcialmente Otorgado": vuelven al
+reporte con ese estatus. El reporte al 31/12/2025 no cambia en importes. En 2026, 5 contratos con
+crédito que habían quedado sin estado vuelven a aparecer.
+
+---
+
+## Caso 9 — Fecha de baja copiada a todos los productos de la propuesta — CORREGIDO
+
+Tarea #7008. Cuando una propuesta migrada tenía un solo producto cancelado, el reporte informaba la
+fecha de baja (y la de cancelación) en **todos** sus productos, incluso en los vigentes. Ejemplo: la
+propuesta 98128 tiene cancelado solo el contrato 119848 (ATAU-4200, cancelación del 11/04/2022), y
+los vigentes 119846 y 119847 también salían dados de baja. Pasaba en unos 255 contratos vigentes.
+
+- **Causa:** la fecha se buscaba en las cancelaciones de Intelisis de toda la propuesta, sin mirar el
+  producto ni si la cancelación se había anulado.
+- **Corrección (27/11/2026):** cada contrato toma la última cancelación concluida de su propio
+  producto, igual que los importes de cancelación. No cambian importes ni cantidad de renglones.
+- **Datos:** 457 contratos cancelados tenían fecha de baja 01/01/1900, un valor de la migración.
+  Ahora tienen la fecha de cancelación de Intelisis (205) o el 31/07/2016 cuando Intelisis no la
+  tiene (252), con motivo de baja "Cancelación automática".
+- **Para IT:** 3 contratos están vigentes en JakeMate pero tienen una cancelación concluida en
+  Intelisis: 91575 (propuesta 51551), 107103 (85896) y 133820 (117145). En el reporte al 31/12/2025
+  no salen con fecha de baja; falta que IT confirme cuál es su estado real.
+
+---
+
+## Caso 10 — Columnas "Tipo de contrato" y "Categoría" distintas a Intelisis — CORREGIDO
+
+Tarea #7014. El Excel de Intelisis muestra en **Tipo de contrato** el producto vendido (por ejemplo
+SERV-0007) y en **Categoría** su agrupación ("SERVICIOS FUNERARIOS"). JakeMate mostraba otra cosa: el
+tipo de propuesta (por ejemplo "Necesidad Inmediata") y el tipo de contrato o, en las ventas migradas,
+el tipo de cliente de Intelisis. Así no se podían comparar esas dos columnas.
+
+- **Corrección (27/11/2026):** las dos columnas muestran lo mismo que Intelisis, en todas las ventas
+  (migradas y de 2026):
+  - **Tipo de contrato:** el producto de la factura del contrato. Si la factura tiene varios
+    productos, se muestran todos, separados por coma (por ejemplo "ATAU-4400, SERV-0018").
+  - **Categoría:** la agrupación de esos productos, sin repetir (por ejemplo "FERETROS, SERVICIOS
+    FUNERARIOS").
+- **Diferencia esperada:** el producto ATAU-5000 de JakeMate es el ATAU-4820 de Intelisis. Se muestra
+  como ATAU-5000, con la misma categoría ("URNAS").
+- El tipo de cliente sigue en su columna (**Tipo de cliente**). No cambian importes ni cantidad de
+  renglones.
+
+---
+
+## Caso 11 — Contratos cedidos en JakeMate sin datos de cesión — CORREGIDO
+
+Tarea #7016. Las columnas **Cesión** y **Estatus productos cesión** solo se completaban con las
+cesiones migradas de Intelisis. Las cesiones de derechos registradas en JakeMate (cambios de titular
+por cesión voluntaria o juicio intestamentario, todas de 2026) no aparecían en el reporte.
+
+- **Corrección (27/11/2026):** para un contrato con una cesión registrada en JakeMate hasta la fecha
+  hasta del reporte (si tiene varias, la última):
+  - **Cesión:** nombre del nuevo titular;
+  - **Estatus productos cesión:** estatus de otorgamiento actual del contrato y su fecha de
+    otorgamiento (por ejemplo "Parcialmente Otorgado 24/07/2022"; sin fecha, solo el estatus);
+  - **Estatus de otorgamiento:** "Otorgado".
+- Las cesiones de Intelisis (hasta el 31/12/2025) no cambian. Una cesión posterior a la fecha hasta no
+  se tiene en cuenta: el reporte al 31/12/2025 no cambia.
+- **Resultado:** con fecha hasta 30/11/2026, 20 contratos del reporte muestran la cesión y pasan a
+  "Otorgado". No cambian importes ni cantidad de renglones.
+- **Para revisar aparte:** en el reporte al 31/12/2025 la columna **Cesión** sale vacía en todos los
+  renglones, aunque el Excel de Intelisis tiene 86 renglones con cesión: la lectura de las cesiones
+  migradas no completa ningún contrato.
 
 ## Decisiones ya aplicadas que hoy no aparecen como diferencia
 
@@ -213,7 +354,16 @@ informe lo mismo que el Excel**.
    pero las cancelaciones de enero de 2026 vayan al reporte de 2026?
 2. **Caso 2:** ¿se aceptan PVA2486, PVA2511 y PVA2560 igual que los otros 11?
 3. **Caso 6:** un local con algunos espacios usados, ¿"Parcialmente Otorgado" u "Otorgado"?
-4. **Caso 7:** lo revisa desarrollo.
+4. **Caso 7:** cerrado. IT respondió el 26/11/2026 y la corrección se aplicó el 27/11/2026.
 
-Los casos 3, 4 y 5 se corrigen en el reporte de JakeMate (estatus al 31/12/2025 y cancelado =
-"Otorgado").
+Los casos 3 y 5 quedaron corregidos en el reporte de JakeMate el 25/11/2026 (estatus al 31/12/2025 y
+cancelado = "Otorgado"). En estatus de otorgamiento quedaban **44 diferencias** (antes 291).
+
+**Respuesta de IT (26/11/2026):** CEN6084, CEN6364 y CEN7134 quedan como Intelisis, y "el resto está
+bien en JakeMate". Con la corrección de esos 3 contratos quedan **40 diferencias**, todas aceptadas
+como están en JakeMate:
+- caso 1: 9;
+- caso 4: 17;
+- caso 6: 10. IT da por buena la versión de JakeMate ("Parcialmente Otorgado"), aunque la pregunta 3
+  estaba planteada a Contabilidad;
+- caso 7: 4 locales concluidos.
