@@ -1,4 +1,4 @@
--- Change: dreg-importar-cartola-lineas-al-pie | Task: 1.3
+-- Change: dreg-importar-cartola-lineas-al-pie | Task: 1.3 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-12-04
 -- 06 - PRV_VALIDAR_FECHA_LINEA (nuevo, privado). Solo lectura. Base destino: DESARROLLO.
 -- Lo usa PRV_LEER_LINEAS_CARTOLA (07). Crear antes que 07.
 -- Inverso: DROP PROCEDURE PRV_VALIDAR_FECHA_LINEA; (después de restaurar el lector desde rollback/)

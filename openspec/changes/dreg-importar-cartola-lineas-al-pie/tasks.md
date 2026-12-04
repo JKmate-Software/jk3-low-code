@@ -6,18 +6,18 @@ y `dreg-importar-cartola-excel` (la spec que modifica nace en este último).
 
 ## 1. Base de datos
 
-- [ ] 1.1 Extraer el DDL vigente de `PRV_LEER_LINEAS_CARTOLA` (`RDB$PROCEDURE_SOURCE` + parámetros por
+- [x] 1.1 Extraer el DDL vigente de `PRV_LEER_LINEAS_CARTOLA` (`RDB$PROCEDURE_SOURCE` + parámetros por
   `firebird-desarrollo`, o `extract_ddl`), con `SET TERM`, a
   `db-scripts/ImportarCartola/rollback/07-PRV_LEER_LINEAS_CARTOLA-rollback.sql`. Verificar 1 sentencia
   con `partir-sql.ps1` y que coincida con `aplicados/20261119-01-PRV_LEER_LINEAS_CARTOLA.sql`.
-- [ ] 1.2 Aplicar `db-scripts/ImportarCartola/pendientes/05-EX_CARTOLA_FECHA_INVALIDA.sql`. Verificar la
+- [x] 1.2 Aplicar `db-scripts/ImportarCartola/pendientes/05-EX_CARTOLA_FECHA_INVALIDA.sql`. Verificar la
   excepción en `RDB$EXCEPTIONS`.
-- [ ] 1.3 Aplicar `pendientes/06-PRV_VALIDAR_FECHA_LINEA.sql` (mismo grupo de confirmación que 1.2 y
+- [x] 1.3 Aplicar `pendientes/06-PRV_VALIDAR_FECHA_LINEA.sql` (mismo grupo de confirmación que 1.2 y
   1.4). Verificar con `SELECT * FROM PRV_VALIDAR_FECHA_LINEA('02/11/2026 00:00:00;x', ';', '"', 1, '/')`
   (`VALIDA = 1`, `FECHA_TEXTO = 02/11/2026`) y con `'Total de movimientos:;1500'` (`VALIDA = 0`,
   `CELDA` con el texto).
-- [ ] 1.4 Aplicar `pendientes/07-PRV_LEER_LINEAS_CARTOLA.sql`.
-- [ ] 1.5 Verificar el lector por `PROC_LIST_VISTA_PREVIA_CARTOLA(<formato>, <texto>)` con un formato
+- [x] 1.4 Aplicar `pendientes/07-PRV_LEER_LINEAS_CARTOLA.sql`.
+- [x] 1.5 Verificar el lector por `PROC_LIST_VISTA_PREVIA_CARTOLA(<formato>, <texto>)` con un formato
   de prueba existente (columna `FECHA` con separador `/`, formato `DMA`), sin grabar nada:
   - 3 líneas de datos + 2 de pie ("Total de movimientos:" en la fecha y "Total" en un importe; y una
     fila con solo importes) → 3 movimientos y `LINEAS_SIN_FECHA = 2`, totales sin el pie;

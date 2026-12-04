@@ -1,4 +1,4 @@
--- Change: dreg-importar-cartola-lineas-al-pie | Task: 1.4
+-- Change: dreg-importar-cartola-lineas-al-pie | Task: 1.4 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-12-04
 -- 07 - PRV_LEER_LINEAS_CARTOLA (modificación): ignora el pie del extracto y no se rompe con fechas con hora.
 -- Misma firma (entradas y salidas). Requiere 05 y 06. Base destino: DESARROLLO.
 -- Respaldo previo: rollback/07-PRV_LEER_LINEAS_CARTOLA-rollback.sql (task 1.1).

@@ -17,8 +17,9 @@
 --       Lo usan PROC_IMPORT_CARTOLA y PROC_LIST_VISTA_PREVIA_CARTOLA, que no se tocan.
 -- No hace falta reiniciar el webservice.
 --
--- ESTADO: armado a partir de los scripts del change; al 2026-12-04 todavía NO se aplicó ni se probó
--- en DESARROLLO. Probarlo primero en una base de testing antes de correrlo en producción.
+-- ESTADO: aplicado y verificado en DESARROLLO el 2026-12-04 (helper, pie con texto en la celda de fecha
+-- y en una de importe, fecha con hora, fecha inválida en medio, celda vacía en medio, sin fecha válida y
+-- formato sin columna FECHA). Aun así, probarlo en una base de testing antes de correrlo en producción.
 --
 -- Antes de correr:
 --   a) Paso 0 (comentado, más abajo): verifica que existan el lector actual y los procedures que usa.
