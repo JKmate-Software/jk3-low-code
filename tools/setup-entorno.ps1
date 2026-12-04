@@ -15,7 +15,8 @@
     - git.ignoredRepositories en los settings de usuario de VS Code (el repo visto por la unidad
       virtual; solo necesario con ADA < 1.5.1, se aplica igual)
     - .mcp.json (jk3-<Instancia>, firebird-desarrollo, firebird-clientes) con los datos de
-      appsettings.json de ADA, y enabledMcpjsonServers y el permiso de buscar_formulario_vcs en
+      appsettings.json de ADA, y enabledMcpjsonServers, el permiso de buscar_formulario_vcs y
+      DELPHI_SRC_PATH de .env (código Delphi, opcional) en permissions.additionalDirectories de
       .claude\settings.local.json
     - variables de usuario con passwords (se piden ocultas, nunca se escriben en archivos)
     - plugin convenciones-jkmate y, con -ConPlaywright, el toolchain E2E
@@ -904,6 +905,37 @@ if (Test-Path -LiteralPath $slPath) {
 } elseif ($SoloVerificar) {
     Write-Host "  [pendiente] Agregar a permissions.allow: $($permisosVcs -join ', ')" -ForegroundColor DarkYellow
     $script:Pendientes.Add("Agregar a permissions.allow: $($permisosVcs -join ', ')")
+}
+# Código Delphi (opcional, tools/delphi-sync/README.md): DELPHI_SRC_PATH como directorio de trabajo
+# del agente, para que lea y busque ahí sin pedir permiso por archivo. Es local: cada uno tiene su ruta.
+$delphiSrc = $null
+if (Test-Path -LiteralPath $envPath) { $delphiSrc = (Leer-Env $envPath)['DELPHI_SRC_PATH'] }
+if (-not $delphiSrc) {
+    Ok 'Código Delphi no configurado (DELPHI_SRC_PATH vacío en .env): additionalDirectories queda igual'
+} elseif (-not (Test-Path -LiteralPath $delphiSrc -PathType Container)) {
+    Aviso "DELPHI_SRC_PATH='$delphiSrc' no existe todavía: corré tools\delphi-sync\sync-delphi.ps1 y volvé a correr este script."
+} elseif (En-UnidadVirtual $delphiSrc) {
+    Aviso "DELPHI_SRC_PATH='$delphiSrc' cae en la unidad virtual de ADA: elegí una carpeta física fuera de $($script:Montaje)."
+} elseif (Test-Path -LiteralPath $slPath) {
+    $delphiSrc = Normalizar-Ruta $delphiSrc
+    $sl = Leer-Json $slPath
+    $dirs = @()
+    if ($sl.PSObject.Properties['permissions'] -and $sl.permissions.PSObject.Properties['additionalDirectories']) {
+        $dirs = @($sl.permissions.additionalDirectories | Where-Object { $_ })
+    }
+    $ya = @($dirs | Where-Object { (Normalizar-Ruta "$_") -ieq $delphiSrc })
+    if ($ya.Count -gt 0) {
+        Ok "permissions.additionalDirectories incluye $delphiSrc"
+    } elseif (Aplicar "Agregar $delphiSrc (DELPHI_SRC_PATH) a permissions.additionalDirectories (el resto queda igual)" {
+        if (-not $sl.PSObject.Properties['permissions']) {
+            $sl | Add-Member -NotePropertyName permissions -NotePropertyValue ([pscustomobject]@{}) -Force
+        }
+        $sl.permissions | Add-Member -NotePropertyName additionalDirectories -NotePropertyValue ($dirs + $delphiSrc) -Force
+        Escribir-Json $slPath $sl
+    }) { $script:ReiniciarSesion = $true }
+} elseif ($SoloVerificar) {
+    Write-Host "  [pendiente] Agregar $delphiSrc a permissions.additionalDirectories" -ForegroundColor DarkYellow
+    $script:Pendientes.Add("Agregar $delphiSrc a permissions.additionalDirectories")
 }
 
 # --- 9. Passwords ----------------------------------------------------------------------------

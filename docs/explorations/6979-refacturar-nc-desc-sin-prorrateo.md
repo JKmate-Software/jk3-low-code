@@ -215,7 +215,7 @@ El desarrollador decidió el 2026-11-26:
 - **2 NC con otra fecha en el asiento regenerado:** N-0002-00004470 y N-0001-00001881. No afectan, porque el
   período sale del asiento vigente.
 
-## Preparación en tepic-prod (2026-11-27)
+## Preparación en tepic-prod (2026-11-26)
 
 - **Task 5.1:** se crearon `TEPIC_NCDESC_REHACER`, `TMP_EX_NCP_CONTROL`, `TMP_NCP_REFACTURAR` (con el ajuste
   de alícuotas) y `TMP_NCP_REVERTIR`. Pasaron por el MCP, con `change`, y quedaron todos con
@@ -223,4 +223,51 @@ El desarrollador decidió el 2026-11-26:
 - **Task 5.2:** el relevamiento repetido en prod da lo mismo que el validado (1.759 `MAL_REPARTO` + 23
   `MAL_IVA`). Las 1.782 NC quedaron cargadas en `TEPIC_NCDESC_REHACER` como `PENDIENTE`, con fechas del
   14/01/2026 al 12/11/2026.
-- **Falta:** todavía no se refacturó nada en prod (task 5.3).
+
+## Refacturación en tepic-prod (task 5.3)
+
+- **Testigo (2026-11-26):** N-0001-00006499 → **N-0001-00006775**.
+  - Detalle: ATAU-4200 59,38 (IVA 8,19) + SERV-0007 65,89 (IVA 9,09). Total 125,27 e IVA 17,28, igual que la
+    original.
+  - `FECHA` 26/11/2026, `FECHA_CONTABLE` 11/11/2026 y usuario 1698.
+  - La original queda con `ANULADO = 1` y en `COMPROBANTES_CANCELADOS` con motivo 1, `UUID_ANT` y reemplazo
+    N-0001-00006775, sin procesar.
+  - La cuota y el asiento de módulo 430401 pasan a la nueva. K3 da 0 (corrido en dos consultas porque el
+    `UNION` dispara el filtro del MCP).
+  - Pendiente: el timbrado de la nueva (K2) y la verificación manual en el formulario.
+- **Cambio de procedimiento (decisión del desarrollador, 2026-11-26):** como la persona encargada de
+  timbrar no estaba, se generaron todas las NC el mismo día, sin el corte por período ni K2 entre períodos.
+  - Plan: mañana se timbra una NC de prueba y, si sale bien, el resto.
+  - Mientras las nuevas no estén timbradas, el rollback sigue disponible con `TMP_NCP_REVERTIR`.
+- **Refacturación completa (2026-11-26):** testigo más 9 tandas de 200, con `TMP_NCP_REFACTURAR(200, 1698,
+  '2026-01-01', '2026-11-30')`, sin errores ni exclusiones.
+  - K1: 1.782 en `OK`/`SUSTITUCION` (1.759 `MAL_REPARTO` + 23 `MAL_IVA`).
+  - Totales: 663.462,85 antes y después.
+  - IVA de las `MAL_IVA`: 537,52 → 279,22 (−258,30). IVA de las `MAL_REPARTO`: 89.678,26 → 89.679,00
+    (+0,74). Coincide exactamente con el ensayo en tepic-test.
+  - K3: 0 en `CUOTAS` y 0 en `ASIENTOS_MODULOS`.
+  - Cancelaciones de las originales: 1.782 filas en `COMPROBANTES_CANCELADOS`, todas sin procesar.
+- **Avance del timbrado (K2, 2026-11-27 ~19:30):** 253 de 1.782 NC nuevas timbradas (de 18:32 a 19:29) y
+  128 cancelaciones de originales procesadas y canceladas, sin errores. Ninguna cancelación se procesó antes
+  de timbrar su reemplazo. Los rechazos del PAC no quedan en `TIMBRADOS_XML_WS`: se confirman con quien
+  timbra.
+
+## Cierre en tepic-prod (tasks 5.3 y 5.4, 2026-12-03)
+
+El desarrollador confirma que se timbró todo. Controles en tepic-prod:
+
+- **K1:** 1.782 en `OK`/`SUSTITUCION` (1.759 `MAL_REPARTO` + 23 `MAL_IVA`), 0 excluidas. Totales
+  663.462,85 originales y nuevos. Igual que el ensayo en tepic-test (1.782).
+- **K2:** las 1.782 NC nuevas timbradas (último timbrado 01/12/2026 17:52) y las 1.782 originales con
+  `CANCELADO = 1`, sin errores. No quedan cancelaciones pendientes de aceptación del receptor.
+- **K3:** 0 en `CUOTAS` y 0 en `ASIENTOS_MODULOS`.
+- **Observaciones, sin bloquear:**
+  - N-0001-00006897 (reemplazo de N-0001-00001740) tiene en `TIMBRADOS_XML_WS` una sola fila con
+    `FECHA_TIMBRADO` = 31/12/2025, sin hora: no puede ser la fecha real, porque la NC se creó el 26/11/2026.
+    Tiene UUID y la original está cancelada. Conviene revisarla con quien timbra.
+  - N-0004-00000135 (talonario 10283, reemplazo N-0004-00002446) quedó con `CANCELADO = 1` pero
+    `PROCESADO = 0` en `COMPROBANTES_CANCELADOS`.
+- **Validación de contabilidad (2026-12-03):** el desarrollador confirma que contabilidad validó todo,
+  incluido el Excel del ajuste de asientos.
+- **Verificación manual del testigo (2026-12-03):** el desarrollador confirma que verificó N-0001-00006775
+  en el formulario de comprobantes y su CFDI.
