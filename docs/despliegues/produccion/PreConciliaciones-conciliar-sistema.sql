@@ -1,0 +1,353 @@
+-- =====================================================================================
+-- Despliegue: PreConciliaciones - "Conciliar selección" con neteo Debe/Haber y entre movimientos del sistema
+-- Base destino: A CONFIRMAR por el desarrollador (producción). Probar antes en testing (futuro64-test).
+-- Origen: DESARROLLO, 2026-12-04 (scripts db-scripts/PreConciliaciones/aplicados/20261204-01 y -03).
+-- Lo corre el desarrollador a mano (SQLHammer); no se registra en db-scripts/aplicados.
+-- Codificación del archivo: UTF-8. En SQLHammer conectar con charset ISO8859_1 (el de la base) o UTF8, nunca NONE.
+--
+-- Requisitos:
+--   - El despliegue de "Pre Conciliación entendible" ya corrido en esa base (docs/despliegues/futuro64-test/
+--     PreConciliaciones.sql): el formulario nuevo usa sus procedures y webservices.
+--   - Correr primero el paso 0 (solo lectura). Si algo figura como FALTA, no correr nada y avisar.
+--
+-- Contenido:
+--   01  PROC_GRABAR_REL_CARTOLA (MODIFICA): recorta COMPROBANTE a 15 caracteres al grabar en
+--       DET_CONCILIACIONES_BANCARIAS (la columna es VARCHAR(15)). Sin esto, "Conciliar selección" falla con
+--       "string right truncation expected length 15, actual 60" cuando el comprobante tiene más de 15.
+--   02  PROC_GRABAR_REL_SISTEMA (nuevo): concilia entre sí movimientos del sistema que se compensan
+--       (Debe suma, Haber resta; neto cero). Un ORDEN por movimiento; el grupo queda en DETALLE
+--       ("Entre movimientos del sistema (grupo N)"). Valida período abierto y mínimo 2 movimientos.
+--   El orden no importa entre 01 y 02 (son independientes), pero ambos van antes de bajar el formulario.
+--
+-- Queda fuera de este script:
+--   - Formulario PreConciliaciones (1111210218), sus eventos y el webservice PROC_GRABAR_REL_SISTEMA
+--     (111742012, DESARROLLO) más su vínculo al formulario: llegan al bajar el formulario del VCS.
+--     Verificarlos al terminar (paso final). Sin el webservice el formulario falla con
+--     "No se encontró el método de webservice solicitado(PROC_GRABAR_REL_SISTEMA)".
+--   - Datos de prueba (PRUEBA-000x): NO se suben.
+--
+-- ANTES DE CORRER: respaldar en SQLHammer (Extract DDL, guardar como archivo) PROC_GRABAR_REL_CARTOLA.
+-- La reversión del final lo necesita.
+-- =====================================================================================
+
+
+-- -------------------------------------------------------------------------------------
+-- 0. VERIFICACIÓN PREVIA (solo lectura)
+-- -------------------------------------------------------------------------------------
+-- 0.a Procedures que el formulario necesita (todos deben dar EXISTE = 1):
+SELECT N.NOMBRE, IIF(EXISTS (SELECT 1 FROM RDB$PROCEDURES P WHERE P.RDB$PROCEDURE_NAME = N.NOMBRE), 1, 0) AS EXISTE
+FROM (
+  SELECT 'PROC_GRABAR_REL_CARTOLA' AS NOMBRE FROM RDB$DATABASE
+  UNION ALL SELECT 'PROC_CONCILIAR_AUTOMATICO' FROM RDB$DATABASE
+  UNION ALL SELECT 'PROC_CONCILIAR_PARES' FROM RDB$DATABASE
+  UNION ALL SELECT 'PROC_GET_RESUMEN_CONCILIACION' FROM RDB$DATABASE
+  UNION ALL SELECT 'PROC_SET_TOLERANCIA_CUENTA' FROM RDB$DATABASE
+) N;
+
+-- 0.b Largo de COMPROBANTE en DET_CONCILIACIONES_BANCARIAS (en DESARROLLO es 15; si acá es >= 60 el paso 01 no hace falta):
+SELECT F.RDB$CHARACTER_LENGTH AS LARGO_COMPROBANTE
+FROM RDB$RELATION_FIELDS RF
+JOIN RDB$FIELDS F ON F.RDB$FIELD_NAME = RF.RDB$FIELD_SOURCE
+WHERE RF.RDB$RELATION_NAME = 'DET_CONCILIACIONES_BANCARIAS' AND RF.RDB$FIELD_NAME = 'COMPROBANTE';
+
+-- 0.c ¿PROC_GRABAR_REL_CARTOLA ya recorta? (1 = ya aplicado; 0 = falta el paso 01):
+SELECT IIF(POSITION('SUBSTRING(:COMPROBANTE FROM 1 FOR 15)' IN P.RDB$PROCEDURE_SOURCE) > 0, 1, 0) AS YA_RECORTA
+FROM RDB$PROCEDURES P WHERE P.RDB$PROCEDURE_NAME = 'PROC_GRABAR_REL_CARTOLA';
+
+-- 0.d ¿Existe ya PROC_GRABAR_REL_SISTEMA? (0 = es alta nueva):
+SELECT COUNT(*) AS EXISTE FROM RDB$PROCEDURES P WHERE P.RDB$PROCEDURE_NAME = 'PROC_GRABAR_REL_SISTEMA';
+
+
+-- -------------------------------------------------------------------------------------
+-- 01. PROC_GRABAR_REL_CARTOLA (MODIFICA)
+-- -------------------------------------------------------------------------------------
+SET TERM ^ ;
+
+CREATE OR ALTER PROCEDURE PROC_GRABAR_REL_CARTOLA (
+    FILTRO_CON_BAN INTEGER,
+    FILTRO_CARTOLA INTEGER,
+    PCOD_USUARIO INTEGER
+)
+RETURNS (
+    RESULTADO INTEGER
+)
+AS
+DECLARE VARIABLE   COD_CONCILIACION_BANCARIA INTEGER;
+  DECLARE VARIABLE   ORDEN                     INTEGER ;
+  DECLARE VARIABLE   COD_MOVIMIENTO_FONDO      INTEGER;
+  DECLARE VARIABLE   COD_CUENTA                INTEGER;
+  DECLARE VARIABLE   COD_USUARIO               INTEGER;
+  DECLARE VARIABLE   COD_CHEQUE                INTEGER;
+  DECLARE VARIABLE   NUMERO_TARJETA            VARCHAR(18);
+  DECLARE VARIABLE   NUMERO_CUPON              VARCHAR(18);
+  DECLARE VARIABLE   FECHA_EXTRACTO            DATE;
+  DECLARE VARIABLE   FECHA_MOV                 DATE;
+  DECLARE VARIABLE   FECHA_COBRO               DATE;
+  DECLARE VARIABLE   LEYENDA                   VARCHAR(50);
+  DECLARE VARIABLE   DETALLE                   VARCHAR(80);
+  DECLARE VARIABLE   IMPORTE                   T_MONEDA;
+  DECLARE VARIABLE   TIPO_SALDO                T_TIPO_SALDO_CUENTA;
+  DECLARE VARIABLE   CUOTA_CUPON               SMALLINT ;
+  DECLARE VARIABLE   COMPROBANTE               VARCHAR(60);
+  DECLARE VARIABLE   SEL_TEMPORAL              T_BOOLEAN_NULL;
+  DECLARE VARIABLE   ITEM                      INTEGER ;
+  DECLARE VARIABLE   COD_CUPON_TARJETA         INTEGER;
+  DECLARE VARIABLE   FECHA_CONSIGNACION        DATE;
+  DECLARE VARIABLE   FECHA_CONCILICIACION      DATE;
+  DECLARE VARIABLE   FECHA_CONCILIACION        DATE;
+  DECLARE VARIABLE   UNIDADES                  NUMERIC(13, 3);
+  DECLARE VARIABLE   COD_CARTOLA_BANCO  INTEGER;
+  DECLARE VARIABLE   COD_SEMI_CONC_CARTOLA_BANCO integer;
+  DECLARE VARIABLE   COD_SEMI_CONCILIACION_BANCARTIA integer;
+  DECLARE VARIABLE   CANT_AUX INTEGER;
+BEGIN
+  FOR
+    SELECT S.COD_CONCILIACION_BANCARIA,
+    S.COD_MOVIMIENTO_FONDO, S.COD_CUENTA, S.COD_USUARIO, S.COD_CHEQUE, S.NUMERO_TARJETA,
+    S.NUMERO_CUPON, S.FECHAEXTRACTO, S.FECHA,
+    S.FECHA_COBRO, S.LEYENDA, S.DETALLE, S.IMPORTE, S.TIPO_SALDO, S.CUOTA , S.COMPROBANTE, 0,
+    S.ITEM, S.COD_CUENTA     , S.COD_CUPON_TARJETA, S.FECHA_CONSIGNACION, CURRENT_DATE, CURRENT_DATE, S.UNIDADES, s.COD_SEMI_CONCILIACION_BANCARTIA
+    FROM SEMI_CONCILIACIONES_BANCARIAS S
+    WHERE S.FILTRO = :FILTRO_CON_BAN AND S.SELECCION = 1
+    AND COALESCE(S.SEL_TEMPORAL, 0) = 0
+    INTO     :COD_CONCILIACION_BANCARIA,  :COD_MOVIMIENTO_FONDO, :COD_CUENTA,
+    :COD_USUARIO, :COD_CHEQUE, :NUMERO_TARJETA, :NUMERO_CUPON, :FECHA_EXTRACTO, :FECHA_MOV,
+    :FECHA_COBRO, :LEYENDA, :DETALLE, :IMPORTE, :TIPO_SALDO, :CUOTA_CUPON , :COMPROBANTE, :SEL_TEMPORAL ,
+    :ITEM, :COD_CUENTA     , :COD_CUPON_TARJETA, :FECHA_CONSIGNACION, :FECHA_CONCILICIACION, :FECHA_CONCILIACION, :UNIDADES  ,
+    :COD_SEMI_CONCILIACION_BANCARTIA
+  DO
+  BEGIN
+    ORDEN = NULL;
+
+    SELECT MAX(D.ORDEN)
+    FROM DET_CONCILIACIONES_BANCARIAS D
+    WHERE D.COD_CONCILIACION_BANCARIA = :COD_CONCILIACION_BANCARIA
+    INTO :ORDEN;
+    ORDEN = COALESCE (:ORDEN,1) +1;
+
+    INSERT INTO DET_CONCILIACIONES_BANCARIAS  (
+    COD_CONCILIACION_BANCARIA ,  ORDEN                     ,  COD_MOVIMIENTO_FONDO      ,
+    COD_CUENTA                ,  COD_USUARIO               ,  COD_CHEQUE                ,
+    NUMERO_TARJETA            ,  NUMERO_CUPON              ,  FECHA_EXTRACTO            ,  FECHA_MOV                 ,
+    FECHA_COBRO               ,  LEYENDA                   ,  DETALLE                   ,  IMPORTE                   ,
+    TIPO_SALDO                ,  CUOTA_CUPON               ,  COMPROBANTE               ,  SEL_TEMPORAL              ,
+    ITEM                      ,  COD_CUPON_TARJETA         ,  FECHA_CONSIGNACION        ,  FECHA_CONCILICIACION      ,
+    FECHA_CONCILIACION        ,  UNIDADES ) VALUES(
+    :COD_CONCILIACION_BANCARIA ,  :ORDEN                     ,  :COD_MOVIMIENTO_FONDO      ,
+    :COD_CUENTA                ,  :COD_USUARIO               ,  :COD_CHEQUE                ,
+    :NUMERO_TARJETA            ,  :NUMERO_CUPON              ,  :FECHA_EXTRACTO            ,  :FECHA_MOV                 ,
+    :FECHA_COBRO               ,  :LEYENDA                   ,  :DETALLE                   ,  :IMPORTE                   ,
+    :TIPO_SALDO                ,  :CUOTA_CUPON               ,  SUBSTRING(:COMPROBANTE FROM 1 FOR 15),  :SEL_TEMPORAL              ,
+    :ITEM                      ,  :COD_CUPON_TARJETA         ,  :FECHA_CONSIGNACION        ,  :FECHA_CONCILICIACION      ,
+    :FECHA_CONCILIACION        ,  :UNIDADES
+    );
+
+    CANT_AUX= 0;
+
+--    SELECT COUNT(*)
+--    FROM SEMI_CONC_CARTOLAS_BANCOS S
+--    WHERE S.FILTRO = :FILTRO_CARTOLA AND S.SELECCION  = 1
+--    AND COALESCE(S.SEL_TEMPORAL, 0) = 0
+--    INTO :CANT_AUX;
+
+    FOR
+      SELECT S.COD_CARTOLA_BANCO  , S.COD_SEMI_CONC_CARTOLA_BANCO
+      FROM SEMI_CONC_CARTOLAS_BANCOS S
+      WHERE S.FILTRO = :FILTRO_CARTOLA AND S.SELECCION  = 1
+--      AND ( COALESCE(S.SEL_TEMPORAL, 0) = 0
+--      OR
+      INTO :COD_CARTOLA_BANCO, :COD_SEMI_CONC_CARTOLA_BANCO
+    DO
+    BEGIN
+      INSERT INTO CARTOLAS_BANCOS_DET_CONCILIA(COD_CARTOLA_BANCO ,COD_CONCILIACION_BANCARIA ,ORDEN ,FECHA_HORA_CONCILIO ,COD_USUARIO_CONCILIO)
+      VALUES (:COD_CARTOLA_BANCO , :COD_CONCILIACION_BANCARIA, :ORDEN, CURRENT_TIMESTAMP, :PCOD_USUARIO );
+
+--        UPDATE SEMI_CONC_CARTOLAS_BANCOS S SET S.SEL_TEMPORAL = 1
+--        WHERE S.COD_SEMI_CONC_CARTOLA_BANCO = :COD_SEMI_CONC_CARTOLA_BANCO;
+    END
+--    IF(:CANT_AUX = 1) THEN
+--    BEGIN
+--      UPDATE SEMI_CONC_CARTOLAS_BANCOS S SET S.SEL_TEMPORAL = 1
+--      WHERE S.COD_SEMI_CONC_CARTOLA_BANCO = :COD_SEMI_CONC_CARTOLA_BANCO;
+--    END
+
+    update SEMI_CONCILIACIONES_BANCARIAS s
+    set s.SEL_TEMPORAL = 1
+    WHERE S.COD_SEMI_CONCILIACION_BANCARTIA = :COD_SEMI_CONCILIACION_BANCARTIA;
+  END
+  FOR
+      SELECT S.COD_CARTOLA_BANCO  , S.COD_SEMI_CONC_CARTOLA_BANCO
+      FROM SEMI_CONC_CARTOLAS_BANCOS S
+      WHERE S.FILTRO = :FILTRO_CARTOLA AND S.SELECCION  = 1
+      INTO :COD_CARTOLA_BANCO, :COD_SEMI_CONC_CARTOLA_BANCO
+  DO
+  BEGIN
+      UPDATE SEMI_CONC_CARTOLAS_BANCOS S SET S.SEL_TEMPORAL = 1
+      WHERE S.COD_SEMI_CONC_CARTOLA_BANCO = :COD_SEMI_CONC_CARTOLA_BANCO;
+  END
+  RESULTADO= ROW_COUNT;
+  SUSPEND;
+END^
+
+SET TERM ; ^
+
+COMMIT;
+
+
+-- -------------------------------------------------------------------------------------
+-- 02. PROC_GRABAR_REL_SISTEMA (nuevo)
+-- -------------------------------------------------------------------------------------
+SET TERM ^ ;
+
+CREATE OR ALTER PROCEDURE PROC_GRABAR_REL_SISTEMA (
+    FILTRO_CON_BAN INTEGER,
+    PCOD_USUARIO INTEGER
+)
+RETURNS (
+    RESULTADO INTEGER,
+    MENSAJE_ERROR VARCHAR(200)
+)
+AS
+DECLARE VARIABLE CANTIDAD                  INTEGER;
+DECLARE VARIABLE CANT_CONCILIACIONES       INTEGER;
+DECLARE VARIABLE NETO                      NUMERIC(18, 2);
+DECLARE VARIABLE FECHA_CIERRE              DATE;
+DECLARE VARIABLE COD_CONCILIACION_BANCARIA INTEGER;
+DECLARE VARIABLE ORDEN                     INTEGER;
+DECLARE VARIABLE ORDEN_INI                 INTEGER;
+DECLARE VARIABLE COD_MOVIMIENTO_FONDO      INTEGER;
+DECLARE VARIABLE COD_CUENTA                INTEGER;
+DECLARE VARIABLE COD_USUARIO               INTEGER;
+DECLARE VARIABLE COD_CHEQUE                INTEGER;
+DECLARE VARIABLE NUMERO_TARJETA            VARCHAR(18);
+DECLARE VARIABLE NUMERO_CUPON              VARCHAR(18);
+DECLARE VARIABLE FECHA_EXTRACTO            DATE;
+DECLARE VARIABLE FECHA_MOV                 DATE;
+DECLARE VARIABLE FECHA_COBRO               DATE;
+DECLARE VARIABLE LEYENDA                   VARCHAR(50);
+DECLARE VARIABLE DETALLE                   VARCHAR(80);
+DECLARE VARIABLE IMPORTE                   T_MONEDA;
+DECLARE VARIABLE TIPO_SALDO                T_TIPO_SALDO_CUENTA;
+DECLARE VARIABLE CUOTA_CUPON               SMALLINT;
+DECLARE VARIABLE COMPROBANTE               VARCHAR(60);
+DECLARE VARIABLE ITEM                      INTEGER;
+DECLARE VARIABLE COD_CUPON_TARJETA         INTEGER;
+DECLARE VARIABLE FECHA_CONSIGNACION        DATE;
+DECLARE VARIABLE UNIDADES                  NUMERIC(13, 3);
+DECLARE VARIABLE COD_SEMI                  INTEGER;
+BEGIN
+  RESULTADO = 0;
+  MENSAJE_ERROR = NULL;
+
+  SELECT COUNT(*), COUNT(DISTINCT S.COD_CONCILIACION_BANCARIA), MIN(S.COD_CONCILIACION_BANCARIA),
+         SUM(CASE WHEN UPPER(S.TIPO_SALDO) CONTAINING 'DEBE' THEN S.IMPORTE ELSE -S.IMPORTE END)
+  FROM SEMI_CONCILIACIONES_BANCARIAS S
+  WHERE S.FILTRO = :FILTRO_CON_BAN AND S.SELECCION = 1
+    AND COALESCE(S.SEL_TEMPORAL, 0) = 0
+  INTO :CANTIDAD, :CANT_CONCILIACIONES, :COD_CONCILIACION_BANCARIA, :NETO;
+
+  IF (COALESCE(:CANTIDAD, 0) < 2) THEN
+  BEGIN
+    MENSAJE_ERROR = 'Seleccione al menos dos movimientos del sistema.';
+    SUSPEND;
+    EXIT;
+  END
+
+  IF (:CANT_CONCILIACIONES <> 1) THEN
+  BEGIN
+    MENSAJE_ERROR = 'La seleccion mezcla movimientos de distintos periodos.';
+    SUSPEND;
+    EXIT;
+  END
+
+  IF (COALESCE(:NETO, 0) <> 0) THEN
+  BEGIN
+    MENSAJE_ERROR = 'Los movimientos no se compensan: la diferencia es ' || CAST(:NETO AS VARCHAR(30)) || '.';
+    SUSPEND;
+    EXIT;
+  END
+
+  SELECT C.FECHA_CIERRE
+  FROM CONCILIACIONES_BANCARIAS C
+  WHERE C.COD_CONCILIACION_BANCARIA = :COD_CONCILIACION_BANCARIA
+  INTO :FECHA_CIERRE;
+
+  IF (:FECHA_CIERRE IS NOT NULL) THEN
+  BEGIN
+    MENSAJE_ERROR = 'El periodo esta cerrado: no se puede conciliar.';
+    SUSPEND;
+    EXIT;
+  END
+
+  SELECT MAX(D.ORDEN)
+  FROM DET_CONCILIACIONES_BANCARIAS D
+  WHERE D.COD_CONCILIACION_BANCARIA = :COD_CONCILIACION_BANCARIA
+  INTO :ORDEN;
+  ORDEN = COALESCE(:ORDEN, 1) + 1;
+  ORDEN_INI = :ORDEN;
+
+  FOR
+    SELECT S.COD_MOVIMIENTO_FONDO, S.COD_CUENTA, S.COD_USUARIO, S.COD_CHEQUE, S.NUMERO_TARJETA,
+           S.NUMERO_CUPON, S.FECHAEXTRACTO, S.FECHA, S.FECHA_COBRO, S.LEYENDA, S.DETALLE, S.IMPORTE,
+           S.TIPO_SALDO, S.CUOTA, S.COMPROBANTE, S.ITEM, S.COD_CUPON_TARJETA, S.FECHA_CONSIGNACION,
+           S.UNIDADES, S.COD_SEMI_CONCILIACION_BANCARTIA
+    FROM SEMI_CONCILIACIONES_BANCARIAS S
+    WHERE S.FILTRO = :FILTRO_CON_BAN AND S.SELECCION = 1
+      AND COALESCE(S.SEL_TEMPORAL, 0) = 0
+    INTO :COD_MOVIMIENTO_FONDO, :COD_CUENTA, :COD_USUARIO, :COD_CHEQUE, :NUMERO_TARJETA,
+         :NUMERO_CUPON, :FECHA_EXTRACTO, :FECHA_MOV, :FECHA_COBRO, :LEYENDA, :DETALLE, :IMPORTE,
+         :TIPO_SALDO, :CUOTA_CUPON, :COMPROBANTE, :ITEM, :COD_CUPON_TARJETA, :FECHA_CONSIGNACION,
+         :UNIDADES, :COD_SEMI
+  DO
+  BEGIN
+    DETALLE = 'Entre movimientos del sistema (grupo ' || :ORDEN_INI || ')';
+
+    INSERT INTO DET_CONCILIACIONES_BANCARIAS (
+      COD_CONCILIACION_BANCARIA, ORDEN, COD_MOVIMIENTO_FONDO, COD_CUENTA, COD_USUARIO, COD_CHEQUE,
+      NUMERO_TARJETA, NUMERO_CUPON, FECHA_EXTRACTO, FECHA_MOV, FECHA_COBRO, LEYENDA, DETALLE, IMPORTE,
+      TIPO_SALDO, CUOTA_CUPON, COMPROBANTE, SEL_TEMPORAL, ITEM, COD_CUPON_TARJETA, FECHA_CONSIGNACION,
+      FECHA_CONCILICIACION, FECHA_CONCILIACION, UNIDADES)
+    VALUES (
+      :COD_CONCILIACION_BANCARIA, :ORDEN, :COD_MOVIMIENTO_FONDO, :COD_CUENTA, :COD_USUARIO, :COD_CHEQUE,
+      :NUMERO_TARJETA, :NUMERO_CUPON, :FECHA_EXTRACTO, :FECHA_MOV, :FECHA_COBRO, :LEYENDA, :DETALLE, :IMPORTE,
+      :TIPO_SALDO, :CUOTA_CUPON, SUBSTRING(:COMPROBANTE FROM 1 FOR 15), 0, :ITEM, :COD_CUPON_TARJETA, :FECHA_CONSIGNACION,
+      CURRENT_DATE, CURRENT_DATE, :UNIDADES);
+
+    UPDATE SEMI_CONCILIACIONES_BANCARIAS S
+    SET S.SEL_TEMPORAL = 1
+    WHERE S.COD_SEMI_CONCILIACION_BANCARTIA = :COD_SEMI;
+
+    ORDEN = :ORDEN + 1;
+  END
+
+  RESULTADO = :CANTIDAD;
+  SUSPEND;
+END^
+
+SET TERM ; ^
+
+COMMIT;
+
+
+-- =====================================================================================
+-- VERIFICACIÓN POSTERIOR (solo lectura; correr después del último COMMIT)
+-- =====================================================================================
+-- Ambos deben dar 1:
+SELECT IIF(POSITION('SUBSTRING(:COMPROBANTE FROM 1 FOR 15)' IN P.RDB$PROCEDURE_SOURCE) > 0, 1, 0) AS RECORTA_COMPROBANTE
+FROM RDB$PROCEDURES P WHERE P.RDB$PROCEDURE_NAME = 'PROC_GRABAR_REL_CARTOLA';
+SELECT IIF(POSITION('ORDEN_INI' IN P.RDB$PROCEDURE_SOURCE) > 0, 1, 0) AS SISTEMA_ORDEN_PROPIO
+FROM RDB$PROCEDURES P WHERE P.RDB$PROCEDURE_NAME = 'PROC_GRABAR_REL_SISTEMA';
+
+-- Después de bajar el formulario del VCS, verificar el webservice (debe dar 1 fila):
+-- SELECT COD_METODO_WEBSERVICE, NOMBRE FROM METODOS_WEBSERVICES WHERE NOMBRE = 'PROC_GRABAR_REL_SISTEMA';
+
+
+-- =====================================================================================
+-- REVERSIÓN (no correr salvo que haga falta volver atrás)
+-- =====================================================================================
+-- 1) Bajar el formulario a la versión anterior del VCS (el nuevo llama a PROC_GRABAR_REL_SISTEMA).
+-- 2) PROC_GRABAR_REL_CARTOLA: ejecutar el respaldo extraído antes de correr este script.
+--    (Referencia de la versión original: db-scripts/PreConciliaciones/aplicados/20261118-11-PROC_GRABAR_REL_CARTOLA.sql)
+-- 3) Solo si no queda conciliación hecha con él (filas de DET_CONCILIACIONES_BANCARIAS con DETALLE
+--    "Entre movimientos del sistema (grupo ...)", que se desconcilian desde la pantalla):
+--    DROP PROCEDURE PROC_GRABAR_REL_SISTEMA;
