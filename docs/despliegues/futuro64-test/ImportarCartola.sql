@@ -16,7 +16,11 @@
 --   00  PROC_LIMPIAR_CARACTERES_CONTROL (nuevo en testing): quita CR, LF y TAB de una celda; lo usa 01.
 --       Agregado el 2026-11-19 tras el primer intento en testing ("Procedure unknown
 --       PROC_LIMPIAR_CARACTERES_CONTROL", sin cambios aplicados).
+--   00b EX_CARTOLA_FECHA_INVALIDA (excepción nueva) y 00c PRV_VALIDAR_FECHA_LINEA (procedure privado nuevo):
+--       los usa 01. Agregados el 2026-12-04 (change dreg-importar-cartola-lineas-al-pie).
 --   01  PRV_LEER_LINEAS_CARTOLA (nuevo): lee la cartola con su formato; lo usan 02 y 03. Solo lectura.
+--       Desde el 2026-12-04 ignora lo posterior a la última línea con fecha válida (totales, notas al pie),
+--       lee fechas con hora y avisa con la línea cuando una fecha en medio de los datos no es válida.
 --   02  PROC_IMPORT_CARTOLA (MODIFICA el existente): misma firma de entrada; agrega las salidas
 --       LINEAS, TOTAL_DEBE, TOTAL_HABER y LINEAS_SIN_FECHA. Mensaje claro si el período está cerrado
 --       o conciliado; ya no corre columnas con celdas vacías ni corta con descripciones largas;
@@ -69,7 +73,121 @@ COMMIT;
 
 
 -- -------------------------------------------------------------------------------------
--- 01 - PRV_LEER_LINEAS_CARTOLA (nuevo)
+-- 00b - EX_CARTOLA_FECHA_INVALIDA (excepción nueva; change dreg-importar-cartola-lineas-al-pie)
+-- La lanza 01 cuando una celda de fecha no tiene el formato del archivo.
+-- Inverso: DROP EXCEPTION EX_CARTOLA_FECHA_INVALIDA; (después de borrar 01)
+-- -------------------------------------------------------------------------------------
+CREATE OR ALTER EXCEPTION EX_CARTOLA_FECHA_INVALIDA 'La fecha de una línea de la cartola no tiene el formato del archivo';
+COMMIT;
+
+
+-- -------------------------------------------------------------------------------------
+-- 00c - PRV_VALIDAR_FECHA_LINEA (nuevo, privado; solo lectura). Lo usa 01.
+-- Inverso: DROP PROCEDURE PRV_VALIDAR_FECHA_LINEA; (después de borrar 01)
+-- -------------------------------------------------------------------------------------
+SET TERM ^ ;
+
+CREATE OR ALTER PROCEDURE PRV_VALIDAR_FECHA_LINEA (
+    P_LINEA BLOB SUB_TYPE TEXT,
+    P_CARACTER_SEPARADOR VARCHAR(1),
+    P_DELIMITADOR_CADENA VARCHAR(5),
+    P_NUMERO_COLUMNA INTEGER,
+    P_SEPARADOR_FECHA VARCHAR(1)
+)
+RETURNS (
+    CELDA VARCHAR(100),
+    FECHA_TEXTO VARCHAR(10),
+    VALIDA SMALLINT
+)
+AS
+/*
+  Nombre: PRV_VALIDAR_FECHA_LINEA
+  Descripción: Dice si la celda de fecha de una línea de cartola tiene forma de fecha, sin convertirla.
+    P_LINEA es la línea ya recortada (caracteres a excluir aplicados); P_NUMERO_COLUMNA es la columna
+    de la fila FECHA del formato (1 = primera). Se usa el texto anterior al primer espacio (una fecha
+    con hora "02/11/2026 00:00:00" vale como la fecha). Es válida si, sin el separador de fecha, son
+    solo dígitos (4 a 8) y hay exactamente dos separadores, con un total de hasta 10 caracteres; sin
+    separador en el formato, 6 a 8 dígitos. CELDA devuelve el texto de la celda (hasta 100
+    caracteres; vacío si no hay celda) y FECHA_TEXTO la fecha reconocida (vacío si no es válida). Es
+    un filtro previo: una fecha imposible (31/02) la rechaza después PROC_FECHA_STR_TO_DATE.
+  Precondiciones: ninguna; con P_NUMERO_COLUMNA nulo devuelve VALIDA = 0.
+  Postcondiciones: no modifica datos ni lanza excepciones por el contenido de la celda.
+  Última modificación: 2026-11-26 dreg - change dreg-importar-cartola-lineas-al-pie: creación.
+*/
+DECLARE VARIABLE V_PARTE VARCHAR(500);
+DECLARE VARIABLE V_IDX INTEGER;
+DECLARE VARIABLE V_TOKEN VARCHAR(500);
+DECLARE VARIABLE V_SOLO VARCHAR(500);
+DECLARE VARIABLE V_SEP VARCHAR(1);
+DECLARE VARIABLE V_POS INTEGER;
+BEGIN
+  CELDA = '';
+  FECHA_TEXTO = '';
+  VALIDA = 0;
+  V_SEP = COALESCE(:P_SEPARADOR_FECHA, '');
+  V_IDX = 1;
+
+  BUSCAR:
+  FOR
+    SELECT LEFT(PART, 500)
+    FROM SPLIT_STRING_DELIMITADOR(:P_LINEA, :P_CARACTER_SEPARADOR, :P_DELIMITADOR_CADENA)
+    INTO :V_PARTE
+  DO
+  BEGIN
+    IF (:V_IDX = :P_NUMERO_COLUMNA) THEN
+    BEGIN
+      SELECT TRIM(P.TEXTO_LIMPIO)
+      FROM PROC_LIMPIAR_CARACTERES_CONTROL(:V_PARTE) P
+      INTO :V_TOKEN;
+      CELDA = LEFT(:V_TOKEN, 100);
+
+      V_POS = POSITION(' ' IN :V_TOKEN);
+      IF (:V_POS > 1) THEN
+        V_TOKEN = LEFT(:V_TOKEN, :V_POS - 1);
+
+      IF (:V_TOKEN <> '' AND CHAR_LENGTH(:V_TOKEN) <= 10) THEN
+      BEGIN
+        IF (:V_SEP = '') THEN
+          V_SOLO = :V_TOKEN;
+        ELSE
+          V_SOLO = REPLACE(:V_TOKEN, :V_SEP, '');
+
+        IF (:V_SOLO SIMILAR TO '[0-9]+') THEN
+        BEGIN
+          IF (:V_SEP = '') THEN
+          BEGIN
+            IF (CHAR_LENGTH(:V_SOLO) BETWEEN 6 AND 8) THEN
+              VALIDA = 1;
+          END
+          ELSE
+          BEGIN
+            IF (CHAR_LENGTH(:V_TOKEN) - CHAR_LENGTH(:V_SOLO) = 2
+              AND CHAR_LENGTH(:V_SOLO) BETWEEN 4 AND 8) THEN
+              VALIDA = 1;
+          END
+        END
+
+        IF (:VALIDA = 1) THEN
+          FECHA_TEXTO = :V_TOKEN;
+      END
+
+      LEAVE BUSCAR;
+    END
+
+    V_IDX = :V_IDX + 1;
+  END
+
+  SUSPEND;
+END^
+
+SET TERM ; ^
+
+COMMIT;
+
+
+-- -------------------------------------------------------------------------------------
+-- 01 - PRV_LEER_LINEAS_CARTOLA (nuevo; con pie del extracto y fechas con hora)
+-- Requiere 00, 00b y 00c. Ignora lo posterior a la última línea con fecha válida y lee fechas con hora.
 -- Inverso: DROP PROCEDURE PRV_LEER_LINEAS_CARTOLA; (después de revertir 02 y borrar 03)
 -- -------------------------------------------------------------------------------------
 SET TERM ^ ;
@@ -125,6 +243,11 @@ AS
     de la lectura de PROC_IMPORT_CARTOLA, con celda vacía que ocupa su columna (F-01), códigos de
     tipo leídos de su fila (F-08), fecha por línea (F-20) y sin destinos técnicos (F-12).
   2026-11-19 dreg - change dreg-importar-cartola-excel: salida SIN_FECHA.
+  2026-11-26 dreg - change dreg-importar-cartola-lineas-al-pie: la celda de fecha se valida antes de
+    convertirla (PRV_VALIDAR_FECHA_LINEA; una fecha con hora vale como la fecha); toda línea posterior a
+    la última con fecha válida (totales, notas al pie) se marca SIN_FECHA y se descarta sin leer sus demás
+    celdas; una fecha no vacía e inválida entre líneas válidas lanza EX_CARTOLA_FECHA_INVALIDA con el
+    número de línea. Formato sin columna FECHA: sin cambios.
 */
 DECLARE VARIABLE V_LINEA BLOB SUB_TYPE TEXT;
 DECLARE VARIABLE V_COLUMNA BLOB SUB_TYPE TEXT;
@@ -147,6 +270,14 @@ DECLARE VARIABLE V_COLUMNA_FECHA DATE;
 DECLARE VARIABLE V_VALOR_DEBE VARCHAR(20);
 DECLARE VARIABLE V_VALOR_HABER VARCHAR(20);
 DECLARE VARIABLE V_TIENE_FECHA SMALLINT;
+DECLARE VARIABLE V_COL_FECHA INTEGER;
+DECLARE VARIABLE V_SEP_FECHA_FMT VARCHAR(1);
+DECLARE VARIABLE V_ULTIMA_VALIDA INTEGER;
+DECLARE VARIABLE V_VALIDA SMALLINT;
+DECLARE VARIABLE V_CELDA VARCHAR(100);
+DECLARE VARIABLE V_LINEA_PRE BLOB SUB_TYPE TEXT;
+DECLARE VARIABLE V_NRO_PRE INTEGER;
+DECLARE VARIABLE V_LEIDAS_PRE INTEGER;
 BEGIN
   SELECT C.CARACTER_SEPARADOR, COALESCE(C.CANT_FILAS_EXCLUIR, 0),
     COALESCE(C.CANT_DERECHA_EXCLUIR, 0), COALESCE(C.CANT_IZQUIERDA_EXCLUIR, 0),
@@ -173,6 +304,49 @@ BEGIN
 
   V_TIENE_FECHA = IIF(EXISTS(SELECT 1 FROM DET_FORMATOS_CARTOLAS_BANCOS D
     WHERE D.COD_FORMATO_CARTOLA_BANCO = :P_COD_FORMATO AND D.CAMPO_REFERENCIA = 'FECHA'), 1, 0);
+
+  -- Pasada previa: última línea de datos con fecha válida; lo que viene después es el pie del archivo
+  V_COL_FECHA = NULL;
+  V_SEP_FECHA_FMT = '';
+  V_ULTIMA_VALIDA = 0;
+
+  IF (:V_TIENE_FECHA = 1) THEN
+  BEGIN
+    SELECT FIRST 1 D.NUMERO_COLUMNA, COALESCE(D.SEPARADOR_FECHA, '')
+    FROM DET_FORMATOS_CARTOLAS_BANCOS D
+    WHERE D.COD_FORMATO_CARTOLA_BANCO = :P_COD_FORMATO AND D.CAMPO_REFERENCIA = 'FECHA'
+    INTO :V_COL_FECHA, :V_SEP_FECHA_FMT;
+
+    V_NRO_PRE = 0;
+    V_LEIDAS_PRE = 0;
+    FOR
+      SELECT PART
+      FROM SPLIT_STRING3(:P_TEXTO, ASCII_CHAR(10))
+      INTO :V_LINEA_PRE
+    DO
+    BEGIN
+      V_NRO_PRE = :V_NRO_PRE + 1;
+
+      IF (TRIM(:V_LINEA_PRE) = '') THEN
+        CONTINUE;
+
+      V_LEIDAS_PRE = :V_LEIDAS_PRE + 1;
+      IF (:V_LEIDAS_PRE <= :V_CANT_FILAS_EXCLUIR) THEN
+        CONTINUE;
+
+      V_LINEA_PRE = SUBSTRING(:V_LINEA_PRE FROM 1 + :V_CANT_IZQUIERDA_EXCLUIR
+        FOR CHAR_LENGTH(:V_LINEA_PRE) - :V_CANT_DERECHA_EXCLUIR - :V_CANT_IZQUIERDA_EXCLUIR);
+
+      V_VALIDA = 0;
+      SELECT V.VALIDA
+      FROM PRV_VALIDAR_FECHA_LINEA(:V_LINEA_PRE, :V_CARACTER_SEPARADOR, :V_DELIMITADOR_CADENA,
+        :V_COL_FECHA, :V_SEP_FECHA_FMT) V
+      INTO :V_VALIDA;
+
+      IF (:V_VALIDA = 1) THEN
+        V_ULTIMA_VALIDA = :V_NRO_PRE;
+    END
+  END
 
   NRO_LINEA = 0;
   V_LEIDAS = 0;
@@ -224,6 +398,29 @@ BEGIN
       FOR CHAR_LENGTH(:V_LINEA) - :V_CANT_DERECHA_EXCLUIR - :V_CANT_IZQUIERDA_EXCLUIR);
     V_IDX = 1;
 
+    -- Fecha válida antes de leer el resto de la línea: el pie (después de la última fecha válida) se
+    -- descarta entero; una fecha inválida entre datos válidos corta con un mensaje claro
+    IF (:V_TIENE_FECHA = 1) THEN
+    BEGIN
+      V_VALIDA = 0;
+      V_CELDA = '';
+      SELECT V.CELDA, V.VALIDA
+      FROM PRV_VALIDAR_FECHA_LINEA(:V_LINEA, :V_CARACTER_SEPARADOR, :V_DELIMITADOR_CADENA,
+        :V_COL_FECHA, :V_SEP_FECHA_FMT) V
+      INTO :V_CELDA, :V_VALIDA;
+
+      IF (:V_VALIDA = 0) THEN
+      BEGIN
+        IF (:V_CELDA <> '' AND :NRO_LINEA < :V_ULTIMA_VALIDA) THEN
+          EXCEPTION EX_CARTOLA_FECHA_INVALIDA 'Línea ' || CAST(:NRO_LINEA AS VARCHAR(10))
+            || ': la fecha "' || :V_CELDA || '" no tiene el formato del archivo. Revise esa línea o el formato.';
+
+        SIN_FECHA = 1;
+        SUSPEND;
+        CONTINUE;
+      END
+    END
+
     FOR
       SELECT PART
       FROM SPLIT_STRING_DELIMITADOR(:V_LINEA, :V_CARACTER_SEPARADOR, :V_DELIMITADOR_CADENA)
@@ -256,9 +453,19 @@ BEGIN
       BEGIN
         IF (:V_TIPO_DATO = 'Fecha') THEN
         BEGIN
+          -- Fecha con hora ("02/11/2026 00:00:00"): se usa solo lo anterior al primer espacio
+          V_COLUMNA = LEFT(:V_COLUMNA, 100);
+          IF (POSITION(' ' IN :V_COLUMNA) > 1) THEN
+            V_COLUMNA = LEFT(:V_COLUMNA, POSITION(' ' IN :V_COLUMNA) - 1);
+
           SELECT LN.NUMERO
           FROM PROC_LIMPIAR_NUMERO(:V_COLUMNA, :V_SEPARADOR_FECHA, '', 0) LN
           INTO :V_COLUMNA;
+
+          IF (CHAR_LENGTH(:V_COLUMNA) > 10) THEN
+            EXCEPTION EX_CARTOLA_FECHA_INVALIDA 'Línea ' || CAST(:NRO_LINEA AS VARCHAR(10))
+              || ': la fecha "' || CAST(LEFT(:V_COLUMNA, 30) AS VARCHAR(30))
+              || '" no tiene el formato del archivo. Revise esa línea o el formato.';
 
           V_FORMATO_FECHA = REPLACE(:V_FORMATO_FECHA, 'A', 'AAAA');
           V_FORMATO_FECHA = REPLACE(:V_FORMATO_FECHA, 'M', 'MM');
@@ -719,5 +926,7 @@ COMMIT;
 --    (Ojo: la pantalla nueva espera las salidas nuevas; revertir junto con el formulario.)
 -- 2. DROP PROCEDURE PROC_LIST_VISTA_PREVIA_CARTOLA;
 -- 3. DROP PROCEDURE PRV_LEER_LINEAS_CARTOLA;
+-- 3b. DROP PROCEDURE PRV_VALIDAR_FECHA_LINEA;
+-- 3c. DROP EXCEPTION EX_CARTOLA_FECHA_INVALIDA;
 -- 4. DROP PROCEDURE PROC_LIMPIAR_CARACTERES_CONTROL;
 -- COMMIT;

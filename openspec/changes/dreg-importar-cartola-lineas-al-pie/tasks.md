@@ -32,12 +32,12 @@ y `dreg-importar-cartola-excel` (la spec que modifica nace en este último).
 
 ## 2. Despliegue y documentación
 
-- [ ] 2.1 `docs/despliegues/futuro64-test/ImportarCartola.sql`: reemplazar el paso 01
+- [x] 2.1 `docs/despliegues/futuro64-test/ImportarCartola.sql`: reemplazar el paso 01
   (`PRV_LEER_LINEAS_CARTOLA`) por la versión nueva y agregar antes la excepción y
   `PRV_VALIDAR_FECHA_LINEA` (mismo texto que los scripts 05 a 07, en UTF-8 con acentos reales y
   `COMMIT` por paso); actualizar el encabezado, la verificación previa (el lector actual de testing es
   lo que se reemplaza: respaldarlo) y la reversión.
-- [ ] 2.2 `tutorial-conciliacion-bancaria.md`: §4.1 (lo posterior a la última fecha se ignora y se
+- [x] 2.2 `tutorial-conciliacion-bancaria.md`: §4.1 (lo posterior a la última fecha se ignora y se
   informa; una fecha inválida en el medio se informa con su línea; una fecha con hora se lee como
   fecha), §2.1/§2.10 (los totales o notas al pie ya no hace falta quitarlos; límite: formato sin
   columna de fecha). `auditoria-conciliacion-bancaria.md`: hallazgo F-22 con su estado.
@@ -48,7 +48,7 @@ y `dreg-importar-cartola-excel` (la spec que modifica nace en este último).
   `playwright/formularios.json`: lo cubre el smoke genérico. No hay cambio de pantalla; correr
   `npm test -- -g "ImportarCartola"` desde el toolchain de Playwright (ver `playwright/README.md`;
   nunca `npm install` sobre `Z:`). Si el toolchain no está instalado, dejarlo indicado.
-- [ ] 3.2 **Verificación manual** (confirmación del desarrollador): en Importar Cartola, vista previa e
+- [x] 3.2 **Verificación manual** (confirmación del desarrollador): en Importar Cartola, vista previa e
   importación con el Excel que falló: sin error, con el aviso de líneas sin fecha ignoradas, y con un
   Excel con la fecha con hora.
 

@@ -823,6 +823,7 @@ previa y avisos antes de importar. La convención Debe/Haber no cambia.
 | F-16 | Resuelto | Vista previa con primeras 20 líneas y totales; resumen al importar. |
 | F-17 | Parcial | Aviso (con confirmación) de fechas fuera del período y de formato de otro banco. Cuenta del archivo sin control. |
 | F-20 | Resuelto | La fecha se limpia en cada línea. |
+| F-22 | Resuelto | Pie del extracto y fechas con hora: ver §12.2. |
 | I-01 | Resuelto antes | El sync con FUTURO64 dejó `PROC_GET_BANCO_X_CONCILIAC` sin el filtro de `FORMATO_IMPORTACION`. |
 | I-02 | Resuelto | "Importar" sin formato pide elegirlo (salvo lectores antiguos PROMED/AMSA). |
 | I-05 | Parcial | `alert` → `BSAlert` en el camino con formato; el camino antiguo no se tocó. |
@@ -854,6 +855,27 @@ respaldo en `rollback/` (ISO-8859-1).
   texto (frecuentes en extractos, p. ej. Sudameris: `02/11/26`, `-394.659`) llegan tal cual. Un
   formato con separadores que no corresponden al tipo de celda lee mal los importes; la guía del ABM
   de formatos y el tutorial (§2.10) lo explican y la vista previa lo muestra antes de grabar.
+
+### 12.2 Registros al pie del extracto y fechas con hora (F-22, change `dreg-importar-cartola-lineas-al-pie`, 2026-12-04)
+
+- **F-22 · Media · La importación se rompía con registros después del detalle o con fechas con hora.**
+  `PRV_LEER_LINEAS_CARTOLA` pasaba la celda de fecha a `PROC_FECHA_STR_TO_DATE`, cuyo parámetro admite 10
+  caracteres: un pie con texto en la fecha o una fecha con hora daba "string right truncation expected
+  length 10, actual 21". Solo se ignoraban las líneas con la fecha vacía, y una celda de importe con
+  texto ("Total") también rompía el `CAST`.
+- **Resuelto, sin campo nuevo en el formato**: el lector valida la fecha antes de convertirla
+  (`PRV_VALIDAR_FECHA_LINEA`), toma solo lo anterior al primer espacio (fecha con hora), ignora todo lo
+  posterior a la última línea con fecha válida sin leer sus demás celdas (se cuenta en
+  `LINEAS_SIN_FECHA`) y, ante una fecha no vacía e inválida entre datos válidos, corta con
+  `EX_CARTOLA_FECHA_INVALIDA` indicando línea y valor.
+- **Verificado** el 2026-12-04 en DESARROLLO (pie con texto en fecha y en importe, fecha con hora,
+  fecha inválida y vacía en medio, sin fecha válida, formato sin columna de fecha) y en producción de un
+  cliente con el Excel que había fallado.
+- **Límites**: formato sin columna de fecha (no reconoce el pie); un pie con fecha válida se tomaría como
+  dato (ahí correspondería un campo explícito de líneas finales a saltar, change aparte); una fecha mal
+  escrita en la última línea de datos se ignora como pie y solo se nota en el aviso de líneas ignoradas.
+- Scripts en `db-scripts/ImportarCartola/aplicados/` (20261204-05 a 07) y respaldo en `rollback/`;
+  despliegue para otras bases en `docs/despliegues/ImportarCartola-lineas-al-pie.sql`.
 
 ## 13. Paso 4: Pre Conciliación entendible (change `dreg-preconciliacion-entendible`, 2026-11-20)
 
