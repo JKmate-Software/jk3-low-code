@@ -31,7 +31,7 @@ PLENITEST es anterior a ese change.
 plataforma. Un `BSAlert` es modal y se cierra: el aviso tiene que quedar a la vista mientras se
 consulta el cliente. El HTMLBOX va en el panel `CONTROL_FORM_10020273` con `ORDEN` anterior a
 `GRILLAHOJA2` y `RESPONSIVE` `col-md-12`. Su `TEXTO` arranca vacío; el contenido lo inyecta el JS con
-jQuery, sin estilos en línea (solo clases `alert alert-danger`).
+jQuery, sin estilos en línea (solo clases `alert alert-danger rounded-3`; `rounded-3` redondea las esquinas, a pedido del desarrollador).
 
 **Armar el aviso en JS sobre el mismo resultado, no con un SP nuevo.** El dato ya llega en cada fila;
 un SP o campo extra sumaría una llamada o tocaría un SP compartido (`abm/infoparcelas` también lo
@@ -39,7 +39,7 @@ consume) sin ganar nada. Se recorre `resultados` **antes** del formateo de fecha
 existente (que reemplaza `FECHA_FALLECIMIENTO` por texto `DD/MM/YYYY` o `""`), se filtran las filas
 `TIPO_CARACTER == 'Titular'` con `FECHA_FALLECIMIENTO` no nula y se agrupa por `PROPUESTA` para no
 repetir una propuesta (puede tener varias filas). Se usa el valor de `PROPUESTA` que muestra la grilla
-(`LEGAJO / Cont: CONTRATO`), así el texto coincide con la columna PROPUESTA que ve el usuario.
+(el número de propuesta, ej. `14935`), así el texto coincide con la columna PROPUESTA que ve el usuario.
 
 **Criterio de titular: `TIPO_CARACTER = 'Titular'`** (confirmado por el desarrollador). El catálogo
 `CARACTER_TITULARES` decide; `TIPO_CARACTER` nulo (ej. "TITULAR ANTERIOR") no dispara el aviso. Si
@@ -60,7 +60,7 @@ el `callbackError` de `cargarContratosClientes()` (que además pasa de `alert` a
   central con `jkmate-form-checkout` y aplicar las migraciones 75 y 82 desde ClienteFlutterMigraciones
   antes de editar; verificar que `cargarContratosClientes()` ya formatee `MANTENCION_LIBERADA`. Si se
   edita la copia vieja, el envío pisaría las columnas de mantención liberada.
-- [El texto de `PROPUESTA` puede ser largo (`LEGAJO / Cont: CONTRATO`)] → aceptable, una línea por
+- [`PROPUESTA` llega como el número de propuesta (ej. `14935`), no como `LEGAJO / Cont: CONTRATO`] → una línea por
   propuesta en `col-md-12`.
 - [Un cliente con muchas propuestas con titular fallecido hace crecer el aviso] → caso raro; se
   listan todas, como pidió el desarrollador.

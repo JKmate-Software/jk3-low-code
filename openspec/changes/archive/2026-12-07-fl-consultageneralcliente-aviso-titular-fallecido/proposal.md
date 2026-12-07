@@ -1,4 +1,4 @@
-**Tarea JKmate:** #5883 -- [Ticket 71306] Estatus de fallecido al titular
+**Tarea JKmate:** #7128 -- Aviso "titular fallecido" en Consulta General de Cliente (Tepic)
 **Ticket JKmate:** #71306 -- Estatus de fallecido al titular
 
 ## Why
