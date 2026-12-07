@@ -336,3 +336,68 @@ test('si falla PROC_GET_VARIABLES_SERV_SOC, btnTraerDatos oculta el overlay, avi
   await page.click('#btnTraerDatos');
   await expect(page.locator('#bsmsg-confirm')).toBeVisible({ timeout: 30_000 });
 });
+
+// Change dm-ticket-75636-validar-fechas-renovacion: antes de grabar con renovación, btnGrabarRenovacion
+// consulta PROC_LIST_CONFIG_RENOV_INCOMP. Si devuelve configuraciones con datos de renovación incompletos,
+// las lista en modalRenovIncompletas y no llama a PROC_GRABAR_ACTPREMAS_SS; si no devuelve filas, graba
+// como antes. Las dos respuestas se simulan con page.route (también la de PROC_GRABAR_ACTPREMAS_SS, para no
+// renovar datos reales de la base).
+function respuestaWs(filas) {
+  return { status: 200, contentType: 'application/json', body: JSON.stringify({ resultado: { Table: filas }, codError: 0, error: '', tipo: 'dataset' }) };
+}
+
+async function simularRenovacion(page, filasValidacion) {
+  const llamadas = { validacion: 0, grabar: 0 };
+  await page.route('**/webservice/wsmetodo', async (route) => {
+    const postData = route.request().postData() || '';
+    if (postData.includes('_nombreMetodo_=PROC_LIST_CONFIG_RENOV_INCOMP')) {
+      llamadas.validacion++;
+      await route.fulfill(respuestaWs(filasValidacion));
+      return;
+    }
+    if (postData.includes('_nombreMetodo_=PROC_GRABAR_ACTPREMAS_SS')) {
+      llamadas.grabar++;
+      await route.fulfill(respuestaWs([{ RESULTADO: 1, MENSAJE: null }]));
+      return;
+    }
+    await route.continue();
+  });
+  return llamadas;
+}
+
+async function clickGrabarRenovacion(page) {
+  await page.fill('#codConfigDesde', '1');
+  await page.fill('#codConfigHasta', '999999999');
+  // El botón está en una solapa que puede no estar activa: se dispara el click por jQuery.
+  await page.evaluate(() => { $('#btnGrabarRenovacion').click(); });
+}
+
+test('con configuraciones de renovación incompletas, Grabar renovación las lista y no graba', async ({ page }) => {
+  const llamadas = await simularRenovacion(page, [{
+    COD_CONFIGURACION: 471917, COD_CONTRATO_SS: 25674, COD_CLIENTE: 5163563, NOMBRE_CLIENTE: 'CLIENTE DE PRUEBA',
+    FECHA_ULTIMA_RENOVACION: null, FECHA_PROXIMA_RENOVACION: '2027-01-31T00:00:00', PERIODO_RENOVACION: 1,
+    TIEMPO_PERIODO_CUOTA_RENOV: 'Año', MOTIVO: 'Sin fecha de última renovación', RESULTADO: 1, MENSAJE_ERROR: null,
+  }]);
+
+  await clickGrabarRenovacion(page);
+
+  await expect(page.locator('#modalRenovIncompletas')).toBeVisible({ timeout: 30_000 });
+  const filas = filasReales(page, 'GRILLA_RENOV_INCOMPLETAS');
+  await expect(filas).toHaveCount(1);
+  await expect(filas.nth(0)).toContainText('Sin fecha de última renovación');
+  await expect(filas.nth(0)).toContainText('31/01/2027');
+  await expect(filas.nth(0)).not.toContainText('Invalid date');
+  expect(llamadas.validacion).toBe(1);
+  expect(llamadas.grabar).toBe(0);
+});
+
+test('sin configuraciones de renovación incompletas, Grabar renovación graba como antes', async ({ page }) => {
+  const llamadas = await simularRenovacion(page, []);
+
+  await clickGrabarRenovacion(page);
+
+  await esperarAlertaYCerrar(page, 'Datos guardados correctamente.', 30_000);
+  await expect(page.locator('#modalRenovIncompletas')).toBeHidden();
+  expect(llamadas.validacion).toBe(1);
+  expect(llamadas.grabar).toBe(1);
+});

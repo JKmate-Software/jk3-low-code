@@ -92,6 +92,93 @@ test('columna Fallecimiento de GRILLAHOJA2 queda vacia para un titular sin falle
   await expect(celda).toHaveText('');
 });
 
+// Aviso "titular fallecido" (change fl-consultageneralcliente-aviso-titular-fallecido, tarea #7128).
+// Datos de PLENITEST, con el fixture
+// db-scripts/consultageneralcliente/datos-prueba/titular-fallecido-con-beneficiarios.sql cargado
+// (CLIENTES.FECHA_FALLECIMIENTO = 2026-11-15 para 6637573):
+// - 6627231: titular fallecido de la propuesta 14922.
+// - 6637573: titular de las propuestas 14935 y 14936; ademas beneficiario de otras 11 propuestas,
+//   que no deben aparecer en el aviso.
+// - 7438411: beneficiario de la propuesta 14936 (el cliente buscado no es el titular).
+// - 4792238: sin titulares fallecidos.
+const AVISO = '#AVISO_TITULAR_FALLECIDO';
+const LINEA_14922 = 'La propuesta 14922 tiene el titular fallecido (06/07/2026)';
+const LINEA_14935 = 'La propuesta 14935 tiene el titular fallecido (15/11/2026)';
+const LINEA_14936 = 'La propuesta 14936 tiene el titular fallecido (15/11/2026)';
+
+// El HTMLBOX vive dentro de un div.form-group: ese contenedor es el que se muestra u oculta.
+function contenedorAviso(page) {
+  return page.locator(AVISO).locator('..');
+}
+
+function lineasAviso(page) {
+  return page.locator(`${AVISO} .alert-danger > div`);
+}
+
+test.describe('consultageneralcliente - aviso titular fallecido', () => {
+  test.beforeEach(async ({ page }) => {
+    page.on('dialog', async (dialog) => {
+      console.log(`[dialogo ${dialog.type()}] ${dialog.message()}`);
+      await dialog.dismiss();
+    });
+  });
+
+  test('cliente titular fallecido: aviso con su propuesta', async ({ page }) => {
+    await abrirFormPlenitest(page);
+    await buscarClientePorCodigo(page, '6627231');
+
+    await expect(contenedorAviso(page)).toBeVisible();
+    await expect(page.locator(`${AVISO} .alert-danger`)).toBeVisible();
+    await expect(lineasAviso(page)).toHaveText([LINEA_14922]);
+  });
+
+  test('varias propuestas con titular fallecido, sin las que es beneficiario', async ({ page }) => {
+    await abrirFormPlenitest(page);
+    await buscarClientePorCodigo(page, '6637573');
+
+    await expect(contenedorAviso(page)).toBeVisible();
+    await expect(lineasAviso(page)).toHaveText([LINEA_14935, LINEA_14936]);
+  });
+
+  test('cliente buscado beneficiario: aviso con la propuesta del titular fallecido', async ({ page }) => {
+    await abrirFormPlenitest(page);
+    await buscarClientePorCodigo(page, '7438411');
+
+    await expect(contenedorAviso(page)).toBeVisible();
+    await expect(lineasAviso(page)).toHaveText([LINEA_14936]);
+  });
+
+  test('cliente sin titular fallecido: aviso oculto', async ({ page }) => {
+    await abrirFormPlenitest(page);
+    await buscarClientePorCodigo(page, '4792238');
+    await expect(page.locator('#GRILLAHOJA2 tbody tr', { hasText: NRO_REGISTRO_SIN_FALLECIMIENTO })).toHaveCount(1);
+
+    await expect(contenedorAviso(page)).toBeHidden();
+    await expect(page.locator(AVISO)).toBeEmpty();
+  });
+
+  test('buscar otro cliente limpia el aviso del anterior', async ({ page }) => {
+    await abrirFormPlenitest(page);
+    await buscarClientePorCodigo(page, '6627231');
+    await expect(lineasAviso(page)).toHaveText([LINEA_14922]);
+
+    // En PLENITEST falta el webservice PROC_GET_CESIONES_X_CLIENTE (otro change) y cada busqueda
+    // abre un BSAlert con el error, que tapa el buscador: se cierra antes de buscar de nuevo.
+    const modalMensaje = page.locator('#bsmsg-alert');
+    const aparecio = await modalMensaje.waitFor({ state: 'visible', timeout: 5000 }).then(() => true, () => false);
+    if (aparecio) {
+      await modalMensaje.getByRole('button', { name: 'Cerrar' }).click();
+      await expect(modalMensaje).toBeHidden();
+    }
+
+    await buscarClientePorCodigo(page, '4792238');
+    await expect(page.locator('#GRILLAHOJA2 tbody tr', { hasText: NRO_REGISTRO_SIN_FALLECIMIENTO })).toHaveCount(1);
+
+    await expect(contenedorAviso(page)).toBeHidden();
+    await expect(page.locator(AVISO)).toBeEmpty();
+  });
+});
+
 // Mismo cliente COD_CLIENTE_CON_FALLECIMIENTO (6627231): su unico contrato (COD_CONTRATO=14927)
 // tiene un servicio de sepelio asociado con COD_TIPO_SERVICIO="ANCLAS" (verificado por query_database
 // contra LIST_SERVSEP_CONTRATO_X_CLI(6627231) al implementar el change
