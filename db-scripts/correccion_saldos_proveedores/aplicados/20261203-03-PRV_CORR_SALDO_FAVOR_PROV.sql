@@ -1,4 +1,4 @@
--- Change: ap-tarea-7067-correccion-saldos-proveedores | Task: 1.3
+-- Change: ap-tarea-7067-correccion-saldos-proveedores | Task: 1.3 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-12-03
 -- Objeto nuevo. Inverso: DROP PROCEDURE PRV_CORR_SALDO_FAVOR_PROV;
 
 SET TERM ^ ;

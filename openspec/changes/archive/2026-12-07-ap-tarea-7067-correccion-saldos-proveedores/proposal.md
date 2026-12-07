@@ -13,7 +13,9 @@ cliente lo percibe como "los pagos no descuentan del saldo". El análisis sobre 
    pendiente inflado ×100 respecto del saldo real. Ejemplo: crédito 3969, factura de 238.559,36 con
    cuota pendiente de 23.855.936; crédito 4042, factura de 20.000.000,46 pagada completa y aun así
    pendiente de 1.980.000.045,54. En total suman ~3.440 millones de deuda que no existe. Todos son
-   créditos de una sola cuota. En DESARROLLO hay 10 créditos así.
+   créditos de una sola cuota. En DESARROLLO no hay casos ×100, pero sí 15 créditos cuyo pendiente no
+   cuadra: redondeos de ±0,01, pagados completos con pendiente sobrante, pagado mayor que el monto,
+   un crédito al que le falta el pendiente (8659) y créditos de varias cuotas.
 2. **Cuota pagada con un movimiento revertido**: MATERIALES FTP S.A., crédito 3993, pago 1
    (299.467,13) sigue cancelado con el movimiento 234418, revertido por el 234620.
 3. **Saldo a favor de un pago revertido**: SPINELLI ALBERTO SA, saldo a favor 137 (1.038.180) del
@@ -26,16 +28,20 @@ script único, porque los casos siguen apareciendo hasta que se actualice el pro
 
 ## What Changes
 
-- Formulario nuevo `correccion_saldos_proveedores` que lista las inconsistencias de la cuenta
-  corriente de proveedores (los tres tipos de arriba), filtrables por proveedor, con el detalle
-  actual y el valor corregido de cada una.
-- El usuario selecciona las filas y las corrige en una sola operación:
+- Formulario nuevo `correccion_saldos_proveedores`, de uso interno de soporte/IT (no es para el
+  usuario final), que lista las inconsistencias de la cuenta corriente de proveedores (los tres
+  tipos de arriba), filtrables por proveedor, con el detalle actual y el valor corregido de cada una.
+- El operador de soporte elige qué casos corregir seleccionando las filas, y los corrige en una sola
+  operación:
   - **Saldo a favor de pago revertido/anulado**: se borra, igual que lo hace hoy
     `PROC_SET_REVERTIR_MOV_FONDO_JK3` en una reversión correcta.
   - **Cuota pagada con movimiento revertido/anulado** y **cuota pendiente que no cuadra**: se rearma la
     cuota del crédito: el pago revertido queda sin pagar, cada pago cancelado queda con su saldo
     previo coherente y el saldo real (monto del crédito menos lo pagado) queda en un único pago
     pendiente al final.
+- También se listan y se pueden corregir las diferencias de redondeo de ±0,01 y los créditos a los
+  que les falta el pendiente. En estos últimos, el rearmado agrega un pago pendiente con el saldo, o
+  sea que vuelve a generar deuda: el operador lo ve en la fila antes de elegirla.
 - Los casos que no se pueden corregir solos (créditos de varias cuotas, pagado mayor que el monto,
   saldo a favor ya consumido) se listan con el motivo y no se pueden seleccionar.
 - Cada corrección queda registrada con el estado anterior y el nuevo, para auditoría y para poder

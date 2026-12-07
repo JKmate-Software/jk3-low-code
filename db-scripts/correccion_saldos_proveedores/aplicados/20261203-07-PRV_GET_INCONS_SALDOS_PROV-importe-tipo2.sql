@@ -1,5 +1,9 @@
--- Change: ap-tarea-7067-correccion-saldos-proveedores | Task: 1.2
--- Objeto nuevo. Inverso: DROP PROCEDURE PRV_GET_INCONS_SALDOS_PROV;
+-- Change: ap-tarea-7067-correccion-saldos-proveedores | Task: 3.4 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-12-03
+-- Modifica PRV_GET_INCONS_SALDOS_PROV (objeto del change): en las filas de tipo 2, PAGADO pasa a ser
+-- el MONTO_PAGADO del pago cancelado con el movimiento invalido (la spec pide mostrar ese importe).
+-- Las filas de tipo 1 y 3 no cambian. Ningun consumidor usa PAGADO (PRV_REARMAR_CUOTA_PROV y
+-- PRV_CORR_SALDO_FAVOR_PROV leen tipo, CORREGIBLE, MOTIVO, proveedor y monto).
+-- Respaldo: rollback/07-PRV_GET_INCONS_SALDOS_PROV-importe-tipo2-rollback.sql
 
 SET TERM ^ ;
 
@@ -37,17 +41,20 @@ AS
                2 = pago de cuota cancelado con un movimiento revertido o anulado,
                3 = credito cuyo pendiente no cuadra con MONTO - pagado (tolerancia 0,01).
                Marca CORREGIBLE = 0 con MOTIVO cuando la correccion automatica no es segura.
+               PAGADO: en tipo 2 es el importe pagado con el movimiento invalido; en tipo 3,
+               lo pagado con movimientos validos.
   Precondiciones: P_TIPO NULL lista todo; P_TIPO = 1 con P_CLAVE = COD_SALDO_FAVOR;
                   P_TIPO = 2 o 3 con P_CLAVE = COD_CREDITO_PROVEEDOR (devuelve filas de tipo 2 y 3
                   del credito). P_COD_PROVEEDOR NULL = todos los proveedores.
   Postcondiciones: no modifica datos.
-  Ultima modificacion: 2026-12-02
+  Ultima modificacion: 2026-12-03 (PAGADO de tipo 2 = importe del pago invalido)
 */
 DECLARE VARIABLE V_SALDO NUMERIC(18,2);
 DECLARE VARIABLE V_DEV INTEGER;
 DECLARE VARIABLE V_CANT_CUOTAS INTEGER;
 DECLARE VARIABLE V_CON_RECARGOS INTEGER;
 DECLARE VARIABLE V_CANT_INVALIDOS INTEGER;
+DECLARE VARIABLE V_PAGADO_VALIDO NUMERIC(18,2);
 BEGIN
   /* Tipo 1: saldos a favor de movimientos revertidos o anulados */
   IF (P_TIPO IS NULL OR P_TIPO = 1) THEN
@@ -122,6 +129,7 @@ BEGIN
     DO
     BEGIN
       COD_SALDO_FAVOR = NULL;
+      V_PAGADO_VALIDO = PAGADO;
       PENDIENTE_CORRECTO = MONTO - PAGADO;
       DIFERENCIA = PENDIENTE_CORRECTO - PENDIENTE_ACTUAL;
       CORREGIBLE = 1;
@@ -142,13 +150,14 @@ BEGIN
         MOTIVO = 'Lo pagado supera el monto del credito: revisar a mano.';
       END
 
-      /* Una fila de tipo 2 por cada pago cancelado con un movimiento invalido */
+      /* Una fila de tipo 2 por cada pago cancelado con un movimiento invalido; PAGADO es el importe
+         pagado con ese movimiento */
       IF (V_CANT_INVALIDOS > 0) THEN
       BEGIN
         TIPO_INCONSISTENCIA = 2;
         DESCRIPCION_TIPO = 'Cuota pagada con movimiento revertido o anulado';
         FOR
-          SELECT CU.CUOTA, CU.PAGO, CU.COD_MOVIMIENTO_FONDO, MF.COD_MOVIMIENTO_REVERTIDO
+          SELECT CU.CUOTA, CU.PAGO, CU.COD_MOVIMIENTO_FONDO, MF.COD_MOVIMIENTO_REVERTIDO, CU.MONTO_PAGADO
           FROM CUOTAS_PROVEEDORES CU
           INNER JOIN MOVIMIENTOS_FONDOS MF ON MF.COD_MOVIMIENTO_FONDO = CU.COD_MOVIMIENTO_FONDO
           WHERE CU.COD_CREDITO_PROVEEDOR = :COD_CREDITO_PROVEEDOR
@@ -156,16 +165,18 @@ BEGIN
             AND CU.MONTO_PAGADO > 0
             AND (MF.ANULADO = 1 OR MF.COD_MOVIMIENTO_REVERTIDO IS NOT NULL)
           ORDER BY CU.CUOTA, CU.PAGO
-          INTO :CUOTA, :PAGO, :COD_MOVIMIENTO_FONDO, :COD_MOVIMIENTO_REVERSION
+          INTO :CUOTA, :PAGO, :COD_MOVIMIENTO_FONDO, :COD_MOVIMIENTO_REVERSION, :PAGADO
         DO
           SUSPEND;
       END
 
-      /* Una fila de tipo 3 si el pendiente no cuadra */
+      /* Una fila de tipo 3 si el pendiente no cuadra; PAGADO vuelve a lo pagado con movimientos
+         validos */
       IF (ABS(DIFERENCIA) >= 0.01) THEN
       BEGIN
         TIPO_INCONSISTENCIA = 3;
         DESCRIPCION_TIPO = 'Cuota pendiente que no cuadra con el credito';
+        PAGADO = V_PAGADO_VALIDO;
         CUOTA = NULL;
         PAGO = NULL;
         COD_MOVIMIENTO_FONDO = NULL;

@@ -4,6 +4,8 @@
 
 Ver proposal.md (Why) y la spec `correccion_saldos_proveedores/inconsistencias-cuenta-corriente-proveedor`.
 
+Usuarios: soporte/IT. Corrigen solo las filas que eligen.
+
 Modelo relevante (igual en DESARROLLO y Oasis):
 
 ```
@@ -58,7 +60,9 @@ Reglas (tolerancia 0,01):
   no anulado.
 - **Tipo 3**: crédito no anulado con `ABS(MONTO - PAGADO_VALIDO - PENDIENTE) >= 0.01`, donde
   `PAGADO_VALIDO` suma `MONTO_PAGADO` de pagos no anulados con movimiento válido o sin movimiento, y
-  `PENDIENTE` suma `MONTO_CUOTA` de pagos no anulados sin `FECHA_PAGO`.
+  `PENDIENTE` suma `MONTO_CUOTA` de pagos no anulados sin `FECHA_PAGO`. Las diferencias de ±0,01
+  entran a propósito (decisión del desarrollador). Un crédito con pagos cancelados por menos que el
+  monto y sin pago pendiente sale con `PENDIENTE_CORRECTO > 0` y es corregible.
 - Tipos 2 y 3 corregibles si el crédito tiene una sola `CUOTA`, `PUNITORIO`/`GASTOS`/`DESCUENTO` en
   0 y `PAGADO_VALIDO <= MONTO`. Un mismo crédito puede salir como tipo 2 y 3: se corrige una vez.
 
@@ -119,6 +123,9 @@ historial aunque se depure el crédito). Para tipo 2/3 se registra con el tipo m
   aparece y el usuario ve monto y pendiente antes de corregir.
 - [Correr en una base sin el change de actualización] → siguen apareciendo casos nuevos; el
   formulario es repetible.
+- [Pendiente faltante: corregir agrega deuda, por ejemplo +206.800 en el crédito 8659] → el operador
+  ve `PENDIENTE_ACTUAL` 0 y `PENDIENTE_CORRECTO` antes de seleccionar la fila. El estado previo queda
+  en `CORRECCIONES_SALDOS_PROV`.
 - [Volver atrás] → manual a partir de `DETALLE_ANTERIOR`; no hay botón de deshacer.
 
 ## Migration Plan

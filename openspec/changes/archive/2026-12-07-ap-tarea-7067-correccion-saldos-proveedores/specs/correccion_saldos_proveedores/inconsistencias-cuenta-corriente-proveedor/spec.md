@@ -4,6 +4,7 @@
 
 Detectar y corregir, desde un formulario, los saldos a favor y las cuotas de proveedores que quedaron
 inconsistentes con sus pagos y reversiones, dejando registro del estado previo de cada corrección.
+Formulario de uso interno de soporte/IT.
 
 ## ADDED Requirements
 
@@ -25,6 +26,10 @@ todos; con proveedor, solo los suyos.
 #### Scenario: Cuota pendiente inflada
 - **WHEN** el crédito 3969 tiene `MONTO` 238.559,36, nada pagado y un pago pendiente con `MONTO_CUOTA` 23.855.936
 - **THEN** el listado muestra una fila de tipo 3 del crédito 3969 con pendiente actual 23.855.936 y pendiente correcto 238.559,36
+
+#### Scenario: Diferencia de redondeo
+- **WHEN** un crédito de una cuota tiene `MONTO` 21.500.000,01, pagado 21.500.000 y pendiente 0 (crédito 1362)
+- **THEN** el listado lo muestra como tipo 3 corregible, con pendiente correcto 0,01
 
 #### Scenario: Crédito consistente
 - **WHEN** la suma de `MONTO_PAGADO` más el pendiente de un crédito iguala su `MONTO` con diferencia menor a 0,01 y ningún pago usa un movimiento revertido
@@ -87,6 +92,10 @@ y el saldo real queda en un único pago pendiente final.
 - **WHEN** tras el rearmado lo pagado es menor que `MONTO` y el último pago del crédito está cancelado
 - **THEN** se agrega un pago nuevo (`PAGO` máximo + 1) sin pagar, con `MONTO_CUOTA` igual al saldo y el `FECHA_VENCIMIENTO` del pago 1
 
+#### Scenario: Crédito al que le falta el pendiente
+- **WHEN** se corrige el crédito 8659 (`MONTO` 620.400; pago 1 con `MONTO_CUOTA` 620.400 cancelado por 206.800; pago 2 con `MONTO_CUOTA` 206.800 cancelado por 206.800)
+- **THEN** el pago 2 queda con `MONTO_CUOTA` 413.600 y se agrega el pago 3, sin pagar, con `MONTO_CUOTA` 206.800
+
 #### Scenario: El crédito dejó de ser corregible
 - **WHEN** entre el listado y la corrección el crédito pasó a tener más de una cuota o pagado mayor que `MONTO`
 - **THEN** no se modifica, y la respuesta lo informa como no corregido con su motivo
@@ -99,6 +108,10 @@ recibe filas devuelve `RESULTADO = 0`. Un error de base deshace toda la correcci
 #### Scenario: Corrección exitosa
 - **WHEN** el usuario corrige 3 filas corregibles
 - **THEN** el formulario informa 3 corregidas y 0 no corregidas, y vuelve a cargar el listado
+
+#### Scenario: Solo los casos elegidos
+- **WHEN** hay 5 filas corregibles y el operador selecciona 2 y corrige
+- **THEN** se modifican solo esas 2 y las otras 3 siguen apareciendo en el listado
 
 #### Scenario: Sin filas seleccionadas
 - **WHEN** el usuario pulsa corregir sin filas seleccionadas

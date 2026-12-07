@@ -1,4 +1,4 @@
--- Change: ap-tarea-7067-correccion-saldos-proveedores | Task: 1.1
+-- Change: ap-tarea-7067-correccion-saldos-proveedores | Task: 1.1 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-12-03
 -- Objetos nuevos. Inverso:
 --   DROP TABLE CORRECCIONES_SALDOS_PROV;
 --   DROP SEQUENCE GEN_CORRECCIONES_SALDOS_PROV;
