@@ -61,9 +61,10 @@ cada página SHALL ser igual al "Subtotal" de la página previa.
   "Transporte anterior:" con los mismos importes, y ningún título ni transporte cae en mitad de una
   hoja
 
-### Requirement: El PDF de Chile conserva el formato anterior
+### Requirement: Fuera de Argentina el PDF conserva el formato anterior
 
-Con `PRJ_CHILE`, el botón Imprimir SHALL invocar el reporte `SR_Libro_IVA_Compra_CHI`, que SHALL
+Sin `PRJ_ARGENTINA` (hoy, las bases con `PRJ_CHILE`), el botón Imprimir SHALL invocar el reporte
+genérico `SR_Libro_IVA_Compra`, que SHALL
 mostrar las mismas columnas, posiciones y paginación que tenía `SR_Libro_IVA_Compra_ARG` antes de
 este cambio (un renglón por fila, sin neto por alícuota).
 
@@ -78,7 +79,7 @@ este cambio (un renglón por fila, sin neto por alícuota).
 ### Requirement: El Total General del PDF incluye el total de Exento
 
 El SP `LIST_LIBRO_IVA_COMPRA_ARG_FMT`, que alimenta los reportes `SR_Libro_IVA_Compra_ARG` y
-`SR_Libro_IVA_Compra_CHI`, SHALL devolver en la fila de `TIPO_BANDA` = 4 ("Total General:") la
+`SR_Libro_IVA_Compra`, SHALL devolver en la fila de `TIPO_BANDA` = 4 ("Total General:") la
 columna `EXENTO` con la suma de `EXENTO` de todos los comprobantes del detalle, formateada con
 `FORMATO_IMPORTES_CON_SEP` igual que `NETO_IVA`, `NO_GRAVADO` y `TOTAL` de esa misma fila.
 
@@ -150,7 +151,7 @@ no cambian.
 ### Requirement: El título del PDF corresponde al libro elegido
 
 El botón Imprimir (`CONTROL_FORM_10080841`) SHALL invocar el reporte `SR_Libro_IVA_Compra_ARG` cuando
-existe `PRJ_ARGENTINA` y `SR_Libro_IVA_Compra_CHI` cuando existe `PRJ_CHILE`. En ambos casos SHALL
+existe `PRJ_ARGENTINA` y `SR_Libro_IVA_Compra` en el resto (hoy `PRJ_CHILE`). En ambos casos SHALL
 enviar el parámetro `NOMBRE_REPORT = 'SR_Libro_Honorarios_Compra_ARG'` cuando está tildado
 `#rbLibroHonorario`, y `NOMBRE_REPORT = 'SR_Libro_IVA_Compra_ARG'` en cualquier otro caso.
 
@@ -163,7 +164,7 @@ valores de `NOMBRE_REPORT` SHALL quedar iguales.
 #### Scenario: Libro de IVA en Valles Unidos
 
 - **WHEN** en una base con `PRJ_VALLE_UNIDOS` el operador tilda "Libro de IVA" y presiona Imprimir
-- **THEN** se abre `SR_Libro_IVA_Compra_CHI` y el PDF se titula "LIBRO IVA COMPRAS"
+- **THEN** se abre `SR_Libro_IVA_Compra` y el PDF se titula "LIBRO IVA COMPRAS"
 
 #### Scenario: Libro de Honorarios
 

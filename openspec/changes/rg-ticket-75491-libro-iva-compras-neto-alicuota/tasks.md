@@ -13,16 +13,16 @@
   Verificar que contiene `TAM_PAGINA1 = 41;` y `PROC_GET_TIPO_DOC_PRJ` en los dos títulos (estado del
   ticket 75270).
 
-## 2. Reporte de Chile (antes de tocar el de Argentina)
+## 2. Reporte genérico (antes de tocar el de Argentina)
 
-- [ ] 2.1 Crear `SR_Libro_IVA_Compra_CHI` con `crear_reporte` (`codReporteWebPlantilla = 11174183`,
+- [ ] 2.1 Crear `SR_Libro_IVA_Compra` con `crear_reporte` (`codReporteWebPlantilla = 11174183`,
   misma categoría que `SR_Libro_IVA_Compra_ARG`). Verificar con `obtener_json_reporte` que su JSON es
   igual al respaldo de 1.1 (mismas bandas, 17 textos de la banda `Data` en las mismas posiciones,
   banda de 0,4 cm).
 - [ ] 2.2 Con `listar_webservices_del_reporte` del reporte nuevo, comprobar que tiene
   `PROC_ENCAB_REPORT_CONTABLE` (112463) y `LIST_LIBRO_IVA_COMPRA_ARG_FMT` (111741599); agregar el que
   falte con `agregar_webservice_reporte`.
-- [ ] 2.3 Linkear `SR_Libro_IVA_Compra_CHI` al formulario `abm/LibroIVACompras` (1008010180) con
+- [ ] 2.3 Linkear `SR_Libro_IVA_Compra` al formulario `abm/LibroIVACompras` (1008010180) con
   `linkear_reporte_formulario`. Verificar con `listar_reportes_del_formulario` que aparece junto a
   `SR_Libro_IVA_Compra_ARG`.
 
@@ -75,15 +75,15 @@
   `CONTROL_FORM_10080841`.
 - [ ] 5.2 En la rama `PRJ_ARGENTINA || PRJ_CHILE`, cambiar solo el primer argumento de
   `ReporteJKMT.stimulsoft('SR_Libro_IVA_Compra_ARG', ...)` por
-  `existePrecompilador("PRJ_ARGENTINA") ? 'SR_Libro_IVA_Compra_ARG' : 'SR_Libro_IVA_Compra_CHI'`
+  `existePrecompilador("PRJ_ARGENTINA") ? 'SR_Libro_IVA_Compra_ARG' : 'SR_Libro_IVA_Compra'`
   (variable `let nombreReporte`, con un comentario del ticket). `NOMBRE_REPORT` (libro de IVA o de
   honorarios) y el resto de los parámetros no cambian.
   Escribir el evento completo (Edit sobre el `.js`) y releerlo en frío contra el original.
 - [ ] 5.3 `compilar_y_previsualizar` (esperar `exitoso: true`). Verificar en
   `PROCESOS_SIS_CONTROL_EVENTOS` (última `COD_MODIFICACION` del control) que el evento contiene
-  `SR_Libro_IVA_Compra_CHI` y conserva `NOMBRE_REPORT` y el resto del código.
+  `SR_Libro_IVA_Compra` y conserva `NOMBRE_REPORT` y el resto del código.
 - [ ] 5.4 Verificar en `dependencias/dependencias.json` (lectura fresca) que figura el reporte
-  `SR_Libro_IVA_Compra_CHI`.
+  `SR_Libro_IVA_Compra`.
 
 ## 6. Verificación
 

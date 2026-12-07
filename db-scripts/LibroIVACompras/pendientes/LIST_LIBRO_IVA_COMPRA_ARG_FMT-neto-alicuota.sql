@@ -5,7 +5,7 @@
           columnas de salida NETO_ALICUOTA1..6 intercaladas con MONTO_ALICUOTA1..6)
   Cambio: neto por alicuota (titulo 'Neto <alicuota>', detalle, subtotal, transporte y total). Tamano de
           pagina 20 con PRJ_ARGENTINA (reporte SR_Libro_IVA_Compra_ARG de dos renglones por fila) y 41 en
-          el resto (SR_Libro_IVA_Compra_CHI, como antes). Base: SQL de Carolina Guerra (asistencia
+          el resto (SR_Libro_IVA_Compra, como antes). Base: SQL de Carolina Guerra (asistencia
           2026-12-04) fusionado con la version de DESARROLLO (ticket 75270: tipo de documento en el
           titulo de todas las paginas).
   Orden: aplicar DESPUES de PROC_GET_IVA_COMPRAS_GRAL-neto-alicuota.sql.
@@ -56,7 +56,7 @@ AS
   Nombre: LIST_LIBRO_IVA_COMPRA_ARG_FMT
   Descripcion: Libro IVA Compras formateado por bandas (titulo, detalle, transporte, total general)
                para los reportes SR_Libro_IVA_Compra_ARG (Argentina, neto e impuesto por alicuota en dos
-               renglones) y SR_Libro_IVA_Compra_CHI (Chile). Datos de PROC_GET_IVA_COMPRAS_GRAL.
+               renglones) y SR_Libro_IVA_Compra (resto de los paises). Datos de PROC_GET_IVA_COMPRAS_GRAL.
                El tamano de pagina depende del alto de la banda de cada reporte: si cambia el reporte,
                revisar TAM_PAGINA1/TAM_PAGINA_OTRAS.
   Ultima modificacion: 2026-12-07 - neto por alicuota y tamano de pagina por pais (ticket 75491)
@@ -156,7 +156,7 @@ BEGIN
   -- Inicialización de varibles
   -- El tamaño de página es con transporte incluido
   -- 75491: con PRJ_ARGENTINA el reporte SR_Libro_IVA_Compra_ARG usa dos renglones por fila (banda de
-  -- 0,8 cm): (21,01 - 3,0 margenes - 1,4 encabezado) / 0,8 = 20 filas. En el resto (SR_Libro_IVA_Compra_CHI,
+  -- 0,8 cm): (21,01 - 3,0 margenes - 1,4 encabezado) / 0,8 = 20 filas. En el resto (SR_Libro_IVA_Compra,
   -- banda de 0,4 cm) siguen siendo 41.
   IF (EXISTS(SELECT 1 FROM TABLA_PRECOMPILADORES P WHERE P.PRECOMPILADOR = 'PRJ_ARGENTINA')) THEN
   BEGIN

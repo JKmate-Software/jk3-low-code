@@ -1,3 +1,4 @@
+**Tarea JKmate:** #7136 -- Libro IVA Compras: neto gravado por alícuota en el PDF argentino y reporte genérico para el resto
 **Ticket JKmate:** #75491 -- Cambio en el formato del Libro IVA Compras (neto por alícuota)
 
 ## Why
@@ -20,10 +21,11 @@ libro. Ver `docs/explorations/75491-libro-iva-compras-neto-por-alicuota-validaci
 - **Reporte `SR_Libro_IVA_Compra_ARG` (Argentina)**: cada columna de alícuota pasa a dos renglones,
   neto arriba e impuesto abajo, en la misma hoja A4 apaisada. Se modifica su JSON (respaldo previo en
   `db-scripts/LibroIVACompras/rollback/20261207-SR_Libro_IVA_Compra_ARG-11174183-backup.json`).
-- **Reporte nuevo `SR_Libro_IVA_Compra_CHI` (Chile)**: copia del diseño actual, para que el PDF de las
-  bases con `PRJ_CHILE` (Valles Unidos, Protección Familiar) quede igual que hoy.
+- **Reporte nuevo `SR_Libro_IVA_Compra` (formato genérico)**: copia del diseño actual, para todas las
+  bases sin `PRJ_ARGENTINA`. Así el PDF de las bases con `PRJ_CHILE` (Valles Unidos, Protección
+  Familiar) queda igual que hoy, y un país nuevo usa este formato.
 - Botón Imprimir (`CONTROL_FORM_10080841_CLICK`) del formulario `abm/LibroIVACompras`: con
-  `PRJ_ARGENTINA` invoca `SR_Libro_IVA_Compra_ARG`; con `PRJ_CHILE`, `SR_Libro_IVA_Compra_CHI`.
+  `PRJ_ARGENTINA` invoca `SR_Libro_IVA_Compra_ARG`; si no, `SR_Libro_IVA_Compra`.
 - **Excel** (botón Exportar, Argentina): sin cambios de código; por el SP nuevo trae además las
   columnas `NETO_ALICUOTA1..15` con su nombre técnico. Darle formato queda fuera de este change.
 
@@ -65,8 +67,8 @@ montado en esta instancia: hay que tomarlo (`jkmate-form-checkout`) para el camb
 - `LIST_LIBRO_IVA_COMPRA_ARG_FMT` (agrega campos y cambia la paginación en Argentina):
   - Reporte `SR_Libro_IVA_Compra_ARG` (riesgo MEDIO): el reporte y el SP tienen que cambiar juntos;
     con uno solo de los dos, el transporte de página queda desfasado.
-  - Reporte nuevo `SR_Libro_IVA_Compra_CHI`: usa el SP con 41 filas por página, como hoy.
+  - Reporte nuevo `SR_Libro_IVA_Compra`: usa el SP con 41 filas por página, como hoy.
 - Reporte `SR_Libro_IVA_Compra_ARG`: lo usa solo `abm/LibroIVACompras` (Imprimir).
 
-**Dependencias nuevas a declarar en `dependencias.json`:** reporte `SR_Libro_IVA_Compra_CHI`, linkeado
+**Dependencias nuevas a declarar en `dependencias.json`:** reporte `SR_Libro_IVA_Compra`, linkeado
 al formulario.

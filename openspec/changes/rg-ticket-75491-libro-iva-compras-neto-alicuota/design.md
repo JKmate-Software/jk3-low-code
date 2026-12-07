@@ -63,9 +63,9 @@ Diccionario: `NETO_ALICUOTA1..6` (`System.String`) en el data source `LIST_LIBRO
 de neto ocupando lugar); sacar columnas (requiere aprobación contable). Se descartan: la opción A
 mantiene la hoja y la letra.
 
-### D2. Chile con reporte propio, clonado antes de modificar
+### D2. Formato genérico con reporte propio, clonado antes de modificar
 
-`SR_Libro_IVA_Compra_CHI` se crea con `crear_reporte(codReporteWebPlantilla = 11174183)` **antes** de
+`SR_Libro_IVA_Compra` se crea con `crear_reporte(codReporteWebPlantilla = 11174183)` **antes** de
 tocar el JSON de `SR_Libro_IVA_Compra_ARG`, así nace con el diseño actual. Si el clon no copia los
 datasets, se asignan `PROC_ENCAB_REPORT_CONTABLE` (112463) y `LIST_LIBRO_IVA_COMPRA_ARG_FMT`
 (111741599) con `agregar_webservice_reporte`, y se linkea al formulario con
@@ -73,7 +73,8 @@ datasets, se asignan `PROC_ENCAB_REPORT_CONTABLE` (112463) y `LIST_LIBRO_IVA_COM
 (`db-scripts/LibroIVACompras/rollback/20261207-SR_Libro_IVA_Compra_ARG-11174183-backup.json`) sirve
 de referencia para verificar que el clon es idéntico.
 
-El nombre sigue al reporte existente: mismo prefijo, sufijo de país.
+El nombre no lleva país: es el formato de toda base sin `PRJ_ARGENTINA` (hoy Chile; mañana, un país
+nuevo sin formato propio). El de Argentina conserva el sufijo `_ARG`. Se descartó el nombre con sufijo `_CHI`.
 
 *Alternativa:* dejar el reporte actual para Chile y crear uno nuevo para Argentina. Se descarta: el
 desarrollador pidió modificar `SR_Libro_IVA_Compra_ARG`, y su nombre ya dice ARG.
@@ -104,7 +105,7 @@ Primero se aplica `PROC_GET_IVA_COMPRAS_GRAL`, porque `LIST_...` lee sus columna
 
 En `CONTROL_FORM_10080841_CLICK` se separa la rama `PRJ_ARGENTINA || PRJ_CHILE`. Se elige el nombre
 del reporte con `existePrecompilador("PRJ_ARGENTINA") ? 'SR_Libro_IVA_Compra_ARG' :
-'SR_Libro_IVA_Compra_CHI'`, y se mantienen `NOMBRE_REPORT` y el resto de los parámetros.
+'SR_Libro_IVA_Compra'`, y se mantienen `NOMBRE_REPORT` y el resto de los parámetros.
 
 ## Risks / Trade-offs
 
@@ -124,7 +125,7 @@ del reporte con `existePrecompilador("PRJ_ARGENTINA") ? 'SR_Libro_IVA_Compra_ARG
 ## Migration Plan
 
 1. Respaldo del JSON (hecho) y de los dos SPs en `rollback/`.
-2. Clon `SR_Libro_IVA_Compra_CHI`.
+2. Clon `SR_Libro_IVA_Compra`.
 3. SPs en DESARROLLO (con ok, `jkmate-apply`).
 4. JSON de `SR_Libro_IVA_Compra_ARG`.
 5. Evento Imprimir.
@@ -134,4 +135,4 @@ del reporte con `existePrecompilador("PRJ_ARGENTINA") ? 'SR_Libro_IVA_Compra_ARG
 - Reponer el JSON de respaldo con `modificar_json_reporte`.
 - Correr los scripts de `rollback/`.
 - Volver el evento a su versión anterior (`PROCESOS_SIS_CONTROL_EVENTOS` guarda las versiones).
-- `SR_Libro_IVA_Compra_CHI` puede quedar sin uso.
+- `SR_Libro_IVA_Compra` puede quedar sin uso.
