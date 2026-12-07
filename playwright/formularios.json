@@ -24024,6 +24024,17 @@
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
       "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 111741734,
+      "proceso": "correccion_saldos_proveedores",
+      "nombre": "Corrección de saldos de proveedores",
+      "modulos": [
+        "COMPRAS"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
     }
   ]
 }
