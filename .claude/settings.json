@@ -34,7 +34,8 @@
     "bgIsolation": "none"
   },
   "enabledPlugins": {
-    "convenciones-jkmate@Jk3PluginClaude": true
+    "convenciones-jkmate@Jk3PluginClaude": true,
+    "flujo-openspec-jkmate@Jk3PluginClaude": true
   },
   "extraKnownMarketplaces": {
     "Jk3PluginClaude": {
