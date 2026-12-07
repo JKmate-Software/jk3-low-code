@@ -1,0 +1,115 @@
+-- Change: dm-ticket-75636-validar-fechas-renovacion | Task: 1.1 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-12-04
+-- Change: dm-ticket-75636-validar-fechas-renovacion
+-- Ticket JKmate #75636 - Error al renovar contratos de enero 2027 (PROTECCION PLENITUD)
+-- Objeto NUEVO (no existe en la base): no requiere rollback/.
+-- Inverso: DROP PROCEDURE PROC_LIST_CONFIG_RENOV_INCOMP;
+-- Destino: DESARROLLO (flujo db-scripts). Solo lectura: no modifica datos.
+
+SET TERM ^ ;
+
+CREATE OR ALTER PROCEDURE PROC_LIST_CONFIG_RENOV_INCOMP (
+    P_SESION INTEGER,
+    P_COD_CONFIG_DESDE INTEGER,
+    P_COD_CONFIG_HASTA INTEGER,
+    P_FORZAR_CAMBIO SMALLINT,
+    P_INCLUIR_CAMBIO_PRECIO SMALLINT,
+    P_INCLUIR_CAMBIO_PLAN SMALLINT,
+    P_COD_CONTRATO_SS INTEGER
+)
+RETURNS (
+    COD_CONFIGURACION INTEGER,
+    COD_CONTRATO_SS INTEGER,
+    COD_CLIENTE INTEGER,
+    NOMBRE_CLIENTE VARCHAR(100),
+    FECHA_ULTIMA_RENOVACION DATE,
+    FECHA_PROXIMA_RENOVACION DATE,
+    PERIODO_RENOVACION INTEGER,
+    TIEMPO_PERIODO_CUOTA_RENOV VARCHAR(30),
+    MOTIVO VARCHAR(200),
+    RESULTADO SMALLINT,
+    MENSAJE_ERROR VARCHAR(500)
+)
+AS
+/*
+  Nombre: PROC_LIST_CONFIG_RENOV_INCOMP
+  Descripción: Lista las configuraciones que PROC_GRABAR_ACTPREMAS_SS renovaría (CON_RENOVACION = 1)
+    en la sesión de abm/actualizacionImporteSolicitudesPlanes y que tienen datos de renovación
+    incompletos (FECHA_ULTIMA_RENOVACION, FECHA_PROXIMA_RENOVACION, PERIODO_RENOVACION o
+    TIEMPO_PERIODO_CUOTA_RENOV nulos). Con esos datos PROC_RENOVAR_CONFIG_USU aborta todo el lote
+    (validation error en CONFIG_CUOTA_PER_RENOVA.FECHA_RENOVACION) o sale sin renovar tras 100
+    ciclos. Replica el criterio de selección del FOR de PROC_GRABAR_ACTPREMAS_SS; si ese SP cambia
+    su criterio, revisar este.
+    Sin filas = nada que bloquear. Parámetros inválidos = una fila con RESULTADO 0.
+  Última modificación: 2026-12-04 - dm-ticket-75636-validar-fechas-renovacion
+*/
+BEGIN
+  IF (:P_SESION IS NULL) THEN
+  BEGIN
+    RESULTADO = 0;
+    MENSAJE_ERROR = 'No se indicó la sesión de trabajo.';
+    SUSPEND;
+    EXIT;
+  END
+
+  -- Con contrato indicado, PROC_GRABAR_ACTPREMAS_SS renueva por contrato
+  -- (PROC_RENOVAR_CONTRATO_SS_USU) y no por configuración: fuera del alcance de esta validación.
+  IF (COALESCE(:P_COD_CONTRATO_SS, -1) <> -1) THEN
+    EXIT;
+
+  P_FORZAR_CAMBIO = COALESCE(:P_FORZAR_CAMBIO, 0);
+  P_INCLUIR_CAMBIO_PRECIO = COALESCE(:P_INCLUIR_CAMBIO_PRECIO, 0);
+  P_INCLUIR_CAMBIO_PLAN = COALESCE(:P_INCLUIR_CAMBIO_PLAN, 0);
+
+  IF ((:P_COD_CONFIG_DESDE IS NULL) OR (:P_COD_CONFIG_HASTA IS NULL)) THEN
+  BEGIN
+    SELECT COALESCE(:P_COD_CONFIG_DESDE, MIN(T.COD_CONFIGURACION)),
+           COALESCE(:P_COD_CONFIG_HASTA, MAX(T.COD_CONFIGURACION))
+    FROM TEMP_VARIABLES_SERV_SOC T
+    WHERE T.SESION = :P_SESION
+    INTO :P_COD_CONFIG_DESDE, :P_COD_CONFIG_HASTA;
+  END
+
+  FOR
+    SELECT DISTINCT C.COD_CONFIGURACION, C.COD_CONTRATO_SS, C.COD_CLIENTE, CL.NOMBRE,
+           C.FECHA_ULTIMA_RENOVACION, C.FECHA_PROXIMA_RENOVACION,
+           C.PERIODO_RENOVACION, TRIM(C.TIEMPO_PERIODO_CUOTA_RENOV),
+           TRIM(TRAILING ', ' FROM
+             IIF(C.FECHA_ULTIMA_RENOVACION IS NULL, 'Sin fecha de última renovación, ', '') ||
+             IIF(C.FECHA_PROXIMA_RENOVACION IS NULL, 'Sin fecha de próxima renovación, ', '') ||
+             IIF(C.PERIODO_RENOVACION IS NULL, 'Sin período de renovación, ', '') ||
+             IIF(TRIM(COALESCE(C.TIEMPO_PERIODO_CUOTA_RENOV, '')) = '', 'Sin unidad del período, ', '')
+           )
+    FROM TEMP_VARIABLES_SERV_SOC T
+    INNER JOIN CONFIG_CUOTAS_PERIODICAS C ON C.COD_CONFIGURACION = T.COD_CONFIGURACION
+    LEFT OUTER JOIN CONTRATOS_SS S ON S.COD_CONTRATO_SS = C.COD_CONTRATO_SS
+    LEFT OUTER JOIN CLIENTES CL ON CL.COD_CLIENTE = C.COD_CLIENTE
+    WHERE T.SESION = :P_SESION
+      AND T.COD_CONFIGURACION BETWEEN :P_COD_CONFIG_DESDE AND :P_COD_CONFIG_HASTA
+      -- Filas que quedan con SELECCION = 1 en PROC_GRABAR_ACTPREMAS_SS
+      AND (T.SELECCION = 1
+        OR (:P_INCLUIR_CAMBIO_PRECIO = 1 AND T.IMPORTE <> T.IMPORTE_NUEVO AND T.IMPORTE_NUEVO > 0)
+        OR (:P_INCLUIR_CAMBIO_PLAN = 1
+            AND T.COD_PLAN_SERVICIO <> COALESCE(T.COD_PLAN_NUEVO, T.COD_PLAN_SERVICIO)))
+      -- Sin forzar cambio, solo las que cambian importe o plan
+      AND (:P_FORZAR_CAMBIO = 1
+        OR (T.IMPORTE <> T.IMPORTE_NUEVO AND T.IMPORTE_NUEVO > 0)
+        OR (T.COD_PLAN_SERVICIO <> COALESCE(T.COD_PLAN_NUEVO, T.COD_PLAN_SERVICIO)))
+      -- Solo se renuevan por configuración los tipos de vencimiento 1 y 4 (1 si no hay contrato)
+      AND COALESCE(S.COD_TIPO_VENCIMIENTO, 1) IN (1, 4)
+      AND (C.FECHA_ULTIMA_RENOVACION IS NULL
+        OR C.FECHA_PROXIMA_RENOVACION IS NULL
+        OR C.PERIODO_RENOVACION IS NULL
+        OR TRIM(COALESCE(C.TIEMPO_PERIODO_CUOTA_RENOV, '')) = '')
+    ORDER BY 2, 1
+    INTO :COD_CONFIGURACION, :COD_CONTRATO_SS, :COD_CLIENTE, :NOMBRE_CLIENTE,
+         :FECHA_ULTIMA_RENOVACION, :FECHA_PROXIMA_RENOVACION,
+         :PERIODO_RENOVACION, :TIEMPO_PERIODO_CUOTA_RENOV, :MOTIVO
+  DO
+  BEGIN
+    RESULTADO = 1;
+    MENSAJE_ERROR = NULL;
+    SUSPEND;
+  END
+END^
+
+SET TERM ; ^
