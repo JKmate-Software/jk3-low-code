@@ -23,6 +23,17 @@ confirmarla.
 En la base local hay 23 scripts centrales pendientes. Entre ellos, #38 (movfondos-total-exacto),
 #51 (pasivos revertidos) y #55 (reversion-saldos-favor-prov) tocan estos circuitos.
 
+Script candidato para Oasis: `workspace/T-70792/20261207 - Pago a proveedor.sql` (export de
+migraciones del 09/09 al 07/12/2026 para `ordenescompra`, `pagoaproveedores` y
+`RevertirMovimientosFondos`, 24 SPs). Primera comparación (2026-12-07):
+
+- En reversión, DESARROLLO está atrasado respecto del script: `PROC_SET_REVERTIR_MOVF_CONTROL` no
+  tiene los bloqueos del #55 ni el merge de Plenitud, y `PRV_ACT_SALDO_FAVOR_PROV` no existe en
+  DESARROLLO.
+- `oasis` no tiene `EJECUTAR_SP_SI_EXISTE` ni `SPDB_INICIAR_MIGRACION`/`SPDB_FINALIZAR_MIGRACION`
+  (el script los llama), ni `COMPROBANTES_PROVEEDORES.CDC` (el script la altera). Su precompilador
+  es `PRJ_ARGENTINA`; el script trae `PREFIJOS_DIAN_LETRA` (DIAN, Colombia).
+
 ## Goals / Non-Goals
 
 **Goals:**
@@ -56,12 +67,22 @@ clasifica:
 Alternativa descartada: comparar contra el repo central directamente. No sirve, porque no dice
 qué versión tiene Oasis.
 
-**D2. Mapeo por objeto contra el repo central, con la base local como referencia de versión.**
-Por cada objeto que difiere se busca en el repositorio central el último script que lo crea o lo
-altera. Se usa `--pendientes` de ClienteFlutterMigraciones con filtro de objetos en la base local y
-el historial del repo central. Se marca si el script central deja el objeto igual a DESARROLLO.
-Si DESARROLLO tiene una versión posterior sin script central, se marca como **hueco**. Subir un
-hueco al repo central requiere un ok aparte y queda como seguimiento del documento.
+**D2. Versión de referencia por objeto.**
+La versión que Oasis tiene que alcanzar se toma, en este orden de prioridad:
+
+1. El repositorio central de migraciones (ClienteFlutterMigraciones), más lo que defina este change.
+   Se usa `--pendientes` con filtro de objetos en la base local y el historial del repo central.
+2. El script candidato `workspace/T-70792/20261207 - Pago a proveedor.sql` (su última versión de
+   cada objeto).
+3. DESARROLLO.
+
+DESARROLLO pasa a ser un dato más: se marca dónde está atrasado respecto de la referencia, como
+seguimiento, sin bloquear. Un objeto que difiere en Oasis y que ningún script central cubre es un
+**hueco**. Subir un hueco al repo central requiere un ok aparte y queda como seguimiento del
+documento.
+
+Alternativa descartada: DESARROLLO como referencia. En reversión está atrasado respecto del repo
+central (#55).
 
 **D3. Formularios por eventos, no por HTML.**
 Para el JS de carga, pago y reversión se comparan los eventos (`PROCESOS_SISTEMAS_EVENTOS` o la
@@ -90,8 +111,22 @@ Si un objeto tiene variantes por cliente (por ejemplo, merges previos de
 También indica si Oasis tiene precompiladores que cambien el camino (`TABLA_PRECOMPILADORES` en
 `oasis`).
 
+**D7. Validación del script candidato.**
+El script candidato se revisa contra `oasis` antes de recomendarlo:
+
+- Precondiciones: SPs que llama (`EJECUTAR_SP_SI_EXISTE`, `SPDB_*`) y columnas que altera (`CDC`).
+- DDL no idempotente: `CREATE TABLE`, `CREATE GENERATOR`, `ADD` de columnas que ya podrían existir.
+- Bloques ajenos al circuito o al país (`PREFIJOS_DIAN_LETRA`, carga masiva XML).
+- SPs con más de una versión en el script: vale la última, pero las intermedias tienen que compilar
+  con el esquema de ese momento.
+- Cobertura: objetos que difieren en Oasis y que el script no toca.
+
+Sale una lista de correcciones al script o de pasos previos. El archivo original no se edita.
+
 ## Risks / Trade-offs
 
+- [DESARROLLO desactualizado respecto del repo central] → no se usa como referencia (D2); el
+  documento lista los objetos atrasados.
 - [La copia `oasis` es del 17/09/2026 y puede no reflejar producción] → el documento lista los
   objetos a recomparar contra la base real antes de ejecutar, con la consulta exacta.
 - [Un script central pendiente puede arrastrar cambios ajenos al ticket (#38, #51)] → por cada

@@ -28,8 +28,13 @@ de actualizar Oasis hay que saber exactamente qué ejecutar, en qué orden y con
     `PRV_ACT_SALDO_FAVOR_PROV` y el formulario `RevertirMovimientosFondos`.
 - Confirmación del origen del ×100 en la carga, con un caso reproducido en DESARROLLO.
 - Mapeo de cada objeto que difiere a los scripts del repositorio central de migraciones
-  (ClienteFlutterMigraciones) que lo dejan en la versión de DESARROLLO, con los huecos (objetos
-  cambiados en DESARROLLO sin script central).
+  (ClienteFlutterMigraciones) que lo dejan en su **versión de referencia**, por prioridad: (1)
+  repositorio central de migraciones y este change, (2) el script candidato
+  `workspace/T-70792/20261207 - Pago a proveedor.sql`, (3) DESARROLLO. Huecos: objetos que difieren
+  en Oasis y que ningún script central cubre.
+- Validación del script candidato contra Oasis: si corre tal cual (objetos o columnas que da por
+  existentes, bloques ajenos al circuito o al país, SPs repetidos, DDL no idempotente) y qué objetos
+  que difieren deja sin cubrir.
 - Plan de ejecución para Oasis: orden de scripts y de envío de formularios por el VCS, dependencias
   entre objetos, merges con personalizaciones de otros clientes, riesgos y verificación posterior.
 - Entregable: `docs/explorations/70792-actualizacion-pagos-reversion-oasis.md`.
@@ -52,6 +57,9 @@ Ninguna.
     DESARROLLO: se inspeccionan sin tomarlos con `jkmate-form-catalogo`, o se leen sus eventos por
     SQL).
   - Los mismos formularios en Oasis, por `firebird-clientes` con `base: "oasis"`.
+- **Script candidato** (solo lectura): `workspace/T-70792/20261207 - Pago a proveedor.sql`, exportado
+  de migraciones del 09/09 al 07/12/2026 para `ordenescompra`, `pagoaproveedores` y
+  `RevertirMovimientosFondos`. No se ejecuta en ninguna base desde este change.
 - **Tools MCP**: `tomar_formulario_inspeccion` / `liberar_inspeccion_formulario` (inspección),
   `extract_ddl`, `get_dependencies`, `query_database` de `jk3-DESARROLLO`; `execute-query` de
   `firebird-desarrollo` y `firebird-clientes`. Sin tools de estructura.
