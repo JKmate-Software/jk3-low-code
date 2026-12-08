@@ -329,6 +329,8 @@ function reversarPagoTpago() {
 // se junta la seleccion, se confirma en PNL_CONFIRMAR_ACT y se muestra el resultado.
 // ==================================================================================
 var resumenActMonto = null;
+// [BANCARD MONTO TPAGO - 2026-12-02] true mientras corre la consulta a Bancard (evita dos a la vez)
+var consultandoBancard = false;
 
 FuncionesGrillas.modoMultiseleccion(true, "GRILLA_DIF_MONTOS");
 $("#PNL_CONFIRMAR_ACT").hide();
@@ -397,6 +399,12 @@ function buscarDiferenciasMontos(silencioso) {
                 BSAlert("No hay contratos cobrados por TPago con monto distinto al de la suscripcion en los ultimos "
                     + dias + " dias.");
             }
+            // [BANCARD MONTO TPAGO - 2026-12-02] design.md D10: lo que manda es el monto de Bancard. Se
+            // muestra enseguida lo ultimo que hay guardado y, en segundo plano, se lo refresca. Las
+            // busquedas silenciosas (despues de actualizar o de consultar) no vuelven a consultar.
+            if (!silencioso) {
+                consultarBancardTpago(dias);
+            }
         },
         function (error) {
             $("#CARGANDO").hide();
@@ -421,7 +429,7 @@ function mostrarConfirmacionActualizacion() {
     });
     resumenActMonto = { cantidad: filas.length };
     // LBL_RESUMEN_ACT es STATIC: se dibuja como input de solo lectura, el texto va con val()
-    $("#LBL_RESUMEN_ACT").val("Se va a actualizar en Bancard el monto de " + filas.length
+    $("#LBL_RESUMEN_ACT").val("Se va a actualizar en Bancard (contra el monto real de Bancard) el monto de " + filas.length
         + " suscripcion(es). Suma de diferencias: " + sumaDiferencias.toFixed(2)
         + (quitadas > 0 ? ". Se quitaron " + quitadas + " fila(s) que no se pueden actualizar." : "."));
     $("#PNL_CONFIRMAR_ACT").show();
@@ -432,6 +440,54 @@ function ocultarConfirmacionActualizacion() {
     resumenActMonto = null;
     $("#PNL_CONFIRMAR_ACT").hide();
     $("#BTN_ACTUALIZAR_BANCARD").prop("disabled", false);
+}
+
+// [BANCARD MONTO TPAGO - 2026-12-02] Consulta a Bancard (en el servidor) el monto que debita cada
+// suscripcion candidata y vuelve a leer la grilla al terminar. No bloquea la pantalla ni impide
+// buscar de nuevo. Si falla algo, las filas quedan marcadas "sin consultar" / con el error y no se
+// pueden actualizar hasta que la consulta salga bien.
+function estadoConsultaBancard(texto) {
+    // LBL_CONSULTA_BANCARD es STATIC: se dibuja como input de solo lectura, el texto va con val()
+    if ($("#LBL_CONSULTA_BANCARD").length) {
+        $("#LBL_CONSULTA_BANCARD").val(texto);
+    }
+}
+
+function consultarBancardTpago(dias) {
+    if (consultandoBancard) {
+        return;
+    }
+    consultandoBancard = true;
+    estadoConsultaBancard("Consultando los montos en Bancard...");
+
+    let parametrosConsulta = { ACCION: "CONSULTAR_BANCARD", DIAS: dias, COD_USUARIO: _cod_usuario };
+    WebserviceJKMT.FuncionExterna("LINKS_TPAGOS", parametrosConsulta,
+        function (respuesta) {
+            consultandoBancard = false;
+            let consultados = Number(campoRespuesta(respuesta, "TOTAL_CONSULTADOS")) || 0;
+            let errores = Number(campoRespuesta(respuesta, "TOTAL_CONSULTA_ERRORES")) || 0;
+            let omitidos = Number(campoRespuesta(respuesta, "TOTAL_CONSULTA_OMITIDOS")) || 0;
+            let texto = "Montos de Bancard actualizados: " + consultados + " consultados";
+            if (errores > 0) {
+                texto += ", " + errores + " con error (ver la columna Observacion)";
+            }
+            if (omitidos > 0) {
+                texto += ". Quedaron " + omitidos + " para la proxima busqueda (limite por consulta)";
+            }
+            estadoConsultaBancard(texto);
+            // Si el usuario sigue en el formulario, se refresca la grilla con los montos nuevos.
+            if ($("#GRILLA_DIF_MONTOS").length) {
+                buscarDiferenciasMontos(true);
+            }
+        },
+        function (error) {
+            consultandoBancard = false;
+            let detalle = (error && error.message ? error.message : String(error));
+            estadoConsultaBancard("No se pudo consultar Bancard: " + detalle);
+            BSAlert("No se pudo consultar el monto en Bancard: " + detalle
+                + "<br>Las filas sin consultar no se pueden actualizar. Vuelva a buscar para reintentar.");
+        }
+    );
 }
 
 // [ACT MONTO TPAGO - 2026-11-25] La actualizacion corre en el servidor desde una cola (design.md D9):
