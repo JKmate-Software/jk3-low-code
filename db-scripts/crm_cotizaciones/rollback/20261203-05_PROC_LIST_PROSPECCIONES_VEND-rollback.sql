@@ -1,16 +1,14 @@
+-- ROLLBACK de pendientes/05_PROC_LIST_PROSPECCIONES_VEND.sql (change dm-crm-prospecciones-gerencia-equipo, tarea 1.1)
+-- Estado vigente en DESARROLLO al 2026-12-03 (3 parametros), igual a aplicados/20261125-02_PROC_LIST_PROSPECCIONES_VEND.sql
+-- (cuerpo verificado contra extract_ddl). Restaurar ANTES que la vista. Al restaurarlo, el webservice vuelve a 3 parametros.
+
 /* =====================================================================================
-   Change   : dm-crm-prospecciones-gerencia-equipo | Tarea JKmate #7105 | Destino: DESARROLLO
-   Script 05: PROC_LIST_PROSPECCIONES_VEND (EXISTENTE: CREATE OR ALTER). Requiere el script 01.
+   Change   : dm-crm-cotizaciones-prospecciones-csv | Tarea JKmate #6941 | Destino: DESARROLLO
+   Script 02: PROC_LIST_PROSPECCIONES_VEND (NUEVO, publico, lo invoca el webservice del mismo
+   nombre desde abm/crm_cotizaciones). Requiere el script 01 (V_PROSPECTACION_MOVIL).
 
-   - Agrega AL FINAL los parametros P_COD_GERENCIA y P_COD_EQUIPO
-     (NULL o -1 = todos; gerencia 0 = equipos sin gerencia).
-   - Amplia el alcance: ademas de COD_VENDEDOR y COD_JEFE_EQUIPO, COD_VENDEDOR_GERENTE y
-     COD_VENDEDOR_DIRECTOR. Los filtros van en AND con el alcance: un filtro ajeno da 0 filas.
-   - Columnas de salida y orden sin cambios.
-   - Unico consumidor (JKMT_DONDE_SE_USA): webservice PROC_LIST_PROSPECCIONES_VEND de
-     abm/crm_cotizaciones; su SSQL y parametros se actualizan en el mismo change.
-
-   Estado previo: rollback/PROC_LIST_PROSPECCIONES_VEND-rollback.sql (tarea 1.1).
+   Inverso:
+     DROP PROCEDURE PROC_LIST_PROSPECCIONES_VEND;
    ===================================================================================== */
 
 SET TERM ^ ;
@@ -18,9 +16,7 @@ SET TERM ^ ;
 CREATE OR ALTER PROCEDURE PROC_LIST_PROSPECCIONES_VEND (
     P_COD_VENDEDOR INTEGER,
     P_FECHA_DESDE DATE,
-    P_FECHA_HASTA DATE,
-    P_COD_GERENCIA INTEGER,
-    P_COD_EQUIPO INTEGER)
+    P_FECHA_HASTA DATE)
 RETURNS (
     COD_PROSPECTACION_MOVIL TYPE OF COLUMN V_PROSPECTACION_MOVIL.COD_PROSPECTACION_MOVIL,
     FECHA_HORA TYPE OF COLUMN V_PROSPECTACION_MOVIL.FECHA_HORA,
@@ -47,17 +43,13 @@ RETURNS (
 AS
 /* -------------------------------------------------------------------------------------
    Nombre              : PROC_LIST_PROSPECCIONES_VEND
-   Descripcion         : Prospecciones en un rango de fechas dentro del alcance de un
-                         vendedor: las propias y las de los vendedores de los equipos donde
-                         es COD_JEFE_EQUIPO, o de las gerencias donde es COD_VENDEDOR_GERENTE
-                         o COD_VENDEDOR_DIRECTOR. MISMA REGLA que
-                         PRV_LIST_EQUIPOS_ALCANCE_VEND: si se cambia una, cambiar la otra.
-                         Filtros opcionales sobre ese alcance: P_COD_GERENCIA (NULL o -1 =
-                         todas, 0 = sin gerencia) y P_COD_EQUIPO (NULL o -1 = todos).
+   Descripcion         : Prospecciones de un vendedor en un rango de fechas, mas las de los
+                         vendedores de los equipos donde ese vendedor es COD_JEFE_EQUIPO.
                          El rango incluye el dia P_FECHA_HASTA completo. Lee solo de
-                         V_PROSPECTACION_MOVIL. Listado de solo lectura: sin vendedor o sin
-                         fechas devuelve cero filas.
-   Ultima modificacion : 2026-12-03 - dm-crm-prospecciones-gerencia-equipo (tarea #7105)
+                         V_PROSPECTACION_MOVIL. Listado de solo lectura: sin parametros
+                         completos devuelve cero filas (la validacion de la pantalla la hace
+                         el formulario antes de invocarlo).
+   Ultima modificacion : 2026-11-25 - dm-crm-cotizaciones-prospecciones-csv (tarea #6941)
    ------------------------------------------------------------------------------------- */
 BEGIN
     FOR
@@ -70,15 +62,7 @@ BEGIN
         FROM V_PROSPECTACION_MOVIL V
         WHERE V.FECHA_HORA >= :P_FECHA_DESDE
           AND V.FECHA_HORA < DATEADD(1 DAY TO :P_FECHA_HASTA)
-          AND (V.COD_VENDEDOR = :P_COD_VENDEDOR
-               OR V.COD_JEFE_EQUIPO = :P_COD_VENDEDOR
-               OR V.COD_VENDEDOR_GERENTE = :P_COD_VENDEDOR
-               OR V.COD_VENDEDOR_DIRECTOR = :P_COD_VENDEDOR)
-          AND (COALESCE(:P_COD_GERENCIA, -1) = -1
-               OR (:P_COD_GERENCIA = 0 AND V.COD_GERENCIA_VENTA IS NULL)
-               OR V.COD_GERENCIA_VENTA = :P_COD_GERENCIA)
-          AND (COALESCE(:P_COD_EQUIPO, -1) = -1
-               OR V.COD_EQUIPO = :P_COD_EQUIPO)
+          AND (V.COD_VENDEDOR = :P_COD_VENDEDOR OR V.COD_JEFE_EQUIPO = :P_COD_VENDEDOR)
         ORDER BY V.EQUIPO_VENDEDOR, V.NOMBRE_VENDEDOR, V.FECHA_HORA
         INTO
             :COD_PROSPECTACION_MOVIL, :FECHA_HORA, :FECHA_HORA_AGENDA, :CATEGORIA_MENSAJE,

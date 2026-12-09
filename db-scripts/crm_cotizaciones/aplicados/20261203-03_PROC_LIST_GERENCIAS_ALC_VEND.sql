@@ -1,3 +1,4 @@
+-- Change: dm-crm-prospecciones-gerencia-equipo | Task: 2.3 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-12-03
 /* =====================================================================================
    Change   : dm-crm-prospecciones-gerencia-equipo | Tarea JKmate #7105 | Destino: DESARROLLO
    Script 03: PROC_LIST_GERENCIAS_ALC_VEND (NUEVO, publico: DATASET de SEL_GERENCIA_PROSP y

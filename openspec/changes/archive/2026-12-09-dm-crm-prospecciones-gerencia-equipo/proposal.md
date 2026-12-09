@@ -44,7 +44,7 @@ existe en la base.
 
 - **Formulario afectado**: `JK3-ADA/Forms/111741610-crm_cotizaciones/` (`abm/crm_cotizaciones`,
   `COD_PROCESO_SISTEMA` 111741610). Hoy no está montado: hay que volver a tomarlo (`jkmate-form-checkout`).
-  - Controles nuevos: dos SELECT AJAX (17) dentro de `PANEL_PROSPECCIONES`.
+  - Controles nuevos: dos SELECT AJAX (17) y un HTMLBOX (29) de estilos dentro de `PANEL_PROSPECCIONES`.
   - Eventos: `FORM_SCRIPTS` y `FORM_ONLOAD` (existentes, se editan). La cascada se arma en
     `onSelectItem` de la instancia `SelectJKMT`.
   - Sin cambios en el listado de cotizaciones (`cargarCotizaciones`, `selVendedores`).
