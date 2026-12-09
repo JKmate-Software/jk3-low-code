@@ -70,3 +70,27 @@ generado por `GENERAR_ASIENTO_PROV` SHALL reflejar el impuesto mostrado en la gr
   (`setSemiDetComprteAlicuota` → `PROC_SET_SEMI_DET_COMP_PROV_ALI`)
 - **THEN** el `MONTO_IVA` se recalcula como hoy (base × porcentaje / 100 para alícuotas de tipo
   `Porcentaje`) y prevalece sobre el valor generado al cerrar
+
+### Requirement: Cálculo por línea con varias alícuotas
+
+`JKMT_TOTAL_IMPORTE_ART_PROV` (desde el total) y `JKMT_TOTAL_IMPORTE_ART_PROV_NET` (desde el neto) SHALL
+devolver el `NETO_TOTAL` de la línea una sola vez, e `IVA`/`IMPUESTO`/percepciones como la suma de cada
+alícuota calculada sobre ese neto según su tipo. Su firma MUST NOT cambiar.
+
+#### Scenario: Precio con IVA incluido, IVA + impuesto
+
+- **WHEN** el artículo `LEFBOV1.4` liquida IVA 10% e impuesto 2% para el proveedor y la grilla calcula una
+  línea con total 2.897.998,95 (`JKMT_TOTAL_IMPORTE_ART_PROV`)
+- **THEN** devuelve `NETO_TOTAL` = 2.587.499,06, `IVA` = 258.749,91 e `IMPUESTO` = 51.749,98 (±0,01; la
+  diferencia de redondeo se ajusta en el `IVA`, como hoy)
+- **AND** la grilla `GRILLA_ARTICULOS` muestra esos valores en las columnas `IVA` e `Impuesto`
+
+#### Scenario: Desde el neto, IVA + impuesto
+
+- **WHEN** el mismo artículo se calcula desde un neto de 1.000.000 (`JKMT_TOTAL_IMPORTE_ART_PROV_NET`)
+- **THEN** devuelve `NETO_TOTAL` = 1.000.000, `IVA` = 100.000 e `IMPUESTO` = 20.000
+
+#### Scenario: Una sola alícuota (sin regresión)
+
+- **WHEN** el artículo liquida una sola alícuota (solo IVA o solo impuesto)
+- **THEN** ambos procedures devuelven los mismos valores que antes del cambio

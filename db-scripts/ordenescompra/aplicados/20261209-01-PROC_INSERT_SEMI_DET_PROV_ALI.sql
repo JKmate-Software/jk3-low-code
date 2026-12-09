@@ -1,4 +1,4 @@
--- Change: ap-ticket-75240-impuesto-alicuotas-semi | Task: 2.1
+-- Change: ap-ticket-75240-impuesto-alicuotas-semi | Task: 2.1 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-12-09
 -- Modifica un objeto existente: respaldo en rollback/01-PROC_INSERT_SEMI_DET_PROV_ALI-rollback.sql (task 1.1)
 -- Unico cambio respecto del estado actual: MONTO_IVA de cada alicuota segun su tipo (ticket 75240).
 --   IVA -> IVA de la linea (como antes); impuesto -> IMPUESTO de la linea;
