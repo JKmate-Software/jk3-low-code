@@ -94,16 +94,19 @@
   - activos primero y después las bajas, por descripción.
 - Los dos son de solo lectura, sin `RESULTADO`/`MENSAJE_ERROR` (igual que
   `PROC_LIST_PROSPECCIONES_VEND`) y sin `WHEN ANY`.
-- `SEL_GERENCIA_PROSP` (17, "Gerencia", `col-md-2`):
+- `SEL_GERENCIA_PROSP` (17, "Gerencia", `col-md-3`):
   - `DATASET` `SELECT -1 AS COD_GERENCIA_VENTA, 'Todas' AS DESCRIPCION FROM RDB$DATABASE UNION ALL
     SELECT * FROM PROC_LIST_GERENCIAS_ALC_VEND(@COD_VENDEDOR)`;
   - clave `COD_GERENCIA_VENTA`, descripción `DESCRIPCION`, `CAMPO_FILTRO` `COD_VENDEDOR`.
-- `SEL_EQUIPO_PROSP` (17, "Equipo", `col-md-2`):
+- `SEL_EQUIPO_PROSP` (17, "Equipo", `col-md-3`):
   - `DATASET` `SELECT -1 AS COD_EQUIPO, 'Todos' AS DESCRIPCION FROM RDB$DATABASE UNION ALL SELECT *
     FROM PROC_LIST_EQUIPOS_ALC_VEND(@COD_VENDEDOR, @COD_GERENCIA)`;
-  - `CAMPO_FILTRO` `COD_VENDEDOR`; la gerencia viaja en `filtros`.
-- Anchos: las fechas pasan de `col-md-3` a `col-md-2` para que entren en una fila
-  (2+2+2+2+2 = 10, botón `col-md-2`). Solo por `RESPONSIVE`.
+  - `CAMPO_FILTRO` `COD_VENDEDOR;COD_GERENCIA` (varias claves separadas por `;`, como `selPlan` de
+    `crm_paso2`): los dos valores viajan en `filtros`. Con un solo `CAMPO_FILTRO` el `@COD_GERENCIA`
+    no se resolvia y el desplegable quedaba vacio (visto en la tarea 5.4).
+- Anchos: las fechas pasan de `col-md-3` a `col-md-2` y los filtros van en `col-md-3`, para que todo
+  entre en una fila (2+2+3+3+2 = 12). Solo por `RESPONSIVE`. Con `col-md-2` el texto de los filtros se
+  cortaba ("Toda").
 - Alternativa descartada: SELECT (15) llenado por JS con un solo webservice. Es más simple para contar
   opciones, pero CTRL-01 reserva el 15 para listas fijas.
 
@@ -121,11 +124,28 @@
   - con 1 hace `selectItem` + `disabled`; con más de 1, `selectItem(-1, "Todos")` + `enabled`.
 - El `onSelectItem` de `SEL_GERENCIA_PROSP` llama a `actualizarEquiposProspecciones(value)`.
 - `descargarProspecciones()` agrega al objeto de parámetros `P_COD_GERENCIA` y `P_COD_EQUIPO` desde
-  los valores seleccionados (`-1` si el control está oculto o vacío).
+  los valores seleccionados (`-1` si el control está oculto o vacío, o si está fijo por tener una
+  sola opción). Un filtro fijo no achica el alcance y, con el valor, dejaba afuera las prospecciones
+  propias del vendedor cuando pertenece a otro equipo que el que encabeza (BRODRIGUEZ en DESARROLLO:
+  293 en vez de 448). Elegir a mano un equipo sí filtra, y ahí las propias de otro equipo no salen.
 
 ### D6. Orden del CSV
 Sin cambios: `ORDER BY V.EQUIPO_VENDEDOR, V.NOMBRE_VENDEDOR, V.FECHA_HORA`. La columna
 `GERENCIA_VENTA` ya sale en el CSV.
+
+### D7. Íconos de los SELECT AJAX dentro del panel plegable
+- El tema trae `.accordion .card span { font-family: "Edu Diatype"; font-size: 24px; font-weight: 300 }`,
+  que dentro de un PANEL COLLAPSE le gana a `.fas` (Font Awesome): la flecha y la cruz de los SELECT
+  AJAX salen como cuadraditos. Fuera del panel (`selVendedores`, `selGenero` de `crm_carga_titular`) se
+  ven bien: es el mismo control (17), no un tipo distinto.
+- Un HTMLBOX (29) `HTML_ESTILOS_PROSP`, último dentro de `PANEL_PROSPECCIONES`, con `RESPONSIVE`
+  `col-md-12 d-none` (no ocupa lugar; el `<style>` aplica igual) y `TEXTO`:
+  `<style>#PANEL_PROSPECCIONES .selectdataset .input-group-append span.fas { font-family: "Font Awesome 5
+  Free"; font-weight: 900; font-size: inherit; line-height: inherit; }</style>` (en una sola línea).
+  El selector (un ID y dos clases) le gana a la regla del tema y solo alcanza a los botones de los
+  selects del panel.
+- Elegido por el desarrollador en lugar de un CSSBOX (31). Descartado: sacar los filtros del panel
+  (cambia la sección plegable del spec).
 
 ## Risks / Trade-offs
 
@@ -134,11 +154,12 @@ Sin cambios: `ORDER BY V.EQUIPO_VENDEDOR, V.NOMBRE_VENDEDOR, V.FECHA_HORA`. La c
   rechaza, se reordena el grupo: primero `PROC_LIST_PROSPECCIONES_VEND` con un cuerpo provisorio sin
   dependencia, después la vista y después el SP definitivo. El grupo nuevo se vuelve a confirmar antes
   de reintentar.
-- **[`filtros` con dos claves en un SELECT AJAX con un solo `CAMPO_FILTRO`]**: no está confirmado que
-  `@COD_GERENCIA` se resuelva si no es el `CAMPO_FILTRO`. Mitigación: la tarea 5.4 lo prueba en
-  runtime. Si no funciona, `PROC_LIST_EQUIPOS_ALC_VEND` recibe un solo parámetro de texto
-  `'<vendedor>|<gerencia>'`, o el `CAMPO_FILTRO` pasa a ser `COD_GERENCIA` y el vendedor se inyecta de
-  otra forma. Se decide con el desarrollador.
+- **[`filtros` con dos claves en un SELECT AJAX]** (resuelto en 5.4): con `CAMPO_FILTRO` `COD_VENDEDOR`
+  el `@COD_GERENCIA` no se resolvía y el control devolvía `[]`. Se resolvió con `CAMPO_FILTRO`
+  `COD_VENDEDOR;COD_GERENCIA`, patrón ya usado en otros formularios, sin tocar SPs.
+- **[API de `JKSelect`]** (visto en 5.4): `enabled()` vacía valor y texto, por eso se llama antes de
+  `selectItem`. `modificar_control` con alguna propiedad de dataset deja en NULL las otras: hay que
+  mandar juntas `DATASET`, `CAMPO_CLAVE_DATASET`, `CAMPO_DESC_DATASET` y `CAMPO_FILTRO`.
 - **[Regla de alcance duplicada (D1)]**: si alguien cambia una de las dos copias, las listas y la
   descarga dejan de coincidir. Mitigación: comentario cruzado en los encabezados de
   `PRV_LIST_EQUIPOS_ALCANCE_VEND` y `PROC_LIST_PROSPECCIONES_VEND`, y la verificación 7.3.

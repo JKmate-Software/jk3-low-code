@@ -6,8 +6,9 @@ El formulario `abm/crm_cotizaciones` SHALL mostrar, antes de `BUSCARCOTIZACION`,
 los filtros `SEL_GERENCIA_PROSP` ("Gerencia") y `SEL_EQUIPO_PROSP` ("Equipo"), y el botón
 `BTN_DESCARGAR_PROSP` ("Descargar CSV"), en ese orden. Al abrir el formulario el panel MUST estar
 desplegado, con `FECHA_DESDE_PROSP` en la fecha de hoy menos un mes y `FECHA_HASTA_PROSP` en la fecha
-de hoy. Los dos filtros MUST seguir las reglas de "Filtros de gerencia y equipo". El listado de
-cotizaciones MUST seguir funcionando igual.
+de hoy. Los dos filtros MUST seguir las reglas de "Filtros de gerencia y equipo". Los íconos de
+desplegar y limpiar de los dos filtros MUST verse como en cualquier SELECT AJAX, y el texto elegido MUST
+leerse completo. El listado de cotizaciones MUST seguir funcionando igual.
 
 #### Scenario: Estado inicial
 - **WHEN** el usuario abre `abm/crm_cotizaciones` el 25/11/2026
@@ -15,6 +16,12 @@ cotizaciones MUST seguir funcionando igual.
   25/10/2026, `FECHA_HASTA_PROSP` en 25/11/2026, los filtros según su alcance y el botón
   `BTN_DESCARGAR_PROSP`
 - **AND** el listado de cotizaciones carga como antes
+
+#### Scenario: Aspecto de los filtros
+- **WHEN** un jefe de equipos de varias gerencias abre `abm/crm_cotizaciones`
+- **THEN** `SEL_GERENCIA_PROSP` muestra "Todas" y `SEL_EQUIPO_PROSP` muestra "Todos" completos, cada uno
+  con la flecha de desplegar y la cruz de limpiar visibles
+- **AND** Desde, Hasta, Gerencia, Equipo y el botón entran en una sola fila
 
 ### Requirement: Prospecciones del vendedor y de los equipos que encabeza
 Al pulsar `BTN_DESCARGAR_PROSP`, el formulario SHALL invocar el webservice
@@ -90,7 +97,9 @@ dentro del alcance que no tienen gerencia MUST aparecer agrupados como "Sin gere
 `SEL_EQUIPO_PROSP` SHALL listar los equipos de ese alcance que pertenecen a la gerencia elegida (todos
 si la gerencia es "Todas"), incluidos los dados de baja, con el texto "<equipo> (baja)". Además:
 - con más de una opción, cada filtro MUST arrancar en "Todas"/"Todos";
-- con una sola opción, el filtro MUST quedar fijo en ella y deshabilitado;
+- con una sola opción, el filtro MUST quedar fijo en ella y deshabilitado, y no MUST achicar la
+  descarga: un filtro fijo equivale a "Todas"/"Todos" (si no, se perderían las prospecciones propias
+  del vendedor cuando pertenece a otro equipo que el que encabeza);
 - si no hay ningún equipo dentro del alcance, los dos filtros MUST ocultarse y la descarga trae solo lo
   del vendedor;
 - al cambiar la gerencia, `SEL_EQUIPO_PROSP` MUST recalcular sus opciones con las mismas reglas.
@@ -103,11 +112,14 @@ si la gerencia es "Todas"), incluidos los dados de baja, con el texto "<equipo> 
 - **WHEN** el usuario es `COD_JEFE_EQUIPO` de un único equipo y no es gerente ni director
 - **THEN** `SEL_GERENCIA_PROSP` muestra la gerencia de ese equipo (o "Sin gerencia") y
   `SEL_EQUIPO_PROSP` muestra ese equipo, los dos deshabilitados
+- **AND** la descarga trae lo propio y lo de ese equipo, aunque las propias sean de otro equipo (en
+  DESARROLLO, BRODRIGUEZ: 293 del equipo EJECUTIVO más 155 propias de SUPERVISOR CORPO 1 = 448)
 
 #### Scenario: Jefe de varios equipos con equipos dados de baja
 - **WHEN** el vendedor 1592 abre el formulario y deja "Todas" en `SEL_GERENCIA_PROSP`
-- **THEN** `SEL_EQUIPO_PROSP` arranca en "Todos" y lista los 34 equipos que encabeza, con los dados de
-  baja marcados "(baja)"
+- **THEN** `SEL_EQUIPO_PROSP` arranca en "Todos" y lista los 45 equipos de su alcance (los 34 que
+  encabeza, en las gerencias 3 y 6, más los demás de la gerencia 6, de la que es gerente), con los
+  dados de baja marcados "(baja)"
 
 #### Scenario: Cascada al elegir gerencia
 - **WHEN** el director 2485 elige la gerencia 7 en `SEL_GERENCIA_PROSP`

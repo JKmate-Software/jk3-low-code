@@ -1,3 +1,4 @@
+-- Change: dm-crm-prospecciones-gerencia-equipo | Task: 2.2 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-12-03
 /* =====================================================================================
    Change   : dm-crm-prospecciones-gerencia-equipo | Tarea JKmate #7105 | Destino: DESARROLLO
    Script 02: PRV_LIST_EQUIPOS_ALCANCE_VEND (NUEVO, privado: lo usan

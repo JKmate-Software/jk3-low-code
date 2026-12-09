@@ -1,15 +1,26 @@
+-- ROLLBACK de pendientes/01_V_PROSPECTACION_MOVIL.sql (change dm-crm-prospecciones-gerencia-equipo, tarea 1.1)
+-- Estado vigente en DESARROLLO al 2026-12-03: 24 columnas (verificado en RDB$RELATION_FIELDS), igual a
+-- aplicados/20261125-01_V_PROSPECTACION_MOVIL.sql. Se usa ese texto porque extract_ddl omite la lista de columnas.
+-- Antes de restaurar: PROC_LIST_PROSPECCIONES_VEND ya restaurado (no usa las columnas nuevas).
+
 /* =====================================================================================
-   Change   : dm-crm-prospecciones-gerencia-equipo | Tarea JKmate #7105 | Destino: DESARROLLO
-   Script 01: V_PROSPECTACION_MOVIL (EXISTENTE: CREATE OR ALTER que agrega 3 columnas al final)
+   Change   : dm-crm-cotizaciones-prospecciones-csv | Tarea JKmate #6941 | Destino: DESARROLLO
+   Script 01: V_PROSPECTACION_MOVIL (NUEVA en DESARROLLO y en los clientes que no la tienen;
+   en Jardines Paraguay ya existe y este CREATE OR ALTER la altera al migrarse).
 
-   - Mismas 24 columnas, en el mismo orden, que la version del change
-     dm-crm-cotizaciones-prospecciones-csv (aplicados/20261125-01_V_PROSPECTACION_MOVIL.sql).
-   - Agrega al final: COD_GERENCIA_VENTA (gerencia del equipo del vendedor),
-     COD_VENDEDOR_GERENTE y COD_VENDEDOR_DIRECTOR (de esa gerencia). Sin JOIN nuevo: usa GR.
-   - Una fila por PROSPECTACION_MOVIL (todos los JOIN son LEFT, como antes).
+   - Conserva nombre y orden de las 19 columnas de la vista de Jardines Paraguay.
+   - NOMBRE_PROSPECTO / EMAIL: si la prospeccion no tiene COD_PROSPECTO, salen de CLIENTES
+     (por COD_CLIENTE_FIREBIRD). Para las que tienen prospecto, igual que antes.
+   - DOMICILIO: si no tiene prospecto y PM.DOMICILIO esta vacio, sale de DOMICILIOS del
+     cliente. En el resto de los casos, PM.DOMICILIO como antes.
+   - Agrega al final: FECHA_HORA, COD_VENDEDOR, COD_EQUIPO, COD_JEFE_EQUIPO, COD_CLIENTE.
+   - Una fila por PROSPECTACION_MOVIL (todos los JOIN son LEFT, como la original).
 
-   Estado previo: rollback/V_PROSPECTACION_MOVIL-rollback.sql (tarea 1.1).
-   Dependiente: PROC_LIST_PROSPECCIONES_VEND (usa TYPE OF COLUMN de esta vista).
+   Estado previo en Jardines Paraguay: rollback/V_PROSPECTACION_MOVIL-paraguay-rollback.sql
+
+   Inverso (DESARROLLO, donde la vista no existia):
+     DROP VIEW V_PROSPECTACION_MOVIL;
+   (antes, PROC_LIST_PROSPECCIONES_VEND depende de la vista: dropear primero el SP)
    ===================================================================================== */
 
 CREATE OR ALTER VIEW V_PROSPECTACION_MOVIL (
@@ -36,10 +47,7 @@ CREATE OR ALTER VIEW V_PROSPECTACION_MOVIL (
     COD_VENDEDOR,
     COD_EQUIPO,
     COD_JEFE_EQUIPO,
-    COD_CLIENTE,
-    COD_GERENCIA_VENTA,
-    COD_VENDEDOR_GERENTE,
-    COD_VENDEDOR_DIRECTOR
+    COD_CLIENTE
 ) AS
 SELECT
     PM.COD_PROSPECTACION_MOVIL,
@@ -68,10 +76,7 @@ SELECT
     PM.COD_VENDEDOR,
     V.COD_EQUIPO,
     EQ.COD_JEFE_EQUIPO,
-    PM.COD_CLIENTE_FIREBIRD,
-    EQ.COD_GERENCIA_VENTA,
-    GR.COD_VENDEDOR_GERENTE,
-    GR.COD_VENDEDOR_DIRECTOR
+    PM.COD_CLIENTE_FIREBIRD
 FROM PROSPECTACION_MOVIL PM
 LEFT JOIN VENDEDOR V
     ON V.COD_VENDEDOR = PM.COD_VENDEDOR
