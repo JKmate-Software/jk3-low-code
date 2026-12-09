@@ -22,15 +22,15 @@ En `GRILLA_DIF_MONTOS` solo SHALL poder seleccionarse filas con `PERMITE_ACTUALI
 - **THEN** `PNL_CONFIRMAR_ACT` se oculta sin llamar a `LINKS_TPAGOS` y la selección se mantiene
 
 ### Requirement: Revalidación en el servidor antes de llamar a Bancard
-Cada ítem SHALL validarse con `PROC_VAL_ACT_MONTO_TPAGO(P_COD_LINK_TPAGO, P_COD_CONFIGURACION)` al encolar y otra vez al procesarlo (`PROC_SET_ACT_MONTO_TPAGO_INI`). De ahí salen el alias, el monto anterior y el monto nuevo, sin tomar montos de la pantalla. La función externa `LINKS_TPAGOS` (`ACCION = "PROCESAR_PENDIENTES"`) solo llama a Bancard si la revalidación da `RESULTADO = 1`.
+Cada ítem SHALL validarse con `PROC_VAL_ACT_MONTO_TPAGO` al encolar y otra vez al procesarlo (`PROC_SET_ACT_MONTO_TPAGO_INI`). De ahí salen el alias, el monto anterior (el que Bancard debita, no `LINKS_TPAGOS.MONTO`) y el nuevo, sin tomar montos de la pantalla. `LINKS_TPAGOS` (`PROCESAR_PENDIENTES`) solo llama a Bancard si la revalidación da `RESULTADO = 1`.
 
 #### Scenario: El caso dejó de ser unívoco
 - **WHEN** entre el listado y la confirmación el cliente pasó a tener dos links vigentes
 - **THEN** la revalidación da `RESULTADO = 0` con el motivo, no se llama a Bancard y el ítem termina `NO_VALIDO` con ese mensaje
 
 #### Scenario: Los montos ya coinciden
-- **WHEN** el `IMPORTE` del contrato ya es igual al `MONTO` del link
-- **THEN** `PROC_VAL_ACT_MONTO_TPAGO` devuelve `RESULTADO = 0` "El monto de la suscripción ya coincide con el contrato" y no se llama a Bancard
+- **WHEN** el `IMPORTE` del contrato ya es igual al monto que Bancard debita
+- **THEN** `PROC_VAL_ACT_MONTO_TPAGO` devuelve `RESULTADO = 0` "El monto de Bancard ya coincide con el contrato" y no se llama a Bancard
 
 #### Scenario: Importe inválido
 - **WHEN** el `IMPORTE` del contrato es nulo o menor o igual a 0
@@ -70,7 +70,7 @@ Todo ítem encolado SHALL quedar en `ACT_MONTOS_TPAGOS` desde que se encola (`PE
 - **THEN** queda una fila con `ESTADO = ERROR_API` y el mensaje de Bancard
 
 ### Requirement: Monto local sincronizado tras el éxito
-Solo con estado `ACTUALIZADO`, `PROC_SET_ACT_MONTO_TPAGO_FIN` SHALL actualizar `LINKS_TPAGOS.MONTO` al `MONTO_NUEVO`. Así el link deja de aparecer en el listado mientras el contrato no cambie.
+Solo con estado `ACTUALIZADO`, `PROC_SET_ACT_MONTO_TPAGO_FIN` SHALL actualizar `LINKS_TPAGOS.MONTO` y el monto guardado de Bancard (`BANCARD_MONTOS_TPAGOS`) al `MONTO_NUEVO`. Así el link deja de aparecer en el listado mientras el contrato no cambie.
 
 #### Scenario: El link sale del listado
 - **WHEN** la actualización del link termina `ACTUALIZADO` y el usuario vuelve a buscar
@@ -116,3 +116,10 @@ Agregar `PROCESAR_PENDIENTES` SHALL dejar igual las respuestas de `LINKS_TPAGOS`
 #### Scenario: Acción desconocida
 - **WHEN** se invoca `LINKS_TPAGOS` con `ACCION = "OTRA"`
 - **THEN** la función la rechaza con un error que lista las acciones válidas, incluida `PROCESAR_PENDIENTES`
+
+### Requirement: Monto de Bancard vigente al actualizar
+`PROC_VAL_ACT_MONTO_TPAGO` SHALL rechazar la actualización si el monto de Bancard de la suscripción se consultó hace más de 2 horas, para no decidir con un valor viejo.
+
+#### Scenario: Consulta vieja
+- **WHEN** el monto de Bancard de una suscripción se consultó hace más de 2 horas y se intenta encolarla
+- **THEN** `PROC_VAL_ACT_MONTO_TPAGO` devuelve `RESULTADO = 0` "El monto de Bancard se consulto hace mas de 2 horas: vuelva a buscar para refrescarlo"

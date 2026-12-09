@@ -45,6 +45,10 @@ using System.Net.Http.Headers;
  *                                  del monto de suscripciones (ACT_MONTOS_TPAGOS). Ver la
  *                                  region "ACTUALIZACION DEL MONTO DE SUSCRIPCIONES".
  *
+ *   ACCION = "CONSULTAR_BANCARD" -> NUEVO (02/12/2026). Consulta a Bancard el monto REAL que debita
+ *                                  cada suscripcion (GET subscribers_report/{link_alias}) y lo guarda
+ *                                  en BANCARD_MONTOS_TPAGOS. Ver la region "MONTO REAL EN BANCARD".
+ *
  *   Cualquier otro valor de ACCION -> se rechaza con excepción (para no generar un link
  *                                  por error si el JS manda una acción mal escrita).
  *
@@ -86,6 +90,16 @@ using System.Net.Http.Headers;
  *        RespuestaTpagoActMonto y ResultadoActMonto. Metodos EjecutarProcesarPendientes,
  *        ListarPendientesActMonto, ProcesarItemActMonto, InterpretarRespuestaActMonto, ApiPutJson.
  *      * La generacion de links y la reversa no cambian.
+ *
+ *   02/12/2026  [BANCARD MONTO TPAGO - change dencinaodo-tpagos-validar-montos-contrato, design.md D10]
+ *      + ACCION "CONSULTAR_BANCARD": por cada suscripcion candidata (PROC_LIST_CAND_BANCARD_TPAGO)
+ *        hace GET .../subscribers_report/{link_alias} y guarda subscription_link.amount con
+ *        PROC_SET_MONTO_BANCARD_TPAGO. Los items se guardan de a uno: si la peticion se corta, lo
+ *        consultado queda guardado y lo demas se retoma en la proxima busqueda.
+ *      + Clases SubscriptionLinkBancard, SubscriberReportItem y RespuestaSubscribersReport; metodos
+ *        EjecutarConsultarBancard, InterpretarRespuestaConsultaBancard y ApiPostJson.
+ *      * La actualizacion (PROCESAR_PENDIENTES) no cambia: ahora parte del monto de Bancard porque lo
+ *        resuelven los procedures PROC_VAL_ACT_MONTO_TPAGO / PROC_SET_ACT_MONTO_TPAGO_*.
  * =====================================================================================
  */
 
@@ -180,6 +194,15 @@ namespace WSServidorJK_V3.Models
         public int TOTAL_SIMULADOS { get; set; }
         public int TOTAL_NO_VALIDOS { get; set; }
         public int TOTAL_ERRORES { get; set; }
+
+        // [BANCARD MONTO TPAGO - 2026-12-02] design.md D10.
+        // ENTRADA de ACCION = "CONSULTAR_BANCARD": DIAS (mismo valor que la busqueda de la solapa) y
+        //   COD_USUARIO. SALIDA: TOTAL_CONSULTADOS (monto obtenido), TOTAL_CONSULTA_ERRORES y
+        //   TOTAL_CONSULTA_OMITIDOS (links que quedaron para la proxima busqueda por el tope por llamada).
+        public int DIAS { get; set; }
+        public int TOTAL_CONSULTADOS { get; set; }
+        public int TOTAL_CONSULTA_ERRORES { get; set; }
+        public int TOTAL_CONSULTA_OMITIDOS { get; set; }
     }
 
 
@@ -353,6 +376,34 @@ namespace WSServidorJK_V3.Models
     }
 
 
+    // =================================================================================
+    // [BANCARD MONTO TPAGO - 2026-12-02] Respuesta de GET .../subscribers_report/{link_alias}
+    // (doc. API TPago v3.14, pags. 75-77). Solo interesa subscription_link.amount (el monto que
+    // Bancard debita HOY por la suscripcion, viene como texto: "5000.0"); es el mismo para todos
+    // los suscriptores del link, por eso alcanza con el primero.
+    //   Exito: { "status": "success", "subscribers_report": [ { "subscription_link": { "amount": "5000.0",
+    //            "link_alias": "...", "debit_day": 8, ... }, "payment": { ... } } ] }
+    //   Link sin suscriptores: "subscribers_report": [] (no se puede saber el monto por esta via).
+    // =================================================================================
+    public class SubscriptionLinkBancard
+    {
+        public string amount { get; set; }
+        public string link_alias { get; set; }
+    }
+
+    public class SubscriberReportItem
+    {
+        public SubscriptionLinkBancard subscription_link { get; set; }
+    }
+
+    public class RespuestaSubscribersReport
+    {
+        public string status { get; set; }
+        public List<SubscriberReportItem> subscribers_report { get; set; }
+        public List<Messages> messages { get; set; }
+    }
+
+
 	public class FuncionesCSharp :BaseFuncionesCSharp     
 	{                                                     
                                                         
@@ -368,8 +419,6 @@ namespace WSServidorJK_V3.Models
 
             // return   mParametro;
                 //var URLBTPAGO = "https://comercios.bancard.com.py:8888";
-               // var USUAAPITP = "Pz3SMQeWDkkBCsQUBnaF69YxT94KatWi";
-                //var PASSAPITP = "$0yStj+2ZHDPwVXz70kykj07DONjBK1ScX2RKXVM";
 
                 var URLBTPAGO = ObtenerMacro("URLBTPAGO");
                 var USUAAPITP = ObtenerMacro("USUAAPITP");
@@ -413,7 +462,13 @@ namespace WSServidorJK_V3.Models
                         return EjecutarProcesarPendientes(mParametro, URLBTPAGO, USUAAPITP, PASSAPITP, TPAGCOMER, TPAGOSUCU);
                     }
 
-                    throw new Exception("ACCION no soportada por LINKS_TPAGOS: '" + mParametro.ACCION + "'. Valores válidos: vacío (generar link), '" + ACCION_REVERSAR + "' o '" + ACCION_PROCESAR_PENDIENTES + "'.");
+                    // [BANCARD MONTO TPAGO - 2026-12-02] consulta del monto real en Bancard
+                    if (accion == ACCION_CONSULTAR_BANCARD)
+                    {
+                        return EjecutarConsultarBancard(mParametro, URLBTPAGO, USUAAPITP, PASSAPITP, TPAGCOMER, TPAGOSUCU);
+                    }
+
+                    throw new Exception("ACCION no soportada por LINKS_TPAGOS: '" + mParametro.ACCION + "'. Valores válidos: vacío (generar link), '" + ACCION_REVERSAR + "', '" + ACCION_PROCESAR_PENDIENTES + "' o '" + ACCION_CONSULTAR_BANCARD + "'.");
                 }
                 // ---- fin despacho por ACCION: desde acá, lógica original sin cambios ----
 
@@ -1441,6 +1496,275 @@ namespace WSServidorJK_V3.Models
         }
 
         // ################ FIN ACTUALIZACION DEL MONTO DE SUSCRIPCIONES ################
+
+
+        // #############################################################################
+        // [BANCARD MONTO TPAGO - 2026-12-02] MONTO REAL EN BANCARD
+        // change dencinaodo-tpagos-validar-montos-contrato (design.md D10)
+        // -----------------------------------------------------------------------------
+        // El monto de LINKS_TPAGOS no esta bien actualizado: lo que manda es lo que Bancard debita.
+        // ACCION = "CONSULTAR_BANCARD" lo trae. La dispara la solapa "Diferencias de monto" cada vez
+        // que se busca, sin bloquear la pantalla, y la grilla se vuelve a leer al terminar.
+        //
+        // Por cada suscripcion candidata (PROC_LIST_CAND_BANCARD_TPAGO, que ya deja afuera las
+        // consultadas hace menos de 15 minutos):
+        //   POST {URLBTPAGO}/external-commerce/api/0.1/commerces/{TPAGCOMER}/branches/{TPAGOSUCU}/
+        //        subscribers_report/{link_alias}   con body {"page":1,"per_page":1}
+        //   (doc. API TPago v3.17: el metodo es POST; con GET Bancard responde 403 Forbidden). subscription_link.amount es el monto vigente.
+        //   Resultado -> PROC_SET_MONTO_BANCARD_TPAGO: OK / NO_ENCONTRADO / ERROR_API / ERROR_COMUNICACION.
+        // Cada link se guarda apenas se consulta: si la peticion se corta (timeout), lo hecho queda
+        // y el resto se retoma en la proxima busqueda. Tope por llamada: MAX_CONSULTAS_BANCARD.
+        // #############################################################################
+
+        // Valor de ParametroEntrada.ACCION que consulta los montos en Bancard.
+        private const string ACCION_CONSULTAR_BANCARD = "CONSULTAR_BANCARD";
+
+        private const string SP_LISTA_CAND_CONSULTA   = "PROC_LIST_CAND_BANCARD_TPAGO";
+        private const string SP_GRABA_MONTO_BANCARD   = "PROC_SET_MONTO_BANCARD_TPAGO";
+
+        // Una consulta repetida antes de estos minutos se saltea (cache).
+        private const int MINUTOS_CACHE_BANCARD = 15;
+
+        // Tope de consultas por llamada, para no pasar el tiempo maximo de la peticion.
+        private const int MAX_CONSULTAS_BANCARD = 150;
+
+        // Estados de la consulta (se graban en BANCARD_MONTOS_TPAGOS.ESTADO_CONSULTA).
+        public const string CONSULTA_OK                 = "OK";
+        public const string CONSULTA_NO_ENCONTRADO      = "NO_ENCONTRADO";
+        public const string CONSULTA_ERROR_API          = "ERROR_API";
+        public const string CONSULTA_ERROR_COMUNICACION = "ERROR_COMUNICACION";
+
+
+        /// <summary>
+        /// Consulta a Bancard el monto de las suscripciones candidatas de los ultimos p.DIAS dias y
+        /// lo guarda en BANCARD_MONTOS_TPAGOS. No modifica nada en Bancard (solo GET).
+        /// </summary>
+        private ParametroEntrada EjecutarConsultarBancard(ParametroEntrada p, string urlBase, string usuario, string password, string comercio, string sucursal)
+        {
+            LogjK3.log.Add("[BANCARD MONTO] ===== INICIO CONSULTA DE MONTOS (dias " + p.DIAS + ") =====");
+
+            p.TOTAL_CONSULTADOS = 0;
+            p.TOTAL_CONSULTA_ERRORES = 0;
+            p.TOTAL_CONSULTA_OMITIDOS = 0;
+
+            // Links candidatos, sin repetir (un cliente con varios contratos comparte el link)
+            var candidatos = new List<KeyValuePair<int, string>>();
+            var vistos = new HashSet<int>();
+            foreach (var c in ListarCandidatosConsultaBancard(p.DIAS))
+            {
+                if (vistos.Add(c.Key))
+                    candidatos.Add(c);
+            }
+
+            LogjK3.log.Add("[BANCARD MONTO] Links a consultar: " + candidatos.Count + " (tope por llamada: " + MAX_CONSULTAS_BANCARD + ")");
+
+            int hechos = 0;
+            foreach (var c in candidatos)
+            {
+                if (hechos >= MAX_CONSULTAS_BANCARD)
+                {
+                    p.TOTAL_CONSULTA_OMITIDOS = candidatos.Count - hechos;
+                    break;
+                }
+                hechos++;
+
+                int codLink = c.Key;
+                string alias = c.Value.Trim();
+                string estado;
+                decimal? monto = null;
+                string mensaje = null;
+                int httpStatus = 0;
+
+                try
+                {
+                    if (!Regex.IsMatch(alias, "^[A-Za-z0-9_-]{1,20}$"))
+                    {
+                        estado = CONSULTA_ERROR_API;
+                        mensaje = "LINK_ALIAS con formato invalido: '" + alias + "'";
+                    }
+                    else
+                    {
+                        var url = urlBase + "/external-commerce/api/0.1/commerces/" + comercio
+                                + "/branches/" + sucursal + "/subscribers_report/" + Uri.EscapeDataString(alias);
+                        string cruda = null;
+                        try
+                        {
+                            cruda = ApiPostJson(url, "{\"page\":1,\"per_page\":1}", "apps/" + usuario, password, out httpStatus);
+                            InterpretarRespuestaConsultaBancard(cruda, httpStatus, out estado, out monto, out mensaje);
+                        }
+                        catch (Exception exHttp)
+                        {
+                            LogjK3.log.Add("[BANCARD MONTO] Error de comunicacion con TPago (" + alias + "): " + exHttp.ToString());
+                            estado = CONSULTA_ERROR_COMUNICACION;
+                            mensaje = Recortar("Error de comunicacion con TPago: " + exHttp.GetBaseException().Message, 500);
+                        }
+                    }
+
+                    GuardarMontoBancard(codLink, monto, estado, httpStatus, mensaje);
+                    LogjK3.log.Add("[BANCARD MONTO] " + alias + " -> " + estado + (monto.HasValue ? " " + monto.Value : "") + (mensaje == null ? "" : " | " + mensaje));
+
+                    if (estado == CONSULTA_OK) p.TOTAL_CONSULTADOS++;
+                    else p.TOTAL_CONSULTA_ERRORES++;
+                }
+                catch (Exception ex)
+                {
+                    // Un error en un link (por ejemplo al grabar) no corta los demas.
+                    p.TOTAL_CONSULTA_ERRORES++;
+                    LogjK3.log.Add("[BANCARD MONTO] Link " + alias + " con error: " + ex.ToString());
+                }
+            }
+
+            LogjK3.log.Add("[BANCARD MONTO] ===== FIN CONSULTA DE MONTOS: ok " + p.TOTAL_CONSULTADOS
+                         + ", con error " + p.TOTAL_CONSULTA_ERRORES + ", para la proxima " + p.TOTAL_CONSULTA_OMITIDOS + " =====");
+            return p;
+        }
+
+
+        /// <summary>
+        /// PROC_LIST_CAND_BANCARD_TPAGO: (COD_LINK_TPAGO, LINK_ALIAS) a consultar.
+        /// </summary>
+        private List<KeyValuePair<int, string>> ListarCandidatosConsultaBancard(int dias)
+        {
+            var mDBHelperFB = new cDBHelperFB(base.ConnectionString);
+            FbParameter[] dbParams = new FbParameter[]
+            {
+                cDBHelperFB.MakeParam("@P_DIAS", FbDbType.Integer, 0, dias),
+                cDBHelperFB.MakeParam("@P_MINUTOS_CACHE", FbDbType.Integer, 0, MINUTOS_CACHE_BANCARD)
+            };
+            cRespuestaLlamada rl = mDBHelperFB.ExecuteDataSetSP(SP_LISTA_CAND_CONSULTA, dbParams);
+            if (rl.codError != 0)
+                throw new Exception("No se pudo leer los links a consultar en Bancard: " + rl.error);
+
+            var lista = new List<KeyValuePair<int, string>>();
+            var ds = (DataSet)rl.resultado;
+            if (ds.Tables.Count > 0)
+            {
+                foreach (DataRow fila in ds.Tables[0].Rows)
+                    lista.Add(new KeyValuePair<int, string>(Convert.ToInt32(fila["COD_LINK_TPAGO"]), fila["LINK_ALIAS"].ToString()));
+            }
+            return lista;
+        }
+
+
+        /// <summary>
+        /// PROC_SET_MONTO_BANCARD_TPAGO: guarda el resultado de la consulta de UN link.
+        /// Lanza excepcion si la llamada falla o RESULTADO != 1.
+        /// </summary>
+        private void GuardarMontoBancard(int codLink, decimal? monto, string estado, int httpStatus, string mensaje)
+        {
+            var mDBHelperFB = new cDBHelperFB(base.ConnectionString);
+            FbParameter[] dbParams = new FbParameter[]
+            {
+                cDBHelperFB.MakeParam("@P_COD_LINK_TPAGO", FbDbType.Integer, 0, codLink),
+                cDBHelperFB.MakeParam("@P_MONTO_BANCARD", FbDbType.Decimal, 0, monto.HasValue ? (object)monto.Value : DBNull.Value),
+                cDBHelperFB.MakeParam("@P_ESTADO_CONSULTA", FbDbType.VarChar, 30, estado),
+                cDBHelperFB.MakeParam("@P_HTTP_STATUS", FbDbType.Integer, 0, httpStatus),
+                cDBHelperFB.MakeParam("@P_MENSAJE_ERROR", FbDbType.VarChar, 500, Recortar(mensaje, 500))
+            };
+            cRespuestaLlamada rl = mDBHelperFB.ExecuteDataSetSP(SP_GRABA_MONTO_BANCARD, dbParams);
+            if (rl.codError != 0)
+                throw new Exception(SP_GRABA_MONTO_BANCARD + ": " + rl.error);
+
+            var ds = (DataSet)rl.resultado;
+            if (ds.Tables.Count == 0 || ds.Tables[0].Rows.Count == 0)
+                throw new Exception(SP_GRABA_MONTO_BANCARD + " no devolvio resultado.");
+            if (Convert.ToInt32(ds.Tables[0].Rows[0]["RESULTADO"]) != 1)
+                throw new Exception(SP_GRABA_MONTO_BANCARD + ": " + ds.Tables[0].Rows[0]["MENSAJE_ERROR"].ToString());
+        }
+
+
+        /// <summary>
+        /// Traduce la respuesta de subscribers_report a un estado de consulta y al monto.
+        /// success con suscriptores -> OK (subscription_link.amount); success sin suscriptores ->
+        /// NO_ENCONTRADO; status = error -> ERROR_API con los mensajes; vacio o no JSON ->
+        /// ERROR_COMUNICACION.
+        /// </summary>
+        private void InterpretarRespuestaConsultaBancard(string cruda, int httpStatus, out string estado, out decimal? monto, out string mensaje)
+        {
+            monto = null;
+            mensaje = null;
+
+            if (String.IsNullOrWhiteSpace(cruda))
+            {
+                estado = CONSULTA_ERROR_COMUNICACION;
+                mensaje = "TPago devolvio una respuesta vacia (HTTP " + httpStatus + ").";
+                return;
+            }
+
+            RespuestaSubscribersReport respuesta;
+            try
+            {
+                respuesta = JsonConvert.DeserializeObject<RespuestaSubscribersReport>(cruda);
+            }
+            catch (Exception exJson)
+            {
+                LogjK3.log.Add("[BANCARD MONTO] La respuesta no es JSON valido: " + exJson.Message);
+                estado = CONSULTA_ERROR_COMUNICACION;
+                mensaje = Recortar("La respuesta de TPago no es un JSON valido (HTTP " + httpStatus + "): " + cruda, 500);
+                return;
+            }
+
+            if (respuesta == null || !String.Equals(respuesta.status, "success", StringComparison.OrdinalIgnoreCase))
+            {
+                var msgs = FormatearMensajesTpago(respuesta == null ? null : respuesta.messages);
+                estado = CONSULTA_ERROR_API;
+                mensaje = Recortar(String.IsNullOrEmpty(msgs)
+                    ? "TPago respondio status=" + (respuesta == null ? "(nulo)" : (respuesta.status ?? "(nulo)")) + " (HTTP " + httpStatus + ")."
+                    : msgs, 500);
+                return;
+            }
+
+            var primero = (respuesta.subscribers_report ?? new List<SubscriberReportItem>())
+                          .FirstOrDefault(s => s != null && s.subscription_link != null && !String.IsNullOrWhiteSpace(s.subscription_link.amount));
+            if (primero == null)
+            {
+                estado = CONSULTA_NO_ENCONTRADO;
+                mensaje = "Bancard no informa suscriptores para este alias: no se puede conocer el monto";
+                return;
+            }
+
+            decimal valor;
+            if (!Decimal.TryParse(primero.subscription_link.amount.Trim(),
+                                  System.Globalization.NumberStyles.Number,
+                                  System.Globalization.CultureInfo.InvariantCulture, out valor) || valor < 0)
+            {
+                estado = CONSULTA_ERROR_API;
+                mensaje = "Monto con formato invalido en la respuesta de Bancard: '" + primero.subscription_link.amount + "'";
+                return;
+            }
+
+            estado = CONSULTA_OK;
+            monto = valor;
+        }
+
+
+        /// <summary>
+        /// POST contra TPago; devuelve el body crudo. Igual que ApiPutJson (no lanza por 4xx/5xx,
+        /// solo ante fallas de comunicacion).
+        /// </summary>
+        private string ApiPostJson(string url, string jsonBody, string username, string password, out int httpStatus)
+        {
+            httpStatus = 0;
+            LogjK3.log.Add("[BANCARD MONTO] POST a api: " + url + " body:" + jsonBody);
+
+            using (HttpClient client = new HttpClient())
+            {
+                var byteArray = Encoding.ASCII.GetBytes($"{username}:{password}");
+                client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Basic", Convert.ToBase64String(byteArray));
+                client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+
+                HttpResponseMessage response = client.PostAsync(url, new StringContent(jsonBody, Encoding.UTF8, "application/json")).Result;
+                httpStatus = (int)response.StatusCode;
+
+                string responseContent = response.Content.ReadAsStringAsync().Result;
+
+                LogjK3.log.Add("[BANCARD MONTO] respuesta de api HTTP " + httpStatus + " string:" + Recortar(responseContent, 1500));
+
+                return responseContent;
+            }
+        }
+
+        // ###################### FIN MONTO REAL EN BANCARD ######################
 
 
     } 
