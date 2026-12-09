@@ -1,3 +1,4 @@
+**Tarea JKmate:** #7161 -- Corregir carga de factura proveedor desde circuito con condición de compra vacía (abm/ordenescompra)
 **Ticket JKmate:** #75646 -- Error en el formulario Factura proveedor desde el circuito de compras
 
 ## Why
