@@ -1,5 +1,5 @@
 //
-
+  
 if (!existePrecompilador('PRJ_AMSA')){
     $("#txtEMAIL").parent().hide();
     $("#txtCONTRATO").parent().hide();
@@ -20,7 +20,7 @@ for (let i = 1; i <= 28; i++) {
 }
 
 
-var fechaActual = moment().format('DD/MM/YYYY');
+var fechaActual = moment().format('DD/MM/YYYY'); 
 var fechaHace30Dias = moment().subtract(30, 'days').format('DD/MM/YYYY');
 
 $("#FECHADESDE").val(fechaHace30Dias);
@@ -40,7 +40,7 @@ $("#FECHAHASTA").val(fechaActual);
 //             PCOD_USUARIO: _cod_usuario
 //         },
 //         function(resultados) {
-//             resultados.forEach(function(fil, i) {
+//             resultados.forEach(function(fil, i) {                 
 //                 if(!existePrecompilador("PRJ_ODONTOS")){
 //                     fil.FECHA_INICIO = moment(fil.FECHA_INICIO,'YYYY-MM-DD HH:mm:SS').format("DD/MM/YYYY");
 //                     fil.FECHA_FIN  = moment(fil.FECHA_FIN,'YYYY-MM-DD HH:mm:SS').format("DD/MM/YYYY");
@@ -108,11 +108,11 @@ function mostrarDetalle(pLINK_ALIAS){
     $("#CARGANDO").show();
     WebserviceJKMT.Ejecutar("GET_LINKS_TPAGOS_DET",
     {
-        IN_LINK_ALIAS:pLINK_ALIAS
+        IN_LINK_ALIAS:pLINK_ALIAS   
     },
     function(resultados) {
-
-
+        
+       
             // [REVERSA TPAGO - 2026-11-04] boton Reversar por pago revertible
             resultados.forEach(function(fil) {
                 fil.ACCION_REVERSA = armarBotonReversa(fil);
@@ -128,7 +128,7 @@ function mostrarDetalle(pLINK_ALIAS){
         }
     )
 
-
+   
 }
 
 function recargarReintentos(){
@@ -144,11 +144,11 @@ function recargarReintentos(){
     WebserviceJKMT.Ejecutar("GET_LINKS_TPAGOS_REINT",
     {
          D_FECHA: moment($("#rfechaDesde").val(),'DD/MM/YYYY').format("YYYY-MM-DD") ,
-         H_FECHA: moment($("#rfechaHsta").val(),'DD/MM/YYYY').format("YYYY-MM-DD")
+         H_FECHA: moment($("#rfechaHsta").val(),'DD/MM/YYYY').format("YYYY-MM-DD") 
     },
     function(resultados) {
-
-
+        
+       
             FuncionesGrillas.llenarGrilla("GRILLA_REINTENTOS",resultados);
 
              $("#CARGANDO").hide();
@@ -160,7 +160,7 @@ function recargarReintentos(){
         }
     )
 
-
+    
 }
 
 function escapeCsvValue(value) {
@@ -174,7 +174,7 @@ function escapeCsvValue(value) {
 
 function exportarDatosAExcel(dataArray, filename) {
     let datos = FuncionesGrillas.data("GRILLA_ID").filas;
-
+    
      if (!dataArray || dataArray.length === 0) {
         alert("No hay datos para exportar.");
         return;
@@ -329,6 +329,16 @@ function reversarPagoTpago() {
 // se junta la seleccion, se confirma en PNL_CONFIRMAR_ACT y se muestra el resultado.
 // ==================================================================================
 var resumenActMonto = null;
+// [BANCARD MONTO TPAGO - 2026-12-02] true mientras corre la consulta a Bancard (evita dos a la vez)
+var consultandoBancard = false;
+// [BANCARD MONTO TPAGO - 2026-12-08] true desde que se llena la grilla con lo ultimo guardado hasta que
+// arranca la consulta a Bancard: asi las filas sin monto dicen "Consultando..." en vez de "Sin consultar".
+var bancardPendienteVista = false;
+
+// Lo usa el onPintarCelda de GRILLA_DIF_MONTOS para distinguir "todavia consultando" de "no se consulto".
+function bancardEnConsulta() {
+    return consultandoBancard || bancardPendienteVista;
+}
 
 FuncionesGrillas.modoMultiseleccion(true, "GRILLA_DIF_MONTOS");
 $("#PNL_CONFIRMAR_ACT").hide();
@@ -391,15 +401,23 @@ function buscarDiferenciasMontos(silencioso) {
         function (resultados) {
             $("#CARGANDO").hide();
             let filas = resultados || [];
+            bancardPendienteVista = !silencioso && !consultandoBancard;
             FuncionesGrillas.llenarGrilla("GRILLA_DIF_MONTOS", filas);
             if (filas.length == 0 && !silencioso) {
                 // Sin filas es un resultado valido: no hay diferencias en el periodo.
                 BSAlert("No hay contratos cobrados por TPago con monto distinto al de la suscripcion en los ultimos "
                     + dias + " dias.");
             }
+            // [BANCARD MONTO TPAGO - 2026-12-02] design.md D10: lo que manda es el monto de Bancard. Se
+            // muestra enseguida lo ultimo que hay guardado y, en segundo plano, se lo refresca. Las
+            // busquedas silenciosas (despues de actualizar o de consultar) no vuelven a consultar.
+            if (!silencioso) {
+                consultarBancardTpago(dias);
+            }
         },
         function (error) {
             $("#CARGANDO").hide();
+            bancardPendienteVista = false;
             BSAlert("Error al buscar las diferencias de monto: "
                 + (error && error.message ? error.message : error));
         }
@@ -421,7 +439,7 @@ function mostrarConfirmacionActualizacion() {
     });
     resumenActMonto = { cantidad: filas.length };
     // LBL_RESUMEN_ACT es STATIC: se dibuja como input de solo lectura, el texto va con val()
-    $("#LBL_RESUMEN_ACT").val("Se va a actualizar en Bancard el monto de " + filas.length
+    $("#LBL_RESUMEN_ACT").val("Se va a actualizar en Bancard (contra el monto real de Bancard) el monto de " + filas.length
         + " suscripcion(es). Suma de diferencias: " + sumaDiferencias.toFixed(2)
         + (quitadas > 0 ? ". Se quitaron " + quitadas + " fila(s) que no se pueden actualizar." : "."));
     $("#PNL_CONFIRMAR_ACT").show();
@@ -432,6 +450,59 @@ function ocultarConfirmacionActualizacion() {
     resumenActMonto = null;
     $("#PNL_CONFIRMAR_ACT").hide();
     $("#BTN_ACTUALIZAR_BANCARD").prop("disabled", false);
+}
+
+// [BANCARD MONTO TPAGO - 2026-12-02] Consulta a Bancard (en el servidor) el monto que debita cada
+// suscripcion candidata y vuelve a leer la grilla al terminar. No bloquea la pantalla ni impide
+// buscar de nuevo. Si falla algo, las filas quedan marcadas "sin consultar" / con el error y no se
+// pueden actualizar hasta que la consulta salga bien.
+function estadoConsultaBancard(texto) {
+    // LBL_CONSULTA_BANCARD es STATIC: se dibuja como input de solo lectura, el texto va con val()
+    if ($("#LBL_CONSULTA_BANCARD").length) {
+        $("#LBL_CONSULTA_BANCARD").val(texto);
+    }
+}
+
+function consultarBancardTpago(dias) {
+    if (consultandoBancard) {
+        return;
+    }
+    consultandoBancard = true;
+    bancardPendienteVista = false;
+    estadoConsultaBancard("Consultando los montos en Bancard...");
+
+    let parametrosConsulta = { ACCION: "CONSULTAR_BANCARD", DIAS: dias, COD_USUARIO: _cod_usuario };
+    WebserviceJKMT.FuncionExterna("LINKS_TPAGOS", parametrosConsulta,
+        function (respuesta) {
+            consultandoBancard = false;
+            let consultados = Number(campoRespuesta(respuesta, "TOTAL_CONSULTADOS")) || 0;
+            let errores = Number(campoRespuesta(respuesta, "TOTAL_CONSULTA_ERRORES")) || 0;
+            let omitidos = Number(campoRespuesta(respuesta, "TOTAL_CONSULTA_OMITIDOS")) || 0;
+            let texto = "Montos de Bancard actualizados: " + consultados + " consultados";
+            if (errores > 0) {
+                texto += ", " + errores + " con error (ver la columna Observacion)";
+            }
+            if (omitidos > 0) {
+                texto += ". Quedaron " + omitidos + " para la proxima busqueda (limite por consulta)";
+            }
+            estadoConsultaBancard(texto);
+            // Si el usuario sigue en el formulario, se refresca la grilla con los montos nuevos.
+            if ($("#GRILLA_DIF_MONTOS").length) {
+                buscarDiferenciasMontos(true);
+            }
+        },
+        function (error) {
+            consultandoBancard = false;
+            let detalle = (error && error.message ? error.message : String(error));
+            estadoConsultaBancard("No se pudo consultar Bancard: " + detalle);
+            BSAlert("No se pudo consultar el monto en Bancard: " + detalle
+                + "<br>Las filas sin consultar no se pueden actualizar. Vuelva a buscar para reintentar.");
+            // Se repinta la grilla: las filas dejan de decir "Consultando..." y quedan como sin consultar.
+            if ($("#GRILLA_DIF_MONTOS").length) {
+                buscarDiferenciasMontos(true);
+            }
+        }
+    );
 }
 
 // [ACT MONTO TPAGO - 2026-11-25] La actualizacion corre en el servidor desde una cola (design.md D9):

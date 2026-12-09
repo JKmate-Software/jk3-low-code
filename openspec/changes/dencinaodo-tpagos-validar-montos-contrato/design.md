@@ -170,6 +170,41 @@ Cada intento sigue siendo una fila; la fila nace `PENDIENTE` y termina en su est
 
 `PROC_INS_ACT_MONTO_TPAGO` (script 06) queda sin uso, reemplazado por `PROC_SET_ACT_MONTO_TPAGO_INI`/`_FIN`. No va al despliegue de producción.
 
+### D10. La referencia es el monto real de Bancard, consultado automáticamente
+
+Decisión del desarrollador (2026-12-02), a partir de la prueba en producción: `LINKS_TPAGOS.MONTO` no está bien actualizado, así que compararlo contra el contrato da diferencias falsas (o esconde las reales). Lo que manda es lo que Bancard debita.
+
+**Fuente.** `GET .../subscribers_report/{link_alias}` (doc. API TPago v3.14, págs. 75-77). Devuelve `subscribers_report[].subscription_link.amount` (el monto vigente, como texto) y el último pago. Es el mismo monto para todos los suscriptores del link: alcanza con el primero. Si el link no tiene suscriptores, la lista viene vacía y el monto no se puede conocer por esta vía (`NO_ENCONTRADO`).
+
+**Dónde se guarda.** Tabla nueva `BANCARD_MONTOS_TPAGOS`, una fila por link (PK `COD_LINK_TPAGO`): `MONTO_BANCARD`, `ESTADO_CONSULTA` (`OK`, `NO_ENCONTRADO`, `ERROR_API`, `ERROR_COMUNICACION`), `HTTP_STATUS`, `MENSAJE_ERROR` y `FECHA_HORA_CONSULTA` (script 15). No se agregan columnas a `LINKS_TPAGOS`: es una tabla del sistema que se usa en otros lados, y así el cambio es solo aditivo. Con un error de consulta se conserva el último monto bueno, pero no se usa como referencia: solo vale con `ESTADO_CONSULTA = 'OK'`.
+
+**Cuándo se consulta: automáticamente al buscar, en segundo plano.**
+1. `buscarDiferenciasMontos()` llena la grilla ya, con lo último guardado.
+2. Después dispara `LINKS_TPAGOS` con `ACCION = "CONSULTAR_BANCARD"` y `DIAS`, sin bloquear la pantalla. Un `LBL_CONSULTA_BANCARD` muestra el avance.
+3. La función externa lee los links candidatos (`PROC_LIST_CAND_BANCARD_TPAGO`, el mismo universo del listado), consulta uno por uno y guarda cada resultado apenas lo tiene (`PROC_SET_MONTO_BANCARD_TPAGO`).
+4. Al terminar, la grilla se vuelve a leer en silencio. Las búsquedas silenciosas no vuelven a consultar, así no hay bucle.
+
+Por qué no se consulta dentro del listado: sería una llamada HTTP por link en una consulta de base de datos, sin forma de guardar el avance ni de cortarla.
+
+**Límites que protegen a Bancard y a la pantalla.**
+- **Caché de 15 minutos:** un link consultado bien hace menos de 15 minutos no se vuelve a consultar. Buscar varias veces seguidas no repite llamadas.
+- **Tope de 150 links por llamada:** el resto se retoma en la próxima búsqueda. Como cada resultado se guarda al instante, una petición cortada no pierde lo hecho.
+- Las consultas que dieron error se reintentan siempre en la búsqueda siguiente.
+
+**Efecto en el resto del diseño.**
+- `PRV_GET_CTX_MONTO_TPAGO` (script 16) devuelve `MONTO_BANCARD`, `FECHA_CONSULTA_BANCARD` y `ESTADO_CONSULTA_BANCARD`. `PERMITE_ACTUALIZAR` exige además que Bancard esté consultado bien; si no, `MOTIVO_BLOQUEO` dice "Monto de Bancard sin consultar" o el error (el listado lo reemplaza por "Sin monto de Bancard (consulta: …)", ver script 22). `MONTO_LINK` queda solo informativo.
+- `PROC_LIST_DIF_MONTOS_TPAGO` (script 18): `DIFERENCIA = IMPORTE_CONTRATO - MONTO_BANCARD` y se listan las filas con monto de Bancard distinto del contrato. Salen 3 columnas nuevas al final; las anteriores no se mueven. **El cruce es solo contra Bancard (script 22, 2026-12-08):** nunca se compara contra `LINKS_TPAGOS.MONTO`. Si el contrato no tiene monto de Bancard (sin consultar o consulta fallida), la fila se lista igual para no esconderla, pero con `MONTO_BANCARD` y `DIFERENCIA` vacíos, `PERMITE_ACTUALIZAR = 0` y `MOTIVO_BLOQUEO` "Sin monto de Bancard (consulta: <estado>)". Antes (script 18) se usaba el monto del sistema como respaldo y la diferencia salía contra él.
+- `PROC_VAL_ACT_MONTO_TPAGO` (script 17): `MONTO_ANTERIOR` es el de Bancard y se rechaza si la consulta tiene más de 2 horas. Como `PROC_SET_ACT_MONTO_TPAGO_INI` revalida con él, un ítem encolado que se procesa mucho después (por ejemplo con "Reprocesar pendientes") puede cerrar `NO_VALIDO` con ese motivo: es lo seguro, hay que volver a buscar.
+- `PROC_SET_ACT_MONTO_TPAGO_FIN` (script 19): con `ACTUALIZADO` deja también `BANCARD_MONTOS_TPAGOS` en el monto nuevo, y la fila desaparece de la grilla sin esperar otra consulta.
+
+**La grilla muestra**, en este orden: cliente, documento, contrato, link, `IMPORTE_CONTRATO`, `MONTO_BANCARD` ("Monto Bancard real"), `DIFERENCIA` ("Diferencia (contrato - Bancard)"), `MONTO_LINK` ("Monto sistema", informativo), estado y fecha de la consulta a Bancard, observación y la última actualización con su estado ("Estado actualización"). Así la diferencia se lee de corrido: contrato, lo que debita Bancard y la resta.
+
+**Alternativas descartadas:**
+- Botón "Consultar Bancard" manual: el desarrollador pidió que sea automático, porque nadie debería decidir con datos del sistema que se sabe que están desactualizados.
+- Corregir `LINKS_TPAGOS.MONTO` desde Bancard: tocaría datos del sistema fuera de este change. Queda como mejora posible; hoy el monto del sistema solo se sincroniza al actualizar.
+
+**Incertidumbres que se resuelven al probar con un link real:** si el servidor de Bancard acepta `page` y `per_page` en la dirección (la documentación los muestra en el cuerpo de un GET), y si hay un límite de llamadas por minuto con la cuenta. Ambas se ven en el log (`[BANCARD MONTO]`).
+
 ## Risks / Trade-offs
 
 - **Un documento con más de un cliente, o un link a nombre de otra persona, puede dar un falso positivo.** → El SP vincula por documento igual que `TPAGO_EVENTO`, así que el listado refleja cómo se imputa hoy. Además, el usuario ve nombre, documento y alias antes de confirmar, y la ambigüedad bloquea la actualización.
@@ -179,6 +214,9 @@ Cada intento sigue siendo una fila; la fila nace `PENDIENTE` y termina en su est
 - **Puede fallar el cierre después de que Bancard aceptó.** → El ítem queda `EN_PROCESO` y queda en el log de la función. A los 10 minutos "Reprocesar pendientes" lo retoma y reenvía el mismo monto, lo cual es inocuo, y con eso se cierra.
 - **Mover los controles existentes a `TAB_LINKS` puede romper el layout o algún selector del formulario de TPago que se usa a diario.** → Los IDs no cambian. Se compila, se relee `form.json`/`form.html` en frío y se hace la regresión manual de la solapa "Links" (búsqueda, detalle, reversa, reintentos, agregar, exportar) antes de dar la tanda por hecha. Si algo se rompe, se vuelve con `mover_control` a la raíz.
 - **Los datos de DESARROLLO terminan en abril de 2026.** → Las pruebas usan `P_DIAS` amplio (365). La prueba real con Bancard se hace en producción con una suscripción propia de prueba, como en el change de reversa.
+
+- **Una consulta a Bancard por cada link puede tardar o toparse con un límite de llamadas.** → Caché de 15 minutos, tope de 150 por llamada y guardado de a uno (D10). Lo que no se consultó queda marcado "sin consultar" y bloqueado: nunca se actualiza con un dato desconocido.
+- **El monto de Bancard puede cambiar entre la consulta y la actualización** (por ejemplo, si alguien lo cambia en el portal). → La actualización manda el monto del contrato como valor final, así que el resultado no depende del anterior; solo se rechaza si la consulta tiene más de 2 horas.
 
 ## Migration Plan
 
