@@ -141,6 +141,8 @@ pero no deberían sorprenderte):
   linkear.
 - **Preferencias de diseño del proyecto** (qué control usar, validaciones, patrones de eventos,
   grillas, SPs y mensajes): `docs/convenciones/preferencias-formularios.md`.
+- **Preferencias de reportes Stimulsoft** (se aplican siempre que se trabaja sobre un reporte,
+  p. ej. revisar textos que el PDF puede cortar): `docs/convenciones/preferencias-reportes.md`.
 
 `databases/<base>/` (gitignorado) es una copia **de solo lectura** de formularios de *otras* bases
 (clientes como Plenitud u Honduras), bajada a mano por el desarrollador con el complemento de VS Code
