@@ -18,26 +18,26 @@ Ver proposal.md (Why). Estado actual relevante, verificado en DESARROLLO (Firebi
   - No se pudo cruzar contra la factura M-0014-00006586 en Plenitud prod: el acceso fue denegado en esta sesión.
 - **NIT del adquirente:** `PROC_GET_ADQ_FE_COLOMBIA` toma `COALESCE(CL.NRO_DOCUMENTO, CL.CUIT, '')` de `CLIENTES`, unido por `COMPROBANTES.COD_CLIENTE`. Por eso el cambio de `COD_CLIENTE` altera lo que se informa, y los datos copiados en el comprobante no.
 - **Contexto de sesión:** ningún SP ni trigger de negocio publica hoy el usuario del sistema en `USER_SESSION`. JK3 y Delphi conectan con un usuario de base genérico. El único antecedente de captura de contexto es `DDL_AUDITAR_DB` (`CURRENT_USER`, `CLIENT_ADDRESS`, `CLIENT_HOST`, `CLIENT_PROCESS`).
-- **Procesos que hoy cambian el cliente de un comprobante, crédito o medio de cobro** (relevados en la base; objetivo 3 de la tarea):
+- **Procesos que hoy cambian el cliente de un comprobante, crédito o medio de cobro** (solo se audita `COMPROBANTES`; relevados en la base; objetivo 3 de la tarea):
 
 | Proceso | Qué toca | Con este change |
 |---|---|---|
-| `UNIR_CLIENTE_REPETIDO` | `COD_CLIENTE` de comprobantes, créditos, medios de cobro y más | Auditado. Con FE presentada pasa solo si el NIT coincide (D5). |
+| `UNIR_CLIENTE_REPETIDO` | `COD_CLIENTE` de comprobantes, créditos, medios de cobro y más | Auditado solo en comprobantes. Con FE presentada pasa solo si el NIT coincide (D5). |
 | `JKMT_CAMBIO_CLIENTES_PAGO` | `COD_CLIENTE` del recibo de un movimiento de fondos | Auditado. Los recibos no son FE: no se bloquea. |
 | `PROC_UPD_DTS_CLIENTE_COMPRO` (`abm/imputyfacturacion`) | Datos copiados (`CLIENTE`, `NRO_DOCUMENTO`, `CUIT`, `DIRECCION`, ...), no `COD_CLIENTE` | Auditado. Con FE presentada falla si cambia el documento (D4). |
-| `PROC_UPDATE_CLIENTE_CREDITOS` | `CREDITOS.COD_CLIENTE` | Auditado. |
-| Delphi / SQL manual | Sin `UPDATE` directo identificado | Cubierto por los triggers. Sin precompilador, solo auditado. |
+| `PROC_UPDATE_CLIENTE_CREDITOS` | `CREDITOS.COD_CLIENTE` | Sin cambios: créditos no se auditan. |
+| Delphi / SQL manual | Sin `UPDATE` directo identificado | Cubierto por los triggers de `COMPROBANTES`. Sin precompilador, solo auditado. |
 
 ## Goals / Non-Goals
 
 **Goals:**
-- Que ningún camino de escritura pueda cambiar el cliente sin dejar rastro.
+- Que ningún camino de escritura pueda cambiar el cliente de un comprobante sin dejar rastro.
 - Un solo criterio de "FE presentada" y un solo lugar donde se arma la fila de auditoría.
 - Costo despreciable en las actualizaciones que no tocan datos del cliente, que son la gran mayoría en `COMPROBANTES`.
 
 **Non-Goals:**
 - Publicar el usuario del sistema desde JK3 o Delphi (`RDB$SET_CONTEXT`): la columna queda lista para cuando se haga.
-- Bloquear cambios en `CREDITOS` o `MEDIOS_COBROS`: solo se auditan.
+- Auditar o bloquear cambios de cliente en `CREDITOS` o `MEDIOS_COBROS` (decisión del desarrollador, 2026-12-10).
 - Una pantalla o un SP público de consulta del historial.
 
 ## Decisions
@@ -45,22 +45,23 @@ Ver proposal.md (Why). Estado actual relevante, verificado en DESARROLLO (Firebi
 **D1. Tabla genérica por campo (`HIST_CAMBIOS_CLI_REGISTROS`) en lugar de extender las `HIST_*` existentes.**
 - `HIST_CAMBIOS_COMPROBANTES` modela cambios de estado, con `ESTADO`/`MOTIVO_CAMBIO` obligatorios y `COD_USUARIO` NOT NULL que el trigger no conoce.
 - `HIST_CAMBIOS_MEDIOS_COBROS` modela cambios de zona y de medio.
-- Una fila por campo (`CAMPO`, `VALOR_ANTERIOR`, `VALOR_NUEVO` como `VARCHAR(100)`) cubre las tres tablas y los 11 campos sin columnas espejo.
-- La clave va en columnas tipadas (`COD_TALONARIO` + `NRO_COMPROBANTE`, `COD_CREDITO`, `COD_MEDIO_COBRO`), indexadas para consultar por registro.
+- Una fila por campo (`CAMPO`, `VALOR_ANTERIOR`, `VALOR_NUEVO` como `VARCHAR(100)`) cubre los 11 campos de `COMPROBANTES` sin columnas espejo.
+- La clave va en columnas tipadas (`COD_TALONARIO` + `NRO_COMPROBANTE`), indexadas para consultar por comprobante.
+- `NOMBRE_TABLA` se conserva aunque hoy solo se audite `COMPROBANTES`, para poder extender el historial a otras tablas sin cambiar su estructura.
 - PK `COD_HIST_CAMBIOS_CLI_REGISTROS` (BIGINT) con `GEN_HIST_CAMBIOS_CLI_REGISTROS`.
-- Alternativa descartada: una fila por actualización con columnas viejo/nuevo por campo. Duplica 22 columnas y no sirve para créditos ni medios de cobro.
+- Alternativa descartada: una fila por actualización con columnas viejo/nuevo por campo. Duplica 22 columnas.
 
 **D2. Inserción centralizada en `PRV_INS_HIST_CAMBIO_CLI_REG`.**
-- Los triggers comparan en memoria (`OLD.x IS DISTINCT FROM NEW.x`) y solo llaman al privado cuando cambió algo.
+- El trigger compara en memoria (`OLD.x IS DISTINCT FROM NEW.x`) y solo llaman al privado cuando cambió algo.
 - El privado captura el contexto con `CURRENT_USER`, `RDB$GET_CONTEXT('SYSTEM', ...)`, `RDB$GET_CONTEXT('USER_SESSION', 'COD_USUARIO')`, `CURRENT_TRANSACTION` y `CURRENT_CONNECTION`, y hace el `INSERT`.
 - Las columnas de contexto son `VARCHAR(255)` y se truncan con `SUBSTRING`. `USUARIO_SISTEMA` es `VARCHAR(30)` y no se castea a entero, para que un valor no numérico no haga fallar el `UPDATE` auditado. Así no hace falta `WHEN ... DO` (prohibido por convención).
 - Los valores numéricos se convierten con `CAST(... AS VARCHAR(100))`.
-- Alternativa descartada: repetir el `INSERT` en los tres triggers, porque las copias del contexto terminarían divergiendo.
+- Alternativa descartada: repetir el `INSERT` en los 11 `IF` del trigger, porque las copias del contexto terminarían divergiendo.
 
-**D3. Triggers AFTER UPDATE para auditar (`TR_COMPROBANTES_AU_HIST_CLI`, `TR_CREDITOS_AU_HIST_CLI`, `TR_MEDIOS_COBROS_AU_HIST_CLI`, POSITION 10).**
+**D3. Trigger AFTER UPDATE para auditar (`TR_COMPROBANTES_AU_HIST_CLI`, POSITION 10).**
 - AFTER garantiza que se registra lo que efectivamente quedó, después de todos los BEFORE (incluido el bloqueo).
 - Comparten la transacción del cambio: si se revierte, la auditoría también.
-- Se instalan sin precompilador: auditar no cambia comportamiento.
+- Se instala sin precompilador: auditar no cambia comportamiento.
 
 **D4. Bloqueo en un trigger BEFORE UPDATE (`TR_COMPROBANTES_BU_CLI_FE`, POSITION 10), en este orden de costo:**
 1. En memoria: `cambio_cliente = OLD.COD_CLIENTE IS DISTINCT FROM NEW.COD_CLIENTE`. Para el documento, la comparación normalizada `NULLIF(TRIM(x), '') IS DISTINCT FROM NULLIF(TRIM(y), '')` sobre `NRO_DOCUMENTO` y `CUIT`, igual que D4 del change 74936. Si no cambió nada, `EXIT`.
@@ -89,7 +90,7 @@ Ver proposal.md (Why). Estado actual relevante, verificado en DESARROLLO (Firebi
 
 **D8. Carpeta `db-scripts/comprobantes/`.**
 - No hay formulario: los objetos son de la tabla `COMPROBANTES` y coinciden con el primer tramo de los capability-path (`comprobantes/...`).
-- Orden de aplicación: 01 (tabla y privado), 02 (triggers de auditoría), 03 (bloqueo).
+- Orden de aplicación: 01 (tabla y privado), 02 (trigger de auditoría), 03 (bloqueo).
 - Todo es `CREATE` nuevo, así que no hay respaldo en `rollback/`: el `DROP` inverso va en el encabezado de cada script.
 
 ## Risks / Trade-offs
@@ -108,6 +109,6 @@ Ver proposal.md (Why). Estado actual relevante, verificado en DESARROLLO (Firebi
 3. Llevarlo a Plenitud con la migración al repositorio central (`jkmate-archive`). En el resto de las bases solo audita.
 4. Rollback, en orden inverso:
    - `DROP TRIGGER TR_COMPROBANTES_BU_CLI_FE; DROP PROCEDURE PRV_GET_COMP_FE_PRESENTADA; DROP EXCEPTION EX_COMP_CLIENTE_FE_PRESENTADA;`
-   - los tres `DROP TRIGGER ..._AU_HIST_CLI;`
+   - `DROP TRIGGER TR_COMPROBANTES_AU_HIST_CLI;`
    - `DROP PROCEDURE PRV_INS_HIST_CAMBIO_CLI_REG; DROP TABLE HIST_CAMBIOS_CLI_REGISTROS; DROP SEQUENCE GEN_HIST_CAMBIOS_CLI_REGISTROS;`
    - Para quitar solo el bloqueo alcanza con el primer paso.

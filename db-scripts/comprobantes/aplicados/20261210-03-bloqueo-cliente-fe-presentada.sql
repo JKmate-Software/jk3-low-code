@@ -1,3 +1,4 @@
+-- Change: ap-tarea-7171-auditar-bloquear-cliente-fe | Task: 3.1 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-12-10
 -- Change: ap-tarea-7171-auditar-bloquear-cliente-fe | Tarea JKmate #7171
 -- Bloqueo del cambio de cliente o documento en un comprobante electronico ya presentado a la
 -- DIAN (COMPROBANTES_FE_GEN_COL.XML_GENERADO = 1). Solo actua con el precompilador PRJ_PLENITUD.

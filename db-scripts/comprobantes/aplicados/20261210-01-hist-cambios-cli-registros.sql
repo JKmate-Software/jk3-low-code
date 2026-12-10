@@ -1,5 +1,6 @@
+-- Change: ap-tarea-7171-auditar-bloquear-cliente-fe | Task: 1.1 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-12-10
 -- Change: ap-tarea-7171-auditar-bloquear-cliente-fe | Tarea JKmate #7171
--- Historial de cambios de cliente en COMPROBANTES, CREDITOS y MEDIOS_COBROS.
+-- Historial de cambios de cliente en COMPROBANTES.
 -- Objetos nuevos: GEN_HIST_CAMBIOS_CLI_REGISTROS, HIST_CAMBIOS_CLI_REGISTROS (+ PK e indices),
 --                 PRV_INS_HIST_CAMBIO_CLI_REG.
 -- Inverso (aplicar despues de quitar los triggers de 02 y 03):
@@ -14,8 +15,6 @@ CREATE TABLE HIST_CAMBIOS_CLI_REGISTROS (
     NOMBRE_TABLA                   VARCHAR(31) NOT NULL,
     COD_TALONARIO                  INTEGER,
     NRO_COMPROBANTE                VARCHAR(15),
-    COD_CREDITO                    INTEGER,
-    COD_MEDIO_COBRO                INTEGER,
     CAMPO                          VARCHAR(31) NOT NULL,
     VALOR_ANTERIOR                 VARCHAR(100),
     VALOR_NUEVO                    VARCHAR(100),
@@ -34,10 +33,6 @@ ALTER TABLE HIST_CAMBIOS_CLI_REGISTROS
 
 CREATE INDEX IDX_HIST_CAMB_CLI_REG_COMP ON HIST_CAMBIOS_CLI_REGISTROS (COD_TALONARIO, NRO_COMPROBANTE);
 
-CREATE INDEX IDX_HIST_CAMB_CLI_REG_CRED ON HIST_CAMBIOS_CLI_REGISTROS (COD_CREDITO);
-
-CREATE INDEX IDX_HIST_CAMB_CLI_REG_MCOB ON HIST_CAMBIOS_CLI_REGISTROS (COD_MEDIO_COBRO);
-
 CREATE INDEX IDX_HIST_CAMB_CLI_REG_FECHA ON HIST_CAMBIOS_CLI_REGISTROS (FECHA_HORA);
 
 SET TERM ^ ;
@@ -46,8 +41,6 @@ CREATE OR ALTER PROCEDURE PRV_INS_HIST_CAMBIO_CLI_REG (
     P_NOMBRE_TABLA    VARCHAR(31),
     P_COD_TALONARIO   INTEGER,
     P_NRO_COMPROBANTE VARCHAR(15),
-    P_COD_CREDITO     INTEGER,
-    P_COD_MEDIO_COBRO INTEGER,
     P_CAMPO           VARCHAR(31),
     P_VALOR_ANTERIOR  VARCHAR(100),
     P_VALOR_NUEVO     VARCHAR(100)
@@ -58,7 +51,7 @@ AS
   Descripcion: Inserta una fila en HIST_CAMBIOS_CLI_REGISTROS con el campo cambiado y el
                contexto de la sesion (usuario de base, usuario del sistema si la sesion lo
                publica en USER_SESSION.COD_USUARIO, IP, maquina, proceso, transaccion y
-               conexion). Lo usan los triggers *_AU_HIST_CLI.
+               conexion). Lo usa TR_COMPROBANTES_AU_HIST_CLI.
   Precondiciones: el llamador ya verifico que el valor cambio. P_NOMBRE_TABLA y P_CAMPO no nulos.
   Postcondiciones: una fila nueva en HIST_CAMBIOS_CLI_REGISTROS. La captura de contexto no
                    puede fallar: solo lee RDB$GET_CONTEXT (nulo si no existe) y trunca a la
@@ -71,8 +64,6 @@ BEGIN
     NOMBRE_TABLA,
     COD_TALONARIO,
     NRO_COMPROBANTE,
-    COD_CREDITO,
-    COD_MEDIO_COBRO,
     CAMPO,
     VALOR_ANTERIOR,
     VALOR_NUEVO,
@@ -90,8 +81,6 @@ BEGIN
     :P_NOMBRE_TABLA,
     :P_COD_TALONARIO,
     :P_NRO_COMPROBANTE,
-    :P_COD_CREDITO,
-    :P_COD_MEDIO_COBRO,
     :P_CAMPO,
     :P_VALOR_ANTERIOR,
     :P_VALOR_NUEVO,

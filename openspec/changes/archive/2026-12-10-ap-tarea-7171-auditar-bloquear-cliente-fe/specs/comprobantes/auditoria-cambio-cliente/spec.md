@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Deja rastro de quién, cuándo y desde dónde se cambió el cliente (o sus datos copiados) de un comprobante, un crédito o un medio de cobro, cualquiera sea el camino de escritura.
+Deja rastro de quién, cuándo y desde dónde se cambió el cliente (o sus datos copiados) de un comprobante, cualquiera sea el camino de escritura.
 
 ## ADDED Requirements
 
@@ -24,17 +24,6 @@ Toda actualización de `COMPROBANTES` que cambie `COD_CLIENTE`, `CLIENTE`, `NRO_
 #### Scenario: Paso de NULL a valor
 - **WHEN** `EMAIL` de un comprobante pasa de `NULL` a `'a@b.com'`
 - **THEN** queda una fila con `VALOR_ANTERIOR` nulo y `VALOR_NUEVO = 'a@b.com'`
-
-### Requirement: Registro del cambio de cliente en créditos y medios de cobro
-Toda actualización que cambie `CREDITOS.COD_CLIENTE` o `MEDIOS_COBROS.COD_CLIENTE` SHALL insertar una fila en `HIST_CAMBIOS_CLI_REGISTROS` con `NOMBRE_TABLA` (`'CREDITOS'` o `'MEDIOS_COBROS'`), la clave del registro (`COD_CREDITO` o `COD_MEDIO_COBRO`), `CAMPO = 'COD_CLIENTE'`, `VALOR_ANTERIOR` y `VALOR_NUEVO`.
-
-#### Scenario: Cambio de cliente de un crédito
-- **WHEN** se ejecuta `PROC_UPDATE_CLIENTE_CREDITOS` o un `UPDATE CREDITOS SET COD_CLIENTE` que cambia el cliente del crédito 31005
-- **THEN** queda una fila con `NOMBRE_TABLA = 'CREDITOS'`, `COD_CREDITO = 31005` y los clientes anterior y nuevo
-
-#### Scenario: Cambio de cliente de un medio de cobro
-- **WHEN** se cambia `COD_CLIENTE` del medio de cobro 3363826
-- **THEN** queda una fila con `NOMBRE_TABLA = 'MEDIOS_COBROS'`, `COD_MEDIO_COBRO = 3363826` y los clientes anterior y nuevo
 
 ### Requirement: Contexto de la sesión en cada registro
 Cada fila de `HIST_CAMBIOS_CLI_REGISTROS` SHALL guardar `FECHA_HORA`, `USUARIO_BASE` (`CURRENT_USER`), `USUARIO_SISTEMA` (variable de sesión `USER_SESSION.COD_USUARIO`, nula si la sesión no la informa), `CLIENT_ADDRESS`, `CLIENT_HOST`, `CLIENT_PROCESS`, `NRO_TRANSACCION` y `NRO_CONEXION`. La captura del contexto MUST NOT hacer fallar la actualización auditada.
