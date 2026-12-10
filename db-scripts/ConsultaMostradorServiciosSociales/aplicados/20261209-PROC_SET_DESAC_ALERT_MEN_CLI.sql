@@ -1,3 +1,4 @@
+-- Change: dm-ticket-75495-alerta-contacto-consulta-mostrador | Task: 1.1 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-12-09
 /*
   Change:   dm-ticket-75495-alerta-contacto-consulta-mostrador (ticket JKmate #75495)
   Destino:  DESARROLLO

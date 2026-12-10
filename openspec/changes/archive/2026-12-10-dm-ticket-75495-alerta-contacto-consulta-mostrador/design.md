@@ -48,6 +48,13 @@ Lo que ya existe y se reutiliza sin cambios:
   - en `BuscaDatos`, justo después de `validarSaldoFavorCliente(fila.COD_CLIENTE)`, con `mostrarAviso = true`;
   - después de grabar en `CargarMensaje()` y después de desactivar, con `false`.
 - **Limpieza:** al entrar a `BuscaDatos` se borra `codMensajeAlertaVigente` y se oculta el botón.
+- **Encadenado con el aviso de saldo (ajuste de implementación):** en la prueba con un cliente con saldo a favor y alerta, el aviso de saldo pisó al de alerta, porque `BSAlert` usa un único modal. Por eso `validarSaldoFavorCliente(codCliente, alFinalizar)` recibe ahora un callback opcional. Se ejecuta en cuatro casos:
+  - al cerrar su `BSAlert` (`onaccept`);
+  - después del `BSNotify`;
+  - sin saldo;
+  - ante un error.
+
+  `BuscaDatos` llama a `consultarAlertaContacto(fila.COD_CLIENTE, true)` dentro de ese callback. El comportamiento del aviso de saldo (`alerta-saldo-favor`) no cambia.
 - **Alternativa descartada:** `CallWebService`, sincrónico. Bloquea la UI en la búsqueda, que es el camino más usado del formulario.
 
 ### 3. Formato del aviso
