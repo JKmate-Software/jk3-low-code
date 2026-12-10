@@ -1,13 +1,8 @@
-/*
-  Change: ap-tarea-7172-pasivos-pagos-excel-mayor | Task: 1.3
-  Modifica un objeto existente. Respaldo: ../rollback/PRV_GET_SALDOS_PASIVOS_CORTE-rollback.sql (task 1.1).
-  Cambio: parametro nuevo P_INCLUIR_CANCELADOS SMALLINT DEFAULT 0 al final de la firma. Con 0 el resultado es
-  identico a la version anterior (solo SALDO_CORTE > 0); con 1 devuelve tambien SALDO_CORTE <= 0. Salida sin
-  cambios. Aplicar ANTES que PROC_LIST_SALDOS_PASIVOS_CORTE (script 03).
-
-  Archivo solo ASCII a proposito: la base es ISO8859_1 y TIPOS_COMPROBANTES.TIPO_COMPROBANTE guarda
-  'Reversion de fondos' con acento. Se compara con STARTING WITH 'Reversi'.
-*/
+-- Rollback de: ../pendientes/01-prv-get-saldos-pasivos-corte.sql
+-- Change: ap-tarea-7172-pasivos-pagos-excel-mayor | Task: 1.1 | Estado previo extraido de DESARROLLO con extract_ddl el 2026-12-10
+-- Orden del rollback: primero DROP PROCEDURE PROC_LIST_MAYOR_PASIVOS_CORTE (nuevo, depende de este privado con
+-- P_INCLUIR_CANCELADOS) y restaurar PROC_LIST_SALDOS_PASIVOS_CORTE (PROC_LIST_SALDOS_PASIVOS_CORTE-rollback.sql);
+-- recien despues este script, porque quita el parametro que esos dos usan.
 
 SET TERM ^ ;
 
@@ -16,8 +11,7 @@ CREATE OR ALTER PROCEDURE PRV_GET_SALDOS_PASIVOS_CORTE (
     P_FECHA_HASTA DATE,
     P_FECHA_CORTE DATE,
     P_NRO_DOCUMENTO VARCHAR(30),
-    P_COD_CUENTA INTEGER,
-    P_INCLUIR_CANCELADOS SMALLINT DEFAULT 0
+    P_COD_CUENTA INTEGER
 )
 RETURNS (
     COD_MOVIMIENTO_FONDO INTEGER,
@@ -31,9 +25,9 @@ RETURNS (
     LEYENDA VARCHAR(50),
     CONCEPTO VARCHAR(50),
     EMPRESA VARCHAR(50),
-    MONTO_ORIGINAL DECIMAL(18,3),
-    PAGADO_CORTE DECIMAL(18,3),
-    SALDO_CORTE DECIMAL(18,3)
+    MONTO_ORIGINAL NUMERIC(18, 3),
+    PAGADO_CORTE NUMERIC(18, 3),
+    SALDO_CORTE NUMERIC(18, 3)
 )
 AS
 DECLARE VARIABLE V_DESDE TIMESTAMP;
@@ -50,14 +44,13 @@ BEGIN
     Descripcion: Pasivos financieros (lineas HABER de cuentas con GENERA_PAGO_PASIVO = 1) con su saldo a
       P_FECHA_CORTE: MONTO_ORIGINAL = HABER menos los debitos del mismo movimiento, cuenta y tercero
       (PRV_GET_NETEO_PASIVO_MOV), PAGADO_CORTE = pagos de PAGOS_PASIVOS cuyo movimiento de pago tiene
-      fecha <= P_FECHA_CORTE y no esta revertido, SALDO_CORTE = diferencia. Solo devuelve saldos > 0,
-      salvo P_INCLUIR_CANCELADOS = 1, que devuelve tambien los cancelados y sobrepagados (saldo <= 0).
+      fecha <= P_FECHA_CORTE y no esta revertido, SALDO_CORTE = diferencia. Solo devuelve saldos > 0.
       Fechas comparadas por dia completo (MOVIMIENTOS_FONDOS.FECHA es TIMESTAMP).
     Precondiciones: P_FECHA_CORTE no nulo, al menos un criterio cargado, P_FECHA_DESDE <= P_FECHA_HASTA y
       P_NRO_DOCUMENTO nulo si vino en blanco (lo garantiza PROC_LIST_SALDOS_PASIVOS_CORTE).
     Postcondiciones: solo lectura; no modifica datos. Limitacion conocida: un pago revertido despues del
       corte ya no esta en PAGOS_PASIVOS y no se descuenta.
-    Ultima modificacion: 2026-12-10 - ap-tarea-7172-pasivos-pagos-excel-mayor (P_INCLUIR_CANCELADOS)
+    Ultima modificacion: 2026-11-22 - apt-pagos-pasivos-revertidos-neteo-debitos (neteo de debitos)
   */
 
   V_DESDE = COALESCE(:P_FECHA_DESDE, DATE '1900-01-01');
@@ -109,7 +102,7 @@ BEGIN
 
     SALDO_CORTE = :MONTO_ORIGINAL - :PAGADO_CORTE;
 
-    IF (:SALDO_CORTE > 0 OR :P_INCLUIR_CANCELADOS = 1) THEN
+    IF (:SALDO_CORTE > 0) THEN
     BEGIN
       FECHA = CAST(:V_FECHA_HORA AS DATE);
 

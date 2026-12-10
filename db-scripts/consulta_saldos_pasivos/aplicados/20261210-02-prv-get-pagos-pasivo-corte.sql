@@ -1,3 +1,4 @@
+-- Change: ap-tarea-7172-pasivos-pagos-excel-mayor | Task: 1.4 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-12-10
 /*
   Change: ap-tarea-7172-pasivos-pagos-excel-mayor | Task: 1.4
   Objeto NUEVO. Inverso (despues de borrar PROC_LIST_PAGOS_PASIVO_CORTE y PROC_LIST_MAYOR_PASIVOS_CORTE):

@@ -1,40 +1,7 @@
 {
   "generadoDesde": "DESARROLLO",
-  "generadoEl": "2026-10-13",
+  "generadoEl": "2026-12-10",
   "formularios": [
-    {
-      "codProcesoSistema": 112335185,
-      "proceso": "rep_depreciacion_bienes_xfecha",
-      "nombre": "Reporte de Depreciaciones de Activos",
-      "modulos": [
-        "STOCK"
-      ],
-      "excluirDelRitualGenerico": false,
-      "motivoExclusion": null,
-      "specPuntual": null
-    },
-    {
-      "codProcesoSistema": 1125813957,
-      "proceso": "retirosFuneraria",
-      "nombre": "Retiros Funeraria",
-      "modulos": [
-        "FUNERARIA"
-      ],
-      "excluirDelRitualGenerico": false,
-      "motivoExclusion": null,
-      "specPuntual": null
-    },
-    {
-      "codProcesoSistema": 1125813958,
-      "proceso": "observacionesRetiroExtinto",
-      "nombre": "Observaciones Retiro Extinto",
-      "modulos": [
-        "FUNERARIA"
-      ],
-      "excluirDelRitualGenerico": false,
-      "motivoExclusion": null,
-      "specPuntual": null
-    },
     {
       "codProcesoSistema": 100841229,
       "proceso": "05a1",
@@ -2415,8 +2382,8 @@
       "modulos": [
         "COMPRAS"
       ],
-      "excluirDelRitualGenerico": false,
-      "motivoExclusion": null,
+      "excluirDelRitualGenerico": true,
+      "motivoExclusion": "solo funciona abierto desde un circuito de compras (Tareas Pendientes); suelto muestra error al generar las ordenes de compras",
       "specPuntual": null
     },
     {
@@ -5566,6 +5533,17 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 111741710,
+      "proceso": "consulta_saldos_pasivos",
+      "nombre": "Consulta de saldos de pasivos financieros",
+      "modulos": [
+        "FONDOS"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 1000110352,
       "proceso": "consulta_serv_sepelio",
       "nombre": "Consulta de servicio de sepelio Jk3",
@@ -5998,6 +5976,17 @@
       "nombre": "Convenios prestadores",
       "modulos": [
         "FUNERARIA"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 111741734,
+      "proceso": "correccion_saldos_proveedores",
+      "nombre": "Corrección de saldos de proveedores",
+      "modulos": [
+        "COMPRAS"
       ],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
@@ -7423,6 +7412,18 @@
       "proceso": "deuda_autogestion",
       "nombre": "Deuda de Cliente",
       "modulos": [],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 111741735,
+      "proceso": "devolucion_masiva_saldos_favor",
+      "nombre": "Devolución masiva de saldos a favor",
+      "modulos": [
+        "FONDOS",
+        "VENTAS"
+      ],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
       "specPuntual": null
@@ -16204,6 +16205,17 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 1125813958,
+      "proceso": "observacionesRetiroExtinto",
+      "nombre": "Observaciones Retiro Extinto",
+      "modulos": [
+        "FUNERARIA"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 1111111622,
       "proceso": "ocupaciones",
       "nombre": "Ocupaciones",
@@ -19723,6 +19735,15 @@
       "specPuntual": null
     },
     {
+      "codProcesoSistema": 111741640,
+      "proceso": "refacturar_comprobante",
+      "nombre": "Refacturar Comprobantes",
+      "modulos": [],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
       "codProcesoSistema": 100841284,
       "proceso": "referencias_numeros_tarjetas",
       "nombre": "Referencias a Numeros de Tarjetas",
@@ -20163,6 +20184,17 @@
       "nombre": "Reporte Carteras - Cobros Haber",
       "modulos": [
         "FONDOS"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 112335185,
+      "proceso": "rep_depreciacion_bienes_xfecha",
+      "nombre": "Reporte de Depreciaciones de Activos",
+      "modulos": [
+        "STOCK"
       ],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
@@ -20776,6 +20808,17 @@
       "codProcesoSistema": 100384990,
       "proceso": "retiro_finado",
       "nombre": "Retiro del Finado",
+      "modulos": [
+        "FUNERARIA"
+      ],
+      "excluirDelRitualGenerico": false,
+      "motivoExclusion": null,
+      "specPuntual": null
+    },
+    {
+      "codProcesoSistema": 1125813957,
+      "proceso": "retirosFuneraria",
+      "nombre": "Retiros Funeraria",
       "modulos": [
         "FUNERARIA"
       ],
@@ -24011,26 +24054,6 @@
       "nombre": "zonas_riesgo",
       "modulos": [
         "CENTRAL"
-      ],
-      "excluirDelRitualGenerico": false,
-      "motivoExclusion": null,
-      "specPuntual": null
-    },
-    {
-      "codProcesoSistema": 111741640,
-      "proceso": "refacturar_comprobante",
-      "nombre": "Refacturar Comprobantes",
-      "modulos": [],
-      "excluirDelRitualGenerico": false,
-      "motivoExclusion": null,
-      "specPuntual": null
-    },
-    {
-      "codProcesoSistema": 111741734,
-      "proceso": "correccion_saldos_proveedores",
-      "nombre": "Corrección de saldos de proveedores",
-      "modulos": [
-        "COMPRAS"
       ],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,

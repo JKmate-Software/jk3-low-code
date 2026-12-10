@@ -1,3 +1,4 @@
+-- Change: ap-tarea-7172-pasivos-pagos-excel-mayor | Task: 1.7 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-12-10
 /*
   Change: ap-tarea-7172-pasivos-pagos-excel-mayor | Task: 1.7
   Objeto NUEVO (con su webservice homonimo, task 2.3). Requiere 01 y 02 aplicados (PRV_GET_SALDOS_PASIVOS_CORTE

@@ -1,3 +1,4 @@
+-- Change: ap-tarea-7172-pasivos-pagos-excel-mayor | Task: 1.5 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-12-10
 /*
   Change: ap-tarea-7172-pasivos-pagos-excel-mayor | Task: 1.5
   Modifica un objeto existente. Respaldo: ../rollback/PROC_LIST_SALDOS_PASIVOS_CORTE-rollback.sql (task 1.2).
