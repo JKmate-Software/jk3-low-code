@@ -42,6 +42,18 @@ El evento parece correcto según la convención de la plataforma. Hipótesis a d
 
 La corrección se ajusta a la causa encontrada, dentro de `FORM_ONLOADRECORD` o `FORM_SCRIPTS`.
 
+### Hallazgos de la reproducción (2026-12-04, DESARROLLO, asiento 96653 / CODIGO 124238)
+
+Instrumentado con un buffer temporal en `window`, ya quitado:
+
+1. `FORM_ONLOADRECORD` corre primero, con `ABMForm.estado = "1"` (consulta; `"3"` al pasar a edición, `"2"` en el alta). El binding ya dejó `codigo_asiento = 124238`, y los combos todavía están vacíos.
+2. Después corre `empresa_ONSELECTITEM`, con la empresa cargada y el ejercicio vacío: `generarProxCodigo()` entraba por la rama "sin contexto" y **borraba** el código.
+3. Por último corre `ejercicio_ONSELECTITEM`, con los dos combos cargados: calculaba **124240** (`MAX + 1` de 35/23).
+
+**Restaurar el código guardado:** no hace falta (task 2.2 no aplica). El binding carga el `CODIGO` antes que los combos, y la guarda al principio de `generarProxCodigo()` corta las dos escrituras: el borrado y el recálculo.
+
+**Nro registro:** se descartó la hipótesis 1. `row` llega como objeto, pero solo con los campos de los controles que tienen `CAMPO` (`fecha`, `descripcion`, `coD_EMPRESA`, `coD_DATO_EJERCICIO`, `codigo`), y no trae `coD_ASIENTO` porque `asiento` no tiene `CAMPO`. Se usa `ABMForm.clave`, la clave del registro abierto, que la plataforma también usa en `cABMForm.js`.
+
 ## Risks / Trade-offs
 
 - [`ABMForm.estado` puede tener otro valor en un flujo que no sea alta ni edición (por ejemplo, la consulta con `estado=1` de la URL de Producción)] → la guarda es "solo calcular en `"2"`": cualquier otro estado queda protegido por defecto. En la prueba se verifica que el alta sigue mostrando `"2"`.
