@@ -1,5 +1,6 @@
+-- Change: ap-saldos-pasivos-plan-por-cuenta | Task: 1.3 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-12-11
 /*
-  Change: ap-saldos-pasivos-plan-por-cuenta | Task: 1.2
+  Change: ap-saldos-pasivos-plan-por-cuenta | Task: 1.3
   Modifica un objeto existente. Respaldo: ../rollback/PRV_GET_SALDOS_PASIVOS_CORTE-rollback.sql (task 1.1).
   Cambio: solo el plan de acceso del FOR SELECT principal. El FROM arranca por CUENTAS_FONDOS y se fuerza
   PLAN: CUENTAS_FONDOS -> DET_MOVIMIENTOS_FONDOS (FK_DET_MOVIMIENTOS_FONDOS2, COD_CUENTA) -> MOVIMIENTOS_FONDOS

@@ -47,6 +47,14 @@ el texto se lea en el mismo orden que el plan. La subconsulta de `PAGOS_PASIVOS`
 **D2. `C NATURAL`.** `CUENTAS_FONDOS` es chica (20 cuentas de pasivo); recorrerla entera cuesta nada y vale
 igual cuando viene `P_COD_CUENTA` (el filtro `D.COD_CUENTA = COALESCE(...)` se evalúa al traer `D`).
 
+**D3. Excel detallado sin saldo: se quita `SALDO` de la salida de `PROC_LIST_MAYOR_PASIVOS_CORTE`.**
+`exportarExcelMayor()` exporta el dataset completo del webservice (`SELECT *`), así que sacar la columna del SP
+alcanza para sacarla del Excel sin tocar el formulario ni el webservice. Se borra también el acumulado del cuerpo
+(sin uso). Filas, orden, Debe y Haber no cambian.
+- *Alternativa:* indicar en `opciones` de `WebapiJKMT.exportar` las columnas a exportar. Descartada: toca
+  `FORM_SCRIPTS` y no está confirmado que la plataforma lo soporte; además el dataset seguiría exponiendo un
+  campo que nadie usa.
+
 ## Risks / Trade-offs
 
 - [Un cliente sin alguno de los cuatro índices nombrados] → el `CREATE OR ALTER` falla y el SP sigue como
@@ -55,6 +63,8 @@ igual cuando viene `P_COD_CUENTA` (el filtro `D.COD_CUENTA = COALESCE(...)` se e
 - [El plan fijo deja de ser el mejor si cambian los volúmenes (p. ej. una cuenta de pasivo con millones de
   renglones)] → aceptado: hoy el universo de pasivos es chico frente al de movimientos. Si cambia, se
   revisa el `PLAN`.
+- [Otro consumidor lee `SALDO` de `PROC_LIST_MAYOR_PASIVOS_CORTE`] → `JKMT_DONDE_SE_USA` (2026-12-11) solo ve
+  `FORM_SCRIPTS` del formulario, que no lo lee; sin uso Delphi.
 - [Totales y filas siguen calculándose dos veces] → fuera de alcance (Non-Goals). Estimado: ~24 s → ~14 s.
 
 ## Migration Plan
