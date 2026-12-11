@@ -19,15 +19,20 @@ aparecieron dos diferencias con DESARROLLO que meten centavos en sus comprobante
   `ROUND(COALESCE(MONTO_IVA, 0), CANT_DECIMALES)` (`PROC_GET_CANT_DECIMALES`). DESARROLLO no lo tenía y,
   con la migración del change 74481, producción de VU también lo perdió: hoy las alícuotas editadas en
   "Editar alícuotas" (base × porcentaje / 100) se graban con decimales.
+- Redondear solo el `IMPORTE` de las alícuotas no alcanza: la cabecera se copia sin redondear y el asiento
+  queda desbalanceado (prueba 3.2, comprobante 129275: debe 1.551.001 contra haber 1.551.000,50).
 
 ## What Changes
 
 - `JKMT_TOTAL_IMPORTE_ART_PROV_NET`: `CANT_DECIMALES` sale de `PROC_GET_CANT_DECIMALES_COMPRAS` (con
   `PRJ_TEPIC`, de `PROC_GET_CANT_DECIMALES`, como hoy), y el ajuste de redondeo sobre el `IVA` solo corre
   con `CANT_DECIMALES > 0`, igual que `JKMT_TOTAL_IMPORTE_ART_PROV`. Misma firma.
-- `PROC_GUARDAR_SEMI_COMPPROVEEDOR`: el `IMPORTE` de `DET_COMPROBANTES_PROV_ALICUOTAS` se graba redondeado
-  a `PROC_GET_CANT_DECIMALES`. Solo las alícuotas: la cabecera (`COMPROBANTES_PROVEEDORES`) y el detalle se
-  copian como hoy (decisión del desarrollador). Misma firma.
+- `PROC_GUARDAR_SEMI_COMPPROVEEDOR`: antes de copiar, redondea `SEMI_DET_COMP_PROV_ALICUOTAS.MONTO_IVA` a
+  `PROC_GET_CANT_DECIMALES` y recalcula cabecera y detalle con `PROC_SET_SEMI_PROV_ACT_TOTALES`, para que
+  alícuotas, cabecera y asiento coincidan. Después de copiar el crédito, si `TOTAL` y
+  `CREDITOS_PROVEEDORES.MONTO` difieren en menos de 1, ajusta crédito y cuota 1 (criterio de
+  `PROC_REDONDEAR_COMP_PROV_JK3`). El `ROUND` del `IMPORTE` de las alícuotas queda como resguardo. Facturas
+  de contado fuera de alcance. Misma firma.
 
 ## Capabilities
 
@@ -35,7 +40,7 @@ aparecieron dos diferencias con DESARROLLO que meten centavos en sus comprobante
 
 ### Modified Capabilities
 - `ordenescompra/alicuotas-factura-proveedor`: se agregan los decimales del cálculo desde el neto y el
-  redondeo del importe de las alícuotas al grabar.
+  redondeo del comprobante (alícuotas, cabecera, detalle y crédito) al grabar.
 
 ## Impact
 
@@ -49,10 +54,12 @@ aparecieron dos diferencias con DESARROLLO que meten centavos en sus comprobante
     (`FORM_SCRIPTS`, `grabarFacturaProveedor`) — riesgo **MEDIO** (misma firma, cambia la lógica).
   - Sin consumidores Delphi de ninguno de los dos.
 - **Tools MCP para el cambio estructural**: ninguna (solo SPs).
-- **Cambios de BD** (sin cambios de esquema; dos `CREATE OR ALTER` de procedures existentes):
-  - `db-scripts/ordenescompra/pendientes/01-PROC_GUARDAR_SEMI_COMPPROVEEDOR.sql`
-  - `db-scripts/ordenescompra/pendientes/02-JKMT_TOTAL_IMPORTE_ART_PROV_NET.sql`
-  - Respaldos en `db-scripts/ordenescompra/rollback/` (task 1.1).
+- **Cambios de BD** (sin cambios de esquema; `CREATE OR ALTER` de procedures existentes):
+  - `db-scripts/ordenescompra/pendientes/01-PROC_GUARDAR_SEMI_COMPPROVEEDOR.sql` (aplicado 2026-12-10)
+  - `db-scripts/ordenescompra/pendientes/02-JKMT_TOTAL_IMPORTE_ART_PROV_NET.sql` (aplicado 2026-12-10)
+  - `db-scripts/ordenescompra/pendientes/03-PROC_GUARDAR_SEMI_COMPPROVEEDOR.sql` (redondeo de cabecera y
+    ajuste de crédito, sobre la versión del 01)
+  - Respaldos en `db-scripts/ordenescompra/rollback/` (tasks 1.1 y 1.2).
 - **Dependencias nuevas en `dependencias.json`**: ninguna.
 - **Despliegue**: la migración de este change tiene que llegar a VU junto con (o antes que) la 99. Bases
   sin `PROC_GET_CANT_DECIMALES_COMPRAS` (p. ej. Talisman) no pueden recibir ni la 99 ni esta.

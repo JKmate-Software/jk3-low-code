@@ -21,8 +21,8 @@
 - Recuperar en DESARROLLO (y, migrado, en VU) el redondeo del importe de las alícuotas que tenía VU.
 
 **Non-Goals:**
-- Redondear la cabecera (`COMPROBANTES_PROVEEDORES`) o el detalle al grabar: decisión del desarrollador
-  (2026-12-10). No se llama a `PROC_REDONDEAR_COMP_PROV_JK3` desde el grabado.
+- Facturas de contado: el movimiento de fondos se graba antes (`PROC_GRABAR_MOV_FONDOS_JK3`) con el total
+  sin redondear; no se ajusta.
 - Corregir comprobantes ya grabados con decimales en VU.
 - `JKMT_TOTAL_IMP_ART_PROV_NU` (redondea a 10 fijos) y percepciones: VU no tiene percepciones que liquiden
   automáticamente.
@@ -38,7 +38,17 @@
   total sin redondear y devuelve los centavos.
 - **`ROUND(COALESCE(MONTO_IVA, 0), CANT_DECIMALES)` con `PROC_GET_CANT_DECIMALES`**, igual que la versión de
   VU (decimales de contabilidad, porque alimenta libro IVA/contabilidad). Variable `INTEGER` (VU la tenía
-  `NUMERIC(13,3)`).
+  `NUMERIC(13,3)`). Queda como resguardo.
+- **Redondear en el grabado, no en el origen** (decisión del desarrollador, 2026-12-10, tras la prueba 3.2:
+  con solo las alícuotas redondeadas el asiento quedó desbalanceado en 0,50). Hay 6 SPs que escriben
+  `MONTO_IVA` (`PROC_SET_SEMI_DET_COMP_PROV_ALI` redondea a 2 fijos, `PROC_SET_MONTO_ALI`,
+  `PROC_INSERT_SEMI_DET_PROV_ALI`, `PROC_SET_SEMI_COMP_PROV_NUEVA_A`, `PRV_CONV_SEMI_COMP_PROV_MON`...);
+  `PROC_GUARDAR_SEMI_COMPPROVEEDOR`, después de `PRV_CONV_SEMI_COMP_PROV_MON`, redondea `MONTO_IVA` y llama a
+  `PROC_SET_SEMI_PROV_ACT_TOTALES`, que ya deriva cabecera y detalle de las alícuotas (el neto sale de la
+  suma del detalle, no cambia). El crédito y las cuotas los arma el JS con el total sin redondear: después
+  de copiarlos, si `ABS(TOTAL - MONTO) < 1` se suma la diferencia al crédito y a la cuota 1, como
+  `PROC_REDONDEAR_COMP_PROV_JK3`. Con 2 o más decimales los `ROUND` no cambian nada y la diferencia es 0.
+  Alternativa descartada: llamar a `PROC_REDONDEAR_COMP_PROV_JK3` (fija 0 decimales y ajusta tablas reales).
 - Scripts partidos de la última versión aplicada en DESARROLLO (`aplicados/20261209-03` y
   `aplicados/20261104-04`), con un único cambio cada uno; la task de rollback verifica que el cuerpo vigente
   coincida antes de aplicar.
@@ -49,5 +59,8 @@
 - Clientes con `DECIM_CONT` < decimales reales de la alícuota pierden esos decimales en `IMPORTE`
   (comportamiento que VU ya tenía).
 - Bases sin `PROC_GET_CANT_DECIMALES_COMPRAS` (Talisman) no pueden recibir esta migración ni la 99.
+- Contado con alícuota editada en VU: queda una diferencia menor a 1 contra el movimiento de fondos.
+- `SEMI_DET_COMP_PROV_ALICUOTAS.MONTO_IVA` queda redondeado antes de copiar (las SEMI se descartan después
+  de grabar).
 - Si se aplicara a VU solo la 99 sin esta, quedan centavos en líneas cargadas desde el neto: subir ambas
   juntas.

@@ -1,10 +1,5 @@
--- Change: ap-ticket-75240-decimales-alicuotas-vu | Task: 2.2
--- Modifica un objeto existente: respaldo en rollback/02-JKMT_TOTAL_IMPORTE_ART_PROV_NET-rollback.sql (task 1.1)
--- Unicos cambios respecto del estado actual (ticket 75240):
---   CANT_DECIMALES sale de PROC_GET_CANT_DECIMALES_COMPRAS (antes fijo en 2); con PRJ_TEPIC sigue
---   saliendo de PROC_GET_CANT_DECIMALES.
---   El ajuste de redondeo sobre el IVA solo corre con CANT_DECIMALES > 0 (como JKMT_TOTAL_IMPORTE_ART_PROV).
--- Con DECIM_COMP = 2 (default) el resultado no cambia. Misma firma.
+-- Rollback de ap-ticket-75240-decimales-alicuotas-vu | Task: 2.2
+-- Estado previo de JKMT_TOTAL_IMPORTE_ART_PROV_NET en DESARROLLO, extraido con extract_ddl el 2026-12-10.
 
 SET TERM ^ ;
 
@@ -70,17 +65,11 @@ BEGIN
   PRECIO_UNITARIO = :NETO_TOTAL +:NO_GRAVADO + :EXENTO;
   TOTAL_AUX = PRECIO_UNITARIO + IVA + IMPUESTO + PERCEP_IVA + PERCEP_IMPUESTO;
 
-  /* ticket 75240: decimales de compras (DECIM_COMP), como JKMT_TOTAL_IMPORTE_ART_PROV; Tepic sigue con los de contabilidad */
+  CANT_DECIMALES = 2;
   IF (EXISTS (SELECT 1 FROM TABLA_PRECOMPILADORES T WHERE T.PRECOMPILADOR IN ('PRJ_TEPIC'))) THEN
   BEGIN
     SELECT C.CANT_DECIMALES
     FROM PROC_GET_CANT_DECIMALES C
-    INTO :CANT_DECIMALES;
-  END
-  ELSE
-  BEGIN
-    SELECT C.CANT_DECIMALES
-    FROM PROC_GET_CANT_DECIMALES_COMPRAS C
     INTO :CANT_DECIMALES;
   END
 
@@ -104,8 +93,7 @@ BEGIN
 
   IF(:MONTO_AUX <> 0) THEN
   BEGIN
-    /* ticket 75240: sin decimales no se ajusta el IVA (si no, le vuelve a meter los centavos) */
-    IF (:IVA > 0 AND :CANT_DECIMALES > 0) THEN
+    IF (:IVA > 0) THEN
     BEGIN
       IVA = :TOTAL_AUX - :NETO_TOTAL - :PERCEP_IVA - :PERCEP_IMPUESTO - :NO_GRAVADO - :EXENTO -:IMPUESTO;
     END

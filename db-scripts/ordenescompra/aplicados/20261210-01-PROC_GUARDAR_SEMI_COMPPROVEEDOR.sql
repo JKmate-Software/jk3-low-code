@@ -1,4 +1,4 @@
--- Change: ap-ticket-75240-decimales-alicuotas-vu | Task: 2.1
+-- Change: ap-ticket-75240-decimales-alicuotas-vu | Task: 2.1 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-12-10
 -- Modifica un objeto existente: respaldo en rollback/01-PROC_GUARDAR_SEMI_COMPPROVEEDOR-rollback.sql (task 1.1)
 -- Unico cambio respecto del estado actual (ticket 75240): recupera el redondeo que tenia la version de
 -- Valles Unidos y se perdio con el change 74481. IMPORTE de DET_COMPROBANTES_PROV_ALICUOTAS se graba
