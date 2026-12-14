@@ -50,6 +50,11 @@ Skills relevantes (usar el Skill tool, no reinventar el flujo a mano):
 - **`jkmate-form-catalogo`**: buscar formularios en la central (estado, quién lo tiene tomado),
   inspeccionarlos sin tomarlos (`JK3-ADA/Inspect/`) y crear un formulario común vacío con
   confirmación. Reglas comunes de ambos: `.claude/skills/_shared/vcs-formularios.md`.
+- **`jkmate-dep-checkout`**: tomar, enviar y liberar métodos de webservice y browsers contra el VCS
+  de JK3 desde el agente (ADA ≥ 1.11.0), sin solicitud de autorización y con un ok explícito por
+  operación (tomar pisa la versión local con la de la central). `jkmate-apply` lo ofrece antes de
+  modificar uno existente y `jkmate-archive` para enviar los que el change modificó y siguen tomados.
+  Reportes y funciones externas siguen fuera del agente.
 
 El flujo esperado es secuencial: (validar la necesidad, opcional) → explorar → proponer → aplicar →
 archivar. No saltar a `openspec-apply-change`/editar código de un formulario si el change todavía no
@@ -211,7 +216,9 @@ puntual de un formulario va dentro de la carpeta `docs/` en la raíz del repo, n
   `solicitar_formulario_vcs`, `tomar_formulario_vcs` (solo con la solicitud aprobada por un admin,
   como en el IDE), `enviar_formulario_vcs` (desde 1.9.0 sube las dependencias tomadas y libera) y
   `liberar_formulario_vcs`; se usan a través de
-  `jkmate-form-checkout`/`jkmate-form-catalogo`. Cada instancia tiene su propia carpeta física del repositorio (checkout
+  `jkmate-form-checkout`/`jkmate-form-catalogo`. Desde ADA 1.11 suma las de métodos de webservice y
+  browsers (`buscar_*_disponibles_vcs`, `tomar_*_vcs`, `enviar_*_vcs`, `liberar_*_vcs`,
+  `listar_*_tomados_vcs`), que se usan a través de `jkmate-dep-checkout`. Cada instancia tiene su propia carpeta física del repositorio (checkout
   independiente, con su propio `.git`, `.mcp.json`, `.claude/settings.local.json` y `.env`), así
   que cada `.mcp.json` declara un único server `jk3-*` — no hace falta resolver ambigüedad entre
   instancias.

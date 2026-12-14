@@ -33,6 +33,22 @@ carpeta `JK3-ADA/Forms/<cod>-<nombre>/`:
   sus tasks quedan bloqueadas: decilo y seguí con las que no dependen de él (p. ej. scripts de BD,
   documentación).
 
+**Webservices y browsers existentes** (antes de la primera task que modifica uno: cabecera,
+parámetros o columnas con `modificar_webservice`, `*_parametro_webservice`, `modificar_browser`,
+`*_parametro_entrada_browser`, `*_columna_salida_browser`):
+
+- Si faltan las tools `*_metodo_webservice_vcs`/`*_browser_vcs` (ADA < 1.11.0), una línea ("`<nombre>`
+  se va a modificar sin tomarlo: este ADA no permite tomarlo desde el agente; tomalo desde el IDE de
+  JK3") y seguí.
+- Si ya figura en `listar_*_tomados_vcs`, no ofrezcas nada.
+- Si no, ofrecé tomarlo con la confirmación de tomar de `jkmate-dep-checkout` (sección 1: pisa la
+  versión local con la de la central). La aprobación del change no cuenta como ok.
+- Los creados por el mismo change (`crear_webservice_desde_procedure`, `crear_browser`) no se
+  ofrecen: quedan tomados en la local y no existen en la central.
+- Si el desarrollador declina (o la toma falla, p. ej. lo tiene otro), la task no se bloquea: seguí y
+  mencionalo en el resumen final (el cambio queda solo en la base local y el próximo checkout lo
+  pisa).
+
 ## 2. Regla: compilar y verificar antes de dar por hecha una tanda de estructura
 
 Las tools de estructura (`crear_control`, `modificar_control`, `mover_control`, `eliminar_control`,
@@ -191,6 +207,7 @@ Al resumen de `openspec-apply-change` (sin recortarlo) sumale:
   por qué; cuáles ya se movieron a `aplicados/`) y scripts que siguen esperando confirmación.
 - Si un script falló a mitad de camino: qué sentencias quedaron aplicadas en DESARROLLO.
 - Respaldos que quedaron en `rollback/` de los scripts destructivos aplicados.
+- Webservices y browsers existentes modificados sin tomar (declinado, toma fallida o ADA < 1.11.0).
 
 **Guardrails**
 - Ninguna task de estructura pasa a `- [x]` sin `compilar_y_previsualizar` exitoso y relectura en frío.

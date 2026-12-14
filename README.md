@@ -122,12 +122,16 @@ También avisa si el ADA instalado (`C:\jakemate\ADA_VFS\ada-release.json`) es a
 si es anterior a 1.9.0: desde esa versión `jk3-<Instancia>` trae las tools para solicitar
 autorización, tomar, enviar y liberar formularios desde el agente con el comportamiento que asumen los
 skills `jkmate-form-checkout` y `jkmate-form-catalogo` (enviar sube las dependencias tomadas y libera
-todo, como el IDE). Además agrega a `permissions.allow` de `.claude\settings.local.json` la
-búsqueda en el VCS (`mcp__jk3-<Instancia>__buscar_formulario_vcs`, de solo lectura); las demás
-operaciones siguen pidiendo permiso. Si `.env` define `DELPHI_SRC_PATH` (código Delphi, paso 5),
+todo, como el IDE). También avisa si es anterior a 1.11.0: desde esa versión trae las tools para
+tomar, enviar y liberar métodos de webservice y browsers (skill `jkmate-dep-checkout`). Además agrega
+a `permissions.allow` de `.claude\settings.local.json` las consultas al VCS, de solo lectura
+(`mcp__jk3-<Instancia>__buscar_formulario_vcs`, `buscar_metodos_webservice_disponibles_vcs`,
+`buscar_browsers_disponibles_vcs`, `listar_metodos_webservice_tomados_vcs` y
+`listar_browsers_tomados_vcs`); las demás operaciones siguen pidiendo permiso. Si `.env` define `DELPHI_SRC_PATH` (código Delphi, paso 5),
 agrega esa carpeta a `permissions.additionalDirectories`.
 
-Solicitar autorización desde el agente usa además el webservice VCS con token: cargá
+Solicitar autorización desde el agente (y todas las operaciones de `jkmate-dep-checkout`) usa además
+el webservice VCS con token: cargá
 `VcsWsApiKey`/`VcsWsApiSecret` (los provee JakeMate) en `ConfiguradorADAVFS`, opción "Configurar VCS
 de formularios". El MCP `jk3-<Instancia>` es un proceso aparte del servicio ADAJK3FS y lee esa
 configuración solo al arrancar: después de cargar o cambiar las credenciales, reconectalo con `/mcp`
