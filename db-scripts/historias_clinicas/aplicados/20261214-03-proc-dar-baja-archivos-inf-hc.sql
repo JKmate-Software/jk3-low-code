@@ -1,4 +1,4 @@
--- Change: rg-caps-hc-eliminar-adjuntos | Task: 2.5
+-- Change: rg-caps-hc-eliminar-adjuntos | Task: 2.5 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-12-14
 -- Base destino: DESARROLLO (alta: el SP no existe en DESARROLLO, solo en CAPS). El mismo cuerpo se
 --   aplica a mano en CAPS con otras-bases/caps-informes-adjuntos.sql.
 -- Cambios respecto de la version de CAPS: valida parametros, usuario existente y no medico

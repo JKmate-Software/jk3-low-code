@@ -1,4 +1,4 @@
--- Change: rg-caps-hc-eliminar-adjuntos | Task: 2.3
+-- Change: rg-caps-hc-eliminar-adjuntos | Task: 2.3 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-12-14
 -- Base destino: DESARROLLO. Trigger nuevo en DESARROLLO, copia del que existe en CAPS (testing-caps):
 --   al pasar ELIMINADO de 0/nulo a 1, completa FECHA_HORA_ELIMINA.
 -- Inverso: DROP TRIGGER TR_ARCHIVOS_INFORMES_H_C_BI_UPD;

@@ -1,10 +1,12 @@
+**Tarea JKmate:** #7233 -- CAPS - Historias Clinicas: eliminar estudios adjuntos del paciente (solo usuarios no medicos)
+
 ## Why
 
 En `abm/historias_clinicas`, la modal "Ver archivos" (`modaldetallemenu`, botón `btnVerEstudios`) lista
 los estudios adjuntos del paciente, pero no permite eliminarlos. Un archivo cargado por error queda
 para siempre en la historia clínica. Se pide poder darlo de baja desde esa misma modal, solo por
 usuarios administrativos (no médicos), con confirmación previa. Pedido interno de Seba para CAPS, sin
-ticket ni tarea todavía: la tarea se crea después.
+ticket.
 
 ## What Changes
 
@@ -48,7 +50,8 @@ _(ninguna)_
   1000010192) y `compilar_y_previsualizar`.
 - **BD DESARROLLO** (flujo `db-scripts/historias_clinicas/pendientes/`):
   - `ALTER TABLE ARCHIVOS_INFORMES_H_C`: agrega `ELIMINADO`, `COD_USUARIO_ELIMINA` y
-    `FECHA_HORA_ELIMINA`.
+    `FECHA_HORA_ELIMINA`, y también `COD_INFORME_H_C` con su FK a `INFORMES_HIST_CLINICAS`, que
+    existe en CAPS y faltaba en DESARROLLO (lo usa el SP del listado).
   - Trigger nuevo `TR_ARCHIVOS_INFORMES_H_C_BI_UPD`.
   - SPs `PROC_GET_INFORMES_ADJUNTOS_HC` y `PROC_DAR_BAJA_ARCHIVOS_INF_HC`, nuevos en DESARROLLO.
 - **BD CAPS** (a mano, `db-scripts/historias_clinicas/otras-bases/`): `CREATE OR ALTER` de los dos SPs,
@@ -69,9 +72,9 @@ _(ninguna)_
     la fila anterior, no lo quita.
 - **Consumidores de `PROC_DAR_BAJA_ARCHIVOS_INF_HC`**: ninguno, ni en `JKMT_DONDE_SE_USA` ni en
   webservices de CAPS.
-- **Consumidores Delphi**: ninguno de los dos SPs figura en el índice `sp-usos.json` (2026-12-11). El
-  índice se arma con los SPs de DESARROLLO, donde hoy no existen, así que la ausencia no es
-  concluyente. La búsqueda directa sobre `.pas`/`.dfm` quedó pendiente.
+- **Consumidores Delphi**: ninguno. Los dos SPs no figuran en el índice `sp-usos.json` (2026-12-11),
+  y la búsqueda directa de palabra completa sobre `.pas`/`.dfm` de `C:\Delphi` (2026-12-14) no
+  encontró `PROC_GET_INFORMES_ADJUNTOS_HC`, `PROC_DAR_BAJA_ARCHIVOS_INF_HC` ni `ARCHIVOS_INFORMES_H_C`.
 
 ## Fuera de alcance
 

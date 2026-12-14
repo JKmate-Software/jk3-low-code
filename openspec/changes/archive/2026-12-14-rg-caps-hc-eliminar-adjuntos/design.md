@@ -15,8 +15,10 @@ Motivación en `proposal.md` (Why). Requisitos en `specs/historias_clinicas/elim
   - trigger `TR_ARCHIVOS_INFORMES_H_C_BI_UPD` (BEFORE UPDATE), que completa la fecha;
   - `PROC_GET_INFORMES_ADJUNTOS_HC`, que ya filtra eliminados;
   - `PROC_DAR_BAJA_ARCHIVOS_INF_HC`, sin validaciones y sin uso.
-- **DESARROLLO.** Tiene `ARCHIVOS_INFORMES_H_C` sin esas tres columnas, sin el trigger y sin los dos
-  SPs. Por eso hoy "Ver Estudios" falla en DESARROLLO: el webservice existe pero el SP no. Los dominios
+- **DESARROLLO.** Tiene `ARCHIVOS_INFORMES_H_C` sin esas tres columnas, sin `COD_INFORME_H_C`
+  (que en CAPS tiene FK `FK_ARCHIVOS_INFORMES_H_C` a `INFORMES_HIST_CLINICAS`), sin el trigger y sin
+  los dos SPs. La tabla está vacía, e `INS_ARCHIVOS_INFORMES_H_C` es una versión vieja que no usa
+  `COD_INFORME_H_C`. La falta de `COD_INFORME_H_C` apareció al aplicar (script `00b`). Por eso hoy "Ver Estudios" falla en DESARROLLO: el webservice existe pero el SP no. Los dominios
   y `USUARIOS.COD_MEDICO` sí existen.
 
 ## Goals / Non-Goals

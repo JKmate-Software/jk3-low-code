@@ -1,4 +1,4 @@
--- Change: rg-caps-hc-eliminar-adjuntos | Task: 2.2
+-- Change: rg-caps-hc-eliminar-adjuntos | Task: 2.2 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-12-14
 -- Base destino: DESARROLLO. Alinea ARCHIVOS_INFORMES_H_C con la base de CAPS (testing-caps), donde las
 --   tres columnas de baja ya existen: ELIMINADO T_BOOLEAN_NULL DEFAULT 0, COD_USUARIO_ELIMINA
 --   T_CLAVE_UNICA (FK FK_ARCHIVOS_INF_H_C_USUELIM a USUARIOS) y FECHA_HORA_ELIMINA T_FECHA_HORA.
