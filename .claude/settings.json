@@ -36,7 +36,8 @@
   "enabledPlugins": {
     "convenciones-jkmate@Jk3PluginClaude": true,
     "flujo-openspec-jkmate@Jk3PluginClaude": true,
-    "mcp-integraciones-jkmate@Jk3PluginClaude": true
+    "mcp-integraciones-jkmate@Jk3PluginClaude": true,
+    "procesos-jkmate@Jk3PluginClaude": true
   },
   "extraKnownMarketplaces": {
     "Jk3PluginClaude": {
