@@ -26,19 +26,20 @@ botón "Generar Certificado" directamente. Si ese flujo determina que la configu
 estado de baja, el sistema SHALL seguir el mismo comportamiento que ya existe para ese caso (inicio
 del flujo de baja), sin mostrar ningún mensaje de éxito de renovación.
 
-Además, `PROC_RENOVAR_CONFIG_USU` SHALL calcular el total de descuento vigente de esa
-configuración a partir de `DESCUENTOS_FIJOS_CUOTAS_PERIOD` (sumando, por cada fila de esa
-configuración, `CONFIG_CUOTAS_PERIODICAS.IMPORTE * (DESCUENTO / 100)` cuando `TIPO_DESCUENTO =
-'Porcentaje'`, o `DESCUENTO` en cualquier otro caso) y SHALL persistir en la columna
-`IMPORTE_DESCUENTO` (antes `IMPORTE_BASE`) del mismo registro insertado/actualizado en
-`CONFIG_CUOTA_PER_RENOVA` el resultado de restar ese total de descuento al importe neto
-(`CONFIG_CUOTAS_PERIODICAS.IMPORTE`, el mismo valor persistido en `CONFIG_CUOTA_PER_RENOVA.IMPORTE`
-— que ya incluye el descuento aplicado). Este cálculo SHALL ocurrir enteramente dentro del
-procedure, sin recibir el valor como parámetro de entrada ni leerlo del formulario
-(`txtDescuentosAplicados` es solo un reflejo en pantalla del cálculo de descuento, no la fuente del
-dato persistido). Las filas de `CONFIG_CUOTA_PER_RENOVA` grabadas antes de este cambio conservan el
-valor previo (el importe bruto, no el neto menos descuento) bajo el nombre de columna nuevo — no
-se recalculan retroactivamente.
+Además, `PROC_RENOVAR_CONFIG_USU` SHALL calcular el total de descuento de esa configuración a partir
+de las filas de `DESCUENTOS_FIJOS_CUOTAS_PERIOD` vigentes al inicio del período renovado, es decir,
+aquellas en las que la nueva `CONFIG_CUOTAS_PERIODICAS.FECHA_ULTIMA_RENOVACION` cumple
+`DESDE_FECHA` ≤ fecha ≤ `HASTA_FECHA`. Por cada fila vigente suma
+`CONFIG_CUOTAS_PERIODICAS.IMPORTE * (DESCUENTO / 100)` cuando `TIPO_DESCUENTO = 'Porcentaje'`, o
+`DESCUENTO` en cualquier otro caso. Una fila sin `DESDE_FECHA` o sin `HASTA_FECHA` SHALL NOT sumar.
+El SP SHALL persistir ese total en la columna `IMPORTE_DESCUENTO` del mismo registro
+insertado/actualizado en `CONFIG_CUOTA_PER_RENOVA` (0 si no hay ninguna fila vigente). Este cálculo
+SHALL ocurrir enteramente dentro del procedure, sin recibir el valor como parámetro de entrada ni
+leerlo del formulario (`txtDescuentosAplicados` es solo un reflejo en pantalla del cálculo de
+descuento, no la fuente del dato persistido). Las filas de `CONFIG_CUOTA_PER_RENOVA` grabadas antes
+de este cambio conservan su valor; no se recalculan retroactivamente. El mismo cálculo SHALL
+aplicarse cuando `PROC_RENOVAR_CONFIG_USU` es invocado por otro procedure (renovación masiva
+`PROC_GRABAR_ACTPREMAS_SS` en Plenitud).
 
 #### Scenario: Renovación exitosa registra el usuario logueado
 - **WHEN** un usuario logueado selecciona un contrato válido en `txtCodConfiguracion` y hace
@@ -80,18 +81,21 @@ se recalculan retroactivamente.
 - **AND** no se muestra ningún mensaje de éxito ni se ejecuta el flujo de generación de certificado
 
 #### Scenario: Renovación con descuentos fijos aplicados persiste el importe de descuento
-- **WHEN** la configuración renovada tiene filas en `DESCUENTOS_FIJOS_CUOTAS_PERIOD` (por ejemplo,
-  una con `TIPO_DESCUENTO = 'Porcentaje'` y `DESCUENTO = 10`, sobre un
-  `CONFIG_CUOTAS_PERIODICAS.IMPORTE` (neto) de 1000)
-- **THEN** el registro insertado/actualizado en `CONFIG_CUOTA_PER_RENOVA` para esa configuración
-  queda con `IMPORTE_DESCUENTO` igual al importe neto menos la suma de los descuentos calculados
-  fila por fila (en el ejemplo, 1000 - 100 = 900)
+- **WHEN** la configuración renovada tiene en `DESCUENTOS_FIJOS_CUOTAS_PERIOD` una fila
+  `TIPO_DESCUENTO = 'Porcentaje'`, `DESCUENTO = 10`, vigente a la nueva `FECHA_ULTIMA_RENOVACION`,
+  sobre un `CONFIG_CUOTAS_PERIODICAS.IMPORTE` de 1000
+- **THEN** el registro en `CONFIG_CUOTA_PER_RENOVA` queda con `IMPORTE_DESCUENTO` = 100
+
+#### Scenario: Descuento vencido al inicio del período renovado no suma
+- **WHEN** la configuración tiene un descuento `Importe` 19476 (01/01/2026–31/12/2026) y otro
+  `Porcentaje` 18 (01/01/2027–31/12/2027), `CONFIG_CUOTAS_PERIODICAS.IMPORTE` es 129900 y la nueva
+  `FECHA_ULTIMA_RENOVACION` queda en una fecha de 2027
+- **THEN** `IMPORTE_DESCUENTO` = 23382 (solo el 18 %), no 42858
 
 #### Scenario: Renovación sin descuentos fijos persiste importe de descuento en cero
-- **WHEN** la configuración renovada no tiene ninguna fila en `DESCUENTOS_FIJOS_CUOTAS_PERIOD`
-- **THEN** el registro en `CONFIG_CUOTA_PER_RENOVA` para esa configuración queda con
-  `IMPORTE_DESCUENTO` igual a `CONFIG_CUOTAS_PERIODICAS.IMPORTE` (sin descuento a restarle — no en
-  cero, a diferencia de la semántica original de la columna)
+- **WHEN** la configuración renovada no tiene filas en `DESCUENTOS_FIJOS_CUOTAS_PERIOD`, o ninguna
+  incluye la nueva `FECHA_ULTIMA_RENOVACION`
+- **THEN** el registro en `CONFIG_CUOTA_PER_RENOVA` queda con `IMPORTE_DESCUENTO` = 0
 
 ### Requirement: La categoría de la notificación de renovación depende del proyecto activo
 Al generar las notificaciones de renovación en `MENSAJES_CLIENTES` y `MENSAJES_USUARIOS`,
