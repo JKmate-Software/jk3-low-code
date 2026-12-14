@@ -1,4 +1,5 @@
-**Tarea JKmate:** #7227 -- Analizar y corregir facturas de Plenitud que no suben a la DIAN
+**Tarea JKmate:** #7240 -- Analizar origen de facturas de importes mínimos en facturación de convenios individual (Plenitud)
+**Ticket JKmate:** #75723 -- Facturas no se van a la DIAN
 
 # Proposal
 

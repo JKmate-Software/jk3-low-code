@@ -1,4 +1,5 @@
-**Tarea JKmate:** #7227 -- Analizar y corregir facturas de Plenitud que no suben a la DIAN
+**Tarea JKmate:** #7239 -- Implementar descuento por renglón en facturación de contratos SS por convenio (FE Colombia)
+**Ticket JKmate:** #75723 -- Facturas no se van a la DIAN
 
 # Proposal
 
