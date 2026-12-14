@@ -1,0 +1,251 @@
+-- Change: dm-ticket-75712-base-descuento-solo-personas | Task: 2.3 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-12-11
+-- =====================================================================================================
+-- Change OpenSpec: dm-ticket-75712-base-descuento-solo-personas | Ticket JKmate #75712 (Plenitud)
+-- CREATE OR ALTER de objeto EXISTENTE (misma firma): PROC_GENERAR_GASTO_DESCUENTO_CP.
+-- Requiere PRV_GET_BASE_DESC_PERSONAS (prv-get-base-desc-personas.sql) ya creado.
+-- Rollback: rollback/proc-generar-gasto-descuento-cp-base-personas-rollback.sql
+-- Único cambio respecto de la versión vigente (ticket 75025): FACTOR_BASE en la rama porcentual de
+-- DESCUENTOS_FIJOS_CUOTAS_PERIOD cuando DESCUENTO <> 100. Zona, DESC. CONT_SS, gastos e importe fijo
+-- quedan igual.
+-- =====================================================================================================
+
+SET TERM ^ ;
+
+CREATE OR ALTER PROCEDURE PROC_GENERAR_GASTO_DESCUENTO_CP (
+    COD_CONFIGURACION INTEGER,
+    CUOTA INTEGER,
+    PAGO INTEGER,
+    OMITIR_SI_LLENO SMALLINT,
+    IMPORTE_CUOTA NUMERIC(18, 2),
+    FECHA_CUOTA DATE,
+    GUARDAR SMALLINT
+)
+RETURNS (
+    TOTAL_GASTOS NUMERIC(18, 2),
+    TOTAL_DESCUENTO NUMERIC(18, 2),
+    TOTAL_GASTOS_ZONA NUMERIC(18, 2),
+    TOTAL_DESCUENTOS_ZONA NUMERIC(18, 2)
+)
+AS
+/*
+  Nombre: PROC_GENERAR_GASTO_DESCUENTO_CP
+  Descripción: regenera los gastos y descuentos de una cuota periódica (fijos, por zona de
+  cobranza y por contrato) y devuelve sus totales; con GUARDAR = 1 los graba en la cuota.
+  Bajo PRJ_PLENITUD redondea a la centena los descuentos porcentuales (fijos y de zona) solo si
+  el tipo de vencimiento del contrato tiene APLICA_REDONDEO = 1.
+  Bajo PRJ_PLENITUD los descuentos fijos porcentuales distintos de 100 se calculan solo sobre la
+  parte de personas de la cuota (IMPORTE_CUOTA * FACTOR_BASE, ver PRV_GET_BASE_DESC_PERSONAS):
+  sin adicionales individuales, grupales ni mascotas.
+  Última modificación: 2026-12-11 - DMEDINA - base de personas en descuentos fijos porcentuales (ticket 75712).
+*/
+DECLARE  VARIABLE COD_GASTO INTEGER;
+DECLARE VARIABLE IMPORTE FLOAT;
+DECLARE VARIABLE DESCUENTO FLOAT;
+DECLARE VARIABLE DESDE_FECHA DATE;
+DECLARE VARIABLE HASTA_FECHA DATE;
+DECLARE VARIABLE DESCRIPCION VARCHAR(150);
+DECLARE VARIABLE COD_CAT_DESCUENTO INTEGER;
+DECLARE VARIABLE TIPO_DESCUENTO VARCHAR(10);
+DECLARE VARIABLE ES_PLENITUD SMALLINT ;
+DECLARE VARIABLE APLICA_REDONDEO SMALLINT;
+DECLARE VARIABLE FACTOR_BASE DOUBLE PRECISION;
+BEGIN
+    TOTAL_GASTOS =0;
+    TOTAL_DESCUENTO =0;
+    TOTAL_GASTOS_ZONA =0;
+    TOTAL_DESCUENTOS_ZONA =0;
+
+    ES_PLENITUD = 0;
+    APLICA_REDONDEO = 0;
+
+    SELECT FIRST 1 1
+    FROM TABLA_PRECOMPILADORES T
+    WHERE T.PRECOMPILADOR = 'PRJ_PLENITUD'
+    INTO :ES_PLENITUD;
+
+    ES_PLENITUD= COALESCE (:ES_PLENITUD,0) ;
+
+    -- Redondea solo si el tipo de vencimiento del contrato está marcado (sin contrato/tipo: no)
+    IF (:ES_PLENITUD = 1) THEN
+    BEGIN
+        SELECT COALESCE(TV.APLICA_REDONDEO, 0)
+        FROM CONFIG_CUOTAS_PERIODICAS C
+        LEFT JOIN CONTRATOS_SS S ON S.COD_CONTRATO_SS = C.COD_CONTRATO_SS
+        LEFT JOIN TIPOS_VENCIMIENTOS TV ON TV.COD_TIPO_VENCIMIENTO = S.COD_TIPO_VENCIMIENTO
+        WHERE C.COD_CONFIGURACION = :COD_CONFIGURACION
+        INTO :APLICA_REDONDEO;
+
+        APLICA_REDONDEO = COALESCE(:APLICA_REDONDEO, 0);
+    END
+
+    -- 2026-12-11 - Ticket 75712: parte de personas del importe (1 fuera de PRJ_PLENITUD)
+    FACTOR_BASE = 1;
+    SELECT B.FACTOR_BASE
+    FROM PRV_GET_BASE_DESC_PERSONAS(:COD_CONFIGURACION) B
+    INTO :FACTOR_BASE;
+    FACTOR_BASE = COALESCE(:FACTOR_BASE, 1);
+
+--limpio gastos y descuentos
+    DELETE FROM GASTOS_CUOTAS_PERIODICAS
+    WHERE COD_CONFIGURACION = :COD_CONFIGURACION AND CUOTA = :CUOTA
+    AND PAGO = :PAGO;
+    IF (:GUARDAR = 1) THEN
+        BEGIN
+            UPDATE CUOTAS_PERIODICAS C
+                  SET C.GASTOS = 0
+                  WHERE C.COD_CONFIGURACION = :COD_CONFIGURACION AND C.CUOTA = :CUOTA
+                  AND C.PAGO = :PAGO;
+        END
+
+    DELETE FROM DESCUENTOS_CUOTAS_PERIODICAS
+    WHERE COD_CONFIGURACION = :COD_CONFIGURACION AND CUOTA = :CUOTA
+    AND PAGO = :PAGO;
+
+    IF (:GUARDAR = 1) THEN
+        BEGIN
+            UPDATE CUOTAS_PERIODICAS C
+            SET C.DESCUENTO = 0
+            WHERE C.COD_CONFIGURACION = :COD_CONFIGURACION AND C.CUOTA = :CUOTA
+            AND C.PAGO = :PAGO;
+        END
+
+
+    -- Gastos
+    FOR
+        SELECT G.COD_GASTO, GFC.IMPORTE, GFC.DESDE_FECHA, GFC.HASTA_FECHA, G.DESCRIPCION
+        FROM GASTOS_FIJOS_CUOTAS_PERIODICAS GFC, GASTOS G
+        WHERE GFC.COD_GASTO=G.COD_GASTO AND GFC.COD_CONFIGURACION=:COD_CONFIGURACION
+        INTO :COD_GASTO, :IMPORTE, :DESDE_FECHA, :HASTA_FECHA, :DESCRIPCION
+    DO
+    BEGIN
+        IF (:FECHA_CUOTA BETWEEN :DESDE_FECHA AND :HASTA_FECHA) THEN
+        BEGIN
+            TOTAL_GASTOS = :TOTAL_GASTOS + :IMPORTE;
+            IF (:GUARDAR = 1) THEN
+            BEGIN
+                EXECUTE PROCEDURE AGREGAR_GASTO_CP :COD_CONFIGURACION, :CUOTA, :PAGO, :COD_GASTO, :IMPORTE, :DESCRIPCION, :OMITIR_SI_LLENO;
+            END
+        END
+        COD_GASTO=NULL;
+    END
+
+    -- Descuentos
+    FOR
+        SELECT COD_CAT_DESCUENTO, DESCUENTO, CONCEPTO, DESDE_FECHA, HASTA_FECHA, TIPO_DESCUENTO
+        FROM DESCUENTOS_FIJOS_CUOTAS_PERIOD
+        WHERE COD_CONFIGURACION=:COD_CONFIGURACION
+        INTO :COD_CAT_DESCUENTO, :DESCUENTO, :DESCRIPCION, :DESDE_FECHA, :HASTA_FECHA, :TIPO_DESCUENTO
+    DO
+    BEGIN
+        IF (:FECHA_CUOTA BETWEEN :DESDE_FECHA AND :HASTA_FECHA) THEN
+        BEGIN
+            IF (:TIPO_DESCUENTO = 'Importe') THEN
+            BEGIN
+                IMPORTE = :DESCUENTO;
+            END
+            ELSE
+            BEGIN
+                -- 2026-12-11 - Ticket 75712: el 100 % sigue sobre el total; el resto, sobre las personas
+                IF (:DESCUENTO <> 100) THEN
+                    IMPORTE = (:IMPORTE_CUOTA * :FACTOR_BASE * :DESCUENTO / 100);
+                ELSE
+                    IMPORTE = (:IMPORTE_CUOTA * :DESCUENTO / 100);
+                IF (:ES_PLENITUD = 1 AND :APLICA_REDONDEO = 1) THEN
+                BEGIN
+                  IMPORTE = ROUND(:IMPORTE / 100.0) * 100;
+                END
+            END
+
+            TOTAL_DESCUENTO = :TOTAL_DESCUENTO + :IMPORTE;
+            IF (:GUARDAR = 1) THEN
+            BEGIN
+                EXECUTE PROCEDURE AGREGAR_DESCUENTO_CP :COD_CONFIGURACION, :CUOTA, :PAGO, :COD_CAT_DESCUENTO, :IMPORTE, :DESCRIPCION, :OMITIR_SI_LLENO;
+            END
+        END
+        DESCUENTO=NULL; COD_CAT_DESCUENTO=NULL;
+    END
+
+----Se agrega si corresponde los gastos y descuentos por zonas de cobranzas
+    -- Gastos Zona Cobranza
+    FOR
+        SELECT G.COD_GASTO, G.DESCRIPCION, ZCG.IMPORTE
+        FROM CONFIG_CUOTAS_PERIODICAS CR, GASTOS G, MEDIOS_COBROS MC, ZONA_COBRANZA_GASTOS ZCG
+        WHERE CR.COD_MEDIO_COBRO=MC.COD_MEDIO_COBRO AND MC.COD_ZONA_COBRANZA=ZCG.COD_ZONA_COBRANZA
+        AND ZCG.COD_GASTO=G.COD_GASTO AND CR.COD_CONFIGURACION=:COD_CONFIGURACION
+        AND CR.OMITIR_GASTOS_DESCUENTOS_ZONAS = 0
+        INTO :COD_GASTO, :DESCRIPCION, :IMPORTE
+    DO
+    BEGIN
+         IF (:COD_GASTO IS NOT NULL) THEN
+         BEGIN
+            TOTAL_GASTOS_ZONA = :TOTAL_GASTOS_ZONA + :IMPORTE;
+            IF (:GUARDAR = 1) THEN
+            BEGIN
+                EXECUTE PROCEDURE AGREGAR_GASTO_CP :COD_CONFIGURACION, :CUOTA, :PAGO, :COD_GASTO, :IMPORTE, :DESCRIPCION, :OMITIR_SI_LLENO;
+            END
+         END
+         COD_GASTO=NULL;
+    END
+
+    -- Descuentos Zona Cobranza
+    FOR
+        SELECT ZCD.COD_CAT_DESCUENTO, ZCD.CONCEPTO, ZCD.TIPO_DESCUENTO, ZCD.DESCUENTO
+        FROM CONFIG_CUOTAS_PERIODICAS CR, MEDIOS_COBROS MC, ZONA_COBRANZA_DESCUENTOS ZCD
+        WHERE CR.COD_MEDIO_COBRO=MC.COD_MEDIO_COBRO AND MC.COD_ZONA_COBRANZA=ZCD.COD_ZONA_COBRANZA
+        AND CR.COD_CONFIGURACION=:COD_CONFIGURACION
+        AND CR.OMITIR_GASTOS_DESCUENTOS_ZONAS = 0
+        INTO :COD_CAT_DESCUENTO, :DESCRIPCION, :TIPO_DESCUENTO, :DESCUENTO
+    DO
+    BEGIN
+        IF (:DESCUENTO IS NOT NULL) THEN
+        BEGIN
+            IF (:TIPO_DESCUENTO = 'Importe') THEN
+            BEGIN
+                IMPORTE = :DESCUENTO;
+            END
+            ELSE
+            BEGIN
+                IMPORTE = (:IMPORTE_CUOTA * :DESCUENTO / 100);
+                IF (:ES_PLENITUD = 1 AND :APLICA_REDONDEO = 1) THEN
+                BEGIN
+                  IMPORTE = ROUND(:IMPORTE / 100.0) * 100;
+                END
+            END
+
+            TOTAL_DESCUENTOS_ZONA = :TOTAL_DESCUENTOS_ZONA + :IMPORTE;
+            IF (:GUARDAR = 1) THEN
+            BEGIN
+                EXECUTE PROCEDURE AGREGAR_DESCUENTO_CP :COD_CONFIGURACION, :CUOTA, :PAGO, :COD_CAT_DESCUENTO, :IMPORTE, :DESCRIPCION, :OMITIR_SI_LLENO;
+            END
+        END
+        DESCUENTO=NULL; COD_CAT_DESCUENTO=NULL;
+    END
+
+    -- Descuentos por Contrato esto es para Serv. Sociales
+    FOR
+        SELECT CSS.PORCENTAJE_DESCUENTO, CSS.COD_CAT_DESCUENTO
+        FROM CONFIG_CUOTAS_PERIODICAS CR
+        INNER JOIN CONTRATOS_SS CSS ON CR.COD_CONTRATO_SS=CSS.COD_CONTRATO_SS AND CSS.PORCENTAJE_DESCUENTO > 0
+        where CR.COD_CONFIGURACION=:COD_CONFIGURACION
+        INTO :DESCUENTO, :COD_CAT_DESCUENTO
+    DO
+    BEGIN
+        IF (:DESCUENTO IS NOT NULL) THEN
+        BEGIN
+            DESCRIPCION='DESC. CONT_SS';
+            IMPORTE = (:IMPORTE_CUOTA * :DESCUENTO / 100);
+
+            IF (:GUARDAR = 1) THEN
+            BEGIN
+                EXECUTE PROCEDURE AGREGAR_DESCUENTO_CP :COD_CONFIGURACION, :CUOTA, :PAGO, :COD_CAT_DESCUENTO, :IMPORTE, :DESCRIPCION, :OMITIR_SI_LLENO;
+            END
+        END
+        DESCUENTO=NULL; COD_CAT_DESCUENTO=NULL;
+    END
+
+    SUSPEND;
+END^
+
+SET TERM ; ^
+
+COMMIT;
