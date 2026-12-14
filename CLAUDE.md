@@ -32,7 +32,7 @@ Skills relevantes (usar el Skill tool, no reinventar el flujo a mano):
   necesidad con el cliente. `jkmate-explore`, `jkmate-client-validate` y `jkmate-propose` usan ese
   análisis si existe, pero nunca invocan este skill.
 - **`jkmate-explore`**: dado un número de ticket de soporte JKmate (o una descripción libre de un
-  problema, si no hay ticket), lo trae completo (detalle + historial) vía el MCP
+  problema, si no hay ticket), lo trae completo (`obtener_contexto_ticket`) vía el MCP
   `tickets-jkmate-mcp` y arranca `openspec-explore` con ese contexto ya cargado. Punto de entrada
   típico cuando el pedido viene de un ticket real o de un reclamo sin ticket todavía.
 - **`openspec-explore`**: modo de pensar/investigar antes de comprometerse a un change.
@@ -225,10 +225,9 @@ puntual de un formulario va dentro de la carpeta `docs/` en la raíz del repo, n
   sin fallback. Escritura solo a pedido explícito del desarrollador, con su ok y fuera de
   `db-scripts/`. Las tools de metadatos de `jk3-*` (`get_dependencies`, `search_objects`,
   `extract_ddl`...) se siguen usando ahí. Detalle de ambos en `.claude/skills/_shared/firebird-mcp.md`.
-- **`tickets-jkmate-mcp`** (conector de claude.ai): tickets de soporte y tareas JKmate
-  (`detalle_ticket`, `historial_ticket`, `listar_tickets*`, `crear_tarea`...), usado por los skills
-  `jkmate-explore` y `crear-tarea-dev`. Identifica al dueño de la cuenta de Claude, que puede ser
-  compartida: ante "a mí / mis / mi" (crear o listar tareas) usar `JKMATE_COD_DESARROLLADOR` de
-  `.env` explícito, nunca la omisión del parámetro ni `user_info`; "mis tickets" y "mi agenda"
-  devuelven siempre los del dueño del token (avisarlo si no coincide). Detalle en "Quién es yo" de
-  `.claude/skills/_shared/tickets-y-tareas.md`.
+- **`tickets-jkmate-mcp`** (conector de claude.ai, v2): tickets de soporte y tareas JKmate
+  (`obtener_contexto_ticket`, `buscar_tickets`, `obtener_tarea`, `crear_tarea`...). La mecánica
+  (quién es "yo" con `JKMATE_COD_DESARROLLADOR` del `.env`, previsualizar y confirmar, charset) está
+  en la skill `tickets-jkmate-mcp` del plugin `mcp-integraciones-jkmate`, que también trae
+  `crear-tarea-dev`. La trazabilidad en `proposal.md` y los mensajes de inicio y cierre, en
+  `jkmate-tickets-ciclo` del plugin `flujo-openspec-jkmate`.

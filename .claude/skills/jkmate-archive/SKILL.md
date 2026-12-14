@@ -21,7 +21,7 @@ preguntar.
 
 ## 2. Tarea y ticket asociados
 
-Leé las líneas de trazabilidad de `proposal.md` (ver `.claude/skills/_shared/tickets-y-tareas.md`) y
+Leé las líneas de trazabilidad de `proposal.md` (ver la skill `jkmate-tickets-ciclo`) y
 guardalas para los pasos 6 y 7. Si no están, no aplica: no preguntes.
 
 ## 3. Aviso de SQL pendiente
@@ -49,18 +49,19 @@ re-verificación y que maneje con el usuario cualquier artifact o task incomplet
 
 ## 6. Cerrar el loop con la tarea y el ticket
 
-Solo si hay tarea o ticket y el archive terminó bien. Seguí "Mensajes de inicio y cierre" de
-`_shared/tickets-y-tareas.md` (parte **Cierre**), redactando a partir del change archivado
+Solo si hay tarea o ticket y el archive terminó bien. Seguí "Mensajes de inicio y cierre" de la
+skill `jkmate-tickets-ciclo` (parte **Cierre**), redactando a partir del change archivado
 (proposal, specs, tasks, scripts aplicados):
 
 - **Tarea:** el comentario técnico de cierre se guarda sin preguntar. Si el paso 7 sube una
-  migración, comentá después de él para incluir el `codScript`. Marcarla como terminada no tiene
-  tool: queda manual.
-- **Ticket:** mostrá el mensaje público (≈ 500-600 caracteres) y publicalo solo con ok o tras el ajuste
-  que pida el desarrollador. Junto con ese pedido, ofrecé cambiarle el estado (código con
-  `listar_resultados_reclamo`, va en la misma llamada); si no lo quiere, solo el mensaje.
+  migración, comentá después de él para incluir el `codScript`.
+- **Ticket:** previsualizá el mensaje público (≈ 500-600 caracteres) y publicalo solo con ok o tras
+  el ajuste que pida el desarrollador.
+- **Estados:** ofrecé, sin forzar, pasar la tarea a terminada y cerrar el ticket. Si acepta, seguí
+  "Escrituras" de `tickets-jkmate-mcp` (`modificar_tarea` y `actualizar_ticket` con `cerrar`,
+  previsualizando y con su ok); si no, quedan como pendientes manuales en el Resultado.
 
-Editar la tarea (`editar_tarea`) sigue siendo una acción aparte, solo a pedido y con confirmación.
+Editar la tarea (`modificar_tarea`) sigue siendo una acción aparte, solo a pedido y con confirmación.
 
 ## 7. Migración
 

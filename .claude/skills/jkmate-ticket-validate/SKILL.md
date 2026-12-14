@@ -18,7 +18,7 @@ confirmación.
 
 ## 1. Traer el pedido completo
 
-- Con número de ticket, seguí "Traer un ticket" de `.claude/skills/_shared/tickets-y-tareas.md`.
+- Con número de ticket, seguí "Traer un ticket" de la skill `tickets-jkmate-mcp`.
   Leé **todo** el historial: la necesidad real suele estar en una frase al pasar ("es para dar de baja
   un contrato de prueba"), en una respuesta posterior o en una nota interna.
 - Si el ticket trae capturas o adjuntos, pedilos si no los tenés. Una captura muestra **dónde intentó
@@ -134,9 +134,9 @@ Salvo con el veredicto **Pedido bien planteado**, redactá un mensaje corto para
 - Ofrecé la alternativa recomendada y hacé 2 a 4 preguntas cerradas o de opción simple.
 - Si hay una solución sin desarrollo, explicala paso a paso.
 
-Mostrale el mensaje al desarrollador. Para publicarlo en el ticket seguí "Acciones sobre tareas y
-tickets" de `_shared/tickets-y-tareas.md` (visible para el cliente, `P_ES_INTERNO: false`, con
-confirmación explícita y el texto exacto a la vista). Si el MCP no está conectado, queda para que lo
+Mostrale el mensaje al desarrollador. Para publicarlo en el ticket seguí "Escrituras" de la skill
+`tickets-jkmate-mcp` (`actualizar_ticket` con `mensajeAlCliente`, previsualizado, con confirmación
+explícita y el texto exacto a la vista). Si el MCP no está conectado, queda para que lo
 pegue a mano.
 
 ## 7. Guardar y derivar

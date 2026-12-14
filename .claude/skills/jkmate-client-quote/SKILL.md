@@ -22,7 +22,7 @@ Usá la fuente más elaborada que exista, en este orden:
    si no respondió, esos puntos pasan a supuestos (paso 4) o conviene esperar su respuesta.
 2. **Change de OpenSpec** (`openspec/changes/<nombre>/`): `proposal.md` y `tasks.md` dan el alcance
    y el desglose de trabajo.
-3. **Ticket o tarea JKmate**: traelo según `.claude/skills/_shared/tickets-y-tareas.md`.
+3. **Ticket o tarea JKmate**: traelo según "Traer un ticket" o "Traer una tarea" de la skill `tickets-jkmate-mcp`.
 4. **Texto libre** del pedido.
 
 Necesitás el pedido y el formulario o proceso afectado. Si no te dan el formulario, buscalo en
@@ -92,6 +92,6 @@ del cliente:
 
 Guardala como `docs/cotizaciones/<nombre>.md` según la convención del `README.md` de la carpeta.
 Indicá dónde quedó, el total de horas y la cantidad de caracteres. Si hay ticket, ofrecé sin forzar
-dejar la cotización como comentario según "Acciones sobre tareas y tickets" de
-`_shared/tickets-y-tareas.md`. Cuando el cliente la apruebe, el paso siguiente es `jkmate-propose`;
+dejar la cotización como mensaje en el ticket según "Escrituras" de la skill
+`tickets-jkmate-mcp`. Cuando el cliente la apruebe, el paso siguiente es `jkmate-propose`;
 no lo arranques en esta misma pasada.

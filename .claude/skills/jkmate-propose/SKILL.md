@@ -18,9 +18,8 @@ código ni ejecuta scripts.
 
 Resolvé cuál de estas fuentes aplica; si no es evidente, preguntá una sola vez:
 
-- **Número de tarea** (`COD_ASIGNACION_JK3`): traela según "Traer una tarea" de
-  `.claude/skills/_shared/tickets-y-tareas.md`. Su `DESCRIPCION` es el brief; si trae `NRO_TICKET`,
-  guardalo también.
+- **Número de tarea**: traela según "Traer una tarea" de la skill `tickets-jkmate-mcp`. Su
+  descripción es el brief; si trae `ticketId`, guardalo también.
 - **Ticket**: lo da el usuario o vino de una exploración previa en esta conversación (brief
   `## Ticket #<n> -- <título>`). No queda persistido en ningún artifact, así que buscalo en el
   contexto. Si no está claro que haya uno, preguntá si la propuesta corresponde a algún ticket.
@@ -56,7 +55,7 @@ siguientes se aplican sobre lo que generó.
 ## 3. Trazabilidad en proposal.md
 
 Si hay tarea y/o ticket, agregá como primeras líneas de `proposal.md` las que correspondan, con el
-formato de "Trazabilidad en proposal.md" de `_shared/tickets-y-tareas.md`. Sin números, no agregues
+formato de "Trazabilidad en proposal.md" de la skill `jkmate-tickets-ciclo`. Sin números, no agregues
 nada.
 
 ## 4. SQL de las tasks de BD (obligatorio si hay alguna)
@@ -126,8 +125,8 @@ después".
 
 ## 7b. Mensajes de inicio en la tarea y el ticket
 
-Solo si hay tarea y/o ticket (paso 1; el ticket puede venir del `NRO_TICKET` de la tarea) y los
-artifacts quedaron escritos. Seguí "Mensajes de inicio y cierre" de `_shared/tickets-y-tareas.md`
+Solo si hay tarea y/o ticket (paso 1; el ticket puede venir del `ticketId` de la tarea) y los
+artifacts quedaron escritos. Seguí "Mensajes de inicio y cierre" de la skill `jkmate-tickets-ciclo`
 (parte **Inicio**): el comentario técnico en la tarea se guarda sin preguntar; el mensaje público del
 ticket se muestra al desarrollador y se publica solo con su ok (o tras el ajuste que pida). Si este
 change ya tenía su mensaje de inicio (se está re-proponiendo), no lo dupliques.

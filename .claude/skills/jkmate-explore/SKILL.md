@@ -10,19 +10,19 @@ description: >-
 
 Capa sobre `openspec-explore`: trae el ticket real para que la exploración arranque con el problema tal
 cual lo reportó el cliente, no con un resumen de memoria. Todo lo de tickets (tools, brief) está en
-`.claude/skills/_shared/tickets-y-tareas.md`.
+la skill `tickets-jkmate-mcp` (plugin `mcp-integraciones-jkmate`).
 
 ## 1. Punto de partida
 
-- **Número de ticket** (`COD_RECLAMO` / `NRO_TICKET`, ej. "explorá el ticket 4521"): paso 2.
+- **Número de ticket** (ej. "explorá el ticket 4521"): paso 2.
 - **Descripción libre**: preguntá si corresponde a un ticket ya cargado (pedí el número, o buscalo con
-  `listar_tickets` si te da pistas y confirmalo). Si no hay ticket, pasá al paso 3 con la descripción
+  `buscar_tickets` si te da pistas y confirmalo). Si no hay ticket, pasá al paso 3 con la descripción
   tal cual como brief.
 - **Ni número ni descripción**: pedí uno de los dos; no busques "el último ticket".
 
 ## 2. Traer el ticket y armar el brief
 
-Seguí "Traer un ticket" de `_shared/tickets-y-tareas.md`. Si el ticket no existe, avisá y pará.
+Seguí "Traer un ticket" de la skill `tickets-jkmate-mcp`. Si el ticket no existe, avisá y pará.
 
 ## 2b. Validación de la necesidad, si existe
 
@@ -65,4 +65,4 @@ nueva? La clasificación de riesgo por consumidor la hace después `jkmate-propo
 Cuando alguien ya podría escribir criterios de aceptación con lo que hay (se haya creado un change o
 no), ofrecé sin forzar cargar la tarea con `crear-tarea-dev`. Si acepta, pasale el brief, lo que
 cristalizó (el change o el resumen del alcance) y el número de ticket si hay, para que quede asociado
-vía `NRO_TICKET`. No lo ofrezcas mientras el problema todavía no está entendido.
+vía `ticketId`. No lo ofrezcas mientras el problema todavía no está entendido.

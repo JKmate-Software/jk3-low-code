@@ -42,7 +42,7 @@ changes.
 
 ## Mensaje
 
-Con la trazabilidad de `proposal.md` (ver `_shared/tickets-y-tareas.md`), `<accion>` = `proponer` o
+Con la trazabilidad de `proposal.md` (ver la skill `jkmate-tickets-ciclo`), `<accion>` = `proponer` o
 `archivar`:
 
 - con ticket: `Ticket <n>: <accion> <name>`;
