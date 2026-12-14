@@ -120,7 +120,7 @@ otra vía):
 
 | Mensaje | Qué quedó | Qué ofrecer |
 |---|---|---|
-| `No se envió el formulario: falló el <tipo> <nombre> (<código>): …` | Las dependencias que el mensaje da como subidas quedaron en la central y liberadas; la que falló y las siguientes no; el formulario **no** se subió y sigue tomado | Corregir lo que dice el error y volver a enviar (con confirmación nueva). Las ya liberadas no se vuelven a subir: si hay que tocarlas de nuevo, retomarlas desde el IDE o `ADA-JK3-CLI` |
+| `No se envió el formulario: falló el <tipo> <nombre> (<código>): …` | Las dependencias que el mensaje da como subidas quedaron en la central y liberadas; la que falló y las siguientes no; el formulario **no** se subió y sigue tomado | Corregir lo que dice el error y volver a enviar (con confirmación nueva). Las ya liberadas no se vuelven a subir: si hay que tocarlas de nuevo, retomarlas con `jkmate-dep-checkout` (webservices y browsers) o desde el IDE (reportes) |
 | `No se envió nada: el formulario tiene N dependencia(s) tomada(s) por vos (…) y para subirlas falta configurar el webservice VCS con token …` | Nada; sigue todo tomado | Sección 4 del compartido (al enviar) |
 | `No se envió nada: no se pudo averiguar qué dependencias del formulario tenés tomadas (…)` | Nada; sigue todo tomado | Reintentar una vez más tarde (con ok); si sigue, avisar con el error. No enviar el formulario solo |
 | `… Formulario enviado a la central, pero no quedó liberado del todo: …` | El contenido ya está en la central; alguna base lo sigue teniendo tomado (el mensaje dice cuál) | Ofrecer reintentar la liberación (paso 4, con su confirmación) |
@@ -168,5 +168,6 @@ otra vía):
 - Sin polling de aprobaciones, y sin aprobar ni rechazar solicitudes desde el agente.
 - Nunca otra vía (CLI, SQL, interfaz de ADA) si faltan las tools o una tool falla.
 - Solo formularios: enviar sube además los webservices, browsers y reportes linkeados que el
-  desarrollador tiene tomados, pero tomarlos, enviarlos solos o liberarlos (y las funciones externas)
-  sigue en `ADA-JK3-CLI`.
+  desarrollador tiene tomados. Tomar, enviar solos o liberar métodos de webservice y browsers va por
+  `jkmate-dep-checkout` (ADA ≥ 1.11.0); reportes y funciones externas siguen fuera del agente (IDE de
+  JK3 o `ADA-JK3-CLI`).

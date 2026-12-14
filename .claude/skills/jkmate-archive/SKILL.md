@@ -219,6 +219,25 @@ Antes de ofrecer el commit, por cada formulario del change (`_shared/procesos-de
   libera). El ok del archive no cuenta para ninguna operación.
 - Si el desarrollador declina, seguí igual y mencionalo en el resultado (formulario que sigue tomado).
 
+## 8.2 Webservices y browsers tomados
+
+Después de 8.1 (enviar un formulario ya sube y libera sus dependencias linkeadas tomadas) y antes del
+commit:
+
+- Si faltan las tools `*_metodo_webservice_vcs`/`*_browser_vcs` (ADA < 1.11.0, `jkmate-dep-checkout`
+  sección 0), una línea ("no puedo revisar desde acá si quedaron webservices o browsers tomados:
+  envialos desde el IDE de JK3 o ADA") y seguí al paso 9.
+- Si no, `listar_metodos_webservice_tomados_vcs` y `listar_browsers_tomados_vcs` (sin filtro). De lo
+  que **sigue** tomado, ofrecé enviar solo lo que el change modificó según `tasks.md`, cada uno con su
+  confirmación de `jkmate-dep-checkout` (sección 2, incluido el aviso de `CAMPO_TOKEN_ACCESO`). El ok
+  del archive no cuenta para ninguna operación; enviar ya libera, no ofrezcas liberar después.
+- Lo demás tomado (no aparece en `tasks.md`) se menciona en una línea, sin ofrecer enviar ni liberar:
+  puede ser de otro trabajo.
+- Si el change modificó un webservice o browser existente que no figura tomado ni se envió con un
+  formulario en 8.1, mencionalo en el resultado: el cambio quedó solo en la base local y el próximo
+  checkout lo pisa.
+- Si el desarrollador declina, seguí igual y mencionalo en el resultado (objeto que sigue tomado).
+
 ## 9. Commit
 
 La migración no genera archivos en el repo: no suma rutas al commit.

@@ -4,7 +4,7 @@
 
 .DESCRIPTION
   Automatiza el "Setup inicial" y la sección "MCP servers" del README:
-    - requisitos (git, gh, node, OpenSpec, WinFsp, ADA y aviso si su versión es < 1.5.1 o < 1.9.0) y git config
+    - requisitos (git, gh, node, OpenSpec, WinFsp, ADA y aviso si su versión es < 1.5.1, < 1.9.0 o < 1.11.0) y git config
       windows.appendAtomically=false (solo necesario con ADA < 1.5.1; se aplica igual)
     - clon del repo (Inicializar) o git pull --ff-only (si hay commits nuevos)
     - fork mcpFirebird: compilado del último GitHub Release + npm ci --omit=dev (o, si la carpeta
@@ -378,6 +378,12 @@ if ($adaVersion -and $adaVersion -ge [version]'1.5.1') {
 # tomadas y libera todo, como el IDE). Solo avisa, nunca falla.
 if (-not ($adaVersion -and $adaVersion -ge [version]'1.9.0')) {
     Aviso "$detalleVersion`: con un ADA anterior a 1.9.0, jk3-$Instancia no trae (o trae con un comportamiento anterior: enviar no sube las dependencias ni libera) las tools para solicitar autorización, tomar, enviar y liberar formularios desde el agente (jkmate-form-checkout). Instalá el release 1.9.0 o superior."
+}
+# Desde 1.11.0, jk3-<Instancia> trae las tools de VCS de métodos de webservice y browsers (skill
+# jkmate-dep-checkout). Aviso separado del de 1.9.0: el flujo de formularios no lo necesita. Solo
+# avisa, nunca falla.
+if (-not ($adaVersion -and $adaVersion -ge [version]'1.11.0')) {
+    Aviso "$detalleVersion`: con un ADA anterior a 1.11.0, jk3-$Instancia no trae las tools para tomar y enviar webservices y browsers desde el agente (jkmate-dep-checkout). Instalá el release 1.11.0 o superior."
 }
 $hayClaude = [bool](Get-Command claude -ErrorAction SilentlyContinue)
 if ($hayClaude) { Ok 'Claude Code CLI instalado' } else { Aviso 'No encontré el CLI claude en el PATH: se saltea el paso del plugin.' }
@@ -882,10 +888,17 @@ if (-not (Test-Path -LiteralPath $slPath)) {
         Escribir-Json $slPath $sl
     }) { $script:ReiniciarSesion = $true }
 }
-# Permiso sin pregunta solo para la búsqueda en el VCS (solo lectura). Solicitar, tomar, enviar y
-# liberar siguen pidiendo permiso: el nombre del server depende de la instancia, por eso va acá y no
-# en .claude\settings.json.
-$permisosVcs = @("mcp__jk3-${Instancia}__buscar_formulario_vcs")
+# Permiso sin pregunta solo para las consultas al VCS (solo lectura): búsqueda de formularios y, desde
+# ADA 1.11.0, búsqueda y listado de tomados de métodos de webservice y browsers. Solicitar, tomar,
+# enviar y liberar siguen pidiendo permiso: el nombre del server depende de la instancia, por eso va
+# acá y no en .claude\settings.json.
+$permisosVcs = @(
+    "mcp__jk3-${Instancia}__buscar_formulario_vcs",
+    "mcp__jk3-${Instancia}__buscar_metodos_webservice_disponibles_vcs",
+    "mcp__jk3-${Instancia}__buscar_browsers_disponibles_vcs",
+    "mcp__jk3-${Instancia}__listar_metodos_webservice_tomados_vcs",
+    "mcp__jk3-${Instancia}__listar_browsers_tomados_vcs"
+)
 if (Test-Path -LiteralPath $slPath) {
     $sl = Leer-Json $slPath
     $allow = @()

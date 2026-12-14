@@ -14,6 +14,8 @@ Reglas comunes de `jkmate-form-checkout` y `jkmate-form-catalogo`, y de la integ
 
 `formId` es el `COD_PROCESO_SISTEMA` como texto. Todos los parámetros son obligatorios.
 
+Métodos de webservice y browsers (tomar, enviar solos, liberar; ADA ≥ 1.11.0): `jkmate-dep-checkout`.
+
 ## 1. ¿Están las tools? (ADA ≥ 1.9.0)
 
 Antes de la primera operación de la sesión, verificá con ToolSearch
@@ -114,6 +116,9 @@ No reintentes ni pruebes otra vía.
   loop).
 
 ## 6. Confirmación explícita
+
+Este criterio vale también para `jkmate-dep-checkout` (tomar, enviar y liberar métodos de webservice
+y browsers), con el código y nombre del objeto en lugar del `COD_PROCESO_SISTEMA`.
 
 Solicitar, tomar, enviar, liberar y crear se ejecutan solo con un ok explícito sobre una confirmación
 que muestre:
