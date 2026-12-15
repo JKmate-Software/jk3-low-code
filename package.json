@@ -1,0 +1,14 @@
+{
+  "name": "jk3-playwright-tests",
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/JKmate-Software/jk3-low-code.git"
+  },
+  "scripts": {
+    "test": "node playwright/run-tests.js"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.62.1"
+  }
+}

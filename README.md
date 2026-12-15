@@ -1,0 +1,118 @@
+# Jk3OpenSpec
+
+Workspace de desarrollo **JakeMate/JK3**. La plataforma Low-Code expone su base de datos como un
+VFS (Virtual File System) vía un servidor MCP propio (`jk3-<Instancia>`, ver [.mcp.json](.mcp.json)).
+No es un repo de código tradicional: no hay build/lint/test, y la fuente de verdad de cada
+formulario es la base de datos — no el archivo que se ve en disco.
+
+**Guía completa de cómo trabajar acá:** [CLAUDE.md](CLAUDE.md).
+
+## Estructura
+
+```
+openspec/       # planificación spec-driven: changes/, specs/
+JK3-ADA/Forms/  # formularios Low-Code montados (uno por checkout de desarrollador)
+db-scripts/     # scripts SQL pendientes/aplicados — ver db-scripts/README.md
+docs/           # notas, guías, resúmenes
+playwright/     # testing E2E — ver docs/testing/
+workspace/      # insumos temporales del ciclo SDD, sin versionar
+```
+
+## Flujo de trabajo
+
+Un change se planifica e implementa siempre con las skills `jkmate-*` (nunca con los comandos
+`openspec-*` del plugin, pelados) — cada `jkmate-*` agrega reglas propias de este repo (trazabilidad
+con tarea/ticket, protocolo de compilación JK3, flujo seguro de `db-scripts/`) antes de delegar en
+OpenSpec.
+
+```
+jkmate-propose  →  jkmate-apply  →  jkmate-archive
+```
+
+| Skill | Qué hace |
+|---|---|
+| `jkmate-propose` | Genera `proposal.md`, specs, `design.md`, `tasks.md` a partir de una tarea, un ticket o una descripción libre. |
+| `jkmate-apply` | Implementa las tasks del change. |
+| `jkmate-archive` | Sincroniza specs y archiva el change ya implementado. |
+| `jkmate-update` | Ajusta un change existente — solo si cambió el alcance, no es un paso fijo. |
+| `jkmate-explore` | Modo de pensar, sin implementar. Punto de entrada típico de un analista antes de comprometerse a un change. |
+
+## Flujo Git
+
+Git **no funciona sobre la unidad virtual** (`Z:\DESARROLLO`, montada por WinFsp) — es una
+limitación conocida del VFS ([ada-vfs#4](https://github.com/JKmate-Software/ada-vfs/issues/4)).
+Por eso cada desarrollador tiene también un clon físico en disco real del mismo repo, y ese es el
+mecanismo oficial (no un workaround temporal):
+
+**Setup, una sola vez por máquina:**
+```
+gh repo clone JKmate-Software/jk3-low-code
+```
+
+**Por cada change**, alternando entre el clon físico y el VFS:
+```
+1. git pull                              (en el clon físico)
+2. jkmate-propose → jkmate-apply → jkmate-archive   (en Z:\DESARROLLO)
+3. git add -A && git commit -m "..." && git push    (en el clon físico)
+```
+
+## Setup inicial
+
+1. **Plugin de Claude Code**
+   ```
+   /plugin install convenciones-jkmate@Jk3PluginClaude
+   ```
+   Mismo comando para actualizarlo cuando el marketplace
+   ([Jk3PluginClaude](https://github.com/JKmate-Software/Jk3-plugin-claude)) tiene skills nuevas.
+   Aplica en la próxima sesión, o de inmediato con `/reload-plugins`.
+
+2. **Iniciales del desarrollador** — prefijan el nombre de cada change nuevo (ej.
+   `ap-nombre-del-change`):
+   ```
+   cp .env.example .env
+   ```
+   Completar `DEV_INITIALS` en minúscula, sin puntos (ej. `ap`). `.env` es gitignoreado. Sin este
+   paso, `jkmate-propose` funciona igual, solo que sin prefijo.
+
+3. **Testing E2E (Playwright)** — opcional, solo si vas a correr la suite:
+   - Instalar el toolchain (Node + `@playwright/test` + Chromium) **fuera del repo**, una sola vez
+     por máquina. **Nunca** `npm install` dentro de `playwright/` (el disco está montado por WinFsp
+     y corrompe los paquetes). Ver `docs/testing/instalador-playwright.md`.
+   - Crear `playwright/local/<Instancia>.json` (gitignoreado) con host/puerto y credenciales:
+     ```json
+     {
+       "baseUrl": "http://localhost:7000",
+       "credenciales": {
+         "default": { "usuario": "apelaez", "clave": "1" },
+         "porFormulario": {
+           "100841265-ver_movimientos_fondos": { "usuario": "apelaez", "clave": "1" }
+         }
+       }
+     }
+     ```
+     `porFormulario` es opcional, solo para overrides puntuales (clave = nombre de carpeta en
+     `Forms/`). Detalle completo en `docs/testing/playwright-config.md`.
+
+## MCP servers
+
+- **`jk3-<Instancia>`**: VFS/API de JK3 (formularios, browsers, reportes, webservices) + acceso
+  directo a Firebird. Cada instancia (`DESARROLLO`, `LOCAL`, ...) vive en su propia carpeta física
+  de repo — checkout independiente, con su propio `.git`/`.mcp.json`/`.env` — así que
+  [.mcp.json](.mcp.json) de este checkout declara un único server, sin ambigüedad con otras
+  instancias.
+
+  Para dar de alta una instancia nueva:
+  1. Confirmar que existe en `JK3Instances` del `appsettings.json` de ADA (si no, agregarla ahí
+     primero — es config de ADA, no de este repo).
+  2. Declarar en `.mcp.json`:
+     ```json
+     "jk3-<Alias>": {
+       "command": "C:\\jakemate\\ADA_VFS\\ADA-JK3-FS.exe",
+       "args": ["--mcp", "--instance=<Alias>"]
+     }
+     ```
+  3. Habilitar en `.claude/settings.local.json`, array `enabledMcpjsonServers`.
+  4. Reiniciar la sesión de Claude Code.
+
+- **`mcp-tickets-jakemate`**: tickets de soporte JKmate, usado por `jkmate-explore`. No se
+  configura en este repo — depende del setup global de Claude Code (`claude mcp` o `/mcp`).

@@ -1,0 +1,140 @@
+-- Change OpenSpec: consultas-reversiones-filtro-usuario-sucursal (Tarea JKmate #5892)
+--
+-- PROC_MOVIMIENTOS_REVERSION ya recibe COD_USUARIO y COD_SUCURSAL como parámetros de
+-- entrada, pero su WHERE nunca los usaba (bug de backend). Este script:
+--   1. Aplica de verdad el filtro opcional de COD_USUARIO (OR entre COD_USUARIO y
+--      COD_USUARIO_CREO) y COD_SUCURSAL (resuelta vía COMPROBANTES) cuando vienen
+--      informados; si vienen NULL, no filtra por ese criterio.
+--   2. Agrega el output SUCURSAL (nombre), resuelto vía
+--      MOVIMIENTOS_FONDOS(COD_TALONARIO, NRO_COMPROBANTE) -> COMPROBANTES.COD_SUCURSAL
+--      -> SUCURSALES.NOMBRE (mismo join que ya usa FK_COMPROBANTES_SUCURSAL /
+--      FK_MOVIMIENTOS_FONDOS02, confirmado con extract_ddl).
+--   3. Agrega el output COD_MOVIMIENTO_FONDO_ORIGINAL: el COD_MOVIMIENTO_FONDO de la
+--      fila cuyo COD_MOVIMIENTO_REVERTIDO apunta a la reversión actual (hoy el SP solo
+--      exponía NRO_COMPROBANTE_REVERTIDO/FECHA_COMPROBANTE_REVERTIDO de esa misma fila).
+--
+-- Único consumidor confirmado (JKMT_DONDE_SE_USA): el webservice homónimo, invocado
+-- desde el control btnConsultar del formulario abm/consultas_reversiones. Sin impacto
+-- en otros formularios.
+
+CREATE OR ALTER PROCEDURE PROC_MOVIMIENTOS_REVERSION (
+    FECHA_DESDE DATE,
+    FECHA_HASTA DATE,
+    COD_USUARIO INTEGER,
+    COD_SUCURSAL INTEGER
+)
+RETURNS (
+    COD_MOVIMIENTO_FONDO INTEGER,
+    COD_TALONARIO INTEGER,
+    NRO_COMPROBANTE VARCHAR(15),
+    COD_CLIENTE INTEGER,
+    COD_PROVEEDOR INTEGER,
+    CUENTAS_DEBE VARCHAR(2000),
+    CUENTAS_HABER VARCHAR(2000),
+    FECHA_MOVI DATE,
+    TOTAL NUMERIC(13, 3),
+    CLIENTE_PROVEEDOR VARCHAR(100),
+    NRO_COMPROBANTE_REVERTIDO VARCHAR(15),
+    FECHA_COMPROBANTE_REVERTIDO DATE,
+    USUARIO VARCHAR(50),
+    USUARIO_CAJA VARCHAR(50),
+    SUCURSAL VARCHAR(50),
+    COD_MOVIMIENTO_FONDO_ORIGINAL INTEGER
+)
+AS
+BEGIN
+
+    FOR
+        SELECT
+            MF.COD_MOVIMIENTO_FONDO,
+            MF.COD_TALONARIO,
+            COALESCE(MF.NRO_COMPROBANTE, MF.NRO_COMPROBANTE_FONDO),
+            MF.COD_CLIENTE,
+            MF.COD_PROVEEDOR,
+            MF.FECHA,
+            MF.TOTAL,
+            UC.ALIAS,
+            U.ALIAS,
+            S.NOMBRE
+
+        FROM MOVIMIENTOS_FONDOS MF
+        INNER JOIN TIPOS_COMPROBANTES TC
+            ON TC.COD_TIPO_COMPROBANTE = MF.COD_TIPO_COMPROBANTE
+        LEFT JOIN USUARIOS UC
+            ON UC.COD_USUARIO = MF.COD_USUARIO
+        LEFT JOIN USUARIOS U
+            ON U.COD_USUARIO = MF.COD_USUARIO_CREO
+        LEFT JOIN COMPROBANTES C
+            ON C.COD_TALONARIO = MF.COD_TALONARIO
+            AND C.NRO_COMPROBANTE = MF.NRO_COMPROBANTE
+        LEFT JOIN SUCURSALES S
+            ON S.COD_SUCURSAL = C.COD_SUCURSAL
+        WHERE TC.TIPO_COMPROBANTE = 'Reversión de fondos'
+          AND MF.FECHA BETWEEN :FECHA_DESDE AND :FECHA_HASTA
+          AND (:COD_USUARIO IS NULL OR MF.COD_USUARIO = :COD_USUARIO OR MF.COD_USUARIO_CREO = :COD_USUARIO)
+          AND (:COD_SUCURSAL IS NULL OR C.COD_SUCURSAL = :COD_SUCURSAL)
+        INTO
+            :COD_MOVIMIENTO_FONDO,
+            :COD_TALONARIO,
+            :NRO_COMPROBANTE,
+            :COD_CLIENTE,
+            :COD_PROVEEDOR,
+            :FECHA_MOVI,
+            :TOTAL,
+            :USUARIO_CAJA,
+            :USUARIO,
+            :SUCURSAL
+    DO
+    BEGIN
+
+        SELECT LIST(DISTINCT C.DESCRIPCION, '-')
+        FROM DET_MOVIMIENTOS_FONDOS D
+        INNER JOIN CUENTAS_FONDOS C
+            ON C.COD_CUENTA = D.COD_CUENTA
+        WHERE D.COD_MOVIMIENTO_FONDO = :COD_MOVIMIENTO_FONDO
+        AND D.DEBE > 0
+        INTO :CUENTAS_DEBE;
+
+        SELECT LIST(DISTINCT C.DESCRIPCION, '-')
+        FROM DET_MOVIMIENTOS_FONDOS D
+        INNER JOIN CUENTAS_FONDOS C
+            ON C.COD_CUENTA = D.COD_CUENTA
+        WHERE D.COD_MOVIMIENTO_FONDO = :COD_MOVIMIENTO_FONDO
+        AND D.HABER > 0
+        INTO :CUENTAS_HABER;
+
+        :CLIENTE_PROVEEDOR = NULL;
+
+        IF (:COD_CLIENTE IS NOT NULL) THEN
+        BEGIN
+              SELECT CL.NOMBRE
+              FROM CLIENTES CL
+              WHERE CL.COD_CLIENTE = :COD_CLIENTE
+              INTO :CLIENTE_PROVEEDOR;
+        END
+
+        IF (:COD_PROVEEDOR IS NOT NULL) THEN
+        BEGIN
+              SELECT CL.RAZON_SOCIAL
+              FROM PROVEEDORES CL
+              WHERE CL.COD_PROVEEDOR = :COD_PROVEEDOR
+              INTO :CLIENTE_PROVEEDOR;
+        END
+
+        :COD_MOVIMIENTO_FONDO_ORIGINAL = NULL;
+
+        SELECT
+            MF.COD_MOVIMIENTO_FONDO,
+            COALESCE(MF.NRO_COMPROBANTE, MF.NRO_COMPROBANTE_FONDO),
+            MF.FECHA
+        FROM MOVIMIENTOS_FONDOS MF
+        WHERE MF.COD_MOVIMIENTO_REVERTIDO = :COD_MOVIMIENTO_FONDO
+        INTO
+            :COD_MOVIMIENTO_FONDO_ORIGINAL,
+            :NRO_COMPROBANTE_REVERTIDO,
+            :FECHA_COMPROBANTE_REVERTIDO;
+
+        SUSPEND;
+
+    END
+END

@@ -1,0 +1,86 @@
+## MODIFIED Requirements
+
+### Requirement: Panel "Sus tareas del backlog"
+El formulario SHALL mostrar un panel titulado "Sus tareas del backlog" con el texto auxiliar
+"`N` tareas - límite de 4 en curso", donde `N` es la cantidad real de asignaciones del desarrollador
+seleccionado como responsable que NO estén en estado `FINALIZADA` ni `FINALIZA DESARROLLO`
+(obtenida del mismo `PROC_GET_BACKLOG_DASH_X_DES`, columna `TOTAL_TAREAS`); "límite de 4 en curso"
+sigue siendo un valor de ejemplo, fuera de alcance. El panel muestra además 3 stat-cards con los
+valores reales del desarrollador seleccionado para los estados "Pendiente por iniciar", "Iniciado"
+y "Reabierta" (este último contando asignaciones con `ESTADO_ASIGNACION = 'REABIERTO'`), obtenidos
+invocando `WebserviceJKMT.Ejecutar()` sobre el webservice del stored procedure
+`PROC_GET_BACKLOG_DASH_X_DES` (recibe `cod_usuario` como parámetro). Las 3 stat-cards y `N` cuentan
+TODAS las asignaciones del desarrollador como responsable en el estado correspondiente, tengan o no
+un ticket asociado (`NRO_TICKET`) — una tarea de backlog ligada a un ticket sigue contando como
+backlog. Mientras el webservice todavía no respondió, o no hay dato para un estado puntual, el
+valor mostrado para ese estado (o para `N`) SHALL ser `"-"`, nunca un número ficticio. Al cambiar el
+desarrollador seleccionado en `COMBO_DESARROLLADOR`, el panel SHALL recalcularse con los datos
+reales de ese desarrollador.
+
+El `<span>` auxiliar del panel SHALL usar la clase Bootstrap `my-2` (no `mb-3`), y el `<p>` de título
+de cada una de las 3 stat-cards SHALL usar la clase Bootstrap `my-2` (no `mb-1`).
+
+Las 3 stat-cards SHALL obtener su color mediante `data-stat-metrica` + `COLORES_METRICA_STATCARD` /
+`aplicarColoresStatCardsDesdeDataAttrs()` (mismo mecanismo centralizado que las stat-cards de
+`HTMLBOX_STAT_CARDS_RESUMEN` y del panel "Tickets donde es responsable"), en vez de un estilo
+`border-top` inline.
+
+El link "Ver en el tablero de tareas" SHALL mostrar `<div class="icon-corner-down-right"></div>`
+inmediatamente antes del texto, sin la flecha `->`, y ambos SHALL quedar siempre en la misma línea
+(el link usa `d-inline-flex align-items-center`, no depende de que el ícono entre por casualidad en
+el ancho disponible). El último `<div>` del componente (el que envuelve ese link) SHALL NOT tener
+`border-top`.
+
+#### Scenario: Render del panel de tareas del backlog
+- **WHEN** el formulario termina de cargar
+- **THEN** se invoca `WebserviceJKMT.Ejecutar()` sobre el webservice de `PROC_GET_BACKLOG_DASH_X_DES`
+  con el `cod_usuario` preseleccionado, y el panel "Sus tareas del backlog" muestra los valores
+  reales devueltos para "Pendiente por iniciar", "Iniciado" y "Reabierta", y el texto auxiliar
+  muestra `TOTAL_TAREAS` real seguido de "tareas - límite de 4 en curso"
+
+#### Scenario: Una tarea ligada a un ticket sigue contando como backlog
+- **WHEN** el desarrollador seleccionado tiene asignaciones en `INICIADA` tanto con `NRO_TICKET`
+  nulo como con `NRO_TICKET` no nulo
+- **THEN** la stat-card "Iniciado" (y `TOTAL_TAREAS`) cuentan todas esas asignaciones, sin excluir
+  las que tienen un ticket asociado
+
+#### Scenario: Sin dato todavía, se muestra guion
+- **WHEN** el webservice de `PROC_GET_BACKLOG_DASH_X_DES` todavía no respondió, o no devuelve valor
+  para alguno de los 3 estados o para `TOTAL_TAREAS`
+- **THEN** la stat-card (o el texto auxiliar) correspondiente muestra `"-"`, nunca un número
+  hardcodeado
+
+#### Scenario: Cambio de desarrollador recalcula el panel
+- **WHEN** el usuario (con `_usuario.ES_ADMIN = 1`) cambia el valor de `COMBO_DESARROLLADOR`
+- **THEN** el panel "Sus tareas del backlog" vuelve a invocar `WebserviceJKMT.Ejecutar()` sobre
+  `PROC_GET_BACKLOG_DASH_X_DES` y repinta las 3 stat-cards y el texto auxiliar (`TOTAL_TAREAS`) con
+  los valores reales del desarrollador recién seleccionado
+
+#### Scenario: Color de las stat-cards vía mecanismo centralizado
+- **WHEN** el panel "Sus tareas del backlog" se renderiza
+- **THEN** cada una de sus 3 stat-cards obtiene su color mediante `data-stat-metrica` +
+  `aplicarColoresStatCardsDesdeDataAttrs()`, sin ningún `style="border-top: ..."` inline en el HTML
+
+#### Scenario: Icono antes del link al tablero, en la misma línea que el texto, sin border-top en el contenedor
+- **WHEN** el panel "Sus tareas del backlog" se renderiza
+- **THEN** el link al tablero de tareas muestra `<div class="icon-corner-down-right"></div>`
+  inmediatamente antes del texto (ya no la flecha `->`), ambos en la misma línea, y el `<div>` que
+  lo envuelve no tiene `border-top`
+
+### Requirement: Sin conexión a datos reales en este alcance
+Ningún control del formulario SHALL invocar `WebserviceJKMT.Ejecutar()`, `WebapiJKMT.llamada()`, ni
+ningún procedure o webservice nuevo para poblar el panel "Cumplimiento", **con la excepción de los
+paneles "Horas por semana", "En que se fue el tiempo", "Tickets donde es responsable" y "Sus tareas
+del backlog"** y de las stat cards de `HTMLBOX_STAT_CARDS_RESUMEN`, que SHALL obtener sus datos
+reales mediante `WebserviceJKMT.Ejecutar()` (ver Requirements "Panel Horas por semana", "Panel \"En
+que se fue el tiempo\"", "Panel \"Tickets donde es responsable\"", "Panel \"Sus tareas del backlog\""
+y "Stat cards de resumen"). Toda la demás información mostrada ("Cumplimiento") SHALL seguir
+proviniendo de datos hardcodeados en el JavaScript/HTML del formulario.
+
+#### Scenario: Ningún panel llama a un webservice
+- **WHEN** se inspecciona el código de los eventos del formulario
+- **THEN** las únicas llamadas a `WebserviceJKMT.Ejecutar()` asociadas a los paneles del formulario
+  son las que alimentan el panel "Horas por semana", el panel "En que se fue el tiempo", el panel
+  "Tickets donde es responsable", el panel "Sus tareas del backlog" y las stat cards de
+  `HTMLBOX_STAT_CARDS_RESUMEN`; el panel "Cumplimiento" no invoca `WebserviceJKMT.Ejecutar()` ni
+  `WebapiJKMT.llamada()`

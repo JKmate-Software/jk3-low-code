@@ -1,0 +1,124 @@
+﻿# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Qué es este repositorio
+
+No es un repo de código tradicional (no hay build/lint/test como tal). Es un **workspace de
+JakeMate/JK3**, una plataforma Low-Code cuya base de datos se expone como un VFS (Virtual File
+System) vía un servidor MCP (`ADA-JK3-FS.exe`, instancia `DESARROLLO`, declarado en `.mcp.json` como
+`jk3-DESARROLLO`). Los archivos que se ven en disco (`form.json`, `form.html`, `eventos/*.js`, etc.)
+son una proyección de filas de base de datos — la fuente de verdad es la BD, no el archivo. Todo
+cambio estructural se hace invocando **tools MCP**, no editando archivos a mano (excepción: el
+código JS de un evento ya existente).
+
+Hay dos capas de trabajo que conviene distinguir:
+1. **Planificación** (raíz del repo): flujo OpenSpec spec-driven, independiente de cualquier
+   formulario puntual.
+2. **Implementación** (`JK3-ADA/Forms/<id>-<nombre>/`): cada carpeta es un formulario Low-Code
+   montado, con su propia guía canónica de desarrollo.
+
+## Capa de planificación — OpenSpec (`openspec/`)
+
+`openspec/config.yaml` fija `schema: spec-driven`. Los changes viven en `openspec/changes/<nombre>/`
+(`proposal.md`, `specs/<capability>/spec.md`, `tasks.md`, opcionalmente `design.md`) y al terminarse
+se archivan en `openspec/changes/archive/<fecha>-<nombre>/`, sincronizando el spec final a
+`openspec/specs/<capability>/spec.md`.
+
+Skills relevantes (usar el Skill tool, no reinventar el flujo a mano):
+- **`jkmate-explore`**: dado un número de ticket de soporte JKmate (o una descripción libre de un
+  problema, si no hay ticket), lo trae completo (detalle + historial) vía el MCP
+  `mcp-tickets-jakemate` y arranca `openspec-explore` con ese contexto ya cargado. Punto de entrada
+  típico cuando el pedido viene de un ticket real o de un reclamo sin ticket todavía.
+- **`openspec-explore`**: modo de pensar/investigar antes de comprometerse a un change.
+- **`openspec-propose`**: genera todos los artefactos de planificación de un change (proposal, specs,
+  tasks) en un solo paso — **solo planifica, nunca edita código ni implementa**.
+- **`openspec-update-change`** / **`openspec-sync-specs`**: revisar/sincronizar artefactos de un
+  change existente.
+- **`openspec-apply-change`**: ejecuta las tasks de un change (implementación real).
+- **`openspec-archive-change`**: archiva un change ya implementado.
+
+El flujo esperado es secuencial: explorar (opcionalmente desde un ticket) → proponer → aplicar →
+archivar. No saltar a `openspec-apply-change`/editar código de un formulario si el change todavía no
+tiene sus artefactos de planificación.
+
+## Capa de implementación — `JK3-ADA/Forms/<codProceso>-<nombre>/`
+
+Cada subcarpeta es un formulario Low-Code independiente. **Siempre leer `AGENTS.md` del formulario
+antes de tocar nada dentro de él** — es el documento canónico (`CLAUDE.md`, `.cursorrules.md`,
+`.cline.md` y `README_IA.md` dentro de cada formulario son solo punteros a ese `AGENTS.md`, no lo
+dupliques ni asumas que están al día si `AGENTS.md` cambió). Ese archivo documenta, para ESE
+formulario puntual: el catálogo de skills en `skills/`, los esquemas de control/eventos/propiedades,
+y las dependencias ya linkeadas (`dependencias/dependencias.json`).
+
+Reglas que son constantes en **todos** los formularios (confirmalas igual en el `AGENTS.md` puntual,
+pero no deberían sorprenderte):
+
+- **`form.json` y `form.html` son de solo lectura** (se regeneran en cada compilación). Todo cambio
+  de estructura — controles, columnas de grilla — se hace con las tools MCP `crear_control` /
+  `modificar_control` / `mover_control` / `eliminar_control` / `*_columna_grilla`.
+- **Eventos**: para un evento nuevo, usar `crear_evento_formulario`/`crear_evento_control`/
+  `crear_evento_columna_grilla` (el JS se persiste en la misma llamada). Para modificar el código de
+  un evento **ya existente**, sí se puede editar directamente el `.js` en `eventos/` — el nombre de
+  archivo codifica el ámbito (formulario/control/columna) y los IDs.
+- **Protocolo obligatorio de compilación**: las tools de estructura actualizan la BD al instante pero
+  no regeneran `form.html`. Después de cualquier tanda de cambios: llamar `compilar_y_previsualizar`,
+  esperar su respuesta (`exitoso: true`), y solo entonces revisar `form.json`/`form.html` con una
+  lectura fresca (buscar el `ID` puntual en el archivo en vez de listar el árbol completo con
+  `obtener_estado_formulario`, salvo que no tengas el VFS montado).
+- **Seguridad de datos**: ningún DDL (crear/alterar tabla, procedure, vista, trigger, índice) ni
+  `INSERT` se ejecuta directo contra la base. Cuando un change de OpenSpec implica crear/modificar un
+  objeto de BD, el script se escribe en `db-scripts/<NombreFormulario>/pendientes/<nombre>.sql` (ver
+  `db-scripts/README.md`; si el change toca más de un formulario, algo raro, preguntar al desarrollador
+  dónde ubicarlo) y se espera confirmación explícita del desarrollador antes de ejecutarlo. Si el
+  agente puede ejecutarlo (p.ej. vía `query_database`), lo hace tras la confirmación y mueve el
+  archivo a `aplicados/` con prefijo de fecha (`AAAAMMDD-nombre.sql`). Si no puede, le pide al
+  desarrollador que lo corra manualmente y recién cuando este confirma que lo aplicó, mueve el archivo
+  a `aplicados/` con el mismo prefijo.
+- **Exploración acotada**: `listar_webservices`/`listar_browsers`/`listar_reportes` exigen `filtro`
+  obligatorio (máx. 20 resultados); no existe forma de listar el catálogo completo. Ante algo sin
+  pista clara: máximo 1-2 búsquedas puntuales con la mejor hipótesis (o revisar
+  `dependencias/dependencias.json`) y, si no aparece, parar y preguntarle al humano — nunca encadenar
+  búsquedas al azar en loop (cada llamada consume presupuesto real de la cuenta).
+- **Red**: en JS de eventos, siempre usar `WebserviceJKMT.Ejecutar()` (stored procedures) o
+  `WebapiJKMT.llamada()` (HTTP externo) — `fetch`/`XMLHttpRequest`/`$.ajax` directos están prohibidos
+  (pierden la inyección del token de seguridad y el manejo de errores global).
+- **Layout**: anchos se controlan exclusivamente vía la propiedad `RESPONSIVE` con clases Bootstrap
+  (`col-md-4`, etc.), nunca con estilos en línea o anchos fijos.
+- **Dependencias faltantes** (webservice/browser/reporte usado en un evento pero no declarado en
+  `dependencias/dependencias.json`): solo se detectan/linkean a pedido o ante indicio concreto, nunca
+  de forma automática, y siempre mostrando una tabla + pidiendo confirmación explícita antes de
+  linkear.
+
+`JK3-ADA/Reportes/` y `JK3-ADA/Plantillas/` siguen el mismo esquema de checkout por
+desarrollador que los formularios: solo aparecen montadas las carpetas que ya se tomaron en esta
+instancia — no asumir que un reporte/plantilla existe en disco solo porque el formulario lo usa.
+
+## Worktrees — no usar en este repo
+
+Este repo tiene bloqueada la tool `EnterWorktree` (`permissions.deny` en `.claude/settings.json`) y
+`worktree.bgIsolation` en `"none"`. Al delegar tareas con el Agent tool, **nunca** pasar
+`isolation: "worktree"` en este repo (eso no lo bloquea la config, es a criterio del agente
+orquestador). Motivo: `JK3-ADA/Forms|Reportes|Plantillas` usa un esquema de checkout por
+desarrollador — solo están montadas las carpetas ya tomadas en esta instancia. Un worktree nuevo
+partiría de un checkout vacío/desactualizado de esas carpetas, generando confusión (formularios que
+"no existen" cuando sí existen en la instancia real) sin ningún beneficio, porque la fuente de verdad
+de todos modos es la BD vía MCP, no el archivo en el worktree.
+
+## Documentación
+
+Toda documentación (notas de tickets, resúmenes, guías, etc.) que no sea un `AGENTS.md`/`README_IA.md`
+puntual de un formulario va dentro de la carpeta `docs/` en la raíz del repo, nunca suelta en la raíz.
+
+## MCP servers
+
+- **`jk3-<Instancia>`** (una por `JK3Instance` declarada en `appsettings.json` de
+  `ADA-JK3-FS.exe`, p.ej. `jk3-DESARROLLO`): el VFS/API de la plataforma Low-Code — todas las
+  tools `crear_*`/`modificar_*`/`listar_*`/`consultar_*` mencionadas arriba, más acceso directo a
+  Firebird (`query_database`, `extract_ddl`, `get_dependencies`, `get_constraints`, `get_indices`,
+  `search_objects`). Cada instancia tiene su propia carpeta física del repositorio (checkout
+  independiente, con su propio `.git`, `.mcp.json`, `.claude/settings.local.json` y `.env`), así
+  que cada `.mcp.json` declara un único server `jk3-*` — no hace falta resolver ambigüedad entre
+  instancias.
+- **`mcp-tickets-jakemate`**: tickets de soporte JKmate (`detalle_ticket`, `historial_ticket`,
+  `listar_tickets*`), usado por el skill `jkmate-explore`.

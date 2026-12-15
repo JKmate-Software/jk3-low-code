@@ -1,0 +1,51 @@
+-- Tarea JKmate #6518 -- Mejoras UX modal detalle de tarea - abm/misTareas
+-- Change: ba-mejoras-ux-modal-detalle-tarea
+--
+-- Mismo caso que PROC_GET_MENSAJES_ASIGNACION (ver ba-fix-nombre-real-proc-get-mensajes-
+-- asignacion.sql): PROC_GET_TAREAS_ASOCIADAS hacia COALESCE(D.NOMBRE, D.ALIAS) sobre
+-- DESARROLLADORES, que en NOMBRE guarda el login/username, no el nombre real de la persona.
+-- Se agrega un LEFT JOIN a USUARIOS y se prioriza su NOMBRE/ALIAS, cayendo a los de
+-- DESARROLLADORES solo si no hay fila en USUARIOS para ese desarrollador. No se toca
+-- COLOR_PERFIL_JK (sigue viniendo de DESARROLLADORES, no reportado como roto).
+
+CREATE OR ALTER PROCEDURE PROC_GET_TAREAS_ASOCIADAS (
+    P_COD_RECLAMO INTEGER
+)
+RETURNS (
+    COD_ASIGNACION_JK3 INTEGER,
+    NOMBRE VARCHAR(200),
+    RESPONSABLE VARCHAR(100),
+    ESTADO_ASIGNACION VARCHAR(35),
+    HORAS_ESTIMADAS INTEGER,
+    COLOR_PERFIL_JK VARCHAR(7),
+    COD_DESARROLLADOR INTEGER
+)
+AS
+BEGIN
+  FOR
+    SELECT
+      A.COD_ASIGNACION_JK3,
+      A.NOMBRE,
+      COALESCE(US.NOMBRE, US.ALIAS, D.NOMBRE, D.ALIAS),
+      A.ESTADO_ASIGNACION,
+      A.HORAS_ESTIMADAS,
+      D.COLOR_PERFIL_JK,
+      A.COD_DESARROLLADOR
+    FROM ASIGNACION_JK3 A
+    LEFT JOIN DESARROLLADORES D
+      ON D.COD_DESARROLLADOR = A.COD_DESARROLLADOR
+    LEFT JOIN USUARIOS US
+      ON US.COD_DESARROLLADOR = A.COD_DESARROLLADOR
+    WHERE A.NRO_TICKET = CAST(:P_COD_RECLAMO AS VARCHAR(20))
+    ORDER BY A.COD_ASIGNACION_JK3
+    INTO
+      :COD_ASIGNACION_JK3,
+      :NOMBRE,
+      :RESPONSABLE,
+      :ESTADO_ASIGNACION,
+      :HORAS_ESTIMADAS,
+      :COLOR_PERFIL_JK,
+      :COD_DESARROLLADOR
+  DO
+    SUSPEND;
+END

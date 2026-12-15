@@ -1,0 +1,56 @@
+## 1. Verificación previa
+
+- [x] 1.1 Verificar en runtime (`console.log(_usuario)` en el Portal de Tickets, o inspeccionar la
+  respuesta del login) que el campo `_usuario.PROPIO` llega efectivamente con ese nombre para un
+  usuario interno de prueba. Si no está disponible, frenar y avisar antes de continuar con el
+  resto de las tareas (ver proposal.md - Fuera de alcance).
+
+## 2. Sidebar reducido
+
+- [x] 2.1 En `JK3-ADA/Plantillas/Portal de Tickets/plantilla.js`, agregar
+  `const propioLimitado = esAdmin && _usuario.PROPIO === 0;` junto a la declaración de `esAdmin`
+  (línea ~222) y verificar que el valor calculado es el esperado para los 3 casos
+  (`esAdmin=1,PROPIO=0` → `true`; `esAdmin=1,PROPIO=1` → `false`; `esAdmin=0` → `false`) con
+  `console.log`.
+- [x] 2.2 En `crearListadoTiposReclamosMenu()`, agregar una rama temprana que, cuando
+  `propioLimitado` sea `true`, inyecte únicamente los 3 ítems permitidos ("Mi agenda" →
+  `/abm/agendaEventoTickets", "Mis Tareas" → `/abm/misTareas`, "Guías y ayuda" → link helpDesk
+  existente) en vez del template completo, y haga `return` antes de armar el resto del sidebar
+  (Dashboards, Administración, Información). Verificar manualmente con un usuario de prueba
+  `PROPIO=0` que el sidebar renderizado contiene exactamente esos 3 ítems y ningún otro.
+- [x] 2.3 Confirmar manualmente que, para un usuario `PROPIO=1` (o sin el campo en `0`), el sidebar
+  se sigue viendo completo, sin regresión respecto del comportamiento actual.
+
+## 3. Guard de navegación por URL directa
+
+- [x] 3.1 Dentro de `crearListadoTiposReclamosMenu()` (antes de inyectar el HTML del sidebar),
+  agregar el chequeo: si `propioLimitado` es `true` y `window.location.pathname` no empieza con
+  `/abm/agendaEventoTickets` ni con `/abm/misTareas`, ejecutar
+  `location.href = '/abm/agendaEventoTickets'` y cortar la ejecución de la función con `return`
+  (ver design.md - Decisión 3).
+- [x] 3.2 Verificar manualmente que un usuario `PROPIO=0` que navega directo por URL a
+  `/abm/dashboardTicketsInterno`, `/abm/misTicketsInterno`, `/abm/clientes`, `/abm/usuarios` o
+  `/abm/dashboardDesarrollo` termina redirigido a `/abm/agendaEventoTickets` sin ver el contenido
+  de la página solicitada.
+- [x] 3.3 Verificar manualmente que ese mismo usuario accede sin redirección a
+  `/abm/agendaEventoTickets` y a `/abm/misTareas`.
+- [x] 3.4 Confirmar que `marcarNavItemActivo()`, `inicializarTooltipsSidebar()` y
+  `calcularYAplicarAnchoSidebar()` siguen funcionando sin cambios de código sobre el sidebar
+  reducido (tooltips en modo colapsado, ancho dinámico, ítem activo resaltado) -- no deberían
+  requerir ajuste según design.md - Decisión 4, pero confirmarlo visualmente igual.
+
+## 4. Testing automatizado (Playwright)
+
+- [x] 4.1 Crear o actualizar `playwright/specs/portal_de_tickets.spec.js` (o el archivo existente
+  del Portal de Tickets, si ya hay uno) agregando casos para: (a) usuario interno `PROPIO=0` ve
+  solo los 3 ítems permitidos en el sidebar; (b) usuario interno `PROPIO=1` ve el sidebar completo
+  sin regresión; (c) usuario interno `PROPIO=0` que navega por URL directa a una ruta no permitida
+  es redirigido a `/abm/agendaEventoTickets`; (d) usuario interno `PROPIO=0` navega sin
+  redirección a `/abm/agendaEventoTickets` y a `/abm/misTareas`. Verificar que los 4 casos pasan
+  contra la instancia local.
+
+## 5. Verificación manual final
+
+- [x] 5.1 Repetir los criterios de aceptación completos de proposal.md/specs con un usuario real
+  `PROPIO=0` y un usuario real `PROPIO=1` contra la instancia `DESARROLLO`, con captura de
+  pantalla del sidebar de cada caso, y confirmación explícita del desarrollador de lo observado.

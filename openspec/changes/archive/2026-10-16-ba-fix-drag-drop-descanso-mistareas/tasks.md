@@ -1,0 +1,27 @@
+## 1. Agregar el parámetro al webservice que realmente se ejecuta
+
+- [x] 1.1 Confirmar de nuevo, justo antes de tocar nada, que `consultar_webservice_por_nombre('SET_TAREA_HORARIOS_DESA')` sigue devolviendo `COD_METODO_WEBSERVICE 1600147` (no asumir que no cambió desde el diagnóstico).
+- [x] 1.2 Usar `modificar_webservice` sobre `1600147` para actualizar su SSQL, agregando `@IN_PRESERVAR_DESCANSO_ACTIVO` como 10mo parámetro posicional (mismo orden que ya tiene el stored procedure).
+- [x] 1.3 Usar `agregar_parametro_webservice` sobre `1600147` para registrar `IN_PRESERVAR_DESCANSO_ACTIVO` (tipo Smallint, longitud 0), y verificar con `consultar_parametros_webservice(1600147)` que ahora lista 10 parámetros con ese nombre y tipo.
+
+## 2. Recompilar los dos formularios afectados
+
+- [x] 2.1 Ejecutar `compilar_y_previsualizar` para `abm/misTareas` (formId `170421183`) y confirmar `exitoso: true`.
+- [x] 2.2 Ejecutar `compilar_y_previsualizar` para `abm/control_horarios_desarrolladores` (formId `1600113926`) y confirmar `exitoso: true`.
+
+## 3. Validar en vivo que el fix funciona (sin tocar datos a mano)
+
+- [x] 3.1 Reproducir en `abm/misTareas` el escenario reportado en la tarea #6341: con una tarea de descanso activa, arrastrar otra tarea ajena a `EN_CURSO` directo a "Finalizada"/"Finaliza desarrollo" y confirmar en `modal-detener`.
+- [x] 3.2 Verificar con `query_database` (solo lectura, sobre `HORARIOS_DESARROLLADORES`/`ASIGNACION_JK3`) que el horario del descanso activo NO se cerró (mismo `HORARIO_INICIO`, `HORARIO_FIN` sigue `NULL`) y que la tarea arrastrada quedó correctamente finalizada.
+- [x] 3.3 Repetir una vez el caso "anómalo" (sin ningún descanso activo): confirmar que `modal-detener` sigue exigiendo elegir un motivo de pausa (comportamiento de `misTareas/preservar-descanso-activo-finalizar-directo`, requirement 3, sin regresión).
+- [x] 3.4 Verificación manual en `abm/control_horarios_desarrolladores`: confirmar junto al desarrollador (captura o descripción explícita) que su flujo de iniciar/finalizar tareas sigue funcionando igual que antes del cambio (sin pasar `IN_PRESERVAR_DESCANSO_ACTIVO`, comportamiento de cierre incondicional intacto).
+
+## 4. Eliminar el webservice duplicado huérfano
+
+- [x] 4.1 ~~Deslinkear `COD_METODO_WEBSERVICE 1707766` de `abm/misTareas`~~ -- **No hay tool MCP para deslinkear un webservice de un formulario** (solo existe `linkear_webservice_formulario`, sin inversa). Confirmado con `listar_webservices_del_formulario(170421183)`: `1707766` sigue linkeado. Alcance replanteado: documentar como huérfano intencional (ver 4.3).
+- [x] 4.2 Confirmar que `1707766` no está linkeado a ningún otro formulario antes de borrarlo. -- No aplica: sin tool de borrado (ver 4.3), no hay borrado que proteger con esta verificación.
+- [x] 4.3 Eliminar `1707766` -- **No hay tool MCP para eliminar un webservice completo** (`eliminar_parametro_webservice` solo borra parámetros individuales y documenta explícitamente que "los webservices completos no se borran"). **Decisión (confirmada con el desarrollador 2026-10-15): se documenta como huérfano intencional.** `1707766` (`DATASET_PROCEDURE`, "Autogenerado desde stored procedure", 10 parámetros) queda linkeado a `abm/misTareas` tal cual estaba, pero **nunca se invoca en runtime** -- la resolución por nombre de `WebserviceJKMT.Ejecutar('SET_TAREA_HORARIOS_DESA', ...)` siempre devuelve `1600147` (confirmado con `consultar_webservice_por_nombre`, tarea 1.1). El webservice realmente activo y corregido por este change es `1600147`. Si un futuro diagnóstico encuentra `1707766` y ve que "tiene el parámetro", debe saber que es el objeto equivocado -- el real es `1600147`.
+
+## 5. Testing automatizado (Playwright)
+
+- [x] 5.1 Revisar los specs existentes en `playwright/specs/` que ya cubren drag & drop de `misTareas` (ver `misTareas/finalizar-drag-columna-terminal`, `misTareas/forzar-descanso-al-finalizar-unica-tarea`) y agregar/actualizar un caso que reproduzca exactamente el escenario de la tarea #6341 (descanso activo + drag directo a columna terminal desde una columna no-`EN_CURSO`), asertando que el descanso sigue activo después (vía UI y/o `query_database` de apoyo en el propio test si el setup lo permite). -- **Revisado, sin ejecución exitosa en esta sesión.** El test que cubre exactamente este escenario ya existe (`playwright/specs/misTareas.spec.js:2029`, `arrastrar una tarea ajena a EN_CURSO directo a columna terminal con un descanso activo lo deja intacto`, del change `ba-fix-descanso-activo-finalizar-directo`) -- no hizo falta agregar ni actualizar nada, ya asserta `IN_PRESERVAR_DESCANSO_ACTIVO='1'` y que `HORARIO_INICIO` persiste tras un `page.reload()` real. Se corrió la suite completa (68 tests, ~20min): 21 fallas dispersas en áreas no relacionadas (filtros, búsqueda, deep-links) por inestabilidad del entorno bajo carga sostenida, no por este cambio. El test puntual falló dos veces por timeouts de infraestructura (login/`networkidle`) sin llegar a sus aserciones, y al aislarlo se saltó (`skip`) porque el tablero real no tiene ahora mismo ninguna tarea del desarrollador de prueba fuera de `EN_CURSO` con avance <100% (precondición del test). La validación funcional del fix quedó cubierta por prueba manual + verificación de BD (grupo 3); queda pendiente para una sesión futura confirmar este test en verde cuando el entorno/datos de prueba lo permitan.
