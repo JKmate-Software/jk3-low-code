@@ -209,25 +209,28 @@ SHALL obtener su color mediante `data-stat-metrica` + `COLORES_METRICA_STATCARD`
 
 ### Requirement: Panel "Sus tareas del backlog"
 El formulario SHALL mostrar un panel titulado "Sus tareas del backlog" con el texto auxiliar
-"`N` tareas - `X` en curso", donde `N` es la cantidad real de asignaciones del desarrollador
-seleccionado como responsable que NO estén en estado `FINALIZADA` ni `FINALIZA DESARROLLO` (obtenida
-del mismo `PROC_GET_BACKLOG_DASH_X_DES`, columna `TOTAL_TAREAS`) y `X` es la cantidad real de tareas
-en curso de ese desarrollador (obtenida también de `PROC_GET_BACKLOG_DASH_X_DES`, columna nueva
-`EN_CURSO` — asignaciones con un registro abierto en `HORARIOS_DESARROLLADORES`, `HORARIO_FIN IS
-NULL`) — el texto ya NO SHALL mostrar ningún límite de ejemplo ("límite de 4 en curso" queda
-eliminado). `TOTAL_TAREAS` SHALL sumar las 4 categorías: pendiente por iniciar + iniciado + reabierta
-+ en curso. El panel sigue mostrando las mismas 3 stat-cards existentes con los valores reales del
-desarrollador seleccionado para los estados "Pendiente por iniciar", "Iniciado" y "Reabierta" (este
-último contando asignaciones con `ESTADO_ASIGNACION = 'REABIERTO'`), obtenidos invocando
-`WebserviceJKMT.Ejecutar()` sobre el webservice del stored procedure `PROC_GET_BACKLOG_DASH_X_DES`
-(recibe `cod_desarrollador` como parámetro) — el conteo "en curso" (`X`) SHALL mostrarse únicamente en
-el texto auxiliar del panel, SHALL NOT agregarse una 4ta stat-card para ese estado. Las 3 stat-cards y
-`N`/`X` cuentan TODAS las asignaciones del desarrollador como responsable en el estado/condición
-correspondiente, tengan o no un ticket asociado (`NRO_TICKET`) — una tarea de backlog ligada a un
-ticket sigue contando como backlog. Mientras el webservice todavía no respondió, o no hay dato para un
-estado puntual, el valor mostrado para ese estado (o para `N` o `X`) SHALL ser `"-"`, nunca un valor
-ficticio. Al cambiar el desarrollador seleccionado en `COMBO_DESARROLLADOR`, el panel SHALL
-recalcularse con los datos reales de ese desarrollador.
+"`N` tareas - `X` en curso", donde `N` es la cantidad real de asignaciones donde el desarrollador
+seleccionado es el desarrollador actual/asignado (`ASIGNACION_JK3.COD_DESARROLLADOR`) y que NO estén
+en estado `FINALIZADA` ni `FINALIZA DESARROLLO` (obtenida del mismo `PROC_GET_BACKLOG_DASH_X_DES`,
+columna `TOTAL_TAREAS`) y `X` es la cantidad real de tareas en curso de ese desarrollador (obtenida
+también de `PROC_GET_BACKLOG_DASH_X_DES`, columna nueva `EN_CURSO` — asignaciones con un registro
+abierto en `HORARIOS_DESARROLLADORES`, `HORARIO_FIN IS NULL`) — el texto ya NO SHALL mostrar ningún
+límite de ejemplo ("límite de 4 en curso" queda eliminado). `TOTAL_TAREAS` SHALL sumar las 4
+categorías: pendiente por iniciar + iniciado + reabierta + en curso. El panel sigue mostrando las
+mismas 3 stat-cards existentes con los valores reales del desarrollador seleccionado para los
+estados "Pendiente por iniciar", "Iniciado" y "Reabierta" (este último contando asignaciones con
+`ESTADO_ASIGNACION = 'REABIERTO'`), obtenidos invocando `WebserviceJKMT.Ejecutar()` sobre el
+webservice del stored procedure `PROC_GET_BACKLOG_DASH_X_DES` (recibe `cod_desarrollador` como
+parámetro) — el conteo "en curso" (`X`) SHALL mostrarse únicamente en el texto auxiliar del panel,
+SHALL NOT agregarse una 4ta stat-card para ese estado. Las 3 stat-cards y `N`/`X` cuentan TODAS las
+asignaciones donde el desarrollador seleccionado es el desarrollador actual/asignado
+(`COD_DESARROLLADOR`) en el estado/condición correspondiente, **independientemente de si
+`COD_DESARROLLADOR_RESP` está seteado o es `NULL`** para esa asignación, y tengan o no un ticket
+asociado (`NRO_TICKET`) — una tarea de backlog ligada a un ticket sigue contando como backlog.
+Mientras el webservice todavía no respondió, o no hay dato para un estado puntual, el valor mostrado
+para ese estado (o para `N` o `X`) SHALL ser `"-"`, nunca un valor ficticio. Al cambiar el
+desarrollador seleccionado en `COMBO_DESARROLLADOR`, el panel SHALL recalcularse con los datos
+reales de ese desarrollador.
 
 El `<span>` auxiliar del panel SHALL usar la clase Bootstrap `my-2` (no `mb-3`), y el `<p>` de título
 de cada una de las 3 stat-cards SHALL usar la clase Bootstrap `my-2` (no `mb-1`).
@@ -262,6 +265,13 @@ parámetro de filtro, igual que el comportamiento anterior a este cambio.
   nulo como con `NRO_TICKET` no nulo
 - **THEN** la stat-card "Iniciado" (y `TOTAL_TAREAS`) cuentan todas esas asignaciones, sin excluir
   las que tienen un ticket asociado
+
+#### Scenario: Una asignación con COD_DESARROLLADOR_RESP nulo cuenta igual en el backlog
+- **WHEN** el desarrollador seleccionado tiene una asignación en estado `POR INICIAR`, `INICIADA` o
+  `REABIERTO` donde `ASIGNACION_JK3.COD_DESARROLLADOR` es ese desarrollador pero
+  `ASIGNACION_JK3.COD_DESARROLLADOR_RESP` es `NULL`
+- **THEN** esa asignación se cuenta en la stat-card del estado correspondiente y en `TOTAL_TAREAS`,
+  igual que si `COD_DESARROLLADOR_RESP` estuviera seteado a ese desarrollador
 
 #### Scenario: Sin dato todavía, se muestra guion
 - **WHEN** el webservice de `PROC_GET_BACKLOG_DASH_X_DES` todavía no respondió, o no devuelve valor
