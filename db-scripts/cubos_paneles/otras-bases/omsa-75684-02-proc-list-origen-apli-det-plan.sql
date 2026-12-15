@@ -1,0 +1,383 @@
+-- Ticket JKmate #75684 | CUBO DE ORIGEN Y APLICACION DE FONDOS DETALLADO (OMSA)
+-- Change: rg-ticket-75684-cubo-origen-aplicacion-grupo-plan | Script 02 de 03
+-- Base destino: omsa-test y despues produccion de OMSA, A MANO por el desarrollador (IBExpert/isql),
+--   fuera del flujo pendientes/ -> aplicados/ (no aplica en DESARROLLO). Requiere el script 01.
+-- Que hace: crea 3 SPs nuevos (no modifica ninguno existente):
+--   - PRV_GET_GRUPO_PLAN_CONFIG: grupo de plan de un carnet (COD_CONFIGURACION).
+--   - PRV_GET_CUOTAS_GRUPO_MOV: total de las cuotas cobradas por un movimiento de fondos, por grupo.
+--   - PROC_LIST_ORIGEN_APLI_DET_PLAN: ORIGEN_APLI_DETAL + GRUPO_PLAN, fuente del panel.
+-- Reversion (en este orden):
+--   DROP PROCEDURE PROC_LIST_ORIGEN_APLI_DET_PLAN;
+--   DROP PROCEDURE PRV_GET_CUOTAS_GRUPO_MOV;
+--   DROP PROCEDURE PRV_GET_GRUPO_PLAN_CONFIG;
+
+-- 1. Control previo: tiene que devolver CANT = 0 (ninguno existe todavia; si ya existen, el
+--    CREATE OR ALTER los reemplaza: revisar antes que sean de este change).
+SELECT COUNT(*) AS CANT
+FROM RDB$PROCEDURES P
+WHERE P.RDB$PROCEDURE_NAME IN ('PRV_GET_GRUPO_PLAN_CONFIG', 'PRV_GET_CUOTAS_GRUPO_MOV',
+                               'PROC_LIST_ORIGEN_APLI_DET_PLAN');
+
+SET TERM ^ ;
+
+CREATE OR ALTER PROCEDURE PRV_GET_GRUPO_PLAN_CONFIG (
+    P_COD_CONFIGURACION INTEGER)
+RETURNS (
+    GRUPO_PLAN VARCHAR(20))
+AS
+/*
+  Nombre: PRV_GET_GRUPO_PLAN_CONFIG
+  Descripcion: Grupo de plan de un carnet (CUOTAS_PERIODICAS.COD_CONFIGURACION), regla confirmada
+               por OMSA en el ticket #75684:
+               - 1 a 10000: 'OMSA / BASICO'. 10001 a 13418: 'COMUNIDAD'.
+               - Mayor a 13418: plan de los integrantes vigentes (FECHA_SALIDA nula) o, si no hay,
+                 de cualquier integrante: 32 -> 'COMUNIDAD'; 33 o 34 -> 'OMSA / BASICO'
+                 (32 primero, igual que LIST_COBRANZA_CUOTASRED_OMSA).
+               - Sin carnet o sin esos planes: 'OTROS INGRESOS'.
+  Precondiciones: ninguna (P_COD_CONFIGURACION puede ser nulo).
+  Postcondiciones: GRUPO_PLAN nunca es nulo. No modifica datos.
+  Ultima modificacion: 2026-12-15 (#75684)
+*/
+BEGIN
+  GRUPO_PLAN = 'OTROS INGRESOS';
+
+  IF (P_COD_CONFIGURACION IS NULL) THEN
+    EXIT;
+
+  IF (P_COD_CONFIGURACION BETWEEN 1 AND 10000) THEN
+    GRUPO_PLAN = 'OMSA / BASICO';
+  ELSE IF (P_COD_CONFIGURACION BETWEEN 10001 AND 13418) THEN
+    GRUPO_PLAN = 'COMUNIDAD';
+  ELSE IF (EXISTS (SELECT 1 FROM CONFIG_CUOTA_PER_CLIENTES CC
+                   WHERE CC.COD_CONFIGURACION = :P_COD_CONFIGURACION
+                     AND CC.FECHA_SALIDA IS NULL)) THEN
+  BEGIN
+    IF (EXISTS (SELECT 1 FROM CONFIG_CUOTA_PER_CLIENTES CC
+                WHERE CC.COD_CONFIGURACION = :P_COD_CONFIGURACION
+                  AND CC.FECHA_SALIDA IS NULL
+                  AND CC.COD_PLAN_SERVICIO = 32)) THEN
+      GRUPO_PLAN = 'COMUNIDAD';
+    ELSE IF (EXISTS (SELECT 1 FROM CONFIG_CUOTA_PER_CLIENTES CC
+                     WHERE CC.COD_CONFIGURACION = :P_COD_CONFIGURACION
+                       AND CC.FECHA_SALIDA IS NULL
+                       AND CC.COD_PLAN_SERVICIO IN (33, 34))) THEN
+      GRUPO_PLAN = 'OMSA / BASICO';
+  END
+  ELSE
+  BEGIN
+    IF (EXISTS (SELECT 1 FROM CONFIG_CUOTA_PER_CLIENTES CC
+                WHERE CC.COD_CONFIGURACION = :P_COD_CONFIGURACION
+                  AND CC.COD_PLAN_SERVICIO = 32)) THEN
+      GRUPO_PLAN = 'COMUNIDAD';
+    ELSE IF (EXISTS (SELECT 1 FROM CONFIG_CUOTA_PER_CLIENTES CC
+                     WHERE CC.COD_CONFIGURACION = :P_COD_CONFIGURACION
+                       AND CC.COD_PLAN_SERVICIO IN (33, 34))) THEN
+      GRUPO_PLAN = 'OMSA / BASICO';
+  END
+END^
+
+CREATE OR ALTER PROCEDURE PRV_GET_CUOTAS_GRUPO_MOV (
+    P_COD_MOVIMIENTO_FONDO INTEGER)
+RETURNS (
+    IMP_OMSA_BASICO NUMERIC(18,3),
+    IMP_COMUNIDAD NUMERIC(18,3),
+    IMP_OTROS NUMERIC(18,3))
+AS
+/*
+  Nombre: PRV_GET_CUOTAS_GRUPO_MOV
+  Descripcion: Suma, por grupo de plan (PRV_GET_GRUPO_PLAN_CONFIG), el TOTAL de las cuotas
+               periodicas que cobra un movimiento de fondos. Une las cuotas por
+               CUOTAS_PERIODICAS.COD_MOVIMIENTO_FONDO o por talonario y numero de imputacion
+               (MOVIMIENTOS_FONDOS.COD_TALONARIO / NRO_COMPROBANTE), sin contar dos veces una
+               cuota que cumple las dos.
+  Precondiciones: ninguna (un movimiento inexistente o sin cuotas devuelve 0 en los tres).
+  Postcondiciones: los tres importes nunca son nulos. No modifica datos.
+  Ultima modificacion: 2026-12-15 (#75684)
+*/
+DECLARE VARIABLE V_COD_TALONARIO INTEGER;
+DECLARE VARIABLE V_NRO_COMPROBANTE TYPE OF COLUMN MOVIMIENTOS_FONDOS.NRO_COMPROBANTE;
+DECLARE VARIABLE V_COD_CONFIGURACION INTEGER;
+DECLARE VARIABLE V_IMPORTE NUMERIC(18,3);
+DECLARE VARIABLE V_GRUPO_PLAN VARCHAR(20);
+BEGIN
+  IMP_OMSA_BASICO = 0;
+  IMP_COMUNIDAD = 0;
+  IMP_OTROS = 0;
+
+  SELECT M.COD_TALONARIO, M.NRO_COMPROBANTE
+  FROM MOVIMIENTOS_FONDOS M
+  WHERE M.COD_MOVIMIENTO_FONDO = :P_COD_MOVIMIENTO_FONDO
+  INTO :V_COD_TALONARIO, :V_NRO_COMPROBANTE;
+
+  FOR
+    SELECT U.COD_CONFIGURACION, U.TOTAL
+    FROM CUOTAS_PERIODICAS U
+    WHERE U.COD_MOVIMIENTO_FONDO = :P_COD_MOVIMIENTO_FONDO
+    UNION ALL
+    SELECT U.COD_CONFIGURACION, U.TOTAL
+    FROM CUOTAS_PERIODICAS U
+    WHERE U.COD_TALONARIO_IMPUTACION = :V_COD_TALONARIO
+      AND U.NRO_COMPROBANTE_IMPUTACION = :V_NRO_COMPROBANTE
+      AND (U.COD_MOVIMIENTO_FONDO IS NULL OR U.COD_MOVIMIENTO_FONDO <> :P_COD_MOVIMIENTO_FONDO)
+    INTO :V_COD_CONFIGURACION, :V_IMPORTE
+  DO
+  BEGIN
+    EXECUTE PROCEDURE PRV_GET_GRUPO_PLAN_CONFIG (:V_COD_CONFIGURACION)
+      RETURNING_VALUES :V_GRUPO_PLAN;
+
+    IF (V_GRUPO_PLAN = 'OMSA / BASICO') THEN
+      IMP_OMSA_BASICO = IMP_OMSA_BASICO + COALESCE(V_IMPORTE, 0);
+    ELSE IF (V_GRUPO_PLAN = 'COMUNIDAD') THEN
+      IMP_COMUNIDAD = IMP_COMUNIDAD + COALESCE(V_IMPORTE, 0);
+    ELSE
+      IMP_OTROS = IMP_OTROS + COALESCE(V_IMPORTE, 0);
+  END
+END^
+
+CREATE OR ALTER PROCEDURE PROC_LIST_ORIGEN_APLI_DET_PLAN (
+    P_FECHA_DESDE DATE,
+    P_FECHA_HASTA DATE)
+RETURNS (
+    TIPO_COMPROBANTE VARCHAR(100),
+    CONCEPTO VARCHAR(60),
+    CUENTA VARCHAR(50),
+    AGRUPACION VARCHAR(40),
+    USUARIO VARCHAR(40),
+    SECTOR VARCHAR(40),
+    DEBE NUMERIC(18,3),
+    HABER NUMERIC(18,3),
+    TIPO_RESULTADO VARCHAR(20),
+    FECHA DATE,
+    TIPO_CUENTA VARCHAR(20),
+    NRO_CHEQUE VARCHAR(18),
+    NRO_COMPROBANTE VARCHAR(15),
+    SERIE INTEGER,
+    MES_ORDEN INTEGER,
+    CONCEPTO_ART VARCHAR(100),
+    DESC_TIPO_COMPROBANTE VARCHAR(100),
+    PROVEEDOR VARCHAR(100),
+    CLIENTE VARCHAR(100),
+    TOTAL NUMERIC(18,3),
+    DETALLE VARCHAR(100),
+    DEBE_DET NUMERIC(18,3),
+    HABER_DET NUMERIC(18,3),
+    COD_MOVIMIENTO INTEGER,
+    EMPRESA VARCHAR(100),
+    SUB_CATEGORIA_PROV VARCHAR(100),
+    GRUPOS VARCHAR(500),
+    CAT_CLIENTE VARCHAR(100),
+    TIPO_CONCEPTO VARCHAR(100),
+    GRUPO_PLAN VARCHAR(20))
+AS
+/*
+  Nombre: PROC_LIST_ORIGEN_APLI_DET_PLAN
+  Descripcion: Fuente del panel "Origen y Aplicacion de Fondos Detallado" de OMSA (#75684).
+               Devuelve las filas de ORIGEN_APLI_DETAL (sin cambiar su logica) mas GRUPO_PLAN:
+               - EGRESO: 'NO APLICA'.
+               - INGRESO: reparte DEBE_DET y TOTAL entre 'OMSA / BASICO', 'COMUNIDAD' y
+                 'OTROS INGRESOS' segun las cuotas que cobra el movimiento
+                 (PRV_GET_CUOTAS_GRUPO_MOV), una fila por grupo con importe. El ultimo grupo lleva
+                 la diferencia de redondeo: las partes suman el importe original.
+               - INGRESO sin cuotas propias que acredita una cuenta que no es de fondos (recaudo de
+                 debitos automaticos por CBU): toma las cuotas de los recibos que lo referencian
+                 (COD_MOVIMIENTO_FONDO_REF) o, si ninguno lo referencia, de los recibos del mismo
+                 dia sin referencia que debitan esa cuenta puente.
+               - INGRESO sin cuotas: una fila 'OTROS INGRESOS'.
+               Sin contrato RESULTADO/MENSAJE_ERROR: es la fuente de un panel (el visor la consulta
+               con un SELECT), como ORIGEN_APLI_DETAL.
+  Ultima modificacion: 2026-12-15 (#75684)
+*/
+DECLARE VARIABLE V_ULT_MOV INTEGER;
+DECLARE VARIABLE V_OMSA NUMERIC(18,3);
+DECLARE VARIABLE V_COMU NUMERIC(18,3);
+DECLARE VARIABLE V_OTROS NUMERIC(18,3);
+DECLARE VARIABLE V_R_OMSA NUMERIC(18,3);
+DECLARE VARIABLE V_R_COMU NUMERIC(18,3);
+DECLARE VARIABLE V_R_OTROS NUMERIC(18,3);
+DECLARE VARIABLE V_TOT NUMERIC(18,3);
+DECLARE VARIABLE V_CTA_PUENTE INTEGER;
+DECLARE VARIABLE V_FECHA_MOV DATE;
+DECLARE VARIABLE V_HAY_REF INTEGER;
+DECLARE VARIABLE V_COD_RECIBO INTEGER;
+DECLARE VARIABLE V_DEBE_DET NUMERIC(18,3);
+DECLARE VARIABLE V_TOTAL NUMERIC(18,3);
+DECLARE VARIABLE V_ACUM_DEBE NUMERIC(18,3);
+DECLARE VARIABLE V_ACUM_TOTAL NUMERIC(18,3);
+DECLARE VARIABLE V_RESTAN INTEGER;
+BEGIN
+  V_ULT_MOV = NULL;
+
+  FOR
+    SELECT C.TIPO_COMPROBANTE, C.CONCEPTO, C.CUENTA, C.AGRUPACION, C.USUARIO, C.SECTOR,
+           C.DEBE, C.HABER, C.TIPO_RESULTADO, C.FECHA, C.TIPO_CUENTA, C.NRO_CHEQUE,
+           C.NRO_COMPROBANTE, C.SERIE, C.MES_ORDEN, C.CONCEPTO_ART, C.DESC_TIPO_COMPROBANTE,
+           C.PROVEEDOR, C.CLIENTE, C.TOTAL, C.DETALLE, C.DEBE_DET, C.HABER_DET,
+           C.COD_MOVIMIENTO, C.EMPRESA, C.SUB_CATEGORIA_PROV, C.GRUPOS, C.CAT_CLIENTE,
+           C.TIPO_CONCEPTO
+    FROM ORIGEN_APLI_DETAL(:P_FECHA_DESDE, :P_FECHA_HASTA) C
+    INTO :TIPO_COMPROBANTE, :CONCEPTO, :CUENTA, :AGRUPACION, :USUARIO, :SECTOR,
+         :DEBE, :HABER, :TIPO_RESULTADO, :FECHA, :TIPO_CUENTA, :NRO_CHEQUE,
+         :NRO_COMPROBANTE, :SERIE, :MES_ORDEN, :CONCEPTO_ART, :DESC_TIPO_COMPROBANTE,
+         :PROVEEDOR, :CLIENTE, :TOTAL, :DETALLE, :DEBE_DET, :HABER_DET,
+         :COD_MOVIMIENTO, :EMPRESA, :SUB_CATEGORIA_PROV, :GRUPOS, :CAT_CLIENTE,
+         :TIPO_CONCEPTO
+  DO
+  BEGIN
+    IF (TIPO_RESULTADO IS DISTINCT FROM 'INGRESO') THEN
+    BEGIN
+      GRUPO_PLAN = 'NO APLICA';
+      SUSPEND;
+    END
+    ELSE
+    BEGIN
+      /* Las filas de un mismo movimiento llegan seguidas: se reutilizan sus sumas. */
+      IF (COD_MOVIMIENTO IS DISTINCT FROM V_ULT_MOV) THEN
+      BEGIN
+        V_ULT_MOV = COD_MOVIMIENTO;
+
+        EXECUTE PROCEDURE PRV_GET_CUOTAS_GRUPO_MOV (:COD_MOVIMIENTO)
+          RETURNING_VALUES :V_OMSA, :V_COMU, :V_OTROS;
+
+        IF (V_OMSA = 0 AND V_COMU = 0 AND V_OTROS = 0) THEN
+        BEGIN
+          /* Recaudo: acredita una cuenta puente que no es de fondos. */
+          V_CTA_PUENTE = NULL;
+          SELECT FIRST 1 D.COD_CUENTA
+          FROM DET_MOVIMIENTOS_FONDOS D
+          INNER JOIN CUENTAS_FONDOS CF ON CF.COD_CUENTA = D.COD_CUENTA
+          WHERE D.COD_MOVIMIENTO_FONDO = :COD_MOVIMIENTO
+            AND D.HABER > 0
+            AND CF.ES_FONDOS = 0
+          INTO :V_CTA_PUENTE;
+
+          IF (V_CTA_PUENTE IS NOT NULL) THEN
+          BEGIN
+            SELECT M.FECHA
+            FROM MOVIMIENTOS_FONDOS M
+            WHERE M.COD_MOVIMIENTO_FONDO = :COD_MOVIMIENTO
+            INTO :V_FECHA_MOV;
+
+            V_HAY_REF = NULL;
+            SELECT FIRST 1 1
+            FROM MOVIMIENTOS_FONDOS R
+            WHERE R.COD_MOVIMIENTO_FONDO_REF = :COD_MOVIMIENTO
+              AND R.COD_MOVIMIENTO_REVERTIDO IS NULL
+            INTO :V_HAY_REF;
+
+            FOR
+              SELECT R.COD_MOVIMIENTO_FONDO
+              FROM MOVIMIENTOS_FONDOS R
+              WHERE :V_HAY_REF = 1
+                AND R.COD_MOVIMIENTO_FONDO_REF = :COD_MOVIMIENTO
+                AND R.COD_MOVIMIENTO_REVERTIDO IS NULL
+              UNION ALL
+              SELECT R.COD_MOVIMIENTO_FONDO
+              FROM MOVIMIENTOS_FONDOS R
+              WHERE :V_HAY_REF IS NULL
+                AND R.FECHA = :V_FECHA_MOV
+                AND R.COD_MOVIMIENTO_FONDO_REF IS NULL
+                AND R.COD_MOVIMIENTO_REVERTIDO IS NULL
+                AND R.COD_MOVIMIENTO_FONDO <> :COD_MOVIMIENTO
+                AND EXISTS (SELECT 1 FROM DET_MOVIMIENTOS_FONDOS DR
+                            WHERE DR.COD_MOVIMIENTO_FONDO = R.COD_MOVIMIENTO_FONDO
+                              AND DR.COD_CUENTA = :V_CTA_PUENTE
+                              AND DR.DEBE > 0)
+              INTO :V_COD_RECIBO
+            DO
+            BEGIN
+              EXECUTE PROCEDURE PRV_GET_CUOTAS_GRUPO_MOV (:V_COD_RECIBO)
+                RETURNING_VALUES :V_R_OMSA, :V_R_COMU, :V_R_OTROS;
+              V_OMSA = V_OMSA + V_R_OMSA;
+              V_COMU = V_COMU + V_R_COMU;
+              V_OTROS = V_OTROS + V_R_OTROS;
+            END
+          END
+        END
+      END
+
+      V_TOT = V_OMSA + V_COMU + V_OTROS;
+
+      IF (V_TOT = 0) THEN
+      BEGIN
+        GRUPO_PLAN = 'OTROS INGRESOS';
+        SUSPEND;
+      END
+      ELSE
+      BEGIN
+        V_DEBE_DET = DEBE_DET;
+        V_TOTAL = TOTAL;
+        V_ACUM_DEBE = 0;
+        V_ACUM_TOTAL = 0;
+        V_RESTAN = IIF(V_OMSA <> 0, 1, 0) + IIF(V_COMU <> 0, 1, 0) + IIF(V_OTROS <> 0, 1, 0);
+
+        /* Prorrateo con DOUBLE PRECISION para no desbordar NUMERIC(18,3) * NUMERIC(18,3). */
+        IF (V_OMSA <> 0) THEN
+        BEGIN
+          V_RESTAN = V_RESTAN - 1;
+          GRUPO_PLAN = 'OMSA / BASICO';
+          IF (V_RESTAN = 0) THEN
+          BEGIN
+            DEBE_DET = V_DEBE_DET - V_ACUM_DEBE;
+            TOTAL = V_TOTAL - V_ACUM_TOTAL;
+          END
+          ELSE
+          BEGIN
+            DEBE_DET = ROUND(V_DEBE_DET * (CAST(V_OMSA AS DOUBLE PRECISION) / V_TOT), 3);
+            TOTAL = ROUND(V_TOTAL * (CAST(V_OMSA AS DOUBLE PRECISION) / V_TOT), 3);
+          END
+          V_ACUM_DEBE = V_ACUM_DEBE + DEBE_DET;
+          V_ACUM_TOTAL = V_ACUM_TOTAL + TOTAL;
+          SUSPEND;
+        END
+
+        IF (V_COMU <> 0) THEN
+        BEGIN
+          V_RESTAN = V_RESTAN - 1;
+          GRUPO_PLAN = 'COMUNIDAD';
+          IF (V_RESTAN = 0) THEN
+          BEGIN
+            DEBE_DET = V_DEBE_DET - V_ACUM_DEBE;
+            TOTAL = V_TOTAL - V_ACUM_TOTAL;
+          END
+          ELSE
+          BEGIN
+            DEBE_DET = ROUND(V_DEBE_DET * (CAST(V_COMU AS DOUBLE PRECISION) / V_TOT), 3);
+            TOTAL = ROUND(V_TOTAL * (CAST(V_COMU AS DOUBLE PRECISION) / V_TOT), 3);
+          END
+          V_ACUM_DEBE = V_ACUM_DEBE + DEBE_DET;
+          V_ACUM_TOTAL = V_ACUM_TOTAL + TOTAL;
+          SUSPEND;
+        END
+
+        IF (V_OTROS <> 0) THEN
+        BEGIN
+          GRUPO_PLAN = 'OTROS INGRESOS';
+          DEBE_DET = V_DEBE_DET - V_ACUM_DEBE;
+          TOTAL = V_TOTAL - V_ACUM_TOTAL;
+          SUSPEND;
+        END
+      END
+    END
+  END
+END^
+
+SET TERM ; ^
+
+-- 2. Controles posteriores (octubre 2026 en omsa-test / noviembre 2026 en produccion).
+-- 2.a Totales por cuenta y tipo de resultado iguales a ORIGEN_APLI_DETAL: tiene que devolver 0 filas.
+SELECT A.CUENTA, A.TIPO_RESULTADO, A.DEBE_DET, B.DEBE_DET, A.HABER_DET, B.HABER_DET
+FROM (SELECT CUENTA, TIPO_RESULTADO, SUM(DEBE_DET) AS DEBE_DET, SUM(HABER_DET) AS HABER_DET
+      FROM ORIGEN_APLI_DETAL('2026-10-01', '2026-10-31') GROUP BY 1, 2) A
+FULL JOIN (SELECT CUENTA, TIPO_RESULTADO, SUM(DEBE_DET) AS DEBE_DET, SUM(HABER_DET) AS HABER_DET
+           FROM PROC_LIST_ORIGEN_APLI_DET_PLAN('2026-10-01', '2026-10-31') GROUP BY 1, 2) B
+  ON B.CUENTA = A.CUENTA AND B.TIPO_RESULTADO = A.TIPO_RESULTADO
+WHERE A.DEBE_DET IS DISTINCT FROM B.DEBE_DET OR A.HABER_DET IS DISTINCT FROM B.HABER_DET;
+
+-- 2.b Totales de ingreso por grupo de plan (para el informe de la verificacion).
+SELECT C.GRUPO_PLAN, COUNT(*) AS FILAS, SUM(C.DEBE_DET) AS DEBE
+FROM PROC_LIST_ORIGEN_APLI_DET_PLAN('2026-10-01', '2026-10-31') C
+WHERE C.TIPO_RESULTADO = 'INGRESO'
+GROUP BY 1
+ORDER BY 1;
+
+-- Si los controles dan lo esperado: COMMIT.
