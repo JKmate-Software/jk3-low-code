@@ -8141,9 +8141,9 @@
         "VENTAS",
         "SERVICIOS_SOCIALES"
       ],
-      "excluirDelRitualGenerico": false,
-      "motivoExclusion": null,
-      "specPuntual": null
+      "excluirDelRitualGenerico": true,
+      "motivoExclusion": "spec puntual: el check Por Cobrador necesita un período elegido",
+      "specPuntual": "EmisionChequera.spec.js"
     },
     {
       "codProcesoSistema": 1126613961,
