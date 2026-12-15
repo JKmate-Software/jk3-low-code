@@ -23,12 +23,16 @@ solo lectura y navegación — no tiene ninguna acción de marcar como vista (ve
 auto-marcado de `notificacion-mensaje-nuevo` en `detalle_ticket`/`detalle_ticket_interno`, que cubre
 limpiar las notificaciones sin necesidad de un botón manual).
 
-Para `TIPO_NOTIF = 7` el texto de cada fila (agrupada o individual) depende de qué campos trae la
-notificación más reciente del grupo: solo `ESTADO_NUEVO` → "El ticket #<nro> cambió de estado a
+Para `TIPO_NOTIF = 7`, cuando la fila es individual (una sola notificación, sin prefijo de grupo) el
+texto depende de qué campos trae: solo `ESTADO_NUEVO` → "El ticket #<nro> cambió de estado a
 <ESTADO_NUEVO>"; solo `ACCION_NUEVA` → "La próxima acción en el ticket #<nro> es <ACCION_NUEVA>";
 ambos → "El ticket #<nro> cambió de estado a <ESTADO_NUEVO> y su próxima acción es <ACCION_NUEVA>".
 Cuando el grupo tiene más de una notificación, SHALL anteponerse "Tenés N novedades en el ticket
-#<nro>:" seguido del texto de la más reciente, igual criterio de pluralización que "mensaje nuevo".
+#<nro>:" (igual criterio de pluralización que "mensaje nuevo") seguido del texto de la más reciente
+SIN repetir la mención al ticket dentro de ese texto (ya mencionado una vez en el prefijo): solo
+`ESTADO_NUEVO` → "El ticket cambió de estado a <ESTADO_NUEVO>"; solo `ACCION_NUEVA` → "La próxima
+acción es <ACCION_NUEVA>"; ambos → "El ticket cambió de estado a <ESTADO_NUEVO> y su próxima acción
+es <ACCION_NUEVA>" -- mismo criterio que la grilla `abm/notificaciones`.
 
 #### Scenario: Click en la campana abre el dropdown
 - **WHEN** el usuario hace click en el ícono de campana
@@ -63,8 +67,10 @@ Cuando el grupo tiene más de una notificación, SHALL anteponerse "Tenés N nov
 #### Scenario: Varias notificaciones de cambio de estado/Accion del asignado del mismo ticket se agrupan
 - **WHEN** el listado trae 2 notificaciones `TIPO_NOTIF = 7` del mismo ticket #456 (una de cambio de
   estado y, más reciente, una unificada con `ESTADO_NUEVO` y `ACCION_NUEVA`)
-- **THEN** el dropdown muestra una sola fila: "Tenés 2 novedades en el ticket #456: El ticket #456
-  cambió de estado a <ESTADO_NUEVO> y su próxima acción es <ACCION_NUEVA>"
+- **THEN** el dropdown muestra una sola fila: "Tenés 2 novedades en el ticket #456: El ticket
+  cambió de estado a <ESTADO_NUEVO> y su próxima acción es <ACCION_NUEVA>" -- sin repetir la mención
+  al ticket dentro del texto embebido (ya mencionado una vez en el prefijo "Tenés N novedades en el
+  ticket #456:"), mismo criterio que la grilla `abm/notificaciones`
 
 #### Scenario: Notificación de solo cambio de Accion del asignado
 - **WHEN** el listado trae una notificación `TIPO_NOTIF = 7` del ticket #789 con `ESTADO_NUEVO` nulo

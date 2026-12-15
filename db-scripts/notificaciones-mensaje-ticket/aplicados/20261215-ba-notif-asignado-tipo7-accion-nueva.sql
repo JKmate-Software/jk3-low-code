@@ -1,3 +1,4 @@
+-- Change: ba-notif-asignado-cambio-estado-accion-ticket | Task: 1.1 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-12-15
 -- Change ba-notif-asignado-cambio-estado-accion-ticket | Tarea JKmate #7204
 -- Agrega el tipo de notificacion 7 ("cambio de estado/Accion del asignado"), la columna
 -- ACCION_NUEVA en NOTIF_MENSAJE_TICKET, y extiende PROC_INS_NOTIF_MSJ_TICKET/

@@ -1,3 +1,4 @@
+-- Change: ba-notif-asignado-cambio-estado-accion-ticket | Task: 1.2 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-12-15
 -- Change ba-notif-asignado-cambio-estado-accion-ticket | Tarea JKmate #7204
 -- Agrega HUBO_NOTIF_ASIGNADO/COD_USUARIO_NOTIF_ASIGNADO a PROC_GRABAR_EVT_TICKETS: cuando agendar
 -- un evento cruza la categoria de ESTADO del ticket y el actor no es el asignado vigente, inserta

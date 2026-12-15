@@ -51,14 +51,20 @@ distintos del mismo ticket, aunque pertenezcan al mismo `COD_RECLAMO`.
 Cada fila SHALL mostrar un texto compuesto según su `TIPO_NOTIF`, siguiendo el mismo criterio de
 armado que `cargarListadoDropdownCampana` de la campanita: tipo 1 ("mensaje nuevo") agrupado
 ("Tenés N mensajes nuevos en el ticket") o individual ("Mensaje nuevo de &lt;remitente&gt; en el
-ticket"); tipo 2 ("cambio de estado", "El ticket cambió de estado a &lt;estado&gt;"); los tipos
-"Ticket asignado" y "Evento de ticket agendado" SHALL parsear `ESTADO_NUEVO` (formato fijo
-"&lt;nombre&gt; te asignó/te agendó el ticket #&lt;cod&gt;" armado en el SP) para mostrar el nombre
-de quien ejecutó la acción en negrita y el ticket como link, igual criterio visual que el resto de
-los tipos (si el texto no matchea ese formato, se muestra `ESTADO_NUEVO` tal cual sin romper);
-cualquier otro tipo con la descripción de su catálogo (`DESCRIPCION_TIPO_NOTIF`, con color
-verde/rojo para "Presupuesto aprobado"/"Presupuesto rechazado") seguida de "en el ticket". La mención
-al ticket dentro de ese texto SHALL ser un link al ticket (ver Requirement siguiente).
+ticket"); tipo 2 ("cambio de estado", "El ticket cambió de estado a &lt;estado&gt;"); tipo 7
+("cambio de estado/Accion del asignado") con el texto que corresponda según los campos presentes en
+la notificación más reciente del grupo -- solo `ESTADO_NUEVO`: "El ticket cambió de estado a
+&lt;ESTADO_NUEVO&gt;"; solo `ACCION_NUEVA`: "La próxima acción en el ticket es &lt;ACCION_NUEVA&gt;";
+ambos: "El ticket cambió de estado a &lt;ESTADO_NUEVO&gt; y su próxima acción es
+&lt;ACCION_NUEVA&gt;" -- anteponiendo "Tenés N novedades en el ticket:" cuando el grupo tiene más de
+una notificación; los tipos "Ticket asignado" y "Evento de ticket agendado" SHALL parsear
+`ESTADO_NUEVO` (formato fijo "&lt;nombre&gt; te asignó/te agendó el ticket #&lt;cod&gt;" armado en el
+SP) para mostrar el nombre de quien ejecutó la acción en negrita y el ticket como link, igual
+criterio visual que el resto de los tipos (si el texto no matchea ese formato, se muestra
+`ESTADO_NUEVO` tal cual sin romper); cualquier otro tipo con la descripción de su catálogo
+(`DESCRIPCION_TIPO_NOTIF`, con color verde/rojo para "Presupuesto aprobado"/"Presupuesto rechazado")
+seguida de "en el ticket". La mención al ticket dentro de ese texto SHALL ser un link al ticket (ver
+Requirement siguiente).
 
 Para los tipos 1 (mensaje nuevo), 5 (ticket asignado) y 6 (evento de ticket agendado), el
 agrupamiento por ticket SHALL separar las notificaciones según `VISTA`: un grupo con las no vistas
@@ -66,7 +72,7 @@ agrupamiento por ticket SHALL separar las notificaciones según `VISTA`: un grup
 nunca un solo grupo mezclado (evita que una novedad no vista quede tapada/mezclada detrás de una
 más vieja ya vista, o viceversa). Cada grupo separado es su propia fila de grilla, con su propio
 detalle expandible (ver "La mención al ticket..." más abajo) mostrando solo las notificaciones de
-ESE grupo. El resto de los `TIPO_NOTIF` (2, genéricos) sigue agrupando solo por ticket+tipo, sin
+ESE grupo. El resto de los `TIPO_NOTIF` (2 y 7, genéricos) sigue agrupando solo por ticket+tipo, sin
 separar por `VISTA`.
 
 Para tipo 1 puntualmente: el grupo de no vistas usa el formato ya existente ("Tenés N mensajes
@@ -126,6 +132,17 @@ notificación de cada estado se muestra como representativa del grupo.
 - **THEN** la grilla muestra DOS filas para ese ticket: una con "Ana Gomez te asignó el ticket
   #1234" (grupo no visto) y otra con "Juan Perez te asignó el ticket #1234" (grupo visto) -- nunca
   una sola fila que tape la asignación vieja detrás de la nueva (o viceversa)
+
+#### Scenario: Notificación de cambio de estado/Accion del asignado, variante unificada
+- **WHEN** una fila agrupa 2 notificaciones `TIPO_NOTIF = 7` del ticket #456 cuya más reciente trae
+  `ESTADO_NUEVO = "En proceso"` y `ACCION_NUEVA = "Para facturar"`
+- **THEN** el texto de la fila es "Tenés 2 novedades en el ticket #456: El ticket cambió de estado a
+  En proceso y su próxima acción es Para facturar" (con el ticket como link)
+
+#### Scenario: Notificación individual de solo cambio de Accion del asignado
+- **WHEN** una fila representa una única notificación `TIPO_NOTIF = 7` del ticket #789 con
+  `ESTADO_NUEVO` nulo y `ACCION_NUEVA = "Para facturar"`
+- **THEN** el texto de la fila es "La próxima acción en el ticket #789 es Para facturar"
 
 ### Requirement: El ticket se referencia como link que navega al detalle en una pestaña nueva
 El link al ticket dentro del texto de la notificación SHALL navegar al detalle del ticket

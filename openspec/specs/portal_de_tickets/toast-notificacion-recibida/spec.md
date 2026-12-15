@@ -37,10 +37,10 @@ que ya usan `avatarConNombre()`/`getIniciales()` (`misTareas`) y
 `notifAvatarRemitente()`/`notifIniciales()` (`notificaciones`): iniciales de hasta 2 palabras del
 nombre, sobre un fondo del color `COLOR_PERFIL_JK` de esa persona, o `#3B82F6` si no tiene color de
 perfil asignado.
-Para `TIPO_NOTIF` "cambio de estado" y "presupuesto aprobado"/"rechazado" (tipos sin ninguna persona
-real asociada en el payload actual), el toast SHALL NOT mostrar avatar ni nombre de usuario alguno —
-el texto queda genérico (ver requirement de toast simultáneo), sin inventar una persona ni un avatar
-genérico de reemplazo.
+Para `TIPO_NOTIF` "cambio de estado", "cambio de estado/Accion (asignado)" y "presupuesto
+aprobado"/"rechazado" (tipos sin ninguna persona real asociada en el payload actual), el toast SHALL
+NOT mostrar avatar ni nombre de usuario alguno — el texto queda genérico (ver requirement de toast
+simultáneo), sin inventar una persona ni un avatar genérico de reemplazo.
 
 #### Scenario: Mensaje nuevo de un remitente con color de perfil asignado
 - **WHEN** llega una notificación de "mensaje nuevo" cuyo remitente es "Bautista Rodriguez" con
@@ -64,6 +64,12 @@ genérico de reemplazo.
   el ticket #456
 - **THEN** el `BSNotify` muestra el texto genérico correspondiente sin ningún avatar ni nombre de
   usuario
+
+#### Scenario: Cambio de estado/Accion del asignado no muestra avatar
+- **WHEN** llega una notificación propia `TIPO_NOTIF = 7` ("cambio de estado/Accion del asignado")
+  para el ticket #456
+- **THEN** el `BSNotify` muestra el texto genérico correspondiente (según la variante de
+  `ESTADO_NUEVO`/`ACCION_NUEVA` presente) sin ningún avatar ni nombre de usuario
 
 ### Requirement: Sin toast de mensaje nuevo cuando el usuario ya está viendo ese ticket en el chat en vivo
 Si la notificación recibida es de "mensaje nuevo" y el ticket de la notificación (`COD_RECLAMO`)
