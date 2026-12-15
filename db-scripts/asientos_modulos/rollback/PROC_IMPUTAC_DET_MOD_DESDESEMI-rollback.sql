@@ -1,0 +1,39 @@
+-- Change: ap-ticket-73822-centro-costo-al-cambiar-cuenta
+-- DDL vigente en DESARROLLO al 2026-12-15, antes del cambio (extract_ddl).
+
+SET TERM ^ ;
+
+CREATE OR ALTER PROCEDURE PROC_IMPUTAC_DET_MOD_DESDESEMI (
+    COD_ASIENTO_MODULO INTEGER
+)
+RETURNS (
+    RESULTADO INTEGER
+)
+AS
+BEGIN
+  DELETE FROM IMPUTACIONES_DET_MOD S
+  WHERE S.COD_ASIENTO =:COD_ASIENTO_MODULO;
+
+  INSERT INTO IMPUTACIONES_DET_MOD (
+      COD_ASIENTO      ,        ITEM             ,
+      COD_CUENTA       ,        COD_CENTRO_COSTO ,
+      PORCENTAJE       ,        MONTO            ,
+      ITEMDIST         ,        COD_SUCURSAL     ,
+      DEBE
+  )
+  SELECT
+      COD_ASIENTO      ,        ITEM             ,
+      COD_CUENTA       ,        COD_CENTRO_COSTO ,
+      PORCENTAJE       ,        MONTO            ,
+      ITEMDIST         ,        COD_SUCURSAL     ,
+      IIF(EXISTS(SELECT 1 FROM DET_ASIENTOS_MODULOS D
+        WHERE D.COD_ASIENTO = I.COD_ASIENTO AND D.ITEM = I.ITEM AND D.DEBE > 0), 1, 0)
+  FROM SEMITMP_IMPUTACIONES_DET_MOD I
+  WHERE I.COD_ASIENTO = :COD_ASIENTO_MODULO;
+
+  RESULTADO = 0;
+
+  SUSPEND;
+END^
+
+SET TERM ; ^
