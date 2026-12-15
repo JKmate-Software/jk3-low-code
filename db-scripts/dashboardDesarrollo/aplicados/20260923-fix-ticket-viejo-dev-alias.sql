@@ -1,0 +1,126 @@
+/*
+Nombre: PROC_GET_DASH_DES_RECONOC
+Descripción: Corrige la resolución de TICKET_VIEJO_DEV_ALIAS en el sub-bloque "Destrabó el más
+             viejo" de HTMLBOX_RECONOCIMIENTO_SEMANA. Antes se inferia el desarrollador buscando una
+             tarea de ASIGNACION_JK3/HORARIOS_DESARROLLADORES con PORCENTAJE_FIN = 100 asociada al
+             ticket -- un concepto distinto de "quién ejecutó la acción de finalizar el ticket", que
+             dejaba el alias vacío cuando el ticket no tenía tareas de desarrollo asociadas (caso
+             frecuente, ej. ticket #74590).
+             Ahora se resuelve por el usuario que insertó el registro de DET_RECLAMOS_CLIENTES que
+             el propio SP ya usa para identificar el cierre del ticket más viejo
+             (ER.FINALIZADO=1/RR.CERRADO=1): se captura su COD_MENSAJE_CLIENTE (variable nueva
+             V_COD_MENSAJE_CLIENTE) y se encadena MENSAJES_CLIENTES.COD_USUARIO ->
+             USUARIOS.COD_DESARROLLADOR -> DESARROLLADORES.ALIAS. Cadena confirmada contra
+             PROC_INSERT_MENSAJE_RECLAMO_JK3 (webservice COD_METODO_WEBSERVICE=170427): ese SP
+             inserta primero en MENSAJES_CLIENTES con COD_USUARIO = usuario logueado y luego, con el
+             mismo COD_MENSAJE_CLIENTE recién generado, el registro en DET_RECLAMOS_CLIENTES que fija
+             el resultado del ticket -- por construcción, MENSAJES_CLIENTES.COD_USUARIO de ese
+             registro es quien ejecutó la acción de finalizar/cerrar.
+             Si la cadena de joins no encuentra un desarrollador (usuario no mapeado en
+             USUARIOS.COD_DESARROLLADOR), TICKET_VIEJO_DEV_ALIAS queda '' igual que en el resto de
+             los casos sin dato, cubierto por el fallback visual en el front
+             (eventos/170421184-FORM_SCRIPTS.js).
+             No cambia la firma del SP (mismos parámetros de entrada, mismos campos de salida) ni el
+             resto de la lógica (MEJOR_DEV_*, RACHA_DIAS_SIN_REAPERTURAS sin cambios).
+Fecha: 2026-09-23 -- change OpenSpec ba-fix-dashboard-desarrollo-alias-ticket-viejo (tarea JKmate
+             #6103).
+*/
+CREATE OR ALTER PROCEDURE PROC_GET_DASH_DES_RECONOC (
+    P_DUMMY INTEGER
+)
+RETURNS (
+    PERIODO_DESDE DATE,
+    PERIODO_HASTA DATE,
+    MEJOR_DEV_COD_DESARROLLADOR INTEGER,
+    MEJOR_DEV_ALIAS VARCHAR(100),
+    MEJOR_DEV_CANT_TAREAS INTEGER,
+    TICKET_VIEJO_COD_RECLAMO INTEGER,
+    TICKET_VIEJO_TITULO VARCHAR(200),
+    TICKET_VIEJO_DIAS_ABIERTO INTEGER,
+    TICKET_VIEJO_CANT_TAREAS INTEGER,
+    TICKET_VIEJO_DEV_ALIAS VARCHAR(100),
+    RACHA_DIAS_SIN_REAPERTURAS INTEGER
+)
+AS
+DECLARE VARIABLE V_LUNES DATE;
+DECLARE VARIABLE V_COD_MENSAJE_CLIENTE INTEGER;
+BEGIN
+  V_LUNES = CURRENT_DATE - MOD(EXTRACT(WEEKDAY FROM CURRENT_DATE) + 6, 7);
+  PERIODO_DESDE = V_LUNES;
+  PERIODO_HASTA = CAST(DATEADD(6 DAY TO V_LUNES) AS DATE);
+
+  SELECT FIRST 1
+    T.COD_DESARROLLADOR, COALESCE(DV.ALIAS, DV.NOMBRE, ''), T.CANT
+  FROM (
+    SELECT H.COD_DESARROLLADOR, COUNT(*) AS CANT
+    FROM HORARIOS_DESARROLLADORES H
+    WHERE H.PORCENTAJE_FIN = 100
+      AND H.HORARIO_FIN >= :V_LUNES
+      AND NOT EXISTS (
+        SELECT 1 FROM HORARIOS_DESARROLLADORES H2
+        WHERE H2.COD_ASIGNACION_JK3 = H.COD_ASIGNACION_JK3
+          AND H2.PORCENTAJE_FIN = 100
+          AND H2.HORARIO_FIN < H.HORARIO_FIN
+      )
+    GROUP BY H.COD_DESARROLLADOR
+  ) T
+  LEFT JOIN DESARROLLADORES DV ON DV.COD_DESARROLLADOR = T.COD_DESARROLLADOR
+  ORDER BY T.CANT DESC
+  INTO :MEJOR_DEV_COD_DESARROLLADOR, :MEJOR_DEV_ALIAS, :MEJOR_DEV_CANT_TAREAS;
+
+  MEJOR_DEV_COD_DESARROLLADOR = COALESCE(MEJOR_DEV_COD_DESARROLLADOR, -1);
+  MEJOR_DEV_ALIAS = COALESCE(MEJOR_DEV_ALIAS, '');
+  MEJOR_DEV_CANT_TAREAS = COALESCE(MEJOR_DEV_CANT_TAREAS, 0);
+
+  SELECT FIRST 1
+    R.COD_RECLAMO, R.TITULO, CAST(D.FECHA_ORDEN - R.FECHA_HORA AS INTEGER), D.COD_MENSAJE_CLIENTE
+  FROM RECLAMOS R
+  JOIN DET_RECLAMOS_CLIENTES D ON D.COD_RECLAMO = R.COD_RECLAMO
+  JOIN RESULTADOS_RECLAMOS RR ON RR.COD_RESULTADO_RECLAMO = D.COD_RESULTADO_RECLAMO
+  JOIN ESTADOS_RECLAMOS ER ON ER.COD_ESTADO_RECLAMO = RR.COD_ESTADO_RECLAMO
+  WHERE (COALESCE(ER.FINALIZADO, 0) = 1 OR COALESCE(RR.CERRADO, 0) = 1)
+    AND D.FECHA_ORDEN >= :V_LUNES
+    AND NOT EXISTS (
+      SELECT 1 FROM DET_RECLAMOS_CLIENTES D2
+      WHERE D2.COD_RECLAMO = D.COD_RECLAMO
+        AND (D2.FECHA_ORDEN > D.FECHA_ORDEN
+          OR (D2.FECHA_ORDEN = D.FECHA_ORDEN AND D2.COD_MENSAJE_CLIENTE > D.COD_MENSAJE_CLIENTE))
+      PLAN (D2 INDEX (PK_DET_RECLAMOS_CLIENTES))
+    )
+  ORDER BY R.FECHA_HORA ASC
+  INTO :TICKET_VIEJO_COD_RECLAMO, :TICKET_VIEJO_TITULO, :TICKET_VIEJO_DIAS_ABIERTO, :V_COD_MENSAJE_CLIENTE;
+
+  TICKET_VIEJO_COD_RECLAMO = COALESCE(TICKET_VIEJO_COD_RECLAMO, -1);
+  TICKET_VIEJO_TITULO = COALESCE(TICKET_VIEJO_TITULO, '');
+  TICKET_VIEJO_DIAS_ABIERTO = COALESCE(TICKET_VIEJO_DIAS_ABIERTO, 0);
+
+  IF (TICKET_VIEJO_COD_RECLAMO <> -1) THEN
+  BEGIN
+    SELECT COUNT(*) FROM ASIGNACION_JK3 A
+    WHERE A.NRO_TICKET = CAST(:TICKET_VIEJO_COD_RECLAMO AS VARCHAR(20))
+    INTO :TICKET_VIEJO_CANT_TAREAS;
+
+    TICKET_VIEJO_DEV_ALIAS = NULL;
+    SELECT COALESCE(DV.ALIAS, DV.NOMBRE, '')
+    FROM MENSAJES_CLIENTES MC
+    JOIN USUARIOS U ON U.COD_USUARIO = MC.COD_USUARIO
+    JOIN DESARROLLADORES DV ON DV.COD_DESARROLLADOR = U.COD_DESARROLLADOR
+    WHERE MC.COD_MENSAJE_CLIENTE = :V_COD_MENSAJE_CLIENTE
+    INTO :TICKET_VIEJO_DEV_ALIAS;
+
+    TICKET_VIEJO_DEV_ALIAS = COALESCE(TICKET_VIEJO_DEV_ALIAS, '');
+  END
+  ELSE
+  BEGIN
+    TICKET_VIEJO_CANT_TAREAS = 0;
+    TICKET_VIEJO_DEV_ALIAS = '';
+  END
+
+  -- Hardcodeado: con el criterio actual de "reapertura" no hay ningún ticket que matchee en toda
+  -- la historia (confirmado por SQL directo sin límite de fecha), y la query sin acotar (full-scan
+  -- de DET_RECLAMOS_CLIENTES) es la causa confirmada de la demora del bloque. Ver
+  -- db-scripts/dashboardDesarrollo/aplicados/20260921-PROC_GET_DASH_DES_RECONOC_racha_en_duro.sql.
+  RACHA_DIAS_SIN_REAPERTURAS = -1;
+
+  SUSPEND;
+END

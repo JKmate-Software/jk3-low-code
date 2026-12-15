@@ -1,0 +1,178 @@
+-- Change OpenSpec: ba-notificaciones-campana-portal-tickets
+-- Amplía NOTIF_MENSAJE_TICKET para soportar notificaciones de "cambio de estado" ademas de
+-- "mensaje nuevo" (ver design.md -- Decisión 1 y 2).
+--
+-- Verificación de consumidores antes de este script (task 1.2, JKMT_DONDE_SE_USA):
+-- PROC_LIST_NOTIF_MSJ_TICKET solo lo consume abm/pruebaAdjuntos#FORM_onLoad
+-- (notifRealCargarListado(), ver eventos/170421180-FORM_onLoad.js), que accede a los resultados
+-- por nombre de columna (resultados[i].COD_RECLAMO, etc.), nunca posicional -- agregar columnas de
+-- salida es riesgo BAJO, no rompe este consumidor.
+
+-- Catálogo de tipos de notificación: de momento solo dos filas, pero se modela como tabla
+-- (en vez de números mágicos sueltos en SQL/JS) para que un tipo nuevo a futuro sea un INSERT acá,
+-- no un cambio de esquema (pedido explícito del desarrollador).
+CREATE TABLE TIPO_NOTIF_TICKET (
+    COD_TIPO_NOTIF SMALLINT NOT NULL,
+    DESCRIPCION VARCHAR(50) NOT NULL,
+    CONSTRAINT PK_TIPO_NOTIF_TICKET PRIMARY KEY (COD_TIPO_NOTIF)
+);
+
+INSERT INTO TIPO_NOTIF_TICKET (COD_TIPO_NOTIF, DESCRIPCION) VALUES (1, 'Mensaje nuevo');
+INSERT INTO TIPO_NOTIF_TICKET (COD_TIPO_NOTIF, DESCRIPCION) VALUES (2, 'Cambio de estado');
+
+ALTER TABLE NOTIF_MENSAJE_TICKET ADD TIPO_NOTIF SMALLINT DEFAULT 1 NOT NULL;
+ALTER TABLE NOTIF_MENSAJE_TICKET ADD ESTADO_NUEVO VARCHAR(50);
+ALTER TABLE NOTIF_MENSAJE_TICKET ALTER COLUMN COD_MENSAJE_CLIENTE DROP NOT NULL;
+
+ALTER TABLE NOTIF_MENSAJE_TICKET ADD CONSTRAINT FK_NOTIF_MENSAJE_TICKET5
+  FOREIGN KEY (TIPO_NOTIF) REFERENCES TIPO_NOTIF_TICKET (COD_TIPO_NOTIF)
+  ON DELETE NO ACTION ON UPDATE NO ACTION;
+
+SET TERM ^ ;
+
+/*
+Nombre: PROC_INS_NOTIF_MSJ_TICKET
+Descripción: Inserta una notificación dirigida de ticket, a un usuario o a un cliente
+  (exactamente uno de los dos destinos informado). TIPO_NOTIF distingue "mensaje nuevo" (1,
+  default, requiere P_COD_MENSAJE_CLIENTE) de "cambio de estado" (2, requiere P_ESTADO_NUEVO,
+  P_COD_MENSAJE_CLIENTE queda NULL).
+Última modificación: 2026-11-26 -- agregar TIPO_NOTIF/P_ESTADO_NUEVO, P_COD_MENSAJE_CLIENTE
+  nullable (change ba-notificaciones-campana-portal-tickets)
+*/
+CREATE OR ALTER PROCEDURE PROC_INS_NOTIF_MSJ_TICKET (
+    P_COD_RECLAMO INTEGER,
+    P_COD_MENSAJE_CLIENTE INTEGER,
+    P_COD_USUARIO_DESTINO INTEGER,
+    P_COD_CLIENTE_DESTINO INTEGER,
+    P_TIPO_NOTIF SMALLINT DEFAULT 1,
+    P_ESTADO_NUEVO VARCHAR(50) DEFAULT NULL
+)
+RETURNS (
+    RESULTADO SMALLINT,
+    MENSAJE_ERROR VARCHAR(500)
+)
+AS
+BEGIN
+  RESULTADO = 0;
+  MENSAJE_ERROR = NULL;
+
+  IF ((:P_COD_USUARIO_DESTINO IS NULL AND :P_COD_CLIENTE_DESTINO IS NULL)
+      OR (:P_COD_USUARIO_DESTINO IS NOT NULL AND :P_COD_CLIENTE_DESTINO IS NOT NULL)) THEN
+  BEGIN
+    MENSAJE_ERROR = 'Debe informar exactamente un destino (usuario o cliente).';
+    SUSPEND;
+    EXIT;
+  END
+
+  IF (NOT EXISTS (SELECT 1 FROM TIPO_NOTIF_TICKET T WHERE T.COD_TIPO_NOTIF = :P_TIPO_NOTIF)) THEN
+  BEGIN
+    MENSAJE_ERROR = 'No existe el tipo de notificación indicado.';
+    SUSPEND;
+    EXIT;
+  END
+
+  IF (:P_TIPO_NOTIF = 1 AND :P_COD_MENSAJE_CLIENTE IS NULL) THEN
+  BEGIN
+    MENSAJE_ERROR = 'Una notificación de mensaje nuevo requiere P_COD_MENSAJE_CLIENTE.';
+    SUSPEND;
+    EXIT;
+  END
+
+  IF (:P_TIPO_NOTIF = 2 AND :P_ESTADO_NUEVO IS NULL) THEN
+  BEGIN
+    MENSAJE_ERROR = 'Una notificación de cambio de estado requiere P_ESTADO_NUEVO.';
+    SUSPEND;
+    EXIT;
+  END
+
+  INSERT INTO NOTIF_MENSAJE_TICKET (
+    COD_NOTIF_MENSAJE_TICKET,
+    COD_RECLAMO,
+    COD_MENSAJE_CLIENTE,
+    COD_USUARIO_DESTINO,
+    COD_CLIENTE_DESTINO,
+    TIPO_NOTIF,
+    ESTADO_NUEVO
+  )
+  VALUES (
+    GEN_ID(GEN_NOTIF_MENSAJE_TICKET, 1),
+    :P_COD_RECLAMO,
+    :P_COD_MENSAJE_CLIENTE,
+    :P_COD_USUARIO_DESTINO,
+    :P_COD_CLIENTE_DESTINO,
+    :P_TIPO_NOTIF,
+    :P_ESTADO_NUEVO
+  );
+
+  RESULTADO = 1;
+  SUSPEND;
+END
+^
+
+/*
+Nombre: PROC_LIST_NOTIF_MSJ_TICKET
+Descripción: Lista las notificaciones pendientes (VISTA = 0) del destinatario actual, con el
+  ticket, el tipo (TIPO_NOTIF/DESCRIPCION_TIPO_NOTIF, resuelto contra el catálogo
+  TIPO_NOTIF_TICKET para no obligar al cliente a hardcodear los códigos) y, según el tipo, el
+  nombre de quien mandó el mensaje (NOMBRE_REMITENTE, solo tipo 1) o el estado nuevo
+  (ESTADO_NUEVO, solo tipo 2).
+Última modificación: 2026-11-26 -- agregar TIPO_NOTIF/DESCRIPCION_TIPO_NOTIF/ESTADO_NUEVO a la
+  salida (change ba-notificaciones-campana-portal-tickets)
+*/
+CREATE OR ALTER PROCEDURE PROC_LIST_NOTIF_MSJ_TICKET (
+    P_COD_USUARIO INTEGER,
+    P_COD_CLIENTE INTEGER
+)
+RETURNS (
+    COD_NOTIF_MENSAJE_TICKET INTEGER,
+    COD_RECLAMO INTEGER,
+    COD_MENSAJE_CLIENTE INTEGER,
+    NOMBRE_REMITENTE VARCHAR(100),
+    TIPO_NOTIF SMALLINT,
+    DESCRIPCION_TIPO_NOTIF VARCHAR(50),
+    ESTADO_NUEVO VARCHAR(50),
+    FECHA_HORA TIMESTAMP,
+    RESULTADO SMALLINT,
+    MENSAJE_ERROR VARCHAR(500)
+)
+AS
+BEGIN
+  IF (:P_COD_USUARIO IS NULL AND :P_COD_CLIENTE IS NULL) THEN
+  BEGIN
+    COD_NOTIF_MENSAJE_TICKET = NULL;
+    COD_RECLAMO = NULL;
+    COD_MENSAJE_CLIENTE = NULL;
+    NOMBRE_REMITENTE = NULL;
+    TIPO_NOTIF = NULL;
+    DESCRIPCION_TIPO_NOTIF = NULL;
+    ESTADO_NUEVO = NULL;
+    FECHA_HORA = NULL;
+    RESULTADO = 0;
+    MENSAJE_ERROR = 'Debe informar el usuario y/o el cliente.';
+    SUSPEND;
+    EXIT;
+  END
+
+  FOR
+    SELECT N.COD_NOTIF_MENSAJE_TICKET, N.COD_RECLAMO, N.COD_MENSAJE_CLIENTE,
+      COALESCE(U.ALIAS, U.NOMBRE), N.TIPO_NOTIF, T.DESCRIPCION, N.ESTADO_NUEVO, N.FECHA_HORA
+    FROM NOTIF_MENSAJE_TICKET N
+    LEFT JOIN MENSAJES_CLIENTES M ON M.COD_MENSAJE_CLIENTE = N.COD_MENSAJE_CLIENTE
+    LEFT JOIN USUARIOS U ON U.COD_USUARIO = M.COD_USUARIO
+    JOIN TIPO_NOTIF_TICKET T ON T.COD_TIPO_NOTIF = N.TIPO_NOTIF
+    WHERE N.VISTA = 0
+      AND ((:P_COD_USUARIO IS NOT NULL AND N.COD_USUARIO_DESTINO = :P_COD_USUARIO)
+        OR (:P_COD_CLIENTE IS NOT NULL AND N.COD_CLIENTE_DESTINO = :P_COD_CLIENTE))
+    ORDER BY N.FECHA_HORA DESC
+    INTO :COD_NOTIF_MENSAJE_TICKET, :COD_RECLAMO, :COD_MENSAJE_CLIENTE, :NOMBRE_REMITENTE,
+      :TIPO_NOTIF, :DESCRIPCION_TIPO_NOTIF, :ESTADO_NUEVO, :FECHA_HORA
+  DO
+  BEGIN
+    RESULTADO = 1;
+    MENSAJE_ERROR = NULL;
+    SUSPEND;
+  END
+END
+^
+
+SET TERM ; ^

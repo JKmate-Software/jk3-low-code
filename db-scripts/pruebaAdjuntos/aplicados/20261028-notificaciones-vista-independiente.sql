@@ -1,0 +1,162 @@
+-- Pedido directo del desarrollador: las notificaciones tienen que quedar fijas en la lista hasta
+-- que el usuario las descarta a mano (boton check por notificacion, o "marcar todas como vistas").
+-- Hasta ahora la lista de notificaciones filtraba por LEIDO, la misma columna que ya se usa para
+-- el tilde azul del chat (se marca sola cuando el destinatario tiene el chat de ese ticket
+-- abierto) -- eso hacia que una notificacion desapareciera sola sin que el usuario la descartara
+-- a proposito. Se separa en una columna nueva, NOTIFICACION_VISTA, independiente de LEIDO.
+
+ALTER TABLE MENSAJES_CHAT_PRUEBA ADD NOTIFICACION_VISTA SMALLINT DEFAULT 0 NOT NULL;
+
+COMMIT;
+
+-- PROC_INS_MENSAJE_CHAT_PRUEBA: arranca tambien NOTIFICACION_VISTA=0 en cada insert.
+CREATE OR ALTER PROCEDURE PROC_INS_MENSAJE_CHAT_PRUEBA (
+    P_COD_USUARIO_EMISOR INTEGER,
+    P_NRO_TICKET INTEGER,
+    P_MENSAJE VARCHAR(1000)
+)
+RETURNS (
+    RESULTADO SMALLINT,
+    MENSAJE_ERROR VARCHAR(500)
+)
+AS
+DECLARE VARIABLE V_COD_MENSAJE INTEGER;
+DECLARE VARIABLE V_COD_DESARROLLADOR INTEGER;
+BEGIN
+    RESULTADO = 1;
+    MENSAJE_ERROR = '';
+
+    IF (:P_COD_USUARIO_EMISOR IS NULL OR :P_NRO_TICKET IS NULL) THEN
+    BEGIN
+        RESULTADO = 0;
+        MENSAJE_ERROR = 'Falta indicar el emisor o el numero de ticket.';
+    END
+    ELSE IF (:P_MENSAJE IS NULL OR TRIM(:P_MENSAJE) = '') THEN
+    BEGIN
+        RESULTADO = 0;
+        MENSAJE_ERROR = 'El mensaje no puede estar vacio.';
+    END
+    ELSE
+    BEGIN
+        V_COD_MENSAJE = GEN_ID(GEN_MENSAJES_CHAT_PRUEBA, 1);
+
+        SELECT COD_DESARROLLADOR FROM USUARIOS WHERE COD_USUARIO = :P_COD_USUARIO_EMISOR
+        INTO :V_COD_DESARROLLADOR;
+
+        INSERT INTO MENSAJES_CHAT_PRUEBA (
+            COD_MENSAJE_CHAT_PRUEBA, COD_USUARIO_EMISOR, COD_DESARROLLADOR_EMISOR, NRO_TICKET,
+            MENSAJE, FECHA_HORA, COD_USUARIO_DESTINATARIO, LEIDO, NOTIFICACION_VISTA
+        )
+        VALUES (
+            :V_COD_MENSAJE, :P_COD_USUARIO_EMISOR, :V_COD_DESARROLLADOR, :P_NRO_TICKET,
+            :P_MENSAJE, CURRENT_TIMESTAMP, 34, 0, 0
+        );
+    END
+
+    SUSPEND;
+END
+;
+
+-- PROC_GET_NOTI_CHAT_PRUEBA: filtra por NOTIFICACION_VISTA en vez de LEIDO.
+CREATE OR ALTER PROCEDURE PROC_GET_NOTI_CHAT_PRUEBA (
+    P_COD_USUARIO INTEGER
+)
+RETURNS (
+    COD_MENSAJE_CHAT_PRUEBA INTEGER,
+    NRO_TICKET INTEGER,
+    NOMBRE_EMISOR VARCHAR(100),
+    MENSAJE VARCHAR(1000),
+    FECHA_HORA TIMESTAMP,
+    RESULTADO SMALLINT,
+    MENSAJE_ERROR VARCHAR(500)
+)
+AS
+BEGIN
+    IF (:P_COD_USUARIO IS NULL) THEN
+    BEGIN
+        COD_MENSAJE_CHAT_PRUEBA = NULL;
+        NRO_TICKET = NULL;
+        NOMBRE_EMISOR = NULL;
+        MENSAJE = NULL;
+        FECHA_HORA = NULL;
+        RESULTADO = 0;
+        MENSAJE_ERROR = 'Falta indicar el usuario.';
+        SUSPEND;
+        EXIT;
+    END
+
+    FOR
+        SELECT M.COD_MENSAJE_CHAT_PRUEBA, M.NRO_TICKET, COALESCE(U.ALIAS, U.NOMBRE), M.MENSAJE, M.FECHA_HORA
+        FROM MENSAJES_CHAT_PRUEBA M
+        LEFT JOIN USUARIOS U ON U.COD_USUARIO = M.COD_USUARIO_EMISOR
+        WHERE M.COD_USUARIO_DESTINATARIO = :P_COD_USUARIO
+          AND M.NOTIFICACION_VISTA = 0
+        ORDER BY M.FECHA_HORA DESC
+        INTO :COD_MENSAJE_CHAT_PRUEBA, :NRO_TICKET, :NOMBRE_EMISOR, :MENSAJE, :FECHA_HORA
+    DO
+    BEGIN
+        RESULTADO = 1;
+        MENSAJE_ERROR = NULL;
+        SUSPEND;
+    END
+END
+;
+
+-- Nueva: descarta UNA notificacion puntual (boton check de cada fila).
+CREATE OR ALTER PROCEDURE PROC_MARCAR_VISTA_NOTIF_CHAT_PRUEBA (
+    P_COD_MENSAJE_CHAT_PRUEBA INTEGER
+)
+RETURNS (
+    RESULTADO SMALLINT,
+    MENSAJE_ERROR VARCHAR(500)
+)
+AS
+BEGIN
+    RESULTADO = 1;
+    MENSAJE_ERROR = '';
+
+    IF (:P_COD_MENSAJE_CHAT_PRUEBA IS NULL) THEN
+    BEGIN
+        RESULTADO = 0;
+        MENSAJE_ERROR = 'Falta indicar el mensaje.';
+    END
+    ELSE
+    BEGIN
+        UPDATE MENSAJES_CHAT_PRUEBA
+        SET NOTIFICACION_VISTA = 1
+        WHERE COD_MENSAJE_CHAT_PRUEBA = :P_COD_MENSAJE_CHAT_PRUEBA;
+    END
+
+    SUSPEND;
+END
+;
+
+-- Nueva: descarta TODAS las notificaciones pendientes de un usuario (boton "marcar todas como vistas").
+CREATE OR ALTER PROCEDURE PROC_MARCAR_VISTAS_TODAS_NOTIF_CHAT_PRUEBA (
+    P_COD_USUARIO INTEGER
+)
+RETURNS (
+    RESULTADO SMALLINT,
+    MENSAJE_ERROR VARCHAR(500)
+)
+AS
+BEGIN
+    RESULTADO = 1;
+    MENSAJE_ERROR = '';
+
+    IF (:P_COD_USUARIO IS NULL) THEN
+    BEGIN
+        RESULTADO = 0;
+        MENSAJE_ERROR = 'Falta indicar el usuario.';
+    END
+    ELSE
+    BEGIN
+        UPDATE MENSAJES_CHAT_PRUEBA
+        SET NOTIFICACION_VISTA = 1
+        WHERE COD_USUARIO_DESTINATARIO = :P_COD_USUARIO
+          AND NOTIFICACION_VISTA = 0;
+    END
+
+    SUSPEND;
+END
+;

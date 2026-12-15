@@ -1,0 +1,61 @@
+-- Pedido directo del desarrollador. PROC_CHECK_DISPONIB_AGENDAS cuenta como "ocupado" cualquier
+-- evento superpuesto en la agenda/horario, sin importar si ya esta REALIZADO=1 (finalizado). Se
+-- agrega el filtro al COUNT para que un evento ya finalizado no bloquee agendar uno nuevo en ese
+-- horario. Alterado directo (no clonado): es una correccion generica, deseable tambien en
+-- abm/agendaEvento (comparten este procedure) -- confirmado con el desarrollador.
+SET TERM ^ ;
+
+CREATE OR ALTER PROCEDURE PROC_CHECK_DISPONIB_AGENDAS (
+    P_AGENDAS BLOB SUB_TYPE TEXT,
+    FECHA_DESDE TIMESTAMP,
+    FECHA_HASTA TIMESTAMP,
+    P_COD_EVENTO INTEGER
+)
+RETURNS (
+    COD_AGENDA_EVENTO INTEGER,
+    DISPONIBLE INTEGER
+)
+AS
+DECLARE VARIABLE V_ADMITE_SUPERPUESTOS INTEGER;
+DECLARE VARIABLE V_EXISTE INTEGER;
+BEGIN
+  FOR
+    SELECT CAST(PART AS INTEGER)
+    FROM SPLIT_STRING_DELIMITADOR(:P_AGENDAS, ';', '')
+    WHERE PART <> ''
+    INTO :COD_AGENDA_EVENTO
+  DO
+  BEGIN
+    DISPONIBLE = 0;
+    V_ADMITE_SUPERPUESTOS = NULL;
+
+    SELECT AE.ADMITE_HORARIOS_SUPERPUESTOS
+    FROM AGENDA_EVENTOS AE
+    WHERE AE.COD_AGENDA_EVENTO = :COD_AGENDA_EVENTO
+    INTO :V_ADMITE_SUPERPUESTOS;
+
+    IF (:V_ADMITE_SUPERPUESTOS = 1) THEN
+    BEGIN
+      DISPONIBLE = 1;
+    END
+    ELSE IF (:V_ADMITE_SUPERPUESTOS IS NOT NULL) THEN
+    BEGIN
+      SELECT COUNT(*)
+      FROM EVENTOS EV
+      WHERE EV.COD_AGENDA = :COD_AGENDA_EVENTO
+        AND (EV.COD_EVENTO <> :P_COD_EVENTO OR :P_COD_EVENTO IS NULL)
+        AND (EV.COD_EVENTO_PRINCIPAL <> :P_COD_EVENTO OR EV.COD_EVENTO_PRINCIPAL IS NULL OR :P_COD_EVENTO IS NULL)
+        AND (:FECHA_DESDE <= EV.FECHA_HASTA)
+        AND (:FECHA_HASTA >= EV.FECHA_EVENTO)
+        AND COALESCE(EV.REALIZADO, 0) <> 1
+      INTO :V_EXISTE;
+
+      IF (:V_EXISTE = 0) THEN
+        DISPONIBLE = 1;
+    END
+
+    SUSPEND;
+  END
+END^
+
+SET TERM ; ^

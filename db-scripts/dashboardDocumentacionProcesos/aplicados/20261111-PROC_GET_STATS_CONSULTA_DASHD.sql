@@ -1,0 +1,128 @@
+-- Tarea JKmate #6753 -- Reemplazar mock de stat cards por datos reales en vista "Consultar documentacion"
+-- Change OpenSpec: ba-stats-consultar-documentacion-reales
+--
+-- Alimenta las 4 stat cards de HTMLBOX_STATS_CONSULTAR_DOC (vista "Consultar documentacion" del
+-- dashboard de documentacion de procesos), hoy con valores hardcodeados en el HTML del control.
+-- Sin parametros de entrada: a diferencia de su hermano PROC_GET_STATS_PRIORIDAD_DASHD (que recibe
+-- P_DIAS_PERIODO), este procedure es un snapshot del estado actual de la documentacion, sin ventana
+-- temporal.
+--
+-- Este procedure es invocado directamente por el webservice (sin otro SP intermedio), asi que
+-- aplica el contrato RESULTADO/MENSAJE_ERROR de firebird-conventions.
+--
+-- Denominador (TOTAL_PROCESOS_CON_ARTICULO): COUNT(DISTINCT COD_PROCESO_SISTEMA) sobre
+-- ARTICULOS_HELPDESK con COD_PROCESO_SISTEMA no nulo -- calculado una sola vez y reutilizado para
+-- los 3 porcentajes. Verificado contra la base real: 144 procesos distintos en la base actual.
+-- Confirmado con el desarrollador que NO corresponde usar PROCESOS_SISTEMAS como universo (el "64"
+-- hardcodeado en el mock no correspondia a ningun filtro de "proceso activo" sobre esa tabla).
+--
+-- GUIA_USUARIO_PUB / GUIA_TECNICA_PUB: de los procesos del denominador, cuantos tienen al menos un
+-- articulo con AUDIENCIA IN (0,2) / IN (1,2) respectivamente con una version en
+-- ARTICULOS_HELPDESK_VERSIONES con ESTADO = 'Publicado' (mismo criterio ya usado en
+-- PROC_GET_PROCESOS_DASHD/PROC_GET_STATS_PRIORIDAD_DASHD).
+--
+-- CON_VIDEO_PUB: de los procesos del denominador, cuantos tienen al menos un articulo con
+-- URL_VIDEO no nulo y una version publicada, sin filtrar por AUDIENCIA (mismo criterio ya usado en
+-- PROC_GET_PROCESOS_DASHD para la columna "Video" de la grilla "Prioridad por tickets").
+--
+-- SIN_DOCUMENTACION: de los procesos del denominador, cuantos no cumplen ninguno de los 3 criterios
+-- anteriores (ni guia de usuario, ni guia tecnica, ni video publicados).
+--
+-- PCT_* = ROUND(100.0 * numerador / TOTAL_PROCESOS_CON_ARTICULO), 0 si el denominador es 0.
+
+CREATE OR ALTER PROCEDURE PROC_GET_STATS_CONSULTA_DASHD
+RETURNS (
+    TOTAL_PROCESOS_CON_ARTICULO INTEGER,
+    GUIA_USUARIO_PUB INTEGER,
+    PCT_GUIA_USUARIO_PUB INTEGER,
+    GUIA_TECNICA_PUB INTEGER,
+    PCT_GUIA_TECNICA_PUB INTEGER,
+    CON_VIDEO_PUB INTEGER,
+    PCT_CON_VIDEO_PUB INTEGER,
+    SIN_DOCUMENTACION INTEGER,
+    RESULTADO SMALLINT,
+    MENSAJE_ERROR VARCHAR(500)
+)
+AS
+BEGIN
+  SELECT COUNT(DISTINCT A.COD_PROCESO_SISTEMA)
+  FROM ARTICULOS_HELPDESK A
+  WHERE A.COD_PROCESO_SISTEMA IS NOT NULL
+  INTO :TOTAL_PROCESOS_CON_ARTICULO;
+
+  SELECT COUNT(DISTINCT T.COD_PROCESO_SISTEMA)
+  FROM (
+    SELECT DISTINCT A.COD_PROCESO_SISTEMA
+    FROM ARTICULOS_HELPDESK A
+    WHERE A.COD_PROCESO_SISTEMA IS NOT NULL
+  ) T
+  WHERE EXISTS (
+    SELECT 1 FROM ARTICULOS_HELPDESK A
+    JOIN ARTICULOS_HELPDESK_VERSIONES V ON V.COD_ARTICULO_HELPDESK = A.COD_ARTICULO_HELPDESK
+    WHERE A.COD_PROCESO_SISTEMA = T.COD_PROCESO_SISTEMA AND A.AUDIENCIA IN (0, 2)
+      AND V.ESTADO = 'Publicado'
+  )
+  INTO :GUIA_USUARIO_PUB;
+
+  IF (:TOTAL_PROCESOS_CON_ARTICULO > 0) THEN
+    PCT_GUIA_USUARIO_PUB = CAST(ROUND(100.0 * GUIA_USUARIO_PUB / TOTAL_PROCESOS_CON_ARTICULO) AS INTEGER);
+  ELSE
+    PCT_GUIA_USUARIO_PUB = 0;
+
+  SELECT COUNT(DISTINCT T.COD_PROCESO_SISTEMA)
+  FROM (
+    SELECT DISTINCT A.COD_PROCESO_SISTEMA
+    FROM ARTICULOS_HELPDESK A
+    WHERE A.COD_PROCESO_SISTEMA IS NOT NULL
+  ) T
+  WHERE EXISTS (
+    SELECT 1 FROM ARTICULOS_HELPDESK A
+    JOIN ARTICULOS_HELPDESK_VERSIONES V ON V.COD_ARTICULO_HELPDESK = A.COD_ARTICULO_HELPDESK
+    WHERE A.COD_PROCESO_SISTEMA = T.COD_PROCESO_SISTEMA AND A.AUDIENCIA IN (1, 2)
+      AND V.ESTADO = 'Publicado'
+  )
+  INTO :GUIA_TECNICA_PUB;
+
+  IF (:TOTAL_PROCESOS_CON_ARTICULO > 0) THEN
+    PCT_GUIA_TECNICA_PUB = CAST(ROUND(100.0 * GUIA_TECNICA_PUB / TOTAL_PROCESOS_CON_ARTICULO) AS INTEGER);
+  ELSE
+    PCT_GUIA_TECNICA_PUB = 0;
+
+  SELECT COUNT(DISTINCT T.COD_PROCESO_SISTEMA)
+  FROM (
+    SELECT DISTINCT A.COD_PROCESO_SISTEMA
+    FROM ARTICULOS_HELPDESK A
+    WHERE A.COD_PROCESO_SISTEMA IS NOT NULL
+  ) T
+  WHERE EXISTS (
+    SELECT 1 FROM ARTICULOS_HELPDESK A
+    JOIN ARTICULOS_HELPDESK_VERSIONES V ON V.COD_ARTICULO_HELPDESK = A.COD_ARTICULO_HELPDESK
+    WHERE A.COD_PROCESO_SISTEMA = T.COD_PROCESO_SISTEMA AND A.URL_VIDEO IS NOT NULL
+      AND V.ESTADO = 'Publicado'
+  )
+  INTO :CON_VIDEO_PUB;
+
+  IF (:TOTAL_PROCESOS_CON_ARTICULO > 0) THEN
+    PCT_CON_VIDEO_PUB = CAST(ROUND(100.0 * CON_VIDEO_PUB / TOTAL_PROCESOS_CON_ARTICULO) AS INTEGER);
+  ELSE
+    PCT_CON_VIDEO_PUB = 0;
+
+  SELECT COUNT(DISTINCT T.COD_PROCESO_SISTEMA)
+  FROM (
+    SELECT DISTINCT A.COD_PROCESO_SISTEMA
+    FROM ARTICULOS_HELPDESK A
+    WHERE A.COD_PROCESO_SISTEMA IS NOT NULL
+  ) T
+  WHERE NOT EXISTS (
+    SELECT 1 FROM ARTICULOS_HELPDESK A
+    JOIN ARTICULOS_HELPDESK_VERSIONES V ON V.COD_ARTICULO_HELPDESK = A.COD_ARTICULO_HELPDESK
+    WHERE A.COD_PROCESO_SISTEMA = T.COD_PROCESO_SISTEMA
+      AND V.ESTADO = 'Publicado'
+      AND (A.AUDIENCIA IN (0, 2) OR A.AUDIENCIA IN (1, 2) OR A.URL_VIDEO IS NOT NULL)
+  )
+  INTO :SIN_DOCUMENTACION;
+
+  RESULTADO = 1;
+  MENSAJE_ERROR = NULL;
+  SUSPEND;
+END

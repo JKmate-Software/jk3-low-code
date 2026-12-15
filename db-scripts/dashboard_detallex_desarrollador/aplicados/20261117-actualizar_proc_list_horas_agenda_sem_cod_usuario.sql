@@ -1,0 +1,79 @@
+/*
+Nombre: PROC_LIST_HORAS_AGENDA_SEM
+Descripción: Ajuste posterior al alta inicial (20261117-crear_proc_list_horas_agenda_sem.sql, change
+             OpenSpec ba-horas-por-semana-dashboard-desarrollador): reemplaza el parámetro de
+             entrada P_COD_DESARROLLADOR por P_COD_USUARIO, para seguir el mismo dominio que ya
+             adoptó PROC_GET_RESUMEN_DASH_X_DES en este formulario (COMBO_DESARROLLADOR y el resto
+             del dashboard ahora trabajan en COD_USUARIO, no en COD_DESARROLLADOR). Se elimina el
+             lookup a USUARIOS.COD_DESARROLLADOR: el filtro usa EVENTOS.COD_USUARIO_CREADOR
+             directo contra P_COD_USUARIO. La validación de entrada pasa a ser contra
+             USUARIOS.COD_USUARIO ("Usuario no encontrado"), igual que PROC_GET_RESUMEN_DASH_X_DES.
+Última modificación: 2026-11-17 -- reemplazo P_COD_DESARROLLADOR -> P_COD_USUARIO (change OpenSpec
+                     ba-horas-por-semana-dashboard-desarrollador).
+*/
+SET TERM ^ ;
+
+CREATE OR ALTER PROCEDURE PROC_LIST_HORAS_AGENDA_SEM (
+    P_COD_USUARIO INTEGER,
+    P_CANT_SEMANAS INTEGER
+)
+RETURNS (
+    SEMANA_INICIO DATE,
+    HORAS_ATENCION_TICKETS DECIMAL(18, 3),
+    HORAS_TAREAS_BACKLOG DECIMAL(18, 3),
+    RESULTADO SMALLINT,
+    MENSAJE_ERROR VARCHAR(500)
+)
+AS
+DECLARE VARIABLE V_LUNES_ACTUAL DATE;
+DECLARE VARIABLE V_OFFSET INTEGER;
+DECLARE VARIABLE V_SEMANA_INICIO DATE;
+DECLARE VARIABLE V_SEMANA_FIN DATE;
+BEGIN
+  RESULTADO = 1;
+  MENSAJE_ERROR = NULL;
+
+  IF (P_COD_USUARIO IS NULL OR NOT EXISTS (
+        SELECT 1 FROM USUARIOS WHERE COD_USUARIO = :P_COD_USUARIO
+      )) THEN
+  BEGIN
+    SEMANA_INICIO = NULL;
+    HORAS_ATENCION_TICKETS = 0;
+    HORAS_TAREAS_BACKLOG = 0;
+    RESULTADO = 0;
+    MENSAJE_ERROR = 'Usuario no encontrado';
+    SUSPEND;
+    EXIT;
+  END
+
+  IF (P_CANT_SEMANAS IS NULL OR P_CANT_SEMANAS < 1) THEN
+    P_CANT_SEMANAS = 8;
+
+  V_LUNES_ACTUAL = CURRENT_DATE - MOD(EXTRACT(WEEKDAY FROM CURRENT_DATE) + 6, 7);
+  V_OFFSET = P_CANT_SEMANAS - 1;
+
+  WHILE (V_OFFSET >= 0) DO
+  BEGIN
+    V_SEMANA_INICIO = V_LUNES_ACTUAL - V_OFFSET * 7;
+    V_SEMANA_FIN = V_SEMANA_INICIO + 6;
+
+    SELECT COALESCE(SUM(CASE WHEN EV.COD_RECLAMO IS NOT NULL
+                              THEN CAST((EV.FECHA_HASTA - EV.FECHA_EVENTO) * 24 AS DECIMAL(18, 3))
+                              ELSE 0 END), 0),
+           COALESCE(SUM(CASE WHEN EV.COD_ASIGNACION_JK3 IS NOT NULL
+                              THEN CAST((EV.FECHA_HASTA - EV.FECHA_EVENTO) * 24 AS DECIMAL(18, 3))
+                              ELSE 0 END), 0)
+    FROM EVENTOS EV
+    WHERE EV.COD_USUARIO_CREADOR = :P_COD_USUARIO
+      AND EV.FECHA_HASTA IS NOT NULL
+      AND CAST(EV.FECHA_EVENTO AS DATE) BETWEEN :V_SEMANA_INICIO AND :V_SEMANA_FIN
+    INTO :HORAS_ATENCION_TICKETS, :HORAS_TAREAS_BACKLOG;
+
+    SEMANA_INICIO = V_SEMANA_INICIO;
+    SUSPEND;
+
+    V_OFFSET = V_OFFSET - 1;
+  END
+END^
+
+SET TERM ; ^
