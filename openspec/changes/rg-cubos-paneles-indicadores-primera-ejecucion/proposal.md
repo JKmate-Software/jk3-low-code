@@ -1,3 +1,4 @@
+**Tarea JKmate:** #7249 -- Cubos Paneles: sumar indicadores desde la primera ejecucion del panel
 **Ticket JKmate:** #75682 -- CUBO ORIGEN Y APLICACIÓN DE FONDOS DETALLADOS
 
 ## Why
