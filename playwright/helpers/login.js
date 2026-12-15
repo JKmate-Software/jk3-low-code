@@ -1,134 +1,182 @@
-const fs = require('fs');
-const path = require('path');
+'use strict';
 
-function resolveCredenciales(config, formulario) {
-  const porFormulario = config.credenciales && config.credenciales.porFormulario;
+// Login y apertura de un formulario de JK3.
+//
+// El entorno NO se pasa por parámetro: sale del project de Playwright activo
+// (design D2). Un spec solo declara qué formulario ejercita; contra qué base corre
+// lo decide la corrida (`--project=<Entorno>`, o todos los entornos si no se pasa).
+
+const { test } = require('@playwright/test');
+
+const { estadoEntorno } = require('./estado-corrida');
+const { MOTIVO_INALCANZABLE } = require('./motivos');
+const { leerSesion, aplicarSesion, guardarSesion } = require('./sesiones');
+const { saltarSiFormularioNoDisponible } = require('./disponibilidad');
+
+/**
+ * Datos del entorno del project activo: { nombre, baseUrl, credenciales, modulosActivos }.
+ * Reemplaza al viejo loadConfig(instancia) — misma forma de objeto (baseUrl /
+ * credenciales), pero resuelta desde el project en vez de leída del disco por el spec.
+ */
+function entornoActivo() {
+  const info = test.info();
+  const project = info && info.project;
+  const metadata = (project && project.metadata) || {};
+  if (!metadata.entorno) {
+    throw new Error(
+      'El project activo no trae metadata de entorno. Los tests tienen que correr ' +
+        'con playwright/playwright.config.js, que genera un project por cada ' +
+        'playwright/local/<Entorno>.json (ver docs/testing/playwright-config.md).'
+    );
+  }
+  return {
+    nombre: metadata.entorno,
+    baseUrl: metadata.baseUrl,
+    credenciales: metadata.credenciales,
+    modulosActivos: metadata.modulosActivos || null,
+  };
+}
+
+/**
+ * Overrides de usuario DENTRO del entorno ya resuelto: primero por escenario
+ * (<formulario>:<escenario>), si no por formulario, si no el default del entorno.
+ */
+function resolveCredenciales(entorno, formulario, escenario) {
+  const credenciales = entorno.credenciales || {};
+  const porEscenario = credenciales.porEscenario;
+  if (escenario && formulario && porEscenario) {
+    const clave = `${formulario}:${escenario}`;
+    if (porEscenario[clave]) {
+      return porEscenario[clave];
+    }
+    throw new Error(
+      `No hay credenciales para el escenario '${escenario}' del formulario '${formulario}' ` +
+        `en el entorno '${entorno.nombre}'. ` +
+        `Agregá credenciales.porEscenario["${clave}"] = { usuario, clave } en ` +
+        `playwright/local/${entorno.nombre}.json.`
+    );
+  }
+  const porFormulario = credenciales.porFormulario;
   if (formulario && porFormulario && porFormulario[formulario]) {
     return porFormulario[formulario];
   }
-  return config.credenciales.default;
-}
-
-// Un override por formulario puede incluir su propio `baseUrl` (ej. un portal de
-// cliente servido en un host/puerto distinto al de la instancia admin) -- si no lo
-// trae, se usa el `baseUrl` de nivel instancia como siempre.
-function resolveBaseUrl(config, credenciales) {
-  return credenciales.baseUrl || config.baseUrl;
-}
-
-function loadConfig(instancia) {
-  const configPath = path.join(__dirname, '..', 'local', `${instancia}.json`);
-  if (!fs.existsSync(configPath)) {
+  if (!credenciales.default) {
     throw new Error(
-      `No existe ${configPath}. Creá ese archivo con { baseUrl, credenciales } ` +
-      `(ver docs/testing/playwright-config.md).`
+      `playwright/local/${entorno.nombre}.json no define credenciales.default.`
     );
   }
-  return JSON.parse(fs.readFileSync(configPath, 'utf-8'));
+  return credenciales.default;
 }
 
-// El Portal de Tickets cliente dispara redirects propios por JS (ej. un setTimeout tras mostrar un
-// mensaje, mismo patrón que otros formularios de este repo) que pueden seguir disparándose después
-// de que la red ya está idle -- un goto nuestro puede competir con esos y abortar (net::ERR_ABORTED).
-// Reintenta hasta `intentos` veces, tolerando solo ese error puntual.
-async function gotoConReintento(page, url, opciones, intentos = 3) {
-  for (let intento = 1; intento <= intentos; intento++) {
-    try {
-      await page.goto(url, opciones);
-      return;
-    } catch (error) {
-      if (intento === intentos || !String(error).includes('ERR_ABORTED')) throw error;
-      await page.waitForTimeout(1500);
-    }
+function nombreSinPrefijo(formulario) {
+  // El prefijo numérico de COD_PROCESO_SISTEMA puede ser negativo (ej. "-11185-agendaEventoTickets").
+  return formulario.replace(/^-?\d+-/, '');
+}
+
+/**
+ * Completa el formulario de login de JK3 en la página dada y deja la sesión abierta.
+ * Se usa tanto desde abrirFormulario como desde el globalSetup que cachea sesiones.
+ */
+async function iniciarSesion(page, baseUrl, { usuario, clave }) {
+  await page.goto(`${baseUrl}/account/login`, { waitUntil: 'networkidle' });
+  await page.getByPlaceholder('Usuario').fill(usuario);
+  await page.locator('#tbPassword').fill(clave);
+  await page.getByRole('button', { name: 'Ingresar' }).click();
+
+  // Algunos usuarios (según su configuración de punto de venta) disparan tras el login un
+  // modal obligatorio "Seleccione una Caja" antes de dejar continuar, con una caja ya
+  // preseleccionada por defecto. No todos los usuarios lo disparan, y puede tardar un poco
+  // en aparecer (isVisible() no espera, por eso se usa waitFor con timeout explícito) — si
+  // no aparece en ese lapso, se sigue de largo sin bloquear el resto de los usuarios.
+  const dialogCajas = page.getByRole('heading', { name: 'Cajas' });
+  const aparecioDialogCajas = await dialogCajas
+    .waitFor({ state: 'visible', timeout: 8000 })
+    .then(() => true)
+    .catch(() => false);
+  if (aparecioDialogCajas) {
+    await page.getByRole('button', { name: 'Continuar' }).click();
+    await dialogCajas.waitFor({ state: 'hidden', timeout: 8000 });
+  }
+
+  // Tras el click, la app dispara su propio redirect cliente (fuera de /account/login).
+  // Hay que esperarlo ANTES de navegar nosotros, si no el goto siguiente puede
+  // competir con ese redirect y Chromium lo aborta (net::ERR_ABORTED).
+  await page.waitForURL((url) => !url.pathname.startsWith('/account/login'), { timeout: 15000 });
+}
+
+/**
+ * Omite el test en curso, con motivo explícito, si el entorno del project activo
+ * quedó marcado como caído en el chequeo previo de `globalSetup` (design D8).
+ * Se llama antes de cualquier navegación: un entorno inalcanzable no cuesta el
+ * timeout de navegación de cada test.
+ */
+function saltarSiEntornoInalcanzable(entorno) {
+  const estado = estadoEntorno(entorno.nombre);
+  if (estado.alcanzable === false) {
+    test.skip(true, estado.motivo || `${entorno.nombre}: ${MOTIVO_INALCANZABLE}`);
   }
 }
 
-async function completarFormularioLogin({ page, usuario, clave, selectorUsuario, selectorClave, selectorBoton }) {
-  const campoUsuario = selectorUsuario ? page.locator(selectorUsuario) : page.getByPlaceholder('Usuario');
-  await campoUsuario.fill(usuario);
-  await page.locator(selectorClave).fill(clave);
-  const botonIngresar = selectorBoton ? page.locator(selectorBoton) : page.getByRole('button', { name: 'Ingresar' });
-  await botonIngresar.click();
-}
-
-// `credencialesOverride`: bloque de credenciales completo (usuario/clave/baseUrl/loginPath/
-// selectores) a usar en lugar del resuelto por `formulario` en `credenciales.porFormulario` --
-// útil cuando un mismo formulario necesita más de un usuario real de prueba según el caso (ej.
-// distintos roles para un mismo DE_CREAR), sin duplicar el flujo completo de login (incluida la
-// resolución del modal "Seleccion de cliente") en cada spec. Acepta cualquier bloque ya presente
-// en `credenciales.porFormulario`/`credenciales.admin` de otro formulario, o uno ad-hoc.
-async function abrirFormulario({ page, instancia, formulario, credencialesOverride }) {
-  const config = loadConfig(instancia);
-  const credenciales = credencialesOverride || resolveCredenciales(config, formulario);
-  const { usuario, clave } = credenciales;
-  const baseUrl = resolveBaseUrl(config, credenciales);
-  // Un override por formulario puede además apuntar a un flujo de login distinto del genérico
-  // /account/login (ej. el Portal de Tickets cliente loguea contra el formulario JK3
-  // /abm/loginAtencionTickets, con sus propios ids #LOGIN/#PASSWORD/#INICIAR -- ver
-  // playwright/local/CREAR.json, credenciales.porFormulario).
-  const loginPath = credenciales.loginPath || '/account/login';
-  const selectorUsuario = credenciales.selectorUsuario;
-  const selectorClave = credenciales.selectorClave || '#tbPassword';
-  const selectorBoton = credenciales.selectorBoton;
-
-  // El Portal de Tickets cliente (override con loginPath propio) necesita loguearse DOS VECES, en
-  // este orden exacto (confirmado por el desarrollador, ver memoria project-login-test-cliente):
-  // primero el login genérico en la home ('/', formulario estándar getByPlaceholder('Usuario')/
-  // #tbPassword/botón "Ingresar"), y recién después, ya con esa sesión abierta, loguearse de nuevo
-  // en `loginPath` con los selectores propios del override (#LOGIN/#PASSWORD/#INICIAR) -- sin este
-  // segundo login el usuario queda autenticado para navegar la app pero sin el contexto de cliente
-  // completo (ej. COD_CLIENTE resuelve 0 en vez del cliente real). El goto a `loginPath` puede
-  // competir con un redirect propio del server tras el primer login y abortar (net::ERR_ABORTED) --
-  // por eso se tolera ese error puntual y se reintenta una vez. El submit del segundo login no
-  // necesariamente navega a otra URL (puede resolverse por AJAX sin cambiar el pathname) -- por eso
-  // acá solo se espera a que la red se asiente, no un cambio de URL.
-  if (credenciales.loginPath) {
-    await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
-    await completarFormularioLogin({ page, usuario, clave, selectorClave: '#tbPassword' });
-    await page.waitForURL((url) => !url.pathname.startsWith('/account/login'), { timeout: 15000 });
-
-    await gotoConReintento(page, `${baseUrl}${loginPath}`, { waitUntil: 'networkidle' });
-    await completarFormularioLogin({ page, usuario, clave, selectorUsuario, selectorClave, selectorBoton });
-    await page.waitForLoadState('networkidle');
-    // Deja pasar un redirect propio del server/JS que pueda dispararse recién después de que la red
-    // ya está idle (ver nota de gotoConReintento), antes de navegar nosotros.
-    await page.waitForTimeout(1500);
-  } else {
-    await page.goto(`${baseUrl}${loginPath}`, { waitUntil: 'networkidle' });
-    await completarFormularioLogin({ page, usuario, clave, selectorUsuario, selectorClave, selectorBoton });
-  }
-
-  // Un usuario logueado puede estar vinculado a más de un cliente (ej. PRUEBASTICKET en el Portal
-  // de Tickets): en ese caso aparece un modal "Seleccion de cliente" (SELECT AJAX) que hay que
-  // resolver antes de poder continuar. Si el usuario tiene un único cliente asociado, este modal
-  // no aparece y seguimos de largo.
-  const modalSeleccionCliente = page.locator('.modal:has-text("Seleccion de cliente")');
+function estaEnLogin(page) {
   try {
-    await modalSeleccionCliente.waitFor({ state: 'visible', timeout: 3000 });
-    await page.locator('#ddlClienteUsuario_JKBTNCARET').click();
-    await page.locator('#ddlClienteUsuario_JKMENU li').first().click();
-    await page.locator('#CONTROL_FORM_1704248').click();
+    return new URL(page.url()).pathname.toLowerCase().startsWith('/account/login');
   } catch {
-    // No apareció el modal dentro del timeout -- no había nada que resolver.
+    return false;
+  }
+}
+
+/**
+ * Abre un formulario en el entorno del project activo.
+ *
+ * Parte de la sesión que `globalSetup` dejó abierta para la dupla (entorno, usuario);
+ * solo completa el login si esa sesión no existe o ya venció (design D7).
+ *
+ * @param {object} opciones
+ * @param {import('@playwright/test').Page} opciones.page
+ * @param {string} opciones.formulario  nombre de carpeta del formulario (con prefijo numérico)
+ * @param {string} [opciones.escenario] override de usuario declarado en credenciales.porEscenario
+ */
+async function abrirFormulario({ page, formulario, escenario }) {
+  const entorno = entornoActivo();
+  saltarSiEntornoInalcanzable(entorno);
+
+  const credenciales = resolveCredenciales(entorno, formulario, escenario);
+  const urlFormulario = `${entorno.baseUrl}/abm/${nombreSinPrefijo(formulario)}`;
+  const context = page.context();
+
+  await aplicarSesion(context, leerSesion(entorno.nombre, credenciales.usuario));
+
+  await page.goto(urlFormulario, { waitUntil: 'networkidle' });
+
+  // Sesión vencida, inexistente o de otro usuario: la app nos devuelve al login.
+  // Se rehace el login y se refresca la caché para los tests siguientes.
+  //
+  // Queda anotado en el reporte: con la sesión reutilizada de globalSetup esto NO
+  // debería pasar (design D7), así que cada anotación `login` es un login extra
+  // sobre el único que hace el setup por entorno.
+  if (estaEnLogin(page)) {
+    await iniciarSesion(page, entorno.baseUrl, credenciales);
+    await guardarSesion(context, entorno.nombre, credenciales.usuario);
+    test.info().annotations.push({
+      type: 'login',
+      description: `login rehecho en ${entorno.nombre} como ${credenciales.usuario}`,
+    });
+    await page.goto(urlFormulario, { waitUntil: 'networkidle' });
   }
 
-  // Tras el click (o tras el login genérico, en el caso sin override), la app dispara su propio
-  // redirect cliente (fuera de la página de login). Hay que esperarlo ANTES de navegar nosotros, si
-  // no el goto siguiente puede competir con ese redirect y Chromium lo aborta (net::ERR_ABORTED).
-  // Con override de loginPath no se exige este cambio de URL (ver nota arriba: el segundo login
-  // puede resolverse sin navegar) -- el goto final de abajo igual lleva a la página correcta.
-  if (!credenciales.loginPath) {
-    await page.waitForURL((url) => !url.pathname.startsWith(loginPath) && !url.pathname.startsWith('/account/login'), { timeout: 15000 });
-  }
+  // El formulario puede existir en la base desde la que se generó el manifiesto y
+  // no en la de este entorno: eso se omite con motivo, no se falla (design D6).
+  await saltarSiFormularioNoDisponible(page, formulario, entorno.nombre);
 
-  // 'load' (no 'networkidle') en este goto final: un formulario puede embeber contenido de
-  // terceros con actividad de red continua (ej. el iframe de YouTube de la modal "Novedades" en
-  // dashboardTicketsCliente, que no deja de hacer requests de fondo) y 'networkidle' nunca se
-  // cumple en ese caso -- confirmado en vivo, colgaba el test bien por encima del timeout de 30s.
-  // 'load' alcanza para que los specs puedan localizar/esperar sus propios controles después.
-  const nombreSinPrefijo = formulario.replace(/^\d+-/, '');
-  await gotoConReintento(page, `${baseUrl}/abm/${nombreSinPrefijo}`, { waitUntil: 'load' });
   return page;
 }
 
-module.exports = { abrirFormulario, loadConfig, gotoConReintento };
+module.exports = {
+  abrirFormulario,
+  entornoActivo,
+  iniciarSesion,
+  resolveCredenciales,
+  nombreSinPrefijo,
+  saltarSiEntornoInalcanzable,
+  estaEnLogin,
+};

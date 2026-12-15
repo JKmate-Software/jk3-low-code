@@ -1,0 +1,26 @@
+-- Rollback de pendientes/09-filtrar-activo-get-resultados-reclamos.sql
+-- DDL real previo, extraído con extract_ddl el 2026-10-21.
+
+CREATE OR ALTER PROCEDURE PROC_GET_RESULTADOS_RECLAMOS
+RETURNS (
+    COD_RESULTADO_RECLAMO INTEGER,
+    COD_ESTADO_RECLAMO INTEGER,
+    COD_SECTOR_DERIVADO INTEGER,
+    DESCRIPCION VARCHAR(100)
+)
+AS
+BEGIN
+  FOR SELECT COD_RESULTADO_RECLAMO,
+             COD_ESTADO_RECLAMO,
+             COD_SECTOR_DERIVADO,
+             DESCRIPCION
+      FROM RESULTADOS_RECLAMOS
+      INTO :COD_RESULTADO_RECLAMO,
+           :COD_ESTADO_RECLAMO,
+           :COD_SECTOR_DERIVADO,
+           :DESCRIPCION
+  DO
+      BEGIN
+        SUSPEND;
+      END
+END

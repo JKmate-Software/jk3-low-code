@@ -1,0 +1,38 @@
+# Tasks
+
+## 1. Formato de los controles de totales
+
+- [x] 1.1 `modificar_control` con `CLASE: "jk_Moneda"` en `txtValorDebe` (100202348), `txtValorHaber` (100202349) y `txtDiferencia` (100202350), sin tocar otras propiedades. Verificar: la respuesta de cada llamada es OK.
+- [x] 1.2 `compilar_y_previsualizar` (esperar `exitoso: true`) y verificar en frío: en `form.json` los tres IDs tienen `"CLASE": "jk_Moneda"` y en `form.html` el tag de cada control lleva `jk_Moneda`. Si el tipo de control 6 no la aplica, seguir el riesgo descrito en `design.md` y avisarle al desarrollador.
+
+## 2. Cálculo único de totales (FORM_SCRIPTS)
+
+- [x] 2.1 Releer `eventos/1002011628-FORM_SCRIPTS.js` desde el VFS (puede traer cambios de `ap-ingreso-asientos-nro-registro-no-requerido`) y hacer `grep` en `eventos/` de `calcularDiferencia`, `calcularImportesDebeHaber`, `obtenerCalculosDetalle`, `paramMontoDebe` y `paramMontoHaber` para listar sus llamadores. Verificar: queda la lista de llamadores (esperados: los dos CHANGE de la grilla y `ONPINTARCELDA`).
+- [x] 2.2 Obtener el `FORM_SCRIPTS` vigente de `1111111530-asientos_modulos` (con `tomar_formulario_inspeccion` o leyéndolo desde la base, porque no está montado) y agregar a `eventos/1002011628-FORM_SCRIPTS.js` `parsearImporte`, `formatearImporte` y `normalizarImportesDetalle`, adaptadas a `GRILLA_DET_ASIENTOS` / `#GRID_DATA_100202295` (decisión 7). Verificar en la consola de la vista previa, con la empresa de DESARROLLO (coma decimal): `parsearImporte("5.073.039,48")` da `5073039.48`, `parsearImporte("124218.98")` da `124218.98`, `parsearImporte("abc")` da `null` y `formatearImporte("5073039.48")` da `5.073.039,48`.
+- [x] 2.3 Agregar `calcularTotalesAsiento()` según `design.md` (decisiones 1 y 2: suma en centavos con `parsearImporte` desde `filas`, saltea `undefined` y filas con `_ESTADO_ = 3`, vacío o inválido = 0, escribe los tres controles sin formato y devuelve `{ debe, haber, diferencia }`). Quitar el `replace(',', '.')` de DEBE/HABER en `completarGrillaDetAsientos()`. En `completarGrillaDetAsientos()`, reemplazar el bloque de suma y `calcularDiferencia()` por `calcularTotalesAsiento()`. Reemplazar `calcularDiferencia`, `calcularImportesDebeHaber`, `obtenerCalculosDetalle` y las variables `paramMonto*` (se implementó comentándolas; el borrado queda en la task 6.1). Escribir el archivo completo (nunca append) y releerlo en frío contra el original. Verificar: no falta código previo, el salteo de filas `undefined` sigue y no quedan llamadas activas a las funciones comentadas fuera de los eventos de la tanda 3.
+
+## 3. Disparadores y validación
+
+- [x] 3.1 `eventos/1002011628-100202295-4-CONTROL_GRID_100202295_4_CHANGE.js` (DEBE): el archivo proyecta el evento tipo 2000, no el CHANGE real; leer el tipo 17 desde `DET_PROC_SIS_CONTROL_EVENTOS` y escribirlo con `crear_evento_columna_grilla`. Escribir `DEBE` en la fila siempre y `HABER = 0` si `parsearImporte(DEBE) > 0` (decisión 3), sin reactivar la validación "Debe y Haber", y llamar `calcularTotalesAsiento()`. Verificar la versión nueva en la base.
+- [x] 3.2 `eventos/1002011628-100202295-5-CONTROL_GRID_100202295_5_CHANGE.js` (HABER): reemplazar `calcularImportesDebeHaber(); calcularDiferencia();` por `calcularTotalesAsiento();`, escribiendo `HABER` en la fila siempre y `DEBE = 0` si `parsearImporte(HABER) > 0` (decisión 3). Escribir completo y releer en frío.
+- [x] 3.3 `eventos/1002011628-100202295-GRILLA_DET_ASIENTOS_DESPUESBORRARFILAFORM.js`: `calcularTotalesAsiento();` antes de `return true;`. Escribir completo y releer en frío.
+- [x] 3.4 `eventos/1002011628-100202295-GRILLA_DET_ASIENTOS_ONPINTARCELDA.js`: quitar la llamada `obtenerCalculosDetalle();` y reemplazar los `return formatearNumeroinicio(parseFloat(valor));` de DEBE/HABER por `return formatearImporte(valor);`, y conservar `return valor;` al final. Escribir completo y releer en frío.
+- [x] 3.5 `eventos/1002011628-FORM_ONBEFOREINSERTRECORD.js` y `eventos/1002011628-FORM_ONBEFOREUPDATERECORD.js`: al inicio, `if (!normalizarImportesDetalle()) return false;`. Después, reemplazar la lectura de `$("#txtDiferencia").val()` por `calcularTotalesAsiento().diferencia`, y bloquear con `BSAlert("El asiento no se encuentra balanceado.")` + `return false` si es distinta de 0. El resto queda igual (`PROC_VALIDAR_FECHA_ASIENTO`, limpieza de `ELIMINAR`/`CUENTA` después de las validaciones, ajuste de columnas en el update). Releer cada archivo desde el VFS antes, escribirlo completo y compararlo en frío.
+- [x] 3.6 `compilar_y_previsualizar` (esperar `exitoso: true`) y verificar en frío en `form.html` que el script compilado contiene `calcularTotalesAsiento`, `parsearImporte`, `formatearImporte` y `normalizarImportesDetalle`, y que `ONPINTARCELDA` ya no llama a `obtenerCalculosDetalle` ni a `formatearNumeroinicio`.
+
+## 4. Testing automatizado (Playwright)
+
+- [x] 4.1 `ingreso_asientos` ya está en `playwright/formularios.json`: el smoke genérico lo cubre sin spec nuevo. Correr `npm test -- -g "ingreso_asientos"` desde `playwright/` y verificar que pasa sin errores de JS en la página.
+
+## 5. Verificación manual
+
+- [x] 5.1 El desarrollador carga a mano en DESARROLLO un asiento con los mismos importes que usó el cliente en el asiento 1217: Debe 5.073.039,48 / 265.621,27 / 971,57 / 147.069,92 / 124.218,98 y Haber 5.610.921,22. Verificar: Total Debe y Total Haber muestran 5.610.921,22 y Diferencia muestra 0, sin decimales de coma flotante. El asiento se guarda sin "El asiento no se encuentra balanceado." y, al reabrirlo, sigue mostrando Diferencia 0. Después, cambiar un importe para desbalancearlo (Diferencia muestra la diferencia redondeada a 2 decimales y el guardado se bloquea con ese mensaje) y borrar una fila (los totales se actualizan). Cargar los importes tipeados con formato de empresa (`5.073.039,48`) y verificar en `DET_ASIENTOS` (consulta por `firebird-lectura`) que quedaron grabados como `5073039.48`. Cargar `abc` en un HABER y verificar que el guardado se cancela con el mensaje que nombra ítem, columna, valor y formato esperado. Lo confirma con captura o con una descripción explícita de lo visto.
+- [x] 5.2 Formato visual de los tres totales con `jk_Moneda` (separador de miles, decimales y símbolo de moneda según el cliente). El desarrollador lo confirma con una captura o con una descripción explícita de lo que vio.
+
+## 6. Limpieza de código comentado (decisión 6)
+
+- [x] 6.1 Borrar todo el JS comentado (del change y preexistente) de `eventos/1002011628-FORM_SCRIPTS.js`, `…GRILLA_DET_ASIENTOS_ONPINTARCELDA.js`, `…GRILLA_DET_ASIENTOS_DESPUESBORRARFILAFORM.js`, `1002011628-FORM_ONBEFOREINSERTRECORD.js` y `1002011628-FORM_ONBEFOREUPDATERECORD.js`, dejando solo comentarios breves que explican código activo. Antes de borrar una función, `grep` en `eventos/` para confirmar que no tiene llamadores. Escribir cada archivo completo y releerlo en frío: ninguna línea activa cambia.
+- [x] 6.2 Lo mismo en los dos CHANGE: `…_5_CHANGE.js` por archivo; el de DEBE (tipo 17) con `crear_evento_columna_grilla`, verificando la versión nueva en `DET_PROC_SIS_CONTROL_EVENTOS`.
+- [x] 6.3 `compilar_y_previsualizar` (esperar `exitoso: true`) y verificar en la página que los 7 eventos no tienen código comentado y que `calcularTotalesAsiento`, `parsearImporte`, `formatearImporte` y `normalizarImportesDetalle` siguen definidas.
+- [x] 6.4 Correr `npm test -- -g "ingreso_asientos"` desde `playwright/` y verificar que pasa sin errores de JS.
+- [x] 6.5 El desarrollador repite una prueba rápida en DESARROLLO (cargar importes, desbalancear, guardar) y lo confirma con captura o descripción explícita.

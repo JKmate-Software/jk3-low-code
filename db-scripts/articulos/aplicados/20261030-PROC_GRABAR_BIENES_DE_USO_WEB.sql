@@ -1,0 +1,185 @@
+-- Change: rg-articulos-bienes-uso-comprobantes-compra | Task: 1.5 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-10-30
+-- Change: rg-articulos-bienes-uso-comprobantes-compra | Task: 1.5 | Tarea D-6396 / Ticket #74905
+-- DESTRUCTIVO: CREATE OR ALTER de un SP existente. Respaldo previo (task 1.1):
+--   rollback/PROC_GRABAR_BIENES_DE_USO_WEB-rollback.sql
+-- Requiere 1.2 (columna BIENES_USO.GARANTIA_HASTA).
+-- Cambia la firma: nuevo parametro GARANTIA_HASTA al final (agregarlo al webservice
+-- grabarBienesUsoWeb en la task 2.1). En el UPDATE, las columnas que abm/articulos no maneja
+-- conservan su valor cuando el parametro llega NULL (COALESCE); COD_COMPROBANTE_PROVEEDOR y
+-- GARANTIA_HASTA las maneja el formulario y se asignan tal cual (vaciarlas las borra). El INSERT
+-- suma GARANTIA_HASTA.
+-- Consumidores (JKMT_DONDE_SE_USA): solo abm/articulos (FORM_ONAFTERINSERTRECORD/UPDATERECORD).
+
+SET TERM ^ ;
+
+/*
+  Nombre: PROC_GRABAR_BIENES_DE_USO_WEB
+  Descripcion: Graba (UPDATE o, si no existe, INSERT) la fila de BIENES_USO de un articulo de la
+               agrupacion "Bienes de uso" desde abm/articulos. En el UPDATE, COD_TABLA_AMORTIZACION,
+               FACTURA, POLIZA, TIPO_POLIZA, COD_ENTIDAD_ASEGURADORA, COD_TIPO_COMPROBANTE_DEP(_NIF)
+               y COD_REGLA_DISTRIBUCION(_NIF) conservan el valor grabado si el parametro llega NULL;
+               el resto de las columnas (incluidas la factura de compra COD_COMPROBANTE_PROVEEDOR y
+               GARANTIA_HASTA) se asigna tal cual llega.
+  Ultima modificacion: 2026-10-30 - Tarea D-6396 (ticket #74905): COALESCE en las columnas no
+                       manejadas por el formulario y parametro GARANTIA_HASTA.
+*/
+CREATE OR ALTER PROCEDURE PROC_GRABAR_BIENES_DE_USO_WEB (
+    COD_BIEN_USO VARCHAR(50),
+    COD_ESTADO_BIEN_USO INTEGER,
+    COD_EMPLEADO_RESPONSABLE INTEGER,
+    COD_TABLA_AMORTIZACION INTEGER,
+    FECHA_ALTA DATE,
+    FECHA_BAJA DATE,
+    VIDA_UTIL INTEGER,
+    AMORTIZACION_LINEAL SMALLINT,
+    FECHA_ALTA_AMORTIZACION DATE,
+    PERIODO_AMORTIZACION CHAR(3),
+    AMORTIZACION_PER NUMERIC(18, 3),
+    COD_TALONARIO_BAJA_AMOR INTEGER,
+    NRO_COMPROBANTE_BAJA_AMOR CHAR(15),
+    VIDA_UTIL_NIF INTEGER,
+    FECHA_ALTA_AMORTIZACION_NIF DATE,
+    PERIODO_AMORTIZACION_NIF CHAR(3),
+    AMORTIZACION_PER_NIF NUMERIC(18, 3),
+    COD_TALONARIO_BAJA_AMOR_NIF INTEGER,
+    NRO_COMPROBANTE_BAJA_AMOR_NIF CHAR(15),
+    UBICACION VARCHAR(100),
+    RESPONSABLE VARCHAR(100),
+    MARCA VARCHAR(100),
+    MODELO VARCHAR(100),
+    PISO VARCHAR(100),
+    FACTURA VARCHAR(100),
+    COD_COMPROBANTE_PROVEEDOR INTEGER,
+    POLIZA VARCHAR(50),
+    TIPO_POLIZA VARCHAR(50),
+    COD_ENTIDAD_ASEGURADORA INTEGER,
+    COD_TIPO_COMPROBANTE_DEP INTEGER,
+    COD_TIPO_COMPROBANTE_DEP_NIF INTEGER,
+    COD_REGLA_DISTRIBUCION INTEGER,
+    COD_REGLA_DISTRIBUCION_NIF INTEGER,
+    GARANTIA_HASTA DATE
+)
+RETURNS (
+    RESULTADO INTEGER
+)
+AS
+BEGIN
+  RESULTADO = -1;
+
+  UPDATE BIENES_USO BU SET
+    BU.COD_BIEN_USO = :COD_BIEN_USO,
+    BU.COD_ESTADO_BIEN_USO = :COD_ESTADO_BIEN_USO,
+    BU.COD_EMPLEADO_RESPONSABLE = :COD_EMPLEADO_RESPONSABLE,
+    BU.COD_TABLA_AMORTIZACION = COALESCE(:COD_TABLA_AMORTIZACION, BU.COD_TABLA_AMORTIZACION),
+    BU.FECHA_ALTA = :FECHA_ALTA,
+    BU.FECHA_BAJA = :FECHA_BAJA,
+    BU.VIDA_UTIL = :VIDA_UTIL,
+    BU.AMORTIZACION_LINEAL = :AMORTIZACION_LINEAL,
+    BU.FECHA_ALTA_AMORTIZACION = :FECHA_ALTA_AMORTIZACION,
+    BU.PERIODO_AMORTIZACION = :PERIODO_AMORTIZACION,
+    BU.AMORTIZACION_PER = :AMORTIZACION_PER,
+    BU.COD_TALONARIO_BAJA_AMOR = :COD_TALONARIO_BAJA_AMOR,
+    BU.NRO_COMPROBANTE_BAJA_AMOR = :NRO_COMPROBANTE_BAJA_AMOR,
+    BU.VIDA_UTIL_NIF = :VIDA_UTIL_NIF,
+    BU.FECHA_ALTA_AMORTIZACION_NIF = :FECHA_ALTA_AMORTIZACION_NIF,
+    BU.PERIODO_AMORTIZACION_NIF = :PERIODO_AMORTIZACION_NIF,
+    BU.AMORTIZACION_PER_NIF = :AMORTIZACION_PER_NIF,
+    BU.COD_TALONARIO_BAJA_AMOR_NIF = :COD_TALONARIO_BAJA_AMOR_NIF,
+    BU.NRO_COMPROBANTE_BAJA_AMOR_NIF = :NRO_COMPROBANTE_BAJA_AMOR_NIF,
+    BU.UBICACION = :UBICACION,
+    BU.RESPONSABLE = :RESPONSABLE,
+    BU.MARCA = :MARCA,
+    BU.MODELO = :MODELO,
+    BU.PISO = :PISO,
+    BU.FACTURA = COALESCE(:FACTURA, BU.FACTURA),
+    BU.COD_COMPROBANTE_PROVEEDOR = :COD_COMPROBANTE_PROVEEDOR,
+    BU.GARANTIA_HASTA = :GARANTIA_HASTA,
+    BU.POLIZA = COALESCE(:POLIZA, BU.POLIZA),
+    BU.TIPO_POLIZA = COALESCE(:TIPO_POLIZA, BU.TIPO_POLIZA),
+    BU.COD_ENTIDAD_ASEGURADORA = COALESCE(:COD_ENTIDAD_ASEGURADORA, BU.COD_ENTIDAD_ASEGURADORA),
+    BU.COD_TIPO_COMPROBANTE_DEP = COALESCE(:COD_TIPO_COMPROBANTE_DEP, BU.COD_TIPO_COMPROBANTE_DEP),
+    BU.COD_TIPO_COMPROBANTE_DEP_NIF = COALESCE(:COD_TIPO_COMPROBANTE_DEP_NIF, BU.COD_TIPO_COMPROBANTE_DEP_NIF),
+    BU.COD_REGLA_DISTRIBUCION = COALESCE(:COD_REGLA_DISTRIBUCION, BU.COD_REGLA_DISTRIBUCION),
+    BU.COD_REGLA_DISTRIBUCION_NIF = COALESCE(:COD_REGLA_DISTRIBUCION_NIF, BU.COD_REGLA_DISTRIBUCION_NIF)
+  WHERE BU.COD_BIEN_USO = :COD_BIEN_USO;
+
+
+  IF (ROW_COUNT = 0) THEN
+      INSERT INTO BIENES_USO  (
+        COD_BIEN_USO                  ,
+        COD_ESTADO_BIEN_USO           ,
+        COD_EMPLEADO_RESPONSABLE      ,
+        COD_TABLA_AMORTIZACION        ,
+        FECHA_ALTA                    ,
+        FECHA_BAJA                    ,
+        VIDA_UTIL                     ,
+        AMORTIZACION_LINEAL           ,
+        FECHA_ALTA_AMORTIZACION       ,
+        PERIODO_AMORTIZACION          ,
+        AMORTIZACION_PER              ,
+        COD_TALONARIO_BAJA_AMOR       ,
+        NRO_COMPROBANTE_BAJA_AMOR     ,
+        VIDA_UTIL_NIF                 ,
+        FECHA_ALTA_AMORTIZACION_NIF   ,
+        PERIODO_AMORTIZACION_NIF      ,
+        AMORTIZACION_PER_NIF          ,
+        COD_TALONARIO_BAJA_AMOR_NIF   ,
+        NRO_COMPROBANTE_BAJA_AMOR_NIF ,
+        UBICACION                     ,
+        RESPONSABLE                   ,
+        MARCA                         ,
+        MODELO                        ,
+        PISO                          ,
+        FACTURA                       ,
+        COD_COMPROBANTE_PROVEEDOR     ,
+        POLIZA                        ,
+        TIPO_POLIZA                   ,
+        COD_ENTIDAD_ASEGURADORA       ,
+        COD_TIPO_COMPROBANTE_DEP      ,
+        COD_TIPO_COMPROBANTE_DEP_NIF  ,
+        COD_REGLA_DISTRIBUCION        ,
+        COD_REGLA_DISTRIBUCION_NIF    ,
+        GARANTIA_HASTA
+      )
+      VALUES(
+        :COD_BIEN_USO                  ,
+        :COD_ESTADO_BIEN_USO           ,
+        :COD_EMPLEADO_RESPONSABLE      ,
+        :COD_TABLA_AMORTIZACION        ,
+        :FECHA_ALTA                    ,
+        :FECHA_BAJA                    ,
+        :VIDA_UTIL                     ,
+        :AMORTIZACION_LINEAL           ,
+        :FECHA_ALTA_AMORTIZACION       ,
+        :PERIODO_AMORTIZACION          ,
+        :AMORTIZACION_PER              ,
+        :COD_TALONARIO_BAJA_AMOR       ,
+        :NRO_COMPROBANTE_BAJA_AMOR     ,
+        :VIDA_UTIL_NIF                 ,
+        :FECHA_ALTA_AMORTIZACION_NIF   ,
+        :PERIODO_AMORTIZACION_NIF      ,
+        :AMORTIZACION_PER_NIF          ,
+        :COD_TALONARIO_BAJA_AMOR_NIF   ,
+        :NRO_COMPROBANTE_BAJA_AMOR_NIF ,
+        :UBICACION                     ,
+        :RESPONSABLE                   ,
+        :MARCA                         ,
+        :MODELO                        ,
+        :PISO                          ,
+        :FACTURA                       ,
+        :COD_COMPROBANTE_PROVEEDOR     ,
+        :POLIZA                        ,
+        :TIPO_POLIZA                   ,
+        :COD_ENTIDAD_ASEGURADORA       ,
+        :COD_TIPO_COMPROBANTE_DEP       ,
+        :COD_TIPO_COMPROBANTE_DEP_NIF   ,
+        :COD_REGLA_DISTRIBUCION         ,
+        :COD_REGLA_DISTRIBUCION_NIF    ,
+        :GARANTIA_HASTA
+      );
+
+  RESULTADO = 1;
+  SUSPEND;
+END^
+
+SET TERM ; ^

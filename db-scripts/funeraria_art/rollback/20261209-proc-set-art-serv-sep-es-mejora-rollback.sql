@@ -1,0 +1,50 @@
+-- Rollback: fl-tarea-7163-funeraria-art-guardar-es-mejora | Task: 1.1 | Base: desarrollo
+-- Estado de PROC_SET_ART_SERV_SEP inmediatamente antes de aplicar
+-- db-scripts/funeraria_art/pendientes/proc-set-art-serv-sep-es-mejora.sql
+-- (extraido de DESARROLLO con extract_ddl el 2026-12-09). Firma de 9 parametros, sin ES_MEJORA.
+-- Si se ejecuta, quitar antes @ES_MEJORA del SSQL y el parametro ES_MEJORA del webservice
+-- Actualizar_Art_Ser_Sep (1003873): si no, el webservice llama al SP con un argumento de mas.
+
+SET TERM ^ ;
+
+CREATE OR ALTER PROCEDURE PROC_SET_ART_SERV_SEP (
+    COD_SERVICIO_SEPELIO INTEGER,
+    ORDEN INTEGER,
+    COD_ARTICULO VARCHAR(50),
+    CANTIDAD NUMERIC(18, 3),
+    MONTO NUMERIC(18, 3),
+    DESCUENTO NUMERIC(18, 3),
+    COD_VENDEDOR INTEGER,
+    FECHA_SOLICITUD_PARQUE DATE,
+    HORA_SOLICITUD_PARQUE INTEGER
+)
+RETURNS (
+    RESULTADO INTEGER
+)
+AS
+BEGIN
+
+  IF (:COD_VENDEDOR IS NULL) THEN
+  BEGIN
+    SELECT S.COD_VENDEDOR
+    FROM SERVICIO_SEPELIO S
+    WHERE S.COD_SERVICIO_SEPELIO = :COD_SERVICIO_SEPELIO
+    INTO :COD_VENDEDOR;
+  END
+
+  UPDATE SERVICIO_SEPELIO_ARTICULOS S
+  SET S.MONTO = :MONTO,
+  S.DESCUENTO  =      :DESCUENTO,
+  S.CANTIDAD = :CANTIDAD, S.COD_VENDEDOR = :COD_VENDEDOR ,s.FECHA_SOLICITUD_PARQUE=:FECHA_SOLICITUD_PARQUE,
+  s.HORA_SOLICITUD_PARQUE=:HORA_SOLICITUD_PARQUE
+  WHERE S.COD_ARTICULO = :COD_ARTICULO AND S.COD_SERVICIO_SEPELIO = :COD_SERVICIO_SEPELIO
+  AND S.ORDEN= :ORDEN;
+
+  RESULTADO   = ROW_COUNT;
+
+  SUSPEND;
+
+
+END^
+
+SET TERM ; ^

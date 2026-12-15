@@ -1,0 +1,122 @@
+-- Change: apt-tarea-6953-form-correccion-iva-comprobantes | Task: 2.3 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-25
+-- Change: apt-tarea-6953-form-correccion-iva-comprobantes | Tarea 6953 | Ticket 73822 | Task: 2.3
+-- Crea PRV_APLICAR_DESGLOSE_RENG_PROV (nuevo, privado): escribe en un renglón el desglose de
+-- PRV_DESGLOSE_RENG_PROV (importes, filas ES_IVA = 1) y ajusta la cabecera por diferencia. Lo usan
+-- PROC_UPD_SEMI_CORR_IVA_PROV (origen = destino) y PROC_UPD_CAMBIO_ART_RENG_PROV (renglón nuevo, script 05).
+-- Ver design.md D3. Requiere 02.
+-- Inverso: DROP PROCEDURE PRV_APLICAR_DESGLOSE_RENG_PROV;  (antes, restaurar el rollback de 05)
+
+SET TERM ^ ;
+
+CREATE OR ALTER PROCEDURE PRV_APLICAR_DESGLOSE_RENG_PROV (
+    P_COD_COMPROBANTE_PROVEEDOR INTEGER,
+    P_ORDEN_ORIGEN INTEGER,
+    P_ORDEN_DESTINO INTEGER,
+    P_COD_ARTICULO VARCHAR(50)
+)
+RETURNS (
+    NETO NUMERIC(18, 3),
+    IVA NUMERIC(18, 3),
+    EXENTO NUMERIC(18, 3),
+    NO_GRAVADO NUMERIC(18, 3),
+    IMPORTE NUMERIC(18, 3)
+)
+AS
+/*
+  Nombre: PRV_APLICAR_DESGLOSE_RENG_PROV
+  Descripción: calcula con PRV_DESGLOSE_RENG_PROV el desglose del renglón P_ORDEN_ORIGEN según
+    P_COD_ARTICULO y lo escribe en el renglón P_ORDEN_DESTINO del mismo comprobante:
+    NETO, IVA, EXENTO, NO_GRAVADO e IMPORTE = ROUND((NETO + NO_GRAVADO + EXENTO) / CANTIDAD, 3);
+    reemplaza sus filas de DET_COMPROBANTES_PROV_ALICUOTAS con ES_IVA = 1 por las del desglose
+    (ORDEN = máximo + 1, DETALLE = descripción de la alícuota, cuentas de traslado nulas: las completa
+    PRV_ACT_CTAS_PROV_ALI en el borrador de la DIOT) y ajusta NETO, IVA, EXENTO y NO_GRAVADO de la
+    cabecera por la diferencia entre el destino nuevo y el origen. TOTAL, filas ES_IVA = 0 y asientos
+    no cambian. Devuelve los importes escritos.
+  Precondiciones: origen y destino existen; el llamador ya verificó que el desglose tiene filas, que
+    IMPUESTO y percepciones dan 0 y que el asiento sigue siendo válido (tipo no computable con la misma
+    cuenta, o sin IVA en tipo computable). Origen = destino corrige el renglón en el lugar.
+  Postcondiciones: sin desglose (base <= 0 o motor sin filas) no modifica nada y devuelve nulos.
+  Última modificación: 2026-11-25 - creación (tarea 6953)
+*/
+DECLARE VARIABLE V_O_NETO    NUMERIC(18, 3);
+DECLARE VARIABLE V_O_IVA     NUMERIC(18, 3);
+DECLARE VARIABLE V_O_EXENTO  NUMERIC(18, 3);
+DECLARE VARIABLE V_O_NO_GRAV NUMERIC(18, 3);
+DECLARE VARIABLE V_CANTIDAD  NUMERIC(18, 3);
+DECLARE VARIABLE V_MAX_ALI   INTEGER;
+DECLARE VARIABLE V_ALI_TIPO  INTEGER;
+DECLARE VARIABLE V_ALI_COD   INTEGER;
+DECLARE VARIABLE V_ALI_DESC  VARCHAR(60);
+DECLARE VARIABLE V_ALI_IVA   NUMERIC(18, 3);
+BEGIN
+  SELECT COALESCE(D.NETO, 0), COALESCE(D.IVA, 0), COALESCE(D.EXENTO, 0), COALESCE(D.NO_GRAVADO, 0)
+  FROM DET_COMPROBANTES_PROVEEDORES D
+  WHERE D.COD_COMPROBANTE_PROVEEDOR = :P_COD_COMPROBANTE_PROVEEDOR
+    AND D.ORDEN = :P_ORDEN_ORIGEN
+  INTO :V_O_NETO, :V_O_IVA, :V_O_EXENTO, :V_O_NO_GRAV;
+
+  SELECT FIRST 1 G.NETO_RENG, G.IVA_RENG, G.EXENTO_RENG, G.NO_GRAVADO_RENG
+  FROM PRV_DESGLOSE_RENG_PROV(:P_COD_COMPROBANTE_PROVEEDOR, :P_ORDEN_ORIGEN, :P_COD_ARTICULO) G
+  INTO :NETO, :IVA, :EXENTO, :NO_GRAVADO;
+
+  IF (NETO IS NULL) THEN
+    EXIT;
+
+  SELECT D.CANTIDAD, D.IMPORTE
+  FROM DET_COMPROBANTES_PROVEEDORES D
+  WHERE D.COD_COMPROBANTE_PROVEEDOR = :P_COD_COMPROBANTE_PROVEEDOR
+    AND D.ORDEN = :P_ORDEN_DESTINO
+  INTO :V_CANTIDAD, :IMPORTE;
+
+  IF (COALESCE(V_CANTIDAD, 0) <> 0) THEN
+    IMPORTE = ROUND((NETO + NO_GRAVADO + EXENTO) / V_CANTIDAD, 3);
+
+  UPDATE DET_COMPROBANTES_PROVEEDORES D
+  SET D.NETO = :NETO,
+      D.IVA = :IVA,
+      D.EXENTO = :EXENTO,
+      D.NO_GRAVADO = :NO_GRAVADO,
+      D.IMPORTE = :IMPORTE
+  WHERE D.COD_COMPROBANTE_PROVEEDOR = :P_COD_COMPROBANTE_PROVEEDOR
+    AND D.ORDEN = :P_ORDEN_DESTINO;
+
+  /* Filas de IVA del destino: las del desglose (sus condicionales de centro de costo se van por la
+     cascada de FK_DET_COMPPRV_ALI_COND_CC2). Las filas ES_IVA = 0 no se tocan. */
+  DELETE FROM DET_COMPROBANTES_PROV_ALICUOTAS A
+  WHERE A.COD_COMPROBANTE_PROVEEDOR = :P_COD_COMPROBANTE_PROVEEDOR
+    AND A.ORDEN_DETALLE = :P_ORDEN_DESTINO
+    AND A.ES_IVA = 1;
+
+  SELECT COALESCE(MAX(A.ORDEN), 0)
+  FROM DET_COMPROBANTES_PROV_ALICUOTAS A
+  WHERE A.COD_COMPROBANTE_PROVEEDOR = :P_COD_COMPROBANTE_PROVEEDOR
+  INTO :V_MAX_ALI;
+
+  FOR SELECT G.COD_TIPO_ALICUOTA, G.COD_ALICUOTA, G.DESCRIPCION_ALICUOTA, G.IVA
+      FROM PRV_DESGLOSE_RENG_PROV(:P_COD_COMPROBANTE_PROVEEDOR, :P_ORDEN_ORIGEN, :P_COD_ARTICULO) G
+      WHERE G.ES_IVA = 1
+        AND G.COD_ALICUOTA IS NOT NULL
+      INTO :V_ALI_TIPO, :V_ALI_COD, :V_ALI_DESC, :V_ALI_IVA
+  DO
+  BEGIN
+    V_MAX_ALI = V_MAX_ALI + 1;
+    INSERT INTO DET_COMPROBANTES_PROV_ALICUOTAS (
+      COD_COMPROBANTE_PROVEEDOR, ORDEN, ORDEN_DETALLE, COD_ALICUOTA, COD_TIPO_ALICUOTA,
+      IMPORTE, DETALLE, ES_IVA, ES_PERCEPCION, DESCUENTO_RECARGO,
+      COD_CUENTA_TRASLADO_IVA_1, COD_CUENTA_TRASLADO_IVA_2)
+    VALUES (
+      :P_COD_COMPROBANTE_PROVEEDOR, :V_MAX_ALI, :P_ORDEN_DESTINO, :V_ALI_COD, :V_ALI_TIPO,
+      :V_ALI_IVA, SUBSTRING(:V_ALI_DESC FROM 1 FOR 50), 1, 0, NULL,
+      NULL, NULL);
+  END
+
+  /* Cabecera ajustada por diferencia (las cuatro diferencias suman 0: TOTAL sin cambios) */
+  UPDATE COMPROBANTES_PROVEEDORES C
+  SET C.NETO = COALESCE(C.NETO, 0) + (:NETO - :V_O_NETO),
+      C.IVA = COALESCE(C.IVA, 0) + (:IVA - :V_O_IVA),
+      C.EXENTO = COALESCE(C.EXENTO, 0) + (:EXENTO - :V_O_EXENTO),
+      C.NO_GRAVADO = COALESCE(C.NO_GRAVADO, 0) + (:NO_GRAVADO - :V_O_NO_GRAV)
+  WHERE C.COD_COMPROBANTE_PROVEEDOR = :P_COD_COMPROBANTE_PROVEEDOR;
+END^
+
+SET TERM ; ^

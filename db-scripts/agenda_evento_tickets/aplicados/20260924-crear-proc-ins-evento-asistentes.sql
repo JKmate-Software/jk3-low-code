@@ -1,0 +1,103 @@
+-- Change: flc-agendaeventotickets
+-- Procedure nuevo. Recibe la lista completa de asistentes (agenda principal + hasta 2 asistentes)
+-- en una sola llamada (P_ASISTENTES, pares "COD_AGENDA,COD_USUARIO" separados por ';'), para no
+-- invocar el webservice en loop. Por cada par:
+--   - si COD_AGENDA es la agenda de la fila principal (P_COD_EVENTO_PRINCIPAL), solo linkea el
+--     usuario en EVENTOS_USUARIOS contra esa misma fila;
+--   - si no, crea una fila-copia en EVENTOS (COD_AGENDA = la del asistente, COD_USUARIO_CREADOR =
+--     el asistente, COD_EVENTO_PRINCIPAL = P_COD_EVENTO_PRINCIPAL, copiando el resto de los campos
+--     de la fila principal) y linkea EVENTOS_USUARIOS a esa copia.
+-- Se llama despues de PROC_GRABAR_EVENTO/PROC_MODIFICAR_EVENTO, una sola vez por guardado (nunca
+-- una vez por asistente).
+
+CREATE OR ALTER PROCEDURE PROC_INS_EVENTO_ASISTENTES
+/*
+Nombre: PROC_INS_EVENTO_ASISTENTES
+Descripcion: Da de alta, en una sola llamada, los links EVENTOS_USUARIOS y las filas-copia en
+  EVENTOS de cada asistente (agenda distinta de la principal) de un evento ya grabado. Uso
+  exclusivo de abm/agendaEventoTickets, siempre despues de PROC_GRABAR_EVENTO/PROC_MODIFICAR_EVENTO.
+Ultima modificacion: 2026-09-24
+*/
+(
+    P_COD_EVENTO_PRINCIPAL INTEGER,
+    P_ASISTENTES BLOB SUB_TYPE TEXT
+)
+RETURNS (
+    RESULTADO INTEGER,
+    MENSAJE_ERROR VARCHAR(400)
+)
+AS
+DECLARE VARIABLE V_PAR VARCHAR(32000);
+DECLARE VARIABLE V_POS_COMA INTEGER;
+DECLARE VARIABLE V_COD_AGENDA INTEGER;
+DECLARE VARIABLE V_COD_USUARIO INTEGER;
+DECLARE VARIABLE V_COD_AGENDA_PPAL INTEGER;
+DECLARE VARIABLE V_COD_EVENTO_COPIA INTEGER;
+BEGIN
+  RESULTADO = -1;
+  MENSAJE_ERROR = 'Ocurrio un error al insertar los asistentes del evento.';
+
+  SELECT EV.COD_AGENDA
+  FROM EVENTOS EV
+  WHERE EV.COD_EVENTO = :P_COD_EVENTO_PRINCIPAL
+  INTO :V_COD_AGENDA_PPAL;
+
+  IF (:V_COD_AGENDA_PPAL IS NULL) THEN
+  BEGIN
+    MENSAJE_ERROR = 'No existe el evento principal indicado.';
+    SUSPEND;
+    EXIT;
+  END
+
+  FOR
+    SELECT PART
+    FROM SPLIT_STRING_DELIMITADOR(:P_ASISTENTES, ';', '')
+    WHERE PART <> ''
+    INTO :V_PAR
+  DO
+  BEGIN
+    V_POS_COMA = POSITION(',', :V_PAR);
+
+    IF (:V_POS_COMA > 0) THEN
+    BEGIN
+      V_COD_AGENDA = CAST(SUBSTRING(:V_PAR FROM 1 FOR :V_POS_COMA - 1) AS INTEGER);
+      V_COD_USUARIO = CAST(SUBSTRING(:V_PAR FROM :V_POS_COMA + 1) AS INTEGER);
+
+      IF (:V_COD_AGENDA = :V_COD_AGENDA_PPAL) THEN
+      BEGIN
+        IF (NOT EXISTS (
+              SELECT 1 FROM EVENTOS_USUARIOS
+              WHERE COD_EVENTO = :P_COD_EVENTO_PRINCIPAL AND COD_USUARIO = :V_COD_USUARIO
+            )) THEN
+          INSERT INTO EVENTOS_USUARIOS (COD_EVENTO, COD_USUARIO)
+          VALUES (:P_COD_EVENTO_PRINCIPAL, :V_COD_USUARIO);
+      END
+      ELSE
+      BEGIN
+        INSERT INTO EVENTOS (
+          COD_AGENDA, FECHA, TODO_DIA, EVENTO, DESCRIPCION, TIEMPO_AVISO, REALIZADO,
+          TIPO_AVISO, FECHA_EVENTO, EJECUTABLE, MANDA_MAIL, FECHA_HASTA, COD_USUARIO_CREADOR,
+          COD_CONFIGURACION, COD_CREDITO, COD_MEDIO_COBRO, FECHA_HASTA_EMISION,
+          COD_PREIMPRESION, COD_SERVICIO_SEPELIO, COD_CLIENTE, TIPO_EVENTO_SERV_SEP,
+          COD_RECLAMO, INTERNO, COD_EVENTO_PRINCIPAL
+        )
+        SELECT
+          :V_COD_AGENDA, FECHA, TODO_DIA, EVENTO, DESCRIPCION, TIEMPO_AVISO, REALIZADO,
+          TIPO_AVISO, FECHA_EVENTO, EJECUTABLE, MANDA_MAIL, FECHA_HASTA, :V_COD_USUARIO,
+          COD_CONFIGURACION, COD_CREDITO, COD_MEDIO_COBRO, FECHA_HASTA_EMISION,
+          COD_PREIMPRESION, COD_SERVICIO_SEPELIO, COD_CLIENTE, TIPO_EVENTO_SERV_SEP,
+          COD_RECLAMO, INTERNO, :P_COD_EVENTO_PRINCIPAL
+        FROM EVENTOS
+        WHERE COD_EVENTO = :P_COD_EVENTO_PRINCIPAL
+        RETURNING COD_EVENTO INTO :V_COD_EVENTO_COPIA;
+
+        INSERT INTO EVENTOS_USUARIOS (COD_EVENTO, COD_USUARIO)
+        VALUES (:V_COD_EVENTO_COPIA, :V_COD_USUARIO);
+      END
+    END
+  END
+
+  RESULTADO = 1;
+  MENSAJE_ERROR = '';
+  SUSPEND;
+END

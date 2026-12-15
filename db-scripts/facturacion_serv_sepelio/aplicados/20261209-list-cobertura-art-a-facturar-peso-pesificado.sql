@@ -1,0 +1,221 @@
+-- Change: fl-tarea-6606-moneda-reparto-cobertura | Task: 1.3 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-12-09
+-- Change: fl-tarea-6606-moneda-reparto-cobertura | Tarea JKmate #6606 | Task: 1.3
+-- Objeto: LIST_COBERTURA_ART_A_FACTURAR (CREATE OR ALTER, misma firma y mismos campos de salida).
+-- Parte de la version vigente en DESARROLLO al 2026-12-09 (extract_ddl; el SP no tenia encabezado).
+-- Si el SP cambio despues, rehacer este script sobre la version nueva antes de aplicarlo.
+-- Cambio: en la rama "detalle por cobertura" con varios articulos (CASO 1W), el peso de cada articulo
+-- pasa a ser (CF.MONTO * cotizacion) - CF.DESCUENTO, en SUMA_DETALLE y en MONTO_DETALLE. CF.MONTO esta
+-- en la moneda de la cobertura (COBERTURA.COD_MONEDA) y CF.DESCUENTO siempre en moneda local.
+-- Cotizacion: la vigente hoy de COBERTURA.COD_MONEDA (DATOS_MONEDA, 1 si no hay); sin moneda o en
+-- MONEDA_COR, 1 (sin cambios). Solo define la proporcion: el total sigue siendo SEPENT_MONTO_CUBRE.
+-- Las ramas 1Q, 2E y 3 no cambian. Cambios marcados con "-- 6606".
+-- Impacto: lo usan PROC_CREAR_FACT_DE_COBERTURA (webservices crearFacturaCoberturaFormFactSepelio,
+-- crearFacturaCoberturaFormFactSepelioART y crearFacturaCoberturaFormFactSepelioFuturo de
+-- abm/facturacion_serv_sepelio) y PROC_VALIDAR_FACT_DE_COBERTURA. Riesgo MEDIO (solo logica interna).
+-- Rollback: rollback/list-cobertura-art-a-facturar-peso-pesificado-rollback.sql
+-- Sentencias: 1 (el CREATE OR ALTER entre SET TERM).
+
+SET TERM ^ ;
+
+CREATE OR ALTER PROCEDURE LIST_COBERTURA_ART_A_FACTURAR (
+    PORDEN_COBERTURA INTEGER,
+    PCOD_SERVICIO_SEPELIO INTEGER
+)
+RETURNS (
+    COD_COBERTURA INTEGER,
+    ORDEN INTEGER,
+    COD_ARTICULO VARCHAR(50),
+    TOTAL_ARTICULO DOUBLE PRECISION,
+    DESCRIPCION VARCHAR(100),
+    FACTURAR_X_DET_SERV_ART_COB SMALLINT,
+    COB_MONTO DOUBLE PRECISION,
+    COB_DESCUENTO DOUBLE PRECISION,
+    COD_ENTIDAD INTEGER,
+    SEPENT_MONTO_CUBRE DOUBLE PRECISION,
+    SUMA_DETALLE DOUBLE PRECISION,
+    MONTO_DETALLE DOUBLE PRECISION,
+    TOTAL_AGREGADO_ENTIDAD DOUBLE PRECISION,
+    CANTIDAD_DETALLE INTEGER,
+    CASO VARCHAR(50),
+    ES_ALTERNATIVO SMALLINT
+)
+AS
+/*
+  Nombre: LIST_COBERTURA_ART_A_FACTURAR
+  Descripcion: Lista los articulos a facturar de una cobertura de un servicio de sepelio y reparte entre
+               ellos el monto cubierto. Usado por PROC_CREAR_FACT_DE_COBERTURA y
+               PROC_VALIDAR_FACT_DE_COBERTURA (Facturacion de Serv Sepelio).
+  Ultima modificacion: 2026-12-09 - fl-tarea-6606-moneda-reparto-cobertura: en el reparto
+               por detalle de cobertura (CASO 1W) el peso de cada articulo se expresa en moneda local
+               ((CF.MONTO * cotizacion) - CF.DESCUENTO). Cambios marcados con "-- 6606".
+*/
+DECLARE VARIABLE cant_ar_sep integer;
+DECLARE VARIABLE V_COD_MONEDA_COB INTEGER; -- 6606
+DECLARE VARIABLE V_MONEDA_COR INTEGER; -- 6606
+DECLARE VARIABLE V_COTIZACION_PESO NUMERIC(18, 3); -- 6606
+BEGIN
+--Usado desde Facturacion de Serv Sepelio
+  SELECT COB.COD_COBERTURA, COB.FACTURAR_X_DET_SERV_ART_COB, SEPCOB.ORDEN, (SEPCOB.MONTO_CUBRE - COALESCE(SEPCOB.DESCUENTO,0)), SEPCOB.COD_ENTIDAD,
+         COB.COD_MONEDA -- 6606
+  FROM SERVICIO_SEPELIO_ENTIDADES SEPCOB
+  INNER JOIN COBERTURA COB ON SEPCOB.COD_COBERTURA=COB.COD_COBERTURA
+  WHERE SEPCOB.COD_SERVICIO_SEPELIO=:PCOD_SERVICIO_SEPELIO AND SEPCOB.ORDEN=:PORDEN_COBERTURA
+  INTO :COD_COBERTURA, :FACTURAR_X_DET_SERV_ART_COB, :ORDEN, :SEPENT_MONTO_CUBRE, :COD_ENTIDAD,
+       :V_COD_MONEDA_COB; -- 6606
+
+  -- 6606: CF.MONTO esta en la moneda de la cobertura y CF.DESCUENTO en moneda local. Para que el peso del
+  -- 6606: reparto quede en una sola moneda, CF.MONTO se multiplica por la cotizacion vigente hoy. Solo
+  -- 6606: define la proporcion entre articulos. Sin moneda o en MONEDA_COR vale 1.
+  V_COTIZACION_PESO = 1;
+  SELECT M.VALOR_NUMERICO FROM CONFIGURACION_GENERAL M WHERE M.MACRO = 'MONEDA_COR'
+  INTO :V_MONEDA_COR;
+
+  IF (:V_COD_MONEDA_COB IS NOT NULL AND :V_COD_MONEDA_COB <> :V_MONEDA_COR) THEN
+  BEGIN
+    V_COTIZACION_PESO = NULL;
+    SELECT DM.COTIZACION FROM DATOS_MONEDA(:V_COD_MONEDA_COB, CURRENT_DATE) DM
+    INTO :V_COTIZACION_PESO;
+    V_COTIZACION_PESO = COALESCE(:V_COTIZACION_PESO, 1);
+    IF (:V_COTIZACION_PESO = 0) THEN V_COTIZACION_PESO = 1;
+  END
+
+  --Para caso de agregados a entidades...
+  TOTAL_AGREGADO_ENTIDAD=0;
+  SELECT S.TOTAL FROM SERVICIO_SEPELIO_ARTICULOS S
+  INNER JOIN ARTICULOS A ON A.COD_ARTICULO = S.COD_ARTICULO
+  WHERE S.ANULADO=0 AND S.ORDEN_SERVSEP_ENTIDAD = :PORDEN_COBERTURA
+  AND S.COD_SERVICIO_SEPELIO = :PCOD_SERVICIO_SEPELIO
+  INTO :TOTAL_AGREGADO_ENTIDAD;
+
+  IF (COALESCE(:TOTAL_AGREGADO_ENTIDAD,0) > 0) THEN
+  BEGIN
+    SEPENT_MONTO_CUBRE=:SEPENT_MONTO_CUBRE - :TOTAL_AGREGADO_ENTIDAD;
+  END
+
+  IF (COALESCE(:FACTURAR_X_DET_SERV_ART_COB, 0) = 0) THEN  --Caso detalle fact por cobertura
+  BEGIN
+    CASO='1';
+      SELECT SUM((CF.MONTO * :V_COTIZACION_PESO) - CF.DESCUENTO), COUNT(*), 1 -- 6606
+        FROM COBERTURAS_ARTICULOS_FACTURAR CF
+        WHERE CF.COD_COBERTURA= :COD_COBERTURA
+        INTO :SUMA_DETALLE, :CANT_AR_SEP ,  :CANTIDAD_DETALLE;
+      IF (COALESCE(:CANT_AR_SEP,0) = 1) THEN   --un solo articulo a facturar
+      BEGIN
+        CASO=:CASO||'Q';
+          SELECT COALESCE ( a.COD_ALTERNATIVO, CF.COD_ARTICULO), :SEPENT_MONTO_CUBRE,
+          COALESCE ( (select         aa.DESCRIPCION
+          from articulos aa where aa.COD_ARTICULO = a.COD_ALTERNATIVO ),
+          A.DESCRIPCION                                                 ), IIF(A.COD_ALTERNATIVO IS NOT NULL,1, 0)
+          FROM COBERTURAS_ARTICULOS_FACTURAR CF
+          INNER JOIN ARTICULOS A ON CF.COD_ARTICULO= A.COD_ARTICULO WHERE CF.COD_COBERTURA= :COD_COBERTURA
+          INTO :COD_ARTICULO, :TOTAL_ARTICULO, :DESCRIPCION,:ES_ALTERNATIVO;
+          SUSPEND;
+          TOTAL_ARTICULO=NULL;
+      END
+      ELSE
+      BEGIN    --proporciono
+        CASO=:CASO||'W';
+        FOR
+          SELECT COALESCE ( a.COD_ALTERNATIVO, CF.COD_ARTICULO), ((CF.MONTO * :V_COTIZACION_PESO) - CF.DESCUENTO), -- 6606
+                 COALESCE ( (select         aa.DESCRIPCION
+          from articulos aa where aa.COD_ARTICULO = a.COD_ALTERNATIVO ),a.DESCRIPCION)
+                                    , IIF(A.COD_ALTERNATIVO IS NOT NULL,1, 0)
+          FROM COBERTURAS_ARTICULOS_FACTURAR CF
+          INNER JOIN ARTICULOS A ON CF.COD_ARTICULO= A.COD_ARTICULO WHERE CF.COD_COBERTURA= :COD_COBERTURA
+          INTO :COD_ARTICULO, :MONTO_DETALLE, :DESCRIPCION, :ES_ALTERNATIVO
+        DO
+        BEGIN
+          IF (:SUMA_DETALLE =0) THEN
+              TOTAL_ARTICULO=  CAST( CAST( :SEPENT_MONTO_CUBRE AS DOUBLE PRECISION )/ CAST( :CANT_AR_SEP AS DOUBLE PRECISION )AS DOUBLE PRECISION );
+          ELSE
+              TOTAL_ARTICULO= CAST(CAST( (CAST(:MONTO_DETALLE AS DOUBLE PRECISION )/ CAST( :SUMA_DETALLE AS DOUBLE PRECISION )) AS DOUBLE PRECISION ) * CAST( :SEPENT_MONTO_CUBRE AS DOUBLE PRECISION ) AS DOUBLE PRECISION );
+          IF (:TOTAL_ARTICULO >0) THEN
+              SUSPEND;
+          TOTAL_ARTICULO=NULL;
+        END
+      END
+  END
+  ELSE
+  BEGIN  --Caso Det Fact por ArtServicios
+    CASO='2';
+
+      /* PROPORCIONO EL MONTO REAL DE LA COBERTURA ENTRE LOS ARTICULOS ASOCIADOS */
+      SELECT SUM(SEPART.TOTAL), COUNT(*)
+        FROM SERVICIO_SEPELIO_ARTICULOS SEPART
+        WHERE SEPART.ORDEN_ENTIDAD_PAGA=:PORDEN_COBERTURA AND SEPART.COD_SERVICIO_SEPELIO=:PCOD_SERVICIO_SEPELIO
+        AND SEPART.ANULADO = 0
+        INTO :SUMA_DETALLE, :CANT_AR_SEP;
+
+          CASO=:CASO||'E';
+            FOR
+              SELECT SEPART.TOTAL,
+                 COALESCE ( (select         aa.DESCRIPCION
+                           from articulos aa where aa.COD_ARTICULO = a.COD_ALTERNATIVO ),SEPART.DESCRIPCION),
+           COALESCE ( a.COD_ALTERNATIVO, SEPART.COD_ARTICULO),         separt.CANTIDAD , IIF(A.COD_ALTERNATIVO IS NOT NULL,1, 0)
+              FROM SERVICIO_SEPELIO_ARTICULOS SEPART
+              INNER JOIN ARTICULOS A ON SEPART.COD_ARTICULO= A.COD_ARTICULO
+              WHERE SEPART.ORDEN_ENTIDAD_PAGA=:PORDEN_COBERTURA AND SEPART.COD_SERVICIO_SEPELIO=:PCOD_SERVICIO_SEPELIO
+              AND SEPART.ANULADO = 0
+              INTO :MONTO_DETALLE, :DESCRIPCION, :COD_ARTICULO, :CANTIDAD_DETALLE, :ES_ALTERNATIVO
+            DO
+            BEGIN
+              IF (:SUMA_DETALLE = 0) THEN
+                TOTAL_ARTICULO = CAST(CAST(:SEPENT_MONTO_CUBRE AS DOUBLE PRECISION) / CAST(:CANT_AR_SEP AS DOUBLE PRECISION) AS DOUBLE PRECISION);
+              ELSE
+                TOTAL_ARTICULO = CAST(CAST((CAST(:MONTO_DETALLE AS DOUBLE PRECISION) / CAST(:SUMA_DETALLE AS DOUBLE PRECISION)) AS DOUBLE PRECISION) * CAST(:SEPENT_MONTO_CUBRE AS DOUBLE PRECISION) AS DOUBLE PRECISION);
+
+              IF (:TOTAL_ARTICULO >0) THEN
+                SUSPEND;
+              TOTAL_ARTICULO=NULL;
+            END
+
+        --Si no Coincide cosa que no deberia pasar proporciono
+           -- SI NO COINCIDE NO SE DEBE DEJAR FACTURAR, NO HAY QUE PROPORCIONAR NADA (FLEHMANN), LA VALIDACION LA HACE PROC_VALIDAR_FACT_DE_COBERTURA
+
+          /*CASO=:CASO||'R';
+            FOR
+              SELECT SEPART.TOTAL,
+                 COALESCE ( (select         aa.DESCRIPCION
+          from articulos aa where aa.COD_ARTICULO = a.COD_ALTERNATIVO ),SEPART.DESCRIPCION),
+           COALESCE ( a.COD_ALTERNATIVO, SEPART.COD_ARTICULO),         separt.CANTIDAD
+                                                            , IIF(A.COD_ALTERNATIVO IS NOT NULL,1, 0)
+              FROM SERVICIO_SEPELIO_ARTICULOS SEPART
+              INNER JOIN ARTICULOS A ON SEPART.COD_ARTICULO= A.COD_ARTICULO
+              WHERE SEPART.ORDEN_ENTIDAD_PAGA=:PORDEN_COBERTURA AND SEPART.COD_SERVICIO_SEPELIO=:PCOD_SERVICIO_SEPELIO
+              AND SEPART.ANULADO = 0
+              INTO :MONTO_DETALLE, :DESCRIPCION, :COD_ARTICULO, :CANTIDAD_DETALLE,:ES_ALTERNATIVO
+            DO
+            BEGIN
+              TOTAL_ARTICULO= CAST(CAST( ( CAST( :MONTO_DETALLE AS DOUBLE PRECISION )/CAST(:SUMA_DETALLE AS DOUBLE PRECISION ))AS DOUBLE PRECISION ) * CAST(:SEPENT_MONTO_CUBRE AS DOUBLE PRECISION )AS DOUBLE PRECISION );
+              IF (:TOTAL_ARTICULO >0) THEN
+                SUSPEND;
+              TOTAL_ARTICULO=NULL;
+            END*/
+
+
+  END  --Fin Detalle factura
+  --Anexo Art Entidades agregados
+  IF (:TOTAL_AGREGADO_ENTIDAD >0 ) THEN
+  BEGIN
+    CASO='3';
+      FOR
+        SELECT COALESCE ( a.COD_ALTERNATIVO, a.COD_ARTICULO) , S.TOTAL,
+                 COALESCE ( (select         aa.DESCRIPCION
+          from articulos aa where aa.COD_ARTICULO = a.COD_ALTERNATIVO ),s.DESCRIPCION),
+                                  s.CANTIDAD , IIF(A.COD_ALTERNATIVO IS NOT NULL,1, 0)
+        FROM SERVICIO_SEPELIO_ARTICULOS S
+            INNER JOIN ARTICULOS A ON A.COD_ARTICULO = S.COD_ARTICULO
+            WHERE S.ANULADO=0 AND S.ORDEN_SERVSEP_ENTIDAD = :PORDEN_COBERTURA
+            AND S.COD_SERVICIO_SEPELIO = :PCOD_SERVICIO_SEPELIO
+        INTO :COD_ARTICULO, :TOTAL_ARTICULO, :DESCRIPCION ,:CANTIDAD_DETALLE, :ES_ALTERNATIVO
+      DO
+      BEGIN
+        IF (:TOTAL_ARTICULO >0) THEN
+                SUSPEND;
+        TOTAL_ARTICULO=NULL;
+      END
+  END
+END
+^
+
+SET TERM ; ^

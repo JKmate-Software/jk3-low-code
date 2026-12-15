@@ -1,0 +1,31 @@
+## 1. Verificación previa y respaldo
+
+- [x] 1.1 Justo antes de aplicar, repetir en `AREVALO64_FINISHED` (`firebird-lectura`) las consultas del 2026-10-23 y confirmar que nada cambió: `RDB$PROCEDURE_SOURCE` y `RDB$PROCEDURE_PARAMETERS` de `PROC_INSERT_ORDEN_MEDICA`, `PROC_INSERTA_DET_ORDEN_MEDICA`, `PROC_GET_ORDEN_MEDICA` y `PROC_GET_ORDENES_MEDICAS` coinciden con el cuerpo copiado en los scripts de `db-scripts/ordenmedica/pendientes/`; el SQL de `setInsertaOrdenMed`, `setInsertaDetOrMed`, `getOrdenMedica` y `getDetOrdenesMed` (última `COD_MODIFICACION` en `METODOS_WEBSERVICES`) es el que figura en design.md - Context; y `RDB$DEPENDENCIES` no tiene objetos que dependan de los 4 SPs. Si algo difiere, ajustar los scripts antes de seguir.
+- [x] 1.2 Extraer el `CREATE OR ALTER PROCEDURE` actual completo (firma + cuerpo) de cada SP a su respaldo: `db-scripts/ordenmedica/rollback/proc-insert-orden-medica-nuevos-campos-rollback.sql`, `proc-inserta-det-orden-medica-nuevos-campos-rollback.sql`, `proc-get-orden-medica-nuevos-campos-rollback.sql` y `proc-get-ordenes-medicas-nuevos-campos-rollback.sql` (`extract_ddl` de `jk3-DESARROLLO`, o armado desde `RDB$PROCEDURE_SOURCE`/`RDB$PROCEDURE_PARAMETERS`). Cada respaldo lleva en el encabezado el SQL anterior del webservice correspondiente, para revertir los dos juntos.
+
+## 2. Scripts de BD
+
+- [x] 2.1 Aplicar `db-scripts/ordenmedica/pendientes/proc-insert-orden-medica-nuevos-campos.sql` (`PROC_INSERT_ORDEN_MEDICA`: 8 parámetros nuevos) con su respaldo de la task 1.2.
+- [x] 2.2 Aplicar `db-scripts/ordenmedica/pendientes/proc-inserta-det-orden-medica-nuevos-campos.sql` (`PROC_INSERTA_DET_ORDEN_MEDICA`: `PRACTICA`/`DIAGNOSTICO` a 200 y 3 parámetros nuevos) con su respaldo.
+- [x] 2.3 Aplicar `db-scripts/ordenmedica/pendientes/proc-get-orden-medica-nuevos-campos.sql` (`PROC_GET_ORDEN_MEDICA`: 8 salidas nuevas) con su respaldo.
+- [x] 2.4 Aplicar `db-scripts/ordenmedica/pendientes/proc-get-ordenes-medicas-nuevos-campos.sql` (`PROC_GET_ORDENES_MEDICAS`: `EXAMEN`/`DIAGNOSTICO` a 200 y 3 salidas nuevas al final) con su respaldo.
+
+## 3. Webservices
+
+Bloqueadas hasta que el script del SP correspondiente esté en `aplicados/`. Usar `modificar_webservice` de `jk3-DESARROLLO`. No requieren compilar.
+
+- [x] 3.1 `modificar_webservice` de `setInsertaOrdenMed` (1000047): SQL `SELECT * FROM PROC_INSERT_ORDEN_MEDICA(@COD_TIPO_ORDEN_MEDICA, @FECHA, @COD_COBERTURA_MEDICA, @COD_CONFIGURACION, @COD_CLIENTE, @ORDEN, @COD_SANATORIO, @COD_PROVEEDOR, @OBSERVACIONES, @COD_USUARIO, @COD_ATENCION, @COD_SUCURSAL, @COD_CONSULTA_MEDICA, @COD_OBRA_SOCIAL, @COD_PLAN_OBRA_SOCIAL, @COD_MATRICULA_MEDICO, @NRO_AFILIADO, @DIAGNOSTICO, @COD_DIAGNOSTICO, @INDICACIONES, @CONFIDENCIAL)`. Después, `agregar_parametro_webservice` de los 8 parámetros nuevos: `COD_OBRA_SOCIAL`, `COD_PLAN_OBRA_SOCIAL`, `COD_MATRICULA_MEDICO` y `COD_DIAGNOSTICO` (`Integer`), `NRO_AFILIADO` (`VarChar` 50), `DIAGNOSTICO` e `INDICACIONES` (`VarChar` 200) y `CONFIDENCIAL` (`Smallint`).
+- [x] 3.2 `modificar_webservice` de `setInsertaDetOrMed` (1000050): SQL `SELECT * FROM PROC_INSERTA_DET_ORDEN_MEDICA(@COD_ORDEN_MEDICA, @COD_ARTICULO, @PRACTICA, @DIAGNOSTICO, @OBSERVACIONES, @COD_CODIGO_CIE, @COD_PRACTICA, @COD_DIAGNOSTICO, @CANTIDAD)`. Después, `modificar_parametro_webservice` de `PRACTICA` y `DIAGNOSTICO` (`VarChar` 100 → 200) y `agregar_parametro_webservice` de `COD_PRACTICA`, `COD_DIAGNOSTICO` y `CANTIDAD` (`Integer`).
+- [x] 3.3 `modificar_webservice` de `getDetOrdenesMed` (10000151): SQL `SELECT COD_ORDEN_MEDICA, ORDEN, EXAMEN, EXAMEN AS PRACTICA, COD_PRACTICA, DIAGNOSTICO, COD_DIAGNOSTICO, CANTIDAD, OBSERVACIONES, COD_CODIGO_CIE FROM PROC_GET_ORDENES_MEDICAS(@PCOD_ORDEN_MEDICA)`.
+- [x] 3.4 Releer con `consultar_webservice_por_nombre` y `consultar_parametros_webservice` el SQL y los parámetros de los 3 webservices y confirmar que son exactamente los de las tasks 3.1 a 3.3. `getOrdenMedica` no se toca (`select *`).
+
+## 4. Verificación
+
+- [x] 4.1 Con `firebird-lectura`, confirmar en `RDB$PROCEDURE_PARAMETERS` las firmas nuevas de los 4 SPs: parámetros y salidas agregados al final, `PRACTICA`/`DIAGNOSTICO` de `PROC_INSERTA_DET_ORDEN_MEDICA` y `EXAMEN`/`DIAGNOSTICO` de `PROC_GET_ORDENES_MEDICAS` con largo 200, y las salidas existentes con el mismo nombre y orden que en el respaldo.
+- [x] 4.2 Datos de prueba: escribir en `db-scripts/ordenmedica/datos-prueba/orden-medica-nuevos-campos.sql` una cabecera completa y dos renglones (uno con `PRACTICA` de 150 caracteres y `COD_PRACTICA`/`COD_DIAGNOSTICO`/`CANTIDAD`, otro con `COD_ARTICULO` como lo manda teleconsulta), llamando a los SPs `PROC_INSERT_ORDEN_MEDICA` y `PROC_INSERTA_DET_ORDEN_MEDICA`, más su `DELETE` de limpieza. Correrlo con la confirmación del desarrollador (fuera del grupo de `pendientes/`).
+- [x] 4.3 Con esa orden, consultar `PROC_GET_ORDEN_MEDICA` y `PROC_GET_ORDENES_MEDICAS` y confirmar los escenarios de la spec: valores de cabecera y renglón tal como se grabaron, `CONFIDENCIAL` en 0/1, `PRACTICA` de 150 caracteres completo, `COD_ARTICULO` en NULL en el renglón del ABM y con valor en el de teleconsulta. No limpiar todavía: la orden se usa en la task 5.2.
+
+## 5. Testing
+
+- [X] 5.1 Testing automatizado (Playwright): `ordenmedica`, `teleconsulta`, `doc_hcl_ambulatoria` y `miagendamenu` ya están en `playwright/formularios.json`, así que los cubre el smoke genérico (`playwright/specs/_smoke.spec.js`) y no hay spec que escribir. Correr con el toolchain externo (sin `npm install` en el repo) `npm test -- -g "ordenmedica"`, `npm test -- -g "teleconsulta"`, `npm test -- -g "doc_hcl_ambulatoria"` y `npm test -- -g "miagendamenu"`, y confirmar que abren sin errores de consola ni respuestas 5xx.
+- [X] 5.2 Verificación manual (la grabación y los reportes no los cubre el smoke): en `1000010195-ordenmedica`, generar una orden, agregar un renglón desde la pantalla actual y confirmar que aparece en `GRILLADETALLES`; en `abm/teleconsulta`, generar una orden con un renglón y confirmar que se graba; abrir uno de los reportes `SR_OrdenEstudio`, `Solicitud de Examenes` o `solicitudExamenes` sobre la orden de prueba de la task 4.2 y confirmar que muestra la práctica larga; después correr la limpieza de la task 4.2. Requiere confirmación del desarrollador (captura o descripción de lo visto).

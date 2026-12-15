@@ -6,6 +6,27 @@
         "--mcp",
         "--instance=ALIAS"
       ]
+    },
+    "firebird-desarrollo": {
+      "command": "node",
+      "args": [
+        "D:\\Desarrollo\\_Repos\\mcpFirebird\\dist\\cli.js",
+        "--host", "HOST",
+        "--port", "3050",
+        "--database", "C:\\RUTA\\A\\LA\\BASE_DESARROLLO.FDB",
+        "--user", "SYSDBA",
+        "--charset", "ISO8859_1"
+      ],
+      "env": {
+        "ALLOW_RAW_SQL": "true"
+      }
+    },
+    "firebird-clientes": {
+      "command": "node",
+      "args": [
+        "D:\\Desarrollo\\_Repos\\mcpFirebird\\dist\\cli.js",
+        "--bases", "C:\\Users\\USUARIO\\.jkmate\\bases-firebird.json"
+      ]
     }
   }
 }

@@ -10,10 +10,13 @@ distribución de columnas actual.
 
 ### Requirement: Espaciado entre controles del panel de datos personales
 El sistema DEBE renderizar espaciado lateral y superior entre los controles pintados dentro del
-panel `CONTROL_FORM_10001708` de `abm/actualizardatos` (Nombre, Fecha de Nacimiento, Dirección,
-Nro. Documento, Teléfono, Mail, Repita Mail y los botones Guardar/Cancelar), sin reducir ni alterar
-la cantidad de controles que entran por fila respecto de la distribución de columnas actual
-(`col-md-8`/`col-md-4`/`col-md-12`/`col-md-6` según cada control).
+panel `CONTROL_FORM_10001708` de `abm/actualizardatos` (Primer Nombre, Segundo Nombre, Apellido
+Paterno, Apellido Materno, Nro. Documento, Fecha de Nacimiento, Dirección, Teléfono, Mail, Repita
+Mail y los botones Guardar/Cancelar). Sin el precompilador `PRJ_PROMED`, en pantallas medianas o más
+anchas, los controles DEBEN distribuirse de a dos por fila (`col-md-6`) en este orden:
+[`NOMBRE_SOLO`][`NOMBRE_SOLO_DOS`], [`APELLIDO_SOLO`][`APELLIDO_MATERNO_SOLO`],
+[`NRO_DOCUMENTO_`][`FECHA_NACIMIENTO_`], [`DIRECCION_`][`TELEFONO_`] y [`EMAIL_`][`EMAILREPITE_`],
+seguidos del botón Guardar.
 
 #### Scenario: Los controles del panel no se ven pegados entre sí
 - **WHEN** se renderiza `CONTROL_FORM_10001708` en `abm/actualizardatos`
@@ -27,8 +30,9 @@ la cantidad de controles que entran por fila respecto de la distribución de col
   respecto de sus controles vecinos
 
 #### Scenario: La distribución de columnas por fila no cambia
-- **WHEN** se compara la distribución de controles por fila antes y después del cambio de
-  espaciado
-- **THEN** siguen entrando la misma cantidad de controles por fila que hoy (`NOMBRE_` +
-  `FECHA_NACIMIENTO_` en una fila, `DIRECCION_` sola, `NRO_DOCUMENTO_` + `TELEFONO_` en una fila,
-  `EMAIL_` + `EMAILREPITE_` en una fila)
+- **WHEN** se renderiza `CONTROL_FORM_10001708` sin `PRJ_PROMED` en una pantalla mediana o más ancha,
+  y se compara contra la distribución fijada en este requisito, que ajustar el espaciado no debe alterar
+- **THEN** cada fila tiene dos controles, en el orden [`NOMBRE_SOLO`][`NOMBRE_SOLO_DOS`],
+  [`APELLIDO_SOLO`][`APELLIDO_MATERNO_SOLO`], [`NRO_DOCUMENTO_`][`FECHA_NACIMIENTO_`],
+  [`DIRECCION_`][`TELEFONO_`] y [`EMAIL_`][`EMAILREPITE_`], sin filas con un solo control ni huecos,
+  y el botón Guardar queda debajo de todos

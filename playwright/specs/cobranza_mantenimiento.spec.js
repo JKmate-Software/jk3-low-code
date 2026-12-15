@@ -73,3 +73,74 @@ test('generar el reporte sin Fecha Desde/Hasta muestra la validación y no invoc
   await expect(alerta).toBeVisible();
   await expect(alerta.locator('.bsmsg-mensaje')).toContainText('Debe indicar Fecha Desde y Fecha Hasta');
 });
+
+// El botón dispara ReporteJKMT.stimulsoft(..., modal=false): el reporte se abre en una pestaña
+// nueva (window.open), y es esa pestaña -no la principal- la que efectivamente llama al
+// webservice PROC_LIST_COBROS_MANTENIMIENTO para traer los datos a mostrar.
+function esperarRespuestaListado(popup) {
+  return popup.waitForResponse((res) => {
+    const postData = res.request().postData();
+    return !!postData
+      && postData.includes('_nombreMetodo_=PROC_LIST_COBROS_MANTENIMIENTO')
+      && res.status() === 200;
+  }, { timeout: 60000 });
+}
+
+async function generarReporte(page) {
+  const [popup] = await Promise.all([
+    page.waitForEvent('popup', { timeout: 60000 }),
+    page.click('#BTN_COBRANZA_MTTO_GENERAR_REPORTE'),
+  ]);
+  const response = await esperarRespuestaListado(popup);
+  const json = await response.json();
+  return json?.resultado?.Table ?? [];
+}
+
+async function elegirPeriodoSeptiembre2026(page) {
+  const fechaDesde = page.locator('#FLTR_COBRANZA_MTTO_FECHA_DESDE');
+  const fechaHasta = page.locator('#FLTR_COBRANZA_MTTO_FECHA_HASTA');
+
+  await fechaDesde.click();
+  await page.locator('[data-action="selectDay"][data-day="01/09/2026"]').first().click();
+  await fechaHasta.click();
+  await page.locator('[data-action="selectDay"][data-day="30/09/2026"]').first().click();
+}
+
+test('sin filtro de Cobrador, el webservice PROC_LIST_COBROS_MANTENIMIENTO devuelve solo filas de Caja/Otros', async ({ page }) => {
+  await abrirForm(page);
+  await elegirPeriodoSeptiembre2026(page);
+
+  const filas = await generarReporte(page);
+
+  expect(filas.length).toBeGreaterThan(0);
+  for (const fila of filas) {
+    expect(fila.COBRADOR).toBe('Caja y otros');
+  }
+});
+
+test('filtrando por un Cobrador puntual, todas las filas devueltas son de ese Cobrador y ninguna aparece duplicada por comprobante', async ({ page }) => {
+  await abrirForm(page);
+  await elegirPeriodoSeptiembre2026(page);
+
+  // No hardcodeamos código/nombre de Cobrador: tomamos el primero real que ofrezca el propio
+  // listado (PROC_GET_COBRADORES) para no atar el test a datos de un cliente/instancia puntual.
+  const cobrador = ajaxSelect(page, 'FLTR_COBRANZA_MTTO_COBRADOR');
+  await cobrador.caret.click();
+  const primerItem = cobrador.menu.locator('a').first();
+  await expect(primerItem).toBeVisible();
+  const nombreCobrador = (await primerItem.textContent()).trim();
+  await primerItem.click();
+  await expect(cobrador.hidden).not.toHaveValue('');
+
+  const filas = await generarReporte(page);
+
+  test.skip(filas.length === 0,
+    `El Cobrador "${nombreCobrador}" no tiene cobros en el período 01/09/2026-30/09/2026 en esta instancia - no hay datos para ejercitar el escenario.`);
+
+  for (const fila of filas) {
+    expect(fila.COBRADOR).toBe(nombreCobrador);
+  }
+
+  const comprobantes = filas.map((f) => f.NRO_COMPROBANTE);
+  expect(new Set(comprobantes).size).toBe(comprobantes.length);
+});

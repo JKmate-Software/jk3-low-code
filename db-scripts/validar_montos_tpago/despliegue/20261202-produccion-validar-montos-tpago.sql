@@ -1,0 +1,792 @@
+/* =====================================================================================
+   DESPLIEGUE - Actualizacion de montos de suscripciones TPago (solapa "Diferencias de monto")
+   Change: dencinaodo-tpagos-validar-montos-contrato | Armado: 2026-12-02
+   Correr COMPLETO, una vez (IBExpert: Tools > Script Executive > F9). Trae COMMIT adentro.
+   Mismo contenido que ya esta aplicado en DESARROLLO (scripts 01 a 14 de aplicados/), SIN el
+   script 06 (PROC_INS_ACT_MONTO_TPAGO) ni la version inicial del listado (04): quedaron
+   reemplazados. La macro TPAGACTSIM se crea en 0: con 0 la actualizacion es REAL (llama a Bancard).
+
+   ANTES DE CORRER, estas consultas tienen que dar lo indicado:
+     SELECT COUNT(*) FROM RDB$RELATIONS WHERE RDB$RELATION_NAME = 'ACT_MONTOS_TPAGOS';       -- 0
+     SELECT COUNT(*) FROM RDB$PROCEDURES WHERE RDB$PROCEDURE_NAME IN ('PRV_GET_CTX_MONTO_TPAGO',
+       'PROC_VAL_ACT_MONTO_TPAGO', 'PROC_LIST_DIF_MONTOS_TPAGO', 'PROC_INS_LOTE_ACT_MONTO_TPAGO',
+       'PROC_LIST_PEND_ACT_MONTO_TPAGO', 'PROC_SET_ACT_MONTO_TPAGO_INI', 'PROC_SET_ACT_MONTO_TPAGO_FIN'); -- 0
+     SELECT COUNT(*) FROM CONFIGURACION_GENERAL WHERE MACRO = 'AGRCUOT';                      -- 1
+     SELECT COUNT(*) FROM USUARIOS WHERE COD_USUARIO = 1073744556;   -- 1 (si da 0, cambiar ese codigo en los PASOS 10 y 11)
+     SELECT COUNT(*) FROM CATEGORIAS_WEBSERVICES WHERE COD_CATEGORIA_WEBSERVICE = 100;        -- 1
+   Hay que haber desplegado antes la reversa de TPago (tablas, procedures y macros de
+   dencinaodo-links-tpagos-reversa-pagos): la funcion externa nueva la incluye.
+
+   Inverso (rollback), en este orden: borrar los webservices y sus parametros (ver encabezado de los
+   scripts 07 y 14 en aplicados/), DROP de los 7 procedures, DROP TRIGGER TR_ACT_MONTOS_TPAGOS_BI,
+   DROP TABLE ACT_MONTOS_TPAGOS, DROP SEQUENCE GEN_ACT_MONTOS_TPAGOS y GEN_LOTES_ACT_MONTO_TPAGO,
+   DELETE FROM CONFIGURACION_GENERAL WHERE MACRO = 'TPAGACTSIM'.
+   ===================================================================================== */
+
+/* PASO 1 - Tabla ACT_MONTOS_TPAGOS (historial + cola), ya con las columnas de la cola (scripts 01 + 08) */
+CREATE TABLE ACT_MONTOS_TPAGOS (
+    COD_ACT_MONTO_TPAGO  INTEGER        NOT NULL,
+    COD_LINK_TPAGO       INTEGER        NOT NULL,
+    LINK_ALIAS           VARCHAR(20)    NOT NULL,
+    COD_CONFIGURACION    INTEGER        NOT NULL,
+    COD_CLIENTE          INTEGER,
+    MONTO_ANTERIOR       DECIMAL(18, 3) NOT NULL,
+    MONTO_NUEVO          DECIMAL(18, 3) NOT NULL,
+    ESTADO               VARCHAR(30)    NOT NULL,
+    HTTP_STATUS          INTEGER,
+    RESPUESTA            BLOB SUB_TYPE 1,
+    MENSAJE_ERROR        VARCHAR(500),
+    COD_USUARIO          INTEGER        NOT NULL,
+    FECHA_HORA           TIMESTAMP      DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    COD_LOTE             INTEGER,
+    FECHA_HORA_PROCESO   TIMESTAMP,
+
+    CONSTRAINT PK_ACT_MONTOS_TPAGOS PRIMARY KEY (COD_ACT_MONTO_TPAGO),
+    CONSTRAINT FK_ACT_MONTOS_TPAGOS_LINK FOREIGN KEY (COD_LINK_TPAGO)
+        REFERENCES LINKS_TPAGOS (COD_LINK_TPAGO),
+    CONSTRAINT FK_ACT_MONTOS_TPAGOS_CONF FOREIGN KEY (COD_CONFIGURACION)
+        REFERENCES CONFIG_CUOTAS_PERIODICAS (COD_CONFIGURACION),
+    CONSTRAINT FK_ACT_MONTOS_TPAGOS_USU FOREIGN KEY (COD_USUARIO)
+        REFERENCES USUARIOS (COD_USUARIO),
+    CONSTRAINT CHK_ACT_MONTOS_TPAGOS_ESTADO CHECK (ESTADO IN
+        ('PENDIENTE', 'EN_PROCESO', 'ACTUALIZADO', 'SIMULADO', 'NO_VALIDO', 'ERROR_API', 'ERROR_COMUNICACION'))
+);
+
+CREATE SEQUENCE GEN_ACT_MONTOS_TPAGOS;
+
+CREATE SEQUENCE GEN_LOTES_ACT_MONTO_TPAGO;
+
+CREATE INDEX IDX_ACT_MONTOS_TPAGOS_FECHA ON ACT_MONTOS_TPAGOS (FECHA_HORA);
+
+CREATE INDEX IDX_ACT_MONTOS_TPAGOS_EST ON ACT_MONTOS_TPAGOS (ESTADO);
+
+CREATE INDEX IDX_ACT_MONTOS_TPAGOS_LOTE ON ACT_MONTOS_TPAGOS (COD_LOTE);
+
+SET TERM ^ ;
+
+CREATE OR ALTER TRIGGER TR_ACT_MONTOS_TPAGOS_BI FOR ACT_MONTOS_TPAGOS
+ACTIVE BEFORE INSERT POSITION 0
+AS
+BEGIN
+  /* Nombre: TR_ACT_MONTOS_TPAGOS_BI
+     Descripcion: completa la PK y la fecha si no vienen.
+     Ultima modificacion: 2026-11-24 - change dencinaodo-tpagos-validar-montos-contrato */
+  IF (NEW.COD_ACT_MONTO_TPAGO IS NULL) THEN
+    NEW.COD_ACT_MONTO_TPAGO = NEXT VALUE FOR GEN_ACT_MONTOS_TPAGOS;
+  IF (NEW.FECHA_HORA IS NULL) THEN
+    NEW.FECHA_HORA = CURRENT_TIMESTAMP;
+END^
+
+SET TERM ; ^
+
+/* PASO 2 - Macro TPAGACTSIM (simulacion): en 0 la actualizacion es REAL */
+INSERT INTO CONFIGURACION_GENERAL (MODULO, ETIQUETA, DESCRIPCION, TIPO_DATO, VALOR_BOOLEANO, MACRO)
+SELECT 'MOD_VENTAS', 'TPAGO ACT. MONTO SIMULADA',
+       'Con 1 la actualizacion de montos de suscripciones TPago no llama a Bancard (solo pruebas)',
+       (SELECT FIRST 1 C.TIPO_DATO FROM CONFIGURACION_GENERAL C WHERE C.MACRO = 'AGRCUOT'),
+       0, 'TPAGACTSIM'
+FROM RDB$DATABASE
+WHERE NOT EXISTS (SELECT 1 FROM CONFIGURACION_GENERAL C WHERE C.MACRO = 'TPAGACTSIM');
+
+/* PASO 3 - PRV_GET_CTX_MONTO_TPAGO (privado: vinculo y regla de actualizacion) */
+SET TERM ^ ;
+
+CREATE OR ALTER PROCEDURE PRV_GET_CTX_MONTO_TPAGO (
+    P_COD_CONFIGURACION INTEGER
+)
+RETURNS (
+    COD_CLIENTE INTEGER,
+    NOMBRE VARCHAR(100),
+    NRO_DOCUMENTO VARCHAR(30),
+    IMPORTE_CONTRATO DECIMAL(18, 3),
+    CONTRATO_ACTIVO SMALLINT,
+    COD_LINK_TPAGO INTEGER,
+    LINK_ALIAS VARCHAR(20),
+    MONTO_LINK DECIMAL(18, 3),
+    CANT_LINKS_VIG INTEGER,
+    CANT_CONTRATOS_ACT INTEGER,
+    PERMITE_ACTUALIZAR SMALLINT,
+    MOTIVO_BLOQUEO VARCHAR(200)
+)
+AS
+BEGIN
+  /* Nombre: PRV_GET_CTX_MONTO_TPAGO
+     Descripcion: dado un contrato (CONFIG_CUOTAS_PERIODICAS), devuelve su importe, el cliente,
+       la suscripcion TPago vigente mas reciente del documento del cliente y si se puede
+       actualizar el monto de esa suscripcion con el importe del contrato.
+       - Vinculo: LINKS_TPAGOS.NRO_DOCUMENTO = CLIENTES.NRO_DOCUMENTO (igual que TPAGO_EVENTO;
+         LINKS_TPAGOS.CONTRATO esta vacio en ODONTOS).
+       - Link vigente: PERIODICIDAD = 1, FECHA_SUSCRIPCION con valor y FECHA_FIN >= hoy. El mas
+         reciente por FECHA_HORA_CREADO y COD_LINK_TPAGO.
+       - Contrato activo: FECHA_BAJA nula y ESTADOS_DEUDAS.ACTIVA = 1 (criterio de TPAGO_EVENTO).
+       - PERMITE_ACTUALIZAR = 1 solo con un unico link vigente, un unico contrato activo que sea
+         este mismo, e importe mayor a 0. Si no, MOTIVO_BLOQUEO dice por que.
+     Precondiciones: P_COD_CONFIGURACION existe en CONFIG_CUOTAS_PERIODICAS.
+     Postcondiciones: devuelve una sola fila; no modifica datos. COD_LINK_TPAGO es NULL si el
+       documento no tiene suscripcion vigente.
+     Ultima modificacion: 2026-11-24 - change dencinaodo-tpagos-validar-montos-contrato */
+
+  SELECT S.COD_CLIENTE, C.NOMBRE, C.NRO_DOCUMENTO, S.IMPORTE,
+         IIF((S.FECHA_BAJA IS NULL) AND (COALESCE(E.ACTIVA, 0) = 1), 1, 0)
+  FROM CONFIG_CUOTAS_PERIODICAS S
+  INNER JOIN CLIENTES C ON C.COD_CLIENTE = S.COD_CLIENTE
+  LEFT JOIN ESTADOS_DEUDAS E ON E.COD_ESTADO_DEUDA = S.COD_ESTADO_DEUDA
+  WHERE S.COD_CONFIGURACION = :P_COD_CONFIGURACION
+  INTO :COD_CLIENTE, :NOMBRE, :NRO_DOCUMENTO, :IMPORTE_CONTRATO, :CONTRATO_ACTIVO;
+
+  /* Suscripcion vigente mas reciente del documento */
+  COD_LINK_TPAGO = NULL;
+  LINK_ALIAS = NULL;
+  MONTO_LINK = NULL;
+  SELECT FIRST 1 L.COD_LINK_TPAGO, TRIM(L.LINK_ALIAS), L.MONTO
+  FROM LINKS_TPAGOS L
+  WHERE L.NRO_DOCUMENTO = :NRO_DOCUMENTO
+    AND L.PERIODICIDAD = 1
+    AND L.FECHA_SUSCRIPCION IS NOT NULL
+    AND L.FECHA_FIN >= CURRENT_DATE
+  ORDER BY L.FECHA_HORA_CREADO DESC, L.COD_LINK_TPAGO DESC
+  INTO :COD_LINK_TPAGO, :LINK_ALIAS, :MONTO_LINK;
+
+  SELECT COUNT(*)
+  FROM LINKS_TPAGOS L
+  WHERE L.NRO_DOCUMENTO = :NRO_DOCUMENTO
+    AND L.PERIODICIDAD = 1
+    AND L.FECHA_SUSCRIPCION IS NOT NULL
+    AND L.FECHA_FIN >= CURRENT_DATE
+  INTO :CANT_LINKS_VIG;
+
+  SELECT COUNT(*)
+  FROM CONFIG_CUOTAS_PERIODICAS F
+  INNER JOIN ESTADOS_DEUDAS E ON E.COD_ESTADO_DEUDA = F.COD_ESTADO_DEUDA AND E.ACTIVA = 1
+  WHERE F.COD_CLIENTE = :COD_CLIENTE
+    AND F.FECHA_BAJA IS NULL
+  INTO :CANT_CONTRATOS_ACT;
+
+  /* Regla de actualizacion (design.md D3). El orden define el motivo que se muestra. */
+  PERMITE_ACTUALIZAR = 0;
+  MOTIVO_BLOQUEO = NULL;
+
+  IF (:CANT_LINKS_VIG = 0) THEN
+    MOTIVO_BLOQUEO = 'El cliente no tiene una suscripcion TPago vigente';
+  ELSE IF (:CANT_LINKS_VIG > 1) THEN
+    MOTIVO_BLOQUEO = 'El cliente tiene ' || :CANT_LINKS_VIG
+                  || ' suscripciones TPago vigentes: no se sabe cual corregir';
+  ELSE IF (:CANT_CONTRATOS_ACT = 0) THEN
+    MOTIVO_BLOQUEO = 'El cliente no tiene un contrato activo';
+  ELSE IF (:CANT_CONTRATOS_ACT > 1) THEN
+    MOTIVO_BLOQUEO = 'El cliente tiene ' || :CANT_CONTRATOS_ACT
+                  || ' contratos activos: no se sabe cual cobra la suscripcion';
+  ELSE IF (:CONTRATO_ACTIVO = 0) THEN
+    MOTIVO_BLOQUEO = 'El contrato no esta activo (el cliente tiene otro contrato activo)';
+  ELSE IF (COALESCE(:IMPORTE_CONTRATO, 0) <= 0) THEN
+    MOTIVO_BLOQUEO = 'El contrato no tiene un importe mayor a 0';
+  ELSE
+    PERMITE_ACTUALIZAR = 1;
+
+  SUSPEND;
+END^
+
+SET TERM ; ^
+
+/* PASO 4 - PROC_VAL_ACT_MONTO_TPAGO (validacion) */
+SET TERM ^ ;
+
+CREATE OR ALTER PROCEDURE PROC_VAL_ACT_MONTO_TPAGO (
+    P_COD_LINK_TPAGO INTEGER,
+    P_COD_CONFIGURACION INTEGER
+)
+RETURNS (
+    RESULTADO SMALLINT,
+    MENSAJE_ERROR VARCHAR(500),
+    LINK_ALIAS VARCHAR(20),
+    COD_CLIENTE INTEGER,
+    MONTO_ANTERIOR DECIMAL(18, 3),
+    MONTO_NUEVO DECIMAL(18, 3)
+)
+AS
+DECLARE VARIABLE V_COD_LINK_VIG INTEGER;
+DECLARE VARIABLE V_PERMITE SMALLINT;
+DECLARE VARIABLE V_MOTIVO VARCHAR(200);
+BEGIN
+  /* Nombre: PROC_VAL_ACT_MONTO_TPAGO
+     Descripcion: vuelve a calcular en el servidor si la suscripcion P_COD_LINK_TPAGO se puede
+       actualizar con el importe del contrato P_COD_CONFIGURACION, sin confiar en montos de la
+       pantalla (design.md D4/D5). Devuelve el alias a enviar a Bancard, el monto actual del
+       link (MONTO_ANTERIOR) y el importe del contrato (MONTO_NUEVO).
+       Contrato RESULTADO/MENSAJE_ERROR. No modifica datos.
+     Ultima modificacion: 2026-11-24 - change dencinaodo-tpagos-validar-montos-contrato */
+  RESULTADO = 0;
+  MENSAJE_ERROR = NULL;
+
+  IF ((:P_COD_LINK_TPAGO IS NULL) OR (:P_COD_CONFIGURACION IS NULL)) THEN
+  BEGIN
+    MENSAJE_ERROR = 'Faltan el link o el contrato a actualizar';
+    SUSPEND;
+    EXIT;
+  END
+
+  IF (NOT EXISTS(SELECT 1 FROM CONFIG_CUOTAS_PERIODICAS S
+                 WHERE S.COD_CONFIGURACION = :P_COD_CONFIGURACION)) THEN
+  BEGIN
+    MENSAJE_ERROR = 'No existe el contrato ' || :P_COD_CONFIGURACION;
+    SUSPEND;
+    EXIT;
+  END
+
+  IF (NOT EXISTS(SELECT 1 FROM LINKS_TPAGOS L WHERE L.COD_LINK_TPAGO = :P_COD_LINK_TPAGO)) THEN
+  BEGIN
+    MENSAJE_ERROR = 'No existe el link TPago ' || :P_COD_LINK_TPAGO;
+    SUSPEND;
+    EXIT;
+  END
+
+  SELECT X.COD_CLIENTE, X.COD_LINK_TPAGO, X.LINK_ALIAS, X.MONTO_LINK, X.IMPORTE_CONTRATO,
+         X.PERMITE_ACTUALIZAR, X.MOTIVO_BLOQUEO
+  FROM PRV_GET_CTX_MONTO_TPAGO(:P_COD_CONFIGURACION) X
+  INTO :COD_CLIENTE, :V_COD_LINK_VIG, :LINK_ALIAS, :MONTO_ANTERIOR, :MONTO_NUEVO,
+       :V_PERMITE, :V_MOTIVO;
+
+  IF (COALESCE(:V_PERMITE, 0) <> 1) THEN
+  BEGIN
+    MENSAJE_ERROR = COALESCE(:V_MOTIVO, 'La suscripcion no se puede actualizar');
+    SUSPEND;
+    EXIT;
+  END
+
+  IF (:V_COD_LINK_VIG IS DISTINCT FROM :P_COD_LINK_TPAGO) THEN
+  BEGIN
+    MENSAJE_ERROR = 'El link indicado ya no es la suscripcion vigente del contrato (vigente: '
+                 || COALESCE(:LINK_ALIAS, '-') || '). Vuelva a buscar';
+    SUSPEND;
+    EXIT;
+  END
+
+  IF (COALESCE(:LINK_ALIAS, '') = '') THEN
+  BEGIN
+    MENSAJE_ERROR = 'El link TPago no tiene alias: no se puede actualizar en Bancard';
+    SUSPEND;
+    EXIT;
+  END
+
+  IF (:MONTO_ANTERIOR IS NOT DISTINCT FROM :MONTO_NUEVO) THEN
+  BEGIN
+    MENSAJE_ERROR = 'El monto de la suscripcion ya coincide con el contrato';
+    SUSPEND;
+    EXIT;
+  END
+
+  RESULTADO = 1;
+  SUSPEND;
+END^
+
+SET TERM ; ^
+
+/* PASO 5 - PROC_LIST_DIF_MONTOS_TPAGO (listado, version final con la cola) */
+SET TERM ^ ;
+
+CREATE OR ALTER PROCEDURE PROC_LIST_DIF_MONTOS_TPAGO (
+    P_DIAS INTEGER
+)
+RETURNS (
+    COD_CONFIGURACION INTEGER,
+    COD_CLIENTE INTEGER,
+    NOMBRE VARCHAR(100),
+    NRO_DOCUMENTO VARCHAR(30),
+    IMPORTE_CONTRATO DECIMAL(18, 3),
+    COD_LINK_TPAGO INTEGER,
+    LINK_ALIAS VARCHAR(20),
+    MONTO_LINK DECIMAL(18, 3),
+    DIFERENCIA DECIMAL(18, 3),
+    CANT_LINKS_VIG INTEGER,
+    CANT_CONTRATOS_ACT INTEGER,
+    PERMITE_ACTUALIZAR SMALLINT,
+    MOTIVO_BLOQUEO VARCHAR(200),
+    ULT_FECHA_ACT TIMESTAMP,
+    ULT_ESTADO_ACT VARCHAR(30)
+)
+AS
+DECLARE VARIABLE V_DIAS INTEGER;
+DECLARE VARIABLE V_CONTRATO_ACTIVO SMALLINT;
+DECLARE VARIABLE V_ULT_LOTE INTEGER;
+BEGIN
+  /* Nombre: PROC_LIST_DIF_MONTOS_TPAGO
+     Descripcion: contratos cobrados por TPago en los ultimos P_DIAS dias (cuota imputada con un
+       comprobante de tipo CODIGO = 'TPAGO', design.md D2) cuyo IMPORTE difiere del MONTO de la
+       suscripcion TPago vigente del cliente. Una fila por contrato, con PERMITE_ACTUALIZAR /
+       MOTIVO_BLOQUEO (regla de PRV_GET_CTX_MONTO_TPAGO) y el ultimo intento de actualizacion
+       registrado en ACT_MONTOS_TPAGOS. Listado: sin contrato RESULTADO/MENSAJE_ERROR.
+       P_DIAS nulo o <= 0 se toma como 30 (el formulario ya lo valida).
+     Ultima modificacion: 2026-11-25 - una actualizacion en curso (PENDIENTE / EN_PROCESO) bloquea
+       la fila (design.md D9). Antes: 2026-11-24 - change dencinaodo-tpagos-validar-montos-contrato */
+  V_DIAS = IIF(COALESCE(:P_DIAS, 0) <= 0, 30, :P_DIAS);
+
+  FOR
+    SELECT DISTINCT S.COD_CONFIGURACION
+    FROM CONFIG_CUOTAS_PERIODICAS S
+    INNER JOIN CUOTAS_PERIODICAS CC ON CC.COD_CONFIGURACION = S.COD_CONFIGURACION
+    INNER JOIN COMPROBANTES CP ON CP.COD_TALONARIO = CC.COD_TALONARIO_IMPUTACION
+                              AND CP.NRO_COMPROBANTE = CC.NRO_COMPROBANTE_IMPUTACION
+    INNER JOIN TIPOS_COMPROBANTES TC ON TC.COD_TIPO_COMPROBANTE = CP.COD_TIPO_COMPROBANTE
+    WHERE CC.FECHA_CUOTA > CURRENT_DATE - :V_DIAS
+      AND TC.CODIGO = 'TPAGO'
+    ORDER BY 1
+    INTO :COD_CONFIGURACION
+  DO
+  BEGIN
+    SELECT X.COD_CLIENTE, X.NOMBRE, X.NRO_DOCUMENTO, X.IMPORTE_CONTRATO, X.CONTRATO_ACTIVO,
+           X.COD_LINK_TPAGO, X.LINK_ALIAS, X.MONTO_LINK, X.CANT_LINKS_VIG, X.CANT_CONTRATOS_ACT,
+           X.PERMITE_ACTUALIZAR, X.MOTIVO_BLOQUEO
+    FROM PRV_GET_CTX_MONTO_TPAGO(:COD_CONFIGURACION) X
+    INTO :COD_CLIENTE, :NOMBRE, :NRO_DOCUMENTO, :IMPORTE_CONTRATO, :V_CONTRATO_ACTIVO,
+         :COD_LINK_TPAGO, :LINK_ALIAS, :MONTO_LINK, :CANT_LINKS_VIG, :CANT_CONTRATOS_ACT,
+         :PERMITE_ACTUALIZAR, :MOTIVO_BLOQUEO;
+
+    /* Solo contratos con suscripcion vigente y monto distinto */
+    IF ((:COD_LINK_TPAGO IS NOT NULL) AND (:MONTO_LINK IS DISTINCT FROM :IMPORTE_CONTRATO)) THEN
+    BEGIN
+      DIFERENCIA = COALESCE(:IMPORTE_CONTRATO, 0) - COALESCE(:MONTO_LINK, 0);
+
+      ULT_FECHA_ACT = NULL;
+      ULT_ESTADO_ACT = NULL;
+      V_ULT_LOTE = NULL;
+      SELECT FIRST 1 COALESCE(A.FECHA_HORA_PROCESO, A.FECHA_HORA), A.ESTADO, A.COD_LOTE
+      FROM ACT_MONTOS_TPAGOS A
+      WHERE A.COD_LINK_TPAGO = :COD_LINK_TPAGO
+      ORDER BY A.COD_ACT_MONTO_TPAGO DESC
+      INTO :ULT_FECHA_ACT, :ULT_ESTADO_ACT, :V_ULT_LOTE;
+
+      /* [2026-11-25] Actualizacion en curso: no se vuelve a encolar (design.md D9) */
+      IF (:ULT_ESTADO_ACT IN ('PENDIENTE', 'EN_PROCESO')) THEN
+      BEGIN
+        PERMITE_ACTUALIZAR = 0;
+        MOTIVO_BLOQUEO = 'Actualizacion en curso (lote ' || COALESCE(:V_ULT_LOTE, 0) || ')';
+      END
+
+      SUSPEND;
+    END
+  END
+END^
+
+SET TERM ; ^
+
+/* PASO 6 - PROC_INS_LOTE_ACT_MONTO_TPAGO (encola un lote) */
+SET TERM ^ ;
+
+CREATE OR ALTER PROCEDURE PROC_INS_LOTE_ACT_MONTO_TPAGO (
+    P_ITEMS BLOB SUB_TYPE 1,
+    P_COD_USUARIO INTEGER
+)
+RETURNS (
+    RESULTADO SMALLINT,
+    MENSAJE_ERROR VARCHAR(500),
+    COD_LOTE INTEGER,
+    ENCOLADOS INTEGER,
+    RECHAZADOS INTEGER,
+    DETALLE_RECHAZOS VARCHAR(4000)
+)
+AS
+DECLARE VARIABLE V_RESTO BLOB SUB_TYPE 1;
+DECLARE VARIABLE V_LINEA VARCHAR(1000);
+DECLARE VARIABLE V_POS INTEGER;
+DECLARE VARIABLE V_SEP INTEGER;
+DECLARE VARIABLE V_TXT_LINK VARCHAR(1000);
+DECLARE VARIABLE V_TXT_CONF VARCHAR(1000);
+DECLARE VARIABLE V_COD_LINK INTEGER;
+DECLARE VARIABLE V_COD_CONF INTEGER;
+DECLARE VARIABLE V_MOTIVO VARCHAR(500);
+DECLARE VARIABLE V_VAL_RESULTADO SMALLINT;
+DECLARE VARIABLE V_VAL_MENSAJE VARCHAR(500);
+DECLARE VARIABLE V_LINK_ALIAS VARCHAR(20);
+DECLARE VARIABLE V_COD_CLIENTE INTEGER;
+DECLARE VARIABLE V_MONTO_ANTERIOR DECIMAL(18, 3);
+DECLARE VARIABLE V_MONTO_NUEVO DECIMAL(18, 3);
+BEGIN
+  /* Nombre: PROC_INS_LOTE_ACT_MONTO_TPAGO
+     Descripcion: recibe en P_ITEMS una linea por suscripcion con el formato
+       "COD_LINK_TPAGO;COD_CONFIGURACION" (BLOB en vez de una llamada por fila). Por cada linea:
+       - si el link ya tiene una actualizacion PENDIENTE o EN_PROCESO, la rechaza;
+       - si no, la valida con PROC_VAL_ACT_MONTO_TPAGO (mismo criterio que el listado) y, si pasa,
+         la inserta como PENDIENTE con el alias y los montos que devuelve la validacion.
+       Devuelve el lote, cuantas quedaron en cola y el detalle de las rechazadas.
+       RESULTADO = 1 si al menos una quedo en cola. Contrato RESULTADO/MENSAJE_ERROR.
+     Ultima modificacion: 2026-11-25 - change dencinaodo-tpagos-validar-montos-contrato */
+  RESULTADO = 0;
+  MENSAJE_ERROR = NULL;
+  COD_LOTE = NULL;
+  ENCOLADOS = 0;
+  RECHAZADOS = 0;
+  DETALLE_RECHAZOS = '';
+
+  IF (NOT EXISTS(SELECT 1 FROM USUARIOS U WHERE U.COD_USUARIO = :P_COD_USUARIO)) THEN
+  BEGIN
+    MENSAJE_ERROR = 'Usuario invalido';
+    SUSPEND;
+    EXIT;
+  END
+
+  IF (COALESCE(CHAR_LENGTH(TRIM(:P_ITEMS)), 0) = 0) THEN
+  BEGIN
+    MENSAJE_ERROR = 'No se recibieron suscripciones para actualizar';
+    SUSPEND;
+    EXIT;
+  END
+
+  COD_LOTE = NEXT VALUE FOR GEN_LOTES_ACT_MONTO_TPAGO;
+  V_RESTO = REPLACE(:P_ITEMS, ASCII_CHAR(13), '') || ASCII_CHAR(10);
+
+  WHILE (CHAR_LENGTH(:V_RESTO) > 0) DO
+  BEGIN
+    V_POS = POSITION(ASCII_CHAR(10) IN :V_RESTO);
+    V_LINEA = TRIM(SUBSTRING(:V_RESTO FROM 1 FOR MINVALUE(:V_POS - 1, 1000)));
+    V_RESTO = SUBSTRING(:V_RESTO FROM :V_POS + 1);
+
+    IF (:V_LINEA <> '') THEN
+    BEGIN
+      V_MOTIVO = NULL;
+      V_COD_LINK = NULL;
+      V_COD_CONF = NULL;
+      V_SEP = POSITION(';' IN :V_LINEA);
+      V_TXT_LINK = IIF(:V_SEP > 1, TRIM(SUBSTRING(:V_LINEA FROM 1 FOR :V_SEP - 1)), '');
+      V_TXT_CONF = IIF(:V_SEP > 1, TRIM(SUBSTRING(:V_LINEA FROM :V_SEP + 1)), '');
+
+      IF ((:V_TXT_LINK SIMILAR TO '[0-9]{1,9}') AND (:V_TXT_CONF SIMILAR TO '[0-9]{1,9}')) THEN
+      BEGIN
+        V_COD_LINK = CAST(:V_TXT_LINK AS INTEGER);
+        V_COD_CONF = CAST(:V_TXT_CONF AS INTEGER);
+
+        IF (EXISTS(SELECT 1 FROM ACT_MONTOS_TPAGOS A
+                   WHERE A.COD_LINK_TPAGO = :V_COD_LINK
+                     AND A.ESTADO IN ('PENDIENTE', 'EN_PROCESO'))) THEN
+          V_MOTIVO = 'La suscripcion ya tiene una actualizacion en curso';
+        ELSE
+        BEGIN
+          V_VAL_RESULTADO = NULL;
+          V_VAL_MENSAJE = NULL;
+          SELECT V.RESULTADO, V.MENSAJE_ERROR, V.LINK_ALIAS, V.COD_CLIENTE, V.MONTO_ANTERIOR, V.MONTO_NUEVO
+          FROM PROC_VAL_ACT_MONTO_TPAGO(:V_COD_LINK, :V_COD_CONF) V
+          INTO :V_VAL_RESULTADO, :V_VAL_MENSAJE, :V_LINK_ALIAS, :V_COD_CLIENTE,
+               :V_MONTO_ANTERIOR, :V_MONTO_NUEVO;
+
+          IF (COALESCE(:V_VAL_RESULTADO, 0) = 1) THEN
+          BEGIN
+            INSERT INTO ACT_MONTOS_TPAGOS (COD_ACT_MONTO_TPAGO, COD_LINK_TPAGO, LINK_ALIAS,
+                COD_CONFIGURACION, COD_CLIENTE, MONTO_ANTERIOR, MONTO_NUEVO, ESTADO,
+                COD_USUARIO, FECHA_HORA, COD_LOTE)
+            VALUES (NEXT VALUE FOR GEN_ACT_MONTOS_TPAGOS, :V_COD_LINK, :V_LINK_ALIAS,
+                :V_COD_CONF, :V_COD_CLIENTE, :V_MONTO_ANTERIOR, :V_MONTO_NUEVO, 'PENDIENTE',
+                :P_COD_USUARIO, CURRENT_TIMESTAMP, :COD_LOTE);
+            ENCOLADOS = :ENCOLADOS + 1;
+          END
+          ELSE
+            V_MOTIVO = COALESCE(:V_VAL_MENSAJE, 'La suscripcion no se puede actualizar');
+        END
+      END
+      ELSE
+        V_MOTIVO = 'Linea invalida (se espera COD_LINK_TPAGO;COD_CONFIGURACION): ' || LEFT(:V_LINEA, 100);
+
+      IF (:V_MOTIVO IS NOT NULL) THEN
+      BEGIN
+        RECHAZADOS = :RECHAZADOS + 1;
+        DETALLE_RECHAZOS = LEFT(:DETALLE_RECHAZOS
+            || IIF(:DETALLE_RECHAZOS = '', '', ASCII_CHAR(10))
+            || 'Contrato ' || COALESCE(:V_COD_CONF, 0) || ': ' || :V_MOTIVO, 4000);
+      END
+    END
+  END
+
+  IF (:ENCOLADOS > 0) THEN
+    RESULTADO = 1;
+  ELSE
+    MENSAJE_ERROR = LEFT('Ninguna suscripcion quedo en cola. ' || :DETALLE_RECHAZOS, 500);
+
+  SUSPEND;
+END^
+
+SET TERM ; ^
+
+/* PASO 7 - PROC_LIST_PEND_ACT_MONTO_TPAGO (items a procesar) */
+SET TERM ^ ;
+
+CREATE OR ALTER PROCEDURE PROC_LIST_PEND_ACT_MONTO_TPAGO (
+    P_COD_LOTE INTEGER
+)
+RETURNS (
+    COD_ACT_MONTO_TPAGO INTEGER,
+    COD_LOTE INTEGER,
+    COD_LINK_TPAGO INTEGER,
+    COD_CONFIGURACION INTEGER,
+    LINK_ALIAS VARCHAR(20),
+    ESTADO VARCHAR(30)
+)
+AS
+BEGIN
+  /* Nombre: PROC_LIST_PEND_ACT_MONTO_TPAGO
+     Descripcion: items de ACT_MONTOS_TPAGOS que hay que procesar contra Bancard, del lote
+       P_COD_LOTE o de todos los lotes si viene NULL (boton "Reprocesar pendientes"):
+       - los PENDIENTE;
+       - los EN_PROCESO tomados hace mas de 10 minutos (el proceso se corto: reenviar el mismo
+         monto a Bancard es inocuo).
+       Listado: sin contrato RESULTADO/MENSAJE_ERROR. No modifica datos: cada item se toma con
+       PROC_SET_ACT_MONTO_TPAGO_INI, que es el que evita procesarlo dos veces.
+     Ultima modificacion: 2026-11-25 - change dencinaodo-tpagos-validar-montos-contrato */
+  FOR
+    SELECT A.COD_ACT_MONTO_TPAGO, A.COD_LOTE, A.COD_LINK_TPAGO, A.COD_CONFIGURACION, A.LINK_ALIAS, A.ESTADO
+    FROM ACT_MONTOS_TPAGOS A
+    WHERE (A.ESTADO = 'PENDIENTE'
+           OR (A.ESTADO = 'EN_PROCESO'
+               AND COALESCE(A.FECHA_HORA_PROCESO, A.FECHA_HORA) < DATEADD(-10 MINUTE TO CURRENT_TIMESTAMP)))
+      AND (:P_COD_LOTE IS NULL OR A.COD_LOTE = :P_COD_LOTE)
+    ORDER BY A.COD_ACT_MONTO_TPAGO
+    INTO :COD_ACT_MONTO_TPAGO, :COD_LOTE, :COD_LINK_TPAGO, :COD_CONFIGURACION, :LINK_ALIAS, :ESTADO
+  DO
+    SUSPEND;
+END^
+
+SET TERM ; ^
+
+/* PASO 8 - PROC_SET_ACT_MONTO_TPAGO_INI (toma y revalida un item) */
+SET TERM ^ ;
+
+CREATE OR ALTER PROCEDURE PROC_SET_ACT_MONTO_TPAGO_INI (
+    P_COD_ACT_MONTO_TPAGO INTEGER
+)
+RETURNS (
+    RESULTADO SMALLINT,
+    MENSAJE_ERROR VARCHAR(500),
+    FINALIZADO SMALLINT,
+    LINK_ALIAS VARCHAR(20),
+    MONTO_ANTERIOR DECIMAL(18, 3),
+    MONTO_NUEVO DECIMAL(18, 3),
+    COD_LINK_TPAGO INTEGER,
+    COD_CONFIGURACION INTEGER
+)
+AS
+DECLARE VARIABLE V_ESTADO VARCHAR(30);
+DECLARE VARIABLE V_FECHA_PROCESO TIMESTAMP;
+DECLARE VARIABLE V_VAL_RESULTADO SMALLINT;
+DECLARE VARIABLE V_VAL_MENSAJE VARCHAR(500);
+DECLARE VARIABLE V_COD_CLIENTE INTEGER;
+BEGIN
+  /* Nombre: PROC_SET_ACT_MONTO_TPAGO_INI
+     Descripcion: toma un item de la cola para mandarlo a Bancard.
+       - Solo toma items PENDIENTE, o EN_PROCESO tomados hace mas de 10 minutos. El UPDATE se
+         condiciona al estado leido, asi dos procesos simultaneos no toman el mismo item.
+       - Revalida con PROC_VAL_ACT_MONTO_TPAGO: si ya no se puede actualizar (el contrato o el
+         link cambiaron desde que se encolo), cierra el item como NO_VALIDO y devuelve
+         FINALIZADO = 1, sin llamar a Bancard.
+       - Si pasa, lo deja EN_PROCESO con el alias y los montos recalculados y devuelve
+         RESULTADO = 1 con los datos para el PUT.
+       Contrato RESULTADO/MENSAJE_ERROR.
+     Ultima modificacion: 2026-11-25 - change dencinaodo-tpagos-validar-montos-contrato */
+  RESULTADO = 0;
+  MENSAJE_ERROR = NULL;
+  FINALIZADO = 0;
+
+  SELECT A.ESTADO, A.FECHA_HORA_PROCESO, A.COD_LINK_TPAGO, A.COD_CONFIGURACION
+  FROM ACT_MONTOS_TPAGOS A
+  WHERE A.COD_ACT_MONTO_TPAGO = :P_COD_ACT_MONTO_TPAGO
+  INTO :V_ESTADO, :V_FECHA_PROCESO, :COD_LINK_TPAGO, :COD_CONFIGURACION;
+
+  IF (:V_ESTADO IS NULL) THEN
+  BEGIN
+    MENSAJE_ERROR = 'No existe el item de actualizacion ' || COALESCE(:P_COD_ACT_MONTO_TPAGO, '(vacio)');
+    SUSPEND;
+    EXIT;
+  END
+
+  IF (NOT ((:V_ESTADO = 'PENDIENTE')
+           OR ((:V_ESTADO = 'EN_PROCESO')
+               AND (COALESCE(:V_FECHA_PROCESO, CURRENT_TIMESTAMP) < DATEADD(-10 MINUTE TO CURRENT_TIMESTAMP))))) THEN
+  BEGIN
+    MENSAJE_ERROR = 'El item ya no esta pendiente (estado ' || :V_ESTADO || ')';
+    SUSPEND;
+    EXIT;
+  END
+
+  /* Revalidacion: el contrato o el link pudieron cambiar desde que se encolo */
+  SELECT V.RESULTADO, V.MENSAJE_ERROR, V.LINK_ALIAS, V.COD_CLIENTE, V.MONTO_ANTERIOR, V.MONTO_NUEVO
+  FROM PROC_VAL_ACT_MONTO_TPAGO(:COD_LINK_TPAGO, :COD_CONFIGURACION) V
+  INTO :V_VAL_RESULTADO, :V_VAL_MENSAJE, :LINK_ALIAS, :V_COD_CLIENTE, :MONTO_ANTERIOR, :MONTO_NUEVO;
+
+  IF (COALESCE(:V_VAL_RESULTADO, 0) <> 1) THEN
+  BEGIN
+    UPDATE ACT_MONTOS_TPAGOS A
+    SET A.ESTADO = 'NO_VALIDO',
+        A.MENSAJE_ERROR = LEFT(COALESCE(:V_VAL_MENSAJE, 'La suscripcion no se puede actualizar'), 500),
+        A.FECHA_HORA_PROCESO = CURRENT_TIMESTAMP
+    WHERE A.COD_ACT_MONTO_TPAGO = :P_COD_ACT_MONTO_TPAGO
+      AND A.ESTADO = :V_ESTADO;
+    FINALIZADO = IIF(ROW_COUNT = 1, 1, 0);
+    MENSAJE_ERROR = COALESCE(:V_VAL_MENSAJE, 'La suscripcion no se puede actualizar');
+    SUSPEND;
+    EXIT;
+  END
+
+  UPDATE ACT_MONTOS_TPAGOS A
+  SET A.ESTADO = 'EN_PROCESO',
+      A.LINK_ALIAS = :LINK_ALIAS,
+      A.MONTO_ANTERIOR = :MONTO_ANTERIOR,
+      A.MONTO_NUEVO = :MONTO_NUEVO,
+      A.FECHA_HORA_PROCESO = CURRENT_TIMESTAMP
+  WHERE A.COD_ACT_MONTO_TPAGO = :P_COD_ACT_MONTO_TPAGO
+    AND A.ESTADO = :V_ESTADO;
+
+  IF (ROW_COUNT <> 1) THEN
+  BEGIN
+    MENSAJE_ERROR = 'Otro proceso tomo el item primero';
+    SUSPEND;
+    EXIT;
+  END
+
+  RESULTADO = 1;
+  SUSPEND;
+END^
+
+SET TERM ; ^
+
+/* PASO 9 - PROC_SET_ACT_MONTO_TPAGO_FIN (cierra un item y sincroniza LINKS_TPAGOS.MONTO) */
+SET TERM ^ ;
+
+CREATE OR ALTER PROCEDURE PROC_SET_ACT_MONTO_TPAGO_FIN (
+    P_COD_ACT_MONTO_TPAGO INTEGER,
+    P_ESTADO VARCHAR(30),
+    P_HTTP_STATUS INTEGER,
+    P_RESPUESTA BLOB SUB_TYPE 1,
+    P_MENSAJE_ERROR VARCHAR(500)
+)
+RETURNS (
+    RESULTADO SMALLINT,
+    MENSAJE_ERROR VARCHAR(500)
+)
+AS
+DECLARE VARIABLE V_ESTADO VARCHAR(30);
+DECLARE VARIABLE V_COD_LINK INTEGER;
+DECLARE VARIABLE V_MONTO_NUEVO DECIMAL(18, 3);
+BEGIN
+  /* Nombre: PROC_SET_ACT_MONTO_TPAGO_FIN
+     Descripcion: registra el resultado de Bancard de un item EN_PROCESO de la cola.
+       Con P_ESTADO = 'ACTUALIZADO' (Bancard acepto) pasa LINKS_TPAGOS.MONTO al MONTO_NUEVO del
+       item; con SIMULADO o con error no lo toca. No revalida la regla: Bancard ya respondio y
+       el registro tiene que reflejarlo. Contrato RESULTADO/MENSAJE_ERROR.
+     Ultima modificacion: 2026-11-25 - change dencinaodo-tpagos-validar-montos-contrato */
+  RESULTADO = 0;
+  MENSAJE_ERROR = NULL;
+
+  IF (COALESCE(:P_ESTADO, '') NOT IN ('ACTUALIZADO', 'SIMULADO', 'ERROR_API', 'ERROR_COMUNICACION')) THEN
+  BEGIN
+    MENSAJE_ERROR = 'Estado de actualizacion invalido: ' || COALESCE(:P_ESTADO, '(vacio)');
+    SUSPEND;
+    EXIT;
+  END
+
+  SELECT A.ESTADO, A.COD_LINK_TPAGO, A.MONTO_NUEVO
+  FROM ACT_MONTOS_TPAGOS A
+  WHERE A.COD_ACT_MONTO_TPAGO = :P_COD_ACT_MONTO_TPAGO
+  INTO :V_ESTADO, :V_COD_LINK, :V_MONTO_NUEVO;
+
+  IF (:V_ESTADO IS NULL) THEN
+  BEGIN
+    MENSAJE_ERROR = 'No existe el item de actualizacion ' || COALESCE(:P_COD_ACT_MONTO_TPAGO, '(vacio)');
+    SUSPEND;
+    EXIT;
+  END
+
+  IF (:V_ESTADO <> 'EN_PROCESO') THEN
+  BEGIN
+    MENSAJE_ERROR = 'El item no esta en proceso (estado ' || :V_ESTADO || ')';
+    SUSPEND;
+    EXIT;
+  END
+
+  UPDATE ACT_MONTOS_TPAGOS A
+  SET A.ESTADO = :P_ESTADO,
+      A.HTTP_STATUS = :P_HTTP_STATUS,
+      A.RESPUESTA = :P_RESPUESTA,
+      A.MENSAJE_ERROR = :P_MENSAJE_ERROR,
+      A.FECHA_HORA_PROCESO = CURRENT_TIMESTAMP
+  WHERE A.COD_ACT_MONTO_TPAGO = :P_COD_ACT_MONTO_TPAGO;
+
+  IF (:P_ESTADO = 'ACTUALIZADO') THEN
+    UPDATE LINKS_TPAGOS L
+    SET L.MONTO = :V_MONTO_NUEVO
+    WHERE L.COD_LINK_TPAGO = :V_COD_LINK;
+
+  RESULTADO = 1;
+  SUSPEND;
+END^
+
+SET TERM ; ^
+
+/* PASO 10 - Webservice PROC_LIST_DIF_MONTOS_TPAGO (COD_USUARIO_CREA 1073744556, categoria 100) */
+SET TERM ^ ;
+
+EXECUTE BLOCK
+AS
+DECLARE VARIABLE V_COD_METODO INTEGER;
+DECLARE VARIABLE V_COD_PARAM INTEGER;
+BEGIN
+  IF (NOT EXISTS(SELECT 1 FROM METODOS_WEBSERVICES M WHERE M.NOMBRE = 'PROC_LIST_DIF_MONTOS_TPAGO')) THEN
+  BEGIN
+    SELECT W.COD_METODO_WEBSERVICE
+    FROM PROC_INS_METODOS_WEBSERVICES(1073744556, 100, 'PROC_LIST_DIF_MONTOS_TPAGO', 'DATASET_SQL',
+         'select * from PROC_LIST_DIF_MONTOS_TPAGO(' || ASCII_CHAR(10) || '@P_DIAS' || ASCII_CHAR(10) || ')',
+         'Contratos cobrados por TPago con monto distinto a la suscripcion (solapa Diferencias de monto de abm/LINKS_TPAGOS)',
+         0) W
+    INTO :V_COD_METODO;
+
+    SELECT P.COD_PARAM_METODO_WEBSERV
+    FROM PROC_INS_PARAMS_METODOS_WEBSERV(:V_COD_METODO, 'P_DIAS', 'Integer', 10, NULL, 1073744556) P
+    INTO :V_COD_PARAM;
+  END
+END^
+
+SET TERM ; ^
+
+/* PASO 11 - Webservice PROC_INS_LOTE_ACT_MONTO_TPAGO (idem) */
+SET TERM ^ ;
+
+EXECUTE BLOCK
+AS
+DECLARE VARIABLE V_COD_METODO INTEGER;
+DECLARE VARIABLE V_COD_PARAM INTEGER;
+BEGIN
+  IF (NOT EXISTS(SELECT 1 FROM METODOS_WEBSERVICES M WHERE M.NOMBRE = 'PROC_INS_LOTE_ACT_MONTO_TPAGO')) THEN
+  BEGIN
+    SELECT W.COD_METODO_WEBSERVICE
+    FROM PROC_INS_METODOS_WEBSERVICES(1073744556, 100, 'PROC_INS_LOTE_ACT_MONTO_TPAGO', 'DATASET_SQL',
+         'select * from PROC_INS_LOTE_ACT_MONTO_TPAGO(' || ASCII_CHAR(10) || '@P_ITEMS,' || ASCII_CHAR(10)
+         || '@P_COD_USUARIO' || ASCII_CHAR(10) || ')',
+         'Encola la actualizacion de montos de suscripciones TPago (solapa Diferencias de monto de abm/LINKS_TPAGOS)',
+         0) W
+    INTO :V_COD_METODO;
+
+    SELECT P.COD_PARAM_METODO_WEBSERV
+    FROM PROC_INS_PARAMS_METODOS_WEBSERV(:V_COD_METODO, 'P_ITEMS', 'Text', 10000, NULL, 1073744556) P
+    INTO :V_COD_PARAM;
+
+    SELECT P.COD_PARAM_METODO_WEBSERV
+    FROM PROC_INS_PARAMS_METODOS_WEBSERV(:V_COD_METODO, 'P_COD_USUARIO', 'Integer', 10, NULL, 1073744556) P
+    INTO :V_COD_PARAM;
+  END
+END^
+
+SET TERM ; ^
+
+COMMIT;
+
+/* VERIFICACION (cada consulta con el resultado esperado) */
+-- Los 7 procedures validos:
+SELECT TRIM(P.RDB$PROCEDURE_NAME) AS PROCEDIMIENTO, P.RDB$VALID_BLR AS VALIDO
+FROM RDB$PROCEDURES P WHERE P.RDB$PROCEDURE_NAME IN ('PRV_GET_CTX_MONTO_TPAGO', 'PROC_VAL_ACT_MONTO_TPAGO',
+  'PROC_LIST_DIF_MONTOS_TPAGO', 'PROC_INS_LOTE_ACT_MONTO_TPAGO', 'PROC_LIST_PEND_ACT_MONTO_TPAGO',
+  'PROC_SET_ACT_MONTO_TPAGO_INI', 'PROC_SET_ACT_MONTO_TPAGO_FIN');               -- 7 filas, VALIDO = 1
+-- Macro en 0:
+SELECT MACRO, VALOR_BOOLEANO FROM CONFIGURACION_GENERAL WHERE MACRO = 'TPAGACTSIM';  -- 1 fila, 0
+-- Webservices con su parametro:
+SELECT M.NOMBRE, P.NOMBRE AS PARAMETRO, P.TIPO FROM METODOS_WEBSERVICES M
+JOIN PARAMS_METODOS_WEBSERV P ON P.COD_METODO_WEBSERVICE = M.COD_METODO_WEBSERVICE
+WHERE M.NOMBRE IN ('PROC_LIST_DIF_MONTOS_TPAGO', 'PROC_INS_LOTE_ACT_MONTO_TPAGO');  -- P_DIAS / P_ITEMS y P_COD_USUARIO
+-- Cola vacia:
+SELECT COUNT(*) FROM ACT_MONTOS_TPAGOS;                                              -- 0
+-- Listado funcionando (solo lectura):
+SELECT COUNT(*) FROM PROC_LIST_DIF_MONTOS_TPAGO(30);

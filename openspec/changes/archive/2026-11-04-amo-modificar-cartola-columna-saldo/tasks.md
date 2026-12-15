@@ -1,0 +1,45 @@
+## 1. Base de datos
+
+- [x] 1.1 Revalidar el respaldo `db-scripts/ModificarCartola/rollback/proc-get-cartolas-x-concilia-saldo-glosa-rollback.sql` contra el estado actual de `PROC_GET_CARTOLAS_X_CONCILIA` (`extract_ddl` de `jk3-DESARROLLO`, type `procedure`). Si difiere, reescribirlo con el DDL vigente envuelto en `SET TERM`. Verificar que su `RETURNS` termina en `NRO_CARTOLA` y que el cuerpo coincide línea a línea con el extraído.
+- [x] 1.2 Aplicar `db-scripts/ModificarCartola/pendientes/proc-get-cartolas-x-concilia-saldo-glosa.sql` (`CREATE OR ALTER PROCEDURE PROC_GET_CARTOLAS_X_CONCILIA` con salidas `SALDO NUMERIC(18,3)` y `GLOSA VARCHAR(20)` al final), siguiendo el flujo de confirmación de `jkmate-apply`. Verificar con `extract_ddl` que `RETURNS` incluye `SALDO` y `GLOSA` después de `NRO_CARTOLA`, y que `SELECT * FROM PROC_GET_CARTOLAS_X_CONCILIA(719)` devuelve esas dos columnas sin error.
+- [x] 1.3 Cargar los datos de prueba `db-scripts/ModificarCartola/datos-prueba/cartolas-con-saldo.sql` en DESARROLLO (conciliación 719, cartolas 990000001-3). Verificar que `SELECT COD_CARTOLA_BANCO, SALDO, GLOSA FROM PROC_GET_CARTOLAS_X_CONCILIA(719)` trae las 3 filas con SALDO 1150000.000 / NULL / -75000.125.
+
+## 2. Grilla GRILLA_CARATULA
+
+- [x] 2.1 Correr un lugar la `POSICION` de las columnas existentes, de atrás hacia adelante, con `modificar_columna_grilla(formId 1111210213, idGrilla 111121374, ordenColumna, {"POSICION": N})`: ORDEN 14 Glosa 13→14, ORDEN 12 N° Cartola 12→13, ORDEN 11 Permite Editar 11→12, ORDEN 10 Cód. Mov. Banco 10→11, ORDEN 9 Nro. Folio 9→10, ORDEN 8 Serial 8→9, ORDEN 7 Tipo Movimiento 7→8, ORDEN 6 Cuenta Corriente 6→7, ORDEN 5 Estado 5→6, ORDEN 4 Concepto 4→5. No tocar `ORDEN`. Se verifica en 2.3.
+- [x] 2.2 Crear la columna SALDO con `agregar_columna_grilla(formId 1111210213, idGrilla 111121374)` y configurarla con `modificar_columna_grilla` sobre el `ordenColumna` devuelto: `{"CAMPO": "SALDO", "TITULO": "Saldo", "COD_TIPO_CONTROL": 1, "CLASE": "jk_Numero", "POSICION": 4, "EDITABLE": 0, "OCULTA": 0, "RESPONSIVE": "col-md-4"}`. Se verifica en 2.3.
+- [x] 2.3 Llamar `compilar_y_previsualizar(1111210213)` y esperar `exitoso: true`. Releer en frío `form.json` (buscar `"CAMPO": "SALDO"`, o con `Get-Content` si Grep trae contenido viejo) y confirmar: SALDO con `CLASE` `jk_Numero`, `POSICION` 4 y `EDITABLE` 0; Concepto…Glosa con `POSICION` 5…14; el evento `GRILLA_CARATULA_ONPINTARCELDA` sigue en la columna Cuenta Corriente (ORDEN 6). En `form.html`, buscar la cabecera de SALDO y confirmar que aparece después de Haber con la clase `jk_Numero`.
+
+## 3. Verificación funcional
+
+- [x] 3.1 Abrir el formulario en DESARROLLO (`abrir_vista_previa_formulario` o la app) y seleccionar Cuentas de Fondos = BANCO ITAU CTA CTE y la conciliación 01/05/2024 - 31/05/2024. Verificar los escenarios del spec `ModificarCartola/grilla-movimientos-cartola`: Saldo después de Haber, alineado a la derecha y con decimales (1.150.000 / vacío / -75.000,125, con el separador que corresponda a la configuración); Glosa con "DEP PRUEBA" / vacío / "CHQ PRUEBA"; `stCantidad` 3 y totales Debe/Haber iguales a la suma de las filas. Evidencia: `capturar_vista_previa_formulario` o captura del desarrollador.
+- [x] 3.2 Borrado de un movimiento con Saldo y Glosa: se intentó el 2026-11-04 y falló por `PROC_ELIMINAR_CARTOLA_BANCO` sin `SUSPEND` (ver grupo 6). Se marca cuando pase la 8.1, que lo cubre (la grilla se recarga mostrando Saldo y Glosa de los movimientos restantes).
+
+## 4. Testing automatizado (Playwright)
+
+- [x] 4.1 `ModificarCartola` (1111210213) ya está en `playwright/formularios.json` y lo cubre el smoke genérico (`playwright/specs/_smoke.spec.js`), así que no hay spec que escribir. Correr `npm test -- -g "ModificarCartola"` con el toolchain de `playwright/README.md` (nunca `npm install` dentro de `playwright/`) y confirmar verde. Es solo smoke: no reemplaza la verificación 3.1.
+
+## 5. Verificación manual
+
+- [x] 5.1 Revisión visual (no automatizable): la columna Saldo entra en el ancho de la grilla sin romper el layout y su formato numérico es legible junto a Debe/Haber, que siguen formateados por JS (diferencia esperada, fuera de alcance). Requiere confirmación del desarrollador con captura o descripción de lo visto.
+
+## 6. Borrado de cartolas: base de datos
+
+- [x] 6.1 Revalidar el respaldo `db-scripts/ModificarCartola/rollback/proc-eliminar-cartola-banco-bloqueo-rollback.sql` contra el estado actual de `PROC_ELIMINAR_CARTOLA_BANCO` (`extract_ddl` de `jk3-DESARROLLO`, type `procedure`). Si difiere, reescribirlo con el DDL vigente envuelto en `SET TERM`. Verificar que su `RETURNS` es solo `RESULTADO SMALLINT` y que el cuerpo coincide con el extraído. Confirmar además, con `RDB$DEPENDENCIES`, que ningún objeto PSQL depende del SP (cambia su `RETURNS`).
+- [x] 6.2 Aplicar `db-scripts/ModificarCartola/pendientes/proc-eliminar-cartola-banco-bloqueo.sql` (`CREATE OR ALTER PROCEDURE PROC_ELIMINAR_CARTOLA_BANCO` con `RESULTADO`/`MENSAJE_ERROR`, bloqueos y `SUSPEND`), con el flujo de confirmación de `jkmate-apply`. Verificar con `RDB$PROCEDURE_PARAMETERS` que tiene la entrada `COD_CARTOLA_BANCO` y las salidas `RESULTADO`, `MENSAJE_ERROR`, y con `RDB$PROCEDURES.RDB$PROCEDURE_TYPE` = 1 (selectable).
+- [x] 6.3 Aplicar `db-scripts/ModificarCartola/pendientes/proc-eliminar-cartola-bancos.sql` (crea `PROC_ELIMINAR_CARTOLA_BANCOS`), en el mismo grupo de confirmación que 6.2. Verificar con `RDB$PROCEDURE_PARAMETERS` que la entrada se llama `COD_CONCILIACION_BANCARIA` (igual que el parámetro del webservice 112391093) y que es selectable (`RDB$PROCEDURE_TYPE` = 1).
+- [x] 6.4 Recargar los datos de prueba `db-scripts/ModificarCartola/datos-prueba/cartolas-con-saldo.sql` (ahora con 990000004 conciliada en 719 y 990000005 vinculada a un archivo en 689). Verificar con `SELECT` que `PROC_GET_CARTOLAS_X_CONCILIA(719)` trae 4 filas y `(689)` 1 fila, que `CARTOLAS_BANCOS_DET_CONCILIA` tiene el vínculo de 990000004 y que `CARTOLAS_BANCOS_ARCHIVOS` tiene el de 990000005.
+
+## 7. Borrado de cartolas: JS
+
+- [x] 7.1 Editar `eventos/1111210213-FORM_SCRIPTS.js`, escribiendo el archivo completo. En `EliminarCartolaBanco`, reemplazar `CallWebService(...)` + `CargarGrilla()` por `WebserviceJKMT.Ejecutar("PROC_ELIMINAR_CARTOLA_BANCO", { COD_CARTOLA_BANCO }, ...)`. Con `RESULTADO` 1 llama a `CargarGrilla()`; si no, `BSAlert(MENSAJE_ERROR, "error")`; si falla el webservice, `BSAlert(error, "error")`. La línea vieja queda comentada con fecha y número de tarea. Releer en frío contra el original: `DATOSLOGIN()`, `CargarDatosSistemaActual`, `CargarGrilla` y `BSConfirm` siguen intactos.
+- [x] 7.2 Editar `eventos/1111210213-11239854-CONTROL_FORM_11239854_CLICK.js`, escribiendo el archivo completo. En el callback de `PROC_ELIMINAR_CARTOLA_BANCOS`, `RESULTADO` 1 → `CargarGrilla()`; si no, `BSAlert(MENSAJE_ERROR, "error")`. El callback de error usa `BSAlert` en lugar de `alert`. Releer en frío: el `BSConfirm` y el parámetro `COD_CONCILIACION_BANCARIA` siguen iguales.
+- [x] 7.3 Llamar `compilar_y_previsualizar(1111210213)` y esperar `exitoso: true`. Releer en frío `form.html` y confirmar que `EliminarCartolaBanco` y el handler de `CONTROL_FORM_11239854` contienen `MENSAJE_ERROR` y `BSAlert`, y que ya no queda `CallWebService("PROC_ELIMINAR_CARTOLA_BANCO"` sin comentar. (2026-11-04: compilación OK; en este formulario `form.html`/`form.json` no incluyen el JS de eventos —ni el `CargarGrilla` previo—, así que la relectura se hizo sobre los `.js` de `eventos/` leídos como UTF-8 y el comportamiento se verifica en 8.1–8.4.)
+
+## 8. Borrado de cartolas: verificación
+
+- [x] 8.1 En la app (DESARROLLO, conciliación 719), Borrar 990000002 ("PRUEBA SALDO - SIN SALDO") y confirmar. Esperado: la grilla se recarga con 3 filas, con Saldo y Glosa, y Cantidad 3. Verificar con `SELECT` que 990000002 ya no está en `CARTOLAS_BANCOS`. Evidencia: captura del desarrollador.
+- [x] 8.2 Borrar 990000004 ("PRUEBA SALDO - CONCILIADA") y confirmar. Esperado: `BSAlert` "La cartola está conciliada y no se puede eliminar." y la fila sigue. Evidencia: captura del desarrollador.
+- [x] 8.3 En la conciliación 689 (01/03/2021 - 31/03/2021), Borrar 990000005 y después Eliminar Todo. Esperado: el primero muestra "La cartola está vinculada a un archivo procesado y no se puede eliminar."; el segundo, "No se eliminó ninguna cartola: 1 cartola(s) de la conciliación están vinculadas a archivos procesados.". La fila sigue. Evidencia: captura del desarrollador.
+- [x] 8.4 En la conciliación 719, Eliminar Todo y confirmar. Esperado: la grilla queda vacía y Cantidad en 0. Verificar con `SELECT` que no quedan filas de `CARTOLAS_BANCOS` de 719 ni el vínculo de 990000004 en `CARTOLAS_BANCOS_DET_CONCILIA`, que `DET_CONCILIACIONES_BANCARIAS` 719/990000001 sigue y que 990000005 (689) no se tocó. Después, volver a correr `datos-prueba/cartolas-con-saldo.sql`. Evidencia: captura del desarrollador.
+- [x] 8.5 Volver a correr `npm test -- -g "ModificarCartola" --project=DESARROLLO` desde la carpeta real del repo y confirmar verde (smoke tras el cambio de JS).

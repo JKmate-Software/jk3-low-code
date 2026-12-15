@@ -1,0 +1,78 @@
+-- Change: ap-tarea-7131-devoluciones-masivas-saldos-favor | Task: 1.5 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-12-07
+/*
+  Change:      ap-tarea-7131-devoluciones-masivas-saldos-favor (Tarea JKmate #7131)
+  Formulario:  abm/devolucion_masiva_saldos_favor
+  Objeto:      PROC_GET_SEMI_DEV_SALDOS_FAV (procedure NUEVO, webservice homonimo; design D1)
+  Requiere:    02-semi_dev_saldos_favor.sql
+  Inverso:     DROP PROCEDURE PROC_GET_SEMI_DEV_SALDOS_FAV;
+  Base ISO8859_1: sin literales acentuados.
+*/
+SET TERM ^ ;
+
+CREATE OR ALTER PROCEDURE PROC_GET_SEMI_DEV_SALDOS_FAV (
+    P_FILTRO INTEGER
+)
+RETURNS (
+    COD_SALDO_A_FAVOR INTEGER,
+    SELECCION SMALLINT,
+    FECHA DATE,
+    NRO_COMPROBANTE VARCHAR(15),
+    COD_MOVIMIENTO_FONDO INTEGER,
+    COD_CLIENTE INTEGER,
+    CLIENTE VARCHAR(100),
+    NRO_DOCUMENTO VARCHAR(30),
+    ESTADO_CLIENTE VARCHAR(10),
+    CONCEPTO VARCHAR(100),
+    MONTO DECIMAL(18, 3),
+    SALDO DECIMAL(18, 3),
+    ORIGEN CHAR(1),
+    RESULTADO SMALLINT,
+    MENSAJE_ERROR VARCHAR(500)
+)
+AS
+/*
+  Nombre: PROC_GET_SEMI_DEV_SALDOS_FAV
+  Descripcion: Saldos cargados en el lote SEMI_DEV_SALDOS_FAVOR para la grilla GRILLA_SALDOS,
+    con datos del saldo, del pago original y del cliente. SALDO es el del lote (al cargarlo).
+    ESTADO_CLIENTE: ACTIVO / INACTIVO / NULL (sin solicitudes), como PROC_SALDOS_FAVOR.
+    Orden: fecha, cliente.
+  Ultima modificacion: 2026-12-07
+*/
+BEGIN
+  IF (:P_FILTRO IS NULL) THEN
+  BEGIN
+    RESULTADO = 0;
+    MENSAJE_ERROR = 'Falta el lote (P_FILTRO).';
+    SUSPEND;
+    EXIT;
+  END
+
+  RESULTADO = 1;
+  MENSAJE_ERROR = NULL;
+
+  FOR
+    SELECT X.COD_SALDO_A_FAVOR, X.SELECCION, S.FECHA, M.NRO_COMPROBANTE, S.COD_MOVIMIENTO_FONDO,
+      S.COD_CLIENTE, C.NOMBRE, C.NRO_DOCUMENTO,
+      (SELECT TRIM(CASE
+                     WHEN MAX(E.ACTIVA) = 1 THEN 'ACTIVO'
+                     WHEN COUNT(*) > 0 THEN 'INACTIVO'
+                   END)
+       FROM CONFIG_CUOTAS_PERIODICAS CP
+       LEFT JOIN ESTADOS_DEUDAS E ON E.COD_ESTADO_DEUDA = CP.COD_ESTADO_DEUDA
+       WHERE CP.COD_CLIENTE = S.COD_CLIENTE),
+      M.CONCEPTO, S.MONTO, X.SALDO, X.ORIGEN
+    FROM SEMI_DEV_SALDOS_FAVOR X
+    INNER JOIN SALDOS_A_FAVOR S ON S.COD_SALDO_A_FAVOR = X.COD_SALDO_A_FAVOR
+    INNER JOIN CLIENTES C ON C.COD_CLIENTE = S.COD_CLIENTE
+    LEFT JOIN MOVIMIENTOS_FONDOS M ON M.COD_MOVIMIENTO_FONDO = S.COD_MOVIMIENTO_FONDO
+    WHERE X.FILTRO = :P_FILTRO
+    ORDER BY S.FECHA, C.NOMBRE, X.COD_SALDO_A_FAVOR
+    INTO :COD_SALDO_A_FAVOR, :SELECCION, :FECHA, :NRO_COMPROBANTE, :COD_MOVIMIENTO_FONDO,
+      :COD_CLIENTE, :CLIENTE, :NRO_DOCUMENTO,
+      :ESTADO_CLIENTE,
+      :CONCEPTO, :MONTO, :SALDO, :ORIGEN
+  DO
+    SUSPEND;
+END^
+
+SET TERM ; ^

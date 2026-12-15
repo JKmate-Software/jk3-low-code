@@ -1,0 +1,221 @@
+-- Change OpenSpec: pg-gen-serv-soc-futuro-ajustes (tarea JKmate #6878)
+-- Consolidado para bases de Futuro (futuro-test y, al pasar a producción, futuro-prod).
+-- Lo corre el desarrollador A MANO (isql / IBExpert): los scripts de db-scripts/ no los aplica el agente
+-- fuera de DESARROLLO.
+--
+-- Contenido (mismo texto que aplicados/20261123-pg-gssf-06/07/08):
+--   1. Columna CONFIG_CUOTA_PER_CLI_TEMP.FECHA_HAB_MANUAL
+--   2. SP nuevo PROC_SET_FECHA_HAB_MANUAL_TEMP
+--   3. PROC_GUARDAR_TMP_CONF_TEMP: no recalcula FECHA_HABILITACION de integrantes con FECHA_HAB_MANUAL = 1
+--
+-- No incluye los scripts pg-gssf-01 a 05 ni 09: en futuro-prod y futuro-test esos objetos ya están en la
+-- versión correcta (verificado 2026-11-23).
+-- Precondición verificada en futuro-test (2026-11-23): no existen la columna ni el SP nuevo, y
+-- PROC_GUARDAR_TMP_CONF_TEMP es la versión de futuro-prod (la base del paso 3).
+--
+-- ROLLBACK (en este orden):
+--   a) correr rollback/20261123-pg-gssf-08-sp-proc-guardar-tmp-conf-temp-fecha-hab-manual-rollback.sql
+--   b) DROP PROCEDURE PROC_SET_FECHA_HAB_MANUAL_TEMP;
+--   c) ALTER TABLE CONFIG_CUOTA_PER_CLI_TEMP DROP FECHA_HAB_MANUAL;
+
+-- 1. Columna ------------------------------------------------------------------------------------------
+
+ALTER TABLE CONFIG_CUOTA_PER_CLI_TEMP ADD FECHA_HAB_MANUAL SMALLINT DEFAULT 0 NOT NULL CHECK (FECHA_HAB_MANUAL IN (0, 1));
+
+COMMIT;
+
+SET TERM ^ ;
+
+-- 2. SP nuevo -----------------------------------------------------------------------------------------
+
+CREATE OR ALTER PROCEDURE PROC_SET_FECHA_HAB_MANUAL_TEMP (
+    P_COD_CLIENTE INTEGER,
+    P_COD_CONFIGURACION INTEGER,
+    P_ORDEN INTEGER
+)
+RETURNS (
+    RESULTADO SMALLINT,
+    MENSAJE_ERROR VARCHAR(500)
+)
+AS
+/*
+  Nombre: PROC_SET_FECHA_HAB_MANUAL_TEMP
+  Descripción: Marca la fila del integrante (P_COD_CLIENTE, P_COD_CONFIGURACION, P_ORDEN) de
+    CONFIG_CUOTA_PER_CLI_TEMP con FECHA_HAB_MANUAL = 1, para que PROC_GUARDAR_TMP_CONF_TEMP no
+    recalcule su FECHA_HABILITACION. Devuelve RESULTADO = 0 si faltan parámetros o la fila no existe.
+  Última modificación: 2026-11-19 - change pg-gen-serv-soc-futuro-ajustes
+*/
+BEGIN
+  RESULTADO = 0;
+  MENSAJE_ERROR = NULL;
+
+  IF (:P_COD_CLIENTE IS NULL OR :P_COD_CONFIGURACION IS NULL OR :P_ORDEN IS NULL) THEN
+  BEGIN
+    MENSAJE_ERROR = 'Faltan datos del integrante para marcar la fecha de habilitación.';
+    SUSPEND;
+    EXIT;
+  END
+
+  UPDATE CONFIG_CUOTA_PER_CLI_TEMP C
+  SET C.FECHA_HAB_MANUAL = 1
+  WHERE C.COD_CLIENTE = :P_COD_CLIENTE
+    AND C.COD_CONFIGURACION = :P_COD_CONFIGURACION
+    AND C.ORDEN = :P_ORDEN;
+
+  IF (ROW_COUNT = 0) THEN
+  BEGIN
+    MENSAJE_ERROR = 'No se encontró el integrante en la afiliación en edición.';
+    SUSPEND;
+    EXIT;
+  END
+
+  RESULTADO = 1;
+  SUSPEND;
+END^
+
+-- 3. PROC_GUARDAR_TMP_CONF_TEMP -----------------------------------------------------------------------
+
+CREATE OR ALTER PROCEDURE PROC_GUARDAR_TMP_CONF_TEMP (
+    FILTRO INTEGER
+)
+AS
+DECLARE VARIABLE COD_CONFIGURACION INTEGER;
+  DECLARE VARIABLE COD_CLIENTE INTEGER;
+  DECLARE VARIABLE COD_PLAN INTEGER;
+  DECLARE VARIABLE ORDEN INTEGER;
+  DECLARE VARIABLE ORDEN_ORI INTEGER;
+  DECLARE VARIABLE IMPORTE DOUBLE PRECISION;
+  DECLARE VARIABLE IMPORTE_NUEVO DOUBLE PRECISION;
+  DECLARE VARIABLE FECHA DOUBLE PRECISION;
+  DECLARE VARIABLE DIAS_HABILITACION INTEGER;
+  DECLARE VARIABLE FECH_INGRE DATE;
+  DECLARE VARIABLE FECHA_HABILITACION DATE;
+  DECLARE VARIABLE ES_NUEVO SMALLINT;
+  DECLARE VARIABLE FECHA_HAB_MANUAL SMALLINT;
+
+BEGIN
+  FOR
+    SELECT T.COD_CONFIGURACION, T.COD_CLIENTE, T.ORDEN, T.ORDEN_ORI, T.IMPORTE,
+    T.IMPORTE_NUEVO, T.COD_PLAN_SERVICIO, T.FECH_INGRE, T.DIAS_HABILITACION, T.FECHA_HABILITACION
+    FROM TEMP_VARIABLES_SERV_SOC_CC T
+    WHERE T.FILTRO= :FILTRO
+    AND T.PRECIO_FIJO <> 1
+    INTO :COD_CONFIGURACION, :COD_CLIENTE, :ORDEN, :ORDEN_ORI, :IMPORTE,
+    :IMPORTE_NUEVO, :COD_PLAN, :FECH_INGRE, :DIAS_HABILITACION,:FECHA_HABILITACION
+  DO
+  BEGIN
+    IF(:COD_CLIENTE IS NOT NULL ) THEN
+    BEGIN
+          IF(:ORDEN IS NULL) THEN
+          BEGIN
+              ES_NUEVO=1;
+              SELECT 0 FROM CONFIG_CUOTA_PER_CLIENTES A
+              WHERE A.COD_CLIENTE = :COD_CLIENTE AND A.COD_CONFIGURACION = :COD_CONFIGURACION
+                    AND A.ORDEN = :ORDEN_ORI
+              INTO :ES_NUEVO;
+
+              -- FECHA_HAB_MANUAL: fecha de habilitación cargada a mano en el formulario, no se recalcula
+              FECHA_HAB_MANUAL = 0;
+              SELECT COALESCE(C.FECHA_HAB_MANUAL, 0) FROM CONFIG_CUOTA_PER_CLI_TEMP C
+              WHERE C.COD_CLIENTE = :COD_CLIENTE AND C.COD_CONFIGURACION = :COD_CONFIGURACION
+                    AND C.ORDEN = :ORDEN_ORI
+              INTO :FECHA_HAB_MANUAL;
+
+                UPDATE CONFIG_CUOTA_PER_CLI_TEMP C
+                SET C.IMPORTE = :IMPORTE_NUEVO
+                WHERE C.COD_CLIENTE = :COD_CLIENTE AND C.COD_CONFIGURACION = :COD_CONFIGURACION
+                AND C.ORDEN = :ORDEN_ORI;
+              IF (:FECHA_HAB_MANUAL = 0) THEN
+              BEGIN
+                IF (:DIAS_HABILITACION IS NOT NULL and :FECH_INGRE = CURRENT_DATE) THEN
+                BEGIN
+                  UPDATE CONFIG_CUOTA_PER_CLI_TEMP C
+                  SET C.FECHA_HABILITACION  = :FECH_INGRE + :DIAS_HABILITACION
+                  WHERE C.COD_CLIENTE = :COD_CLIENTE AND C.COD_CONFIGURACION = :COD_CONFIGURACION
+                  AND C.ORDEN = :ORDEN_ORI;
+                END
+                else if (NOT :FECHA_HABILITACION IS NULL and :FECH_INGRE = CURRENT_DATE ) THEN
+                BEGIN
+                  UPDATE CONFIG_CUOTA_PER_CLI_TEMP C
+                  SET C.FECHA_HABILITACION  = :FECHA_HABILITACION
+                  WHERE C.COD_CLIENTE = :COD_CLIENTE AND C.COD_CONFIGURACION = :COD_CONFIGURACION
+                  AND C.ORDEN = :ORDEN_ORI;
+                END
+                ELSE IF ( :DIAS_HABILITACION IS NOT NULL and (:ES_NUEVO=1)) THEN
+                BEGIN
+                  UPDATE CONFIG_CUOTA_PER_CLI_TEMP C
+                  SET C.FECHA_HABILITACION  = :FECH_INGRE + :DIAS_HABILITACION
+                  WHERE C.COD_CLIENTE = :COD_CLIENTE AND C.COD_CONFIGURACION = :COD_CONFIGURACION
+                  AND C.ORDEN = :ORDEN_ORI;
+                END
+              END
+
+
+          END
+          ELSE
+          BEGIN
+            ES_NUEVO=1;
+            SELECT 0 FROM CONFIG_CLIENTE_SERV_ADIC A
+            WHERE A.COD_CLIENTE = :COD_CLIENTE
+            AND A.COD_CONFIGURACION = :COD_CONFIGURACION
+            AND A.ORDEN = :ORDEN AND A.ORDEN_DET_CFG = :ORDEN_ORI
+            INTO :ES_NUEVO;
+
+            UPDATE CONFIG_CLIENTE_SERV_ADIC_TEMP C
+            SET C.IMPORTE = :IMPORTE_NUEVO
+            WHERE C.COD_CLIENTE = :COD_CLIENTE
+            AND C.COD_CONFIGURACION = :COD_CONFIGURACION
+            AND C.ORDEN = :ORDEN  AND C.ORDEN_DET_CFG = :ORDEN_ORI;
+            IF (:DIAS_HABILITACION IS NOT NULL and :FECH_INGRE = CURRENT_DATE) THEN
+            BEGIN
+              UPDATE CONFIG_CLIENTE_SERV_ADIC_TEMP C
+              SET C.FECHA_HABILITACION  = :FECH_INGRE + :DIAS_HABILITACION
+              WHERE C.COD_CLIENTE = :COD_CLIENTE
+              AND C.COD_CONFIGURACION = :COD_CONFIGURACION
+              AND C.ORDEN = :ORDEN  AND C.ORDEN_DET_CFG = :ORDEN_ORI;
+            END
+            ELSE if (NOT :FECHA_HABILITACION IS NULL and :FECH_INGRE = CURRENT_DATE) THEN
+            BEGIN
+                  UPDATE CONFIG_CLIENTE_SERV_ADIC_TEMP C
+                  SET C.FECHA_HABILITACION  = :FECHA_HABILITACION
+                  WHERE C.COD_CLIENTE = :COD_CLIENTE
+                  AND C.COD_CONFIGURACION = :COD_CONFIGURACION
+                  AND C.ORDEN = :ORDEN  AND C.ORDEN_DET_CFG = :ORDEN_ORI;
+            END
+            ELSE IF (:DIAS_HABILITACION IS NOT NULL AND (:ES_NUEVO=1)) THEN
+            BEGIN
+              UPDATE CONFIG_CLIENTE_SERV_ADIC_TEMP C
+              SET C.FECHA_HABILITACION  = :FECH_INGRE + :DIAS_HABILITACION
+              WHERE C.COD_CLIENTE = :COD_CLIENTE
+              AND C.COD_CONFIGURACION = :COD_CONFIGURACION
+              AND C.ORDEN = :ORDEN  AND C.ORDEN_DET_CFG = :ORDEN_ORI;
+            END
+          END
+    END
+    ELSE
+    BEGIN
+          UPDATE CONFIG_CUO_PER_SERV_ADIC_TEMP C
+          SET C.IMPORTE      = :IMPORTE_NUEVO
+          WHERE C.COD_CONFIGURACION = :COD_CONFIGURACION
+          AND C.ORDEN = :ORDEN_ORI;
+          IF (:DIAS_HABILITACION IS NOT NULL and :FECH_INGRE = CURRENT_DATE) THEN
+          BEGIN
+            UPDATE CONFIG_CUO_PER_SERV_ADIC_TEMP C
+            SET C.FECHA_HABILITACION  = :FECH_INGRE + :DIAS_HABILITACION
+            WHERE C.COD_CONFIGURACION = :COD_CONFIGURACION
+            AND C.ORDEN = :ORDEN_ORI;
+          END
+                if (NOT :FECHA_HABILITACION IS NULL and :FECH_INGRE = CURRENT_DATE) THEN
+                BEGIN
+                  UPDATE CONFIG_CUO_PER_SERV_ADIC_TEMP C
+                  SET C.FECHA_HABILITACION  = :FECHA_HABILITACION
+                  WHERE C.COD_CONFIGURACION = :COD_CONFIGURACION
+                  AND C.ORDEN = :ORDEN_ORI;
+                END
+    END
+  END
+END^
+
+SET TERM ; ^
+
+COMMIT;

@@ -1,0 +1,1781 @@
+{
+  "ReportVersion": "2020.2.1.0",
+  "ReportGuid": "caca221bfb2c4f73874340ad16c2a457",
+  "ReportName": "Report",
+  "ReportAlias": "Report",
+  "ReportCreated": "/Date(1580926465000-0300)/",
+  "ReportChanged": "/Date(1580926465000-0300)/",
+  "EngineVersion": "EngineV2",
+  "CalculationMode": "Interpretation",
+  "Script": "using System;\r\nusing System.Drawing;\r\nusing System.Windows.Forms;\r\nusing System.Data;\r\nusing Stimulsoft.Controls;\r\nusing Stimulsoft.Base.Drawing;\r\nusing Stimulsoft.Report;\r\nusing Stimulsoft.Report.Dialogs;\r\nusing Stimulsoft.Report.Components;\r\n\r\nnamespace Reports\r\n{\r\n    public class Report : Stimulsoft.Report.StiReport\r\n    {\r\n        public Report()        {\r\n            this.InitializeComponent();\r\n        }\r\n\r\n        #region StiReport Designer generated code - do not modify\r\n\t\t#endregion StiReport Designer generated code - do not modify\r\n    }\r\n}\r\n",
+  "ReferencedAssemblies": {
+    "0": "System.Dll",
+    "1": "System.Drawing.Dll",
+    "2": "System.Windows.Forms.Dll",
+    "3": "System.Data.Dll",
+    "4": "System.Xml.Dll",
+    "5": "Stimulsoft.Controls.Dll",
+    "6": "Stimulsoft.Base.Dll",
+    "7": "Stimulsoft.Report.Dll"
+  },
+  "Dictionary": {
+    "DataSources": {
+      "0": {
+        "Ident": "StiDataTableSource",
+        "Name": "INFO_REPORTE",
+        "Alias": "INFO_REPORTE",
+        "Key": "9533948bd5f249be8eec2934e809a1e9",
+        "Columns": {
+          "0": {
+            "Name": "NOMBRE",
+            "Index": -1,
+            "NameInSource": "NOMBRE",
+            "Alias": "NOMBRE",
+            "Type": "System.String"
+          },
+          "1": {
+            "Name": "DESCRIPCION",
+            "Index": -1,
+            "NameInSource": "DESCRIPCION",
+            "Alias": "DESCRIPCION",
+            "Type": "System.String"
+          },
+          "2": {
+            "Name": "COD_CAT_REPORTE_WEB",
+            "Index": -1,
+            "NameInSource": "COD_CAT_REPORTE_WEB",
+            "Alias": "COD_CAT_REPORTE_WEB",
+            "Type": "System.Int64"
+          },
+          "3": {
+            "Name": "CAT_REPORTE_WEB",
+            "Index": -1,
+            "NameInSource": "CAT_REPORTE_WEB",
+            "Alias": "CAT_REPORTE_WEB",
+            "Type": "System.String"
+          }
+        },
+        "NameInSource": "INFO_REPORTE"
+      },
+      "1": {
+        "Ident": "StiDataTableSource",
+        "Name": "INFO_EMPRESA",
+        "Alias": "INFO_EMPRESA",
+        "Key": "28fabdc8b2c14c57a67a6b4c8cbd6e70",
+        "Columns": {
+          "0": {
+            "Name": "COD_EMPRESA",
+            "Index": -1,
+            "NameInSource": "COD_EMPRESA",
+            "Alias": "COD_EMPRESA",
+            "Type": "System.Int64"
+          },
+          "1": {
+            "Name": "RAZON_SOCIAL",
+            "Index": -1,
+            "NameInSource": "RAZON_SOCIAL",
+            "Alias": "RAZON_SOCIAL",
+            "Type": "System.String"
+          },
+          "2": {
+            "Name": "NOMBRE_FANTASIA",
+            "Index": -1,
+            "NameInSource": "NOMBRE_FANTASIA",
+            "Alias": "NOMBRE_FANTASIA",
+            "Type": "System.String"
+          },
+          "3": {
+            "Name": "LOGO",
+            "Index": -1,
+            "NameInSource": "LOGO",
+            "Alias": "LOGO",
+            "Type": "System.String"
+          },
+          "4": {
+            "Name": "VER_LOGO",
+            "Index": -1,
+            "NameInSource": "VER_LOGO",
+            "Alias": "VER_LOGO",
+            "Type": "System.Int64"
+          },
+          "5": {
+            "Name": "TIPO_DOCUMENTO_CUIT",
+            "Index": -1,
+            "NameInSource": "TIPO_DOCUMENTO_CUIT",
+            "Alias": "TIPO_DOCUMENTO_CUIT",
+            "Type": "System.String"
+          },
+          "6": {
+            "Name": "CUIT",
+            "Index": -1,
+            "NameInSource": "CUIT",
+            "Alias": "CUIT",
+            "Type": "System.String"
+          },
+          "7": {
+            "Name": "RUTA_LOGO_WEB",
+            "Index": -1,
+            "NameInSource": "RUTA_LOGO_WEB",
+            "Alias": "RUTA_LOGO_WEB",
+            "Type": "System.String"
+          },
+          "8": {
+            "Name": "REPRESENTANTE_LEGAL",
+            "Index": -1,
+            "NameInSource": "REPRESENTANTE_LEGAL",
+            "Alias": "REPRESENTANTE_LEGAL",
+            "Type": "System.String"
+          },
+          "9": {
+            "Name": "SUCURSAL",
+            "Index": -1,
+            "NameInSource": "SUCURSAL",
+            "Alias": "SUCURSAL",
+            "Type": "System.String"
+          },
+          "10": {
+            "Name": "TELEFONO",
+            "Index": -1,
+            "NameInSource": "TELEFONO",
+            "Alias": "TELEFONO",
+            "Type": "System.String"
+          },
+          "11": {
+            "Name": "EMAIL",
+            "Index": -1,
+            "NameInSource": "EMAIL",
+            "Alias": "EMAIL",
+            "Type": "System.String"
+          },
+          "12": {
+            "Name": "CASA_MATRIZ",
+            "Index": -1,
+            "NameInSource": "CASA_MATRIZ",
+            "Alias": "CASA_MATRIZ",
+            "Type": "System.String"
+          },
+          "13": {
+            "Name": "DIRECCION",
+            "Index": -1,
+            "NameInSource": "DIRECCION",
+            "Alias": "DIRECCION",
+            "Type": "System.String"
+          },
+          "14": {
+            "Name": "LOGO_BASE64",
+            "Index": -1,
+            "NameInSource": "LOGO_BASE64",
+            "Alias": "LOGO_BASE64",
+            "Type": "System.String"
+          },
+          "15": {
+            "Name": "FECHA_INICIO_ACTIVIDADES",
+            "Index": -1,
+            "NameInSource": "FECHA_INICIO_ACTIVIDADES",
+            "Alias": "FECHA_INICIO_ACTIVIDADES",
+            "Type": "System.String"
+          }
+        },
+        "NameInSource": "INFO_EMPRESA"
+      },
+      "2": {
+        "Ident": "StiDataTableSource",
+        "Name": "INFO_USUARIO",
+        "Alias": "INFO_USUARIO",
+        "Key": "332502bd554b4ff7ac11b210ef362b29",
+        "Columns": {
+          "0": {
+            "Name": "COD_EMPLEADO",
+            "Index": -1,
+            "NameInSource": "COD_EMPLEADO",
+            "Alias": "COD_EMPLEADO",
+            "Type": "System.String"
+          },
+          "1": {
+            "Name": "ALIAS",
+            "Index": -1,
+            "NameInSource": "ALIAS",
+            "Alias": "ALIAS",
+            "Type": "System.String"
+          },
+          "2": {
+            "Name": "NOMBRE",
+            "Index": -1,
+            "NameInSource": "NOMBRE",
+            "Alias": "NOMBRE",
+            "Type": "System.String"
+          },
+          "3": {
+            "Name": "CLAVE_ACCESO",
+            "Index": -1,
+            "NameInSource": "CLAVE_ACCESO",
+            "Alias": "CLAVE_ACCESO",
+            "Type": "System.String"
+          },
+          "4": {
+            "Name": "PUEDE_AUTORIZAR",
+            "Index": -1,
+            "NameInSource": "PUEDE_AUTORIZAR",
+            "Alias": "PUEDE_AUTORIZAR",
+            "Type": "System.Int64"
+          },
+          "5": {
+            "Name": "DE_CREAR",
+            "Index": -1,
+            "NameInSource": "DE_CREAR",
+            "Alias": "DE_CREAR",
+            "Type": "System.Int64"
+          },
+          "6": {
+            "Name": "ES_ADMIN",
+            "Index": -1,
+            "NameInSource": "ES_ADMIN",
+            "Alias": "ES_ADMIN",
+            "Type": "System.Int64"
+          },
+          "7": {
+            "Name": "FECHA_BAJA",
+            "Index": -1,
+            "NameInSource": "FECHA_BAJA",
+            "Alias": "FECHA_BAJA",
+            "Type": "System.String"
+          },
+          "8": {
+            "Name": "EMAIL",
+            "Index": -1,
+            "NameInSource": "EMAIL",
+            "Alias": "EMAIL",
+            "Type": "System.String"
+          },
+          "9": {
+            "Name": "PROPIO",
+            "Index": -1,
+            "NameInSource": "PROPIO",
+            "Alias": "PROPIO",
+            "Type": "System.Int64"
+          },
+          "10": {
+            "Name": "COD_HUELLA",
+            "Index": -1,
+            "NameInSource": "COD_HUELLA",
+            "Alias": "COD_HUELLA",
+            "Type": "System.String"
+          },
+          "11": {
+            "Name": "CARGO",
+            "Index": -1,
+            "NameInSource": "CARGO",
+            "Alias": "CARGO",
+            "Type": "System.String"
+          },
+          "12": {
+            "Name": "COD_USUARIO_CAJA",
+            "Index": -1,
+            "NameInSource": "COD_USUARIO_CAJA",
+            "Alias": "COD_USUARIO_CAJA",
+            "Type": "System.Int64"
+          },
+          "13": {
+            "Name": "COD_SUCURSAL_LOGUEO",
+            "Index": -1,
+            "NameInSource": "COD_SUCURSAL_LOGUEO",
+            "Alias": "COD_SUCURSAL_LOGUEO",
+            "Type": "System.String"
+          },
+          "14": {
+            "Name": "COD_VENDEDOR_POR_DEFECTO",
+            "Index": -1,
+            "NameInSource": "COD_VENDEDOR_POR_DEFECTO",
+            "Alias": "COD_VENDEDOR_POR_DEFECTO",
+            "Type": "System.String"
+          },
+          "15": {
+            "Name": "VER_TODAS_CAJAS",
+            "Index": -1,
+            "NameInSource": "VER_TODAS_CAJAS",
+            "Alias": "VER_TODAS_CAJAS",
+            "Type": "System.Int64"
+          },
+          "16": {
+            "Name": "UTIL_CONFMOVFONDO_USUARIO",
+            "Index": -1,
+            "NameInSource": "UTIL_CONFMOVFONDO_USUARIO",
+            "Alias": "UTIL_CONFMOVFONDO_USUARIO",
+            "Type": "System.Int64"
+          },
+          "17": {
+            "Name": "COD_GERENCIA_VENTA",
+            "Index": -1,
+            "NameInSource": "COD_GERENCIA_VENTA",
+            "Alias": "COD_GERENCIA_VENTA",
+            "Type": "System.String"
+          },
+          "18": {
+            "Name": "CODI",
+            "Index": -1,
+            "NameInSource": "CODI",
+            "Alias": "CODI",
+            "Type": "System.String"
+          },
+          "19": {
+            "Name": "COD_AREA_USUARIO",
+            "Index": -1,
+            "NameInSource": "COD_AREA_USUARIO",
+            "Alias": "COD_AREA_USUARIO",
+            "Type": "System.String"
+          },
+          "20": {
+            "Name": "PERMITE_OTORGAR_DESCUENTOS",
+            "Index": -1,
+            "NameInSource": "PERMITE_OTORGAR_DESCUENTOS",
+            "Alias": "PERMITE_OTORGAR_DESCUENTOS",
+            "Type": "System.Int64"
+          },
+          "21": {
+            "Name": "PERMITE_EDITAR_PUNITORIOS",
+            "Index": -1,
+            "NameInSource": "PERMITE_EDITAR_PUNITORIOS",
+            "Alias": "PERMITE_EDITAR_PUNITORIOS",
+            "Type": "System.Int64"
+          },
+          "22": {
+            "Name": "AUTORIZA_DESCUENTOS_PUNI",
+            "Index": -1,
+            "NameInSource": "AUTORIZA_DESCUENTOS_PUNI",
+            "Alias": "AUTORIZA_DESCUENTOS_PUNI",
+            "Type": "System.Int64"
+          },
+          "23": {
+            "Name": "PERMITE_EDITAR_VENDEDOR",
+            "Index": -1,
+            "NameInSource": "PERMITE_EDITAR_VENDEDOR",
+            "Alias": "PERMITE_EDITAR_VENDEDOR",
+            "Type": "System.Int64"
+          },
+          "24": {
+            "Name": "COD_GESTOR",
+            "Index": -1,
+            "NameInSource": "COD_GESTOR",
+            "Alias": "COD_GESTOR",
+            "Type": "System.String"
+          },
+          "25": {
+            "Name": "ES_ADMINISTRADOR_CONTRATOS",
+            "Index": -1,
+            "NameInSource": "ES_ADMINISTRADOR_CONTRATOS",
+            "Alias": "ES_ADMINISTRADOR_CONTRATOS",
+            "Type": "System.Int64"
+          },
+          "26": {
+            "Name": "COD_AGENDA_EVENTO",
+            "Index": -1,
+            "NameInSource": "COD_AGENDA_EVENTO",
+            "Alias": "COD_AGENDA_EVENTO",
+            "Type": "System.String"
+          }
+        },
+        "NameInSource": "INFO_USUARIO"
+      },
+      "3": {
+        "Ident": "StiDataTableSource",
+        "Name": "PROC_ENCAB_REPORT_CONTABLE",
+        "Alias": "PROC_ENCAB_REPORT_CONTABLE",
+        "Key": "72b810d19ccd44f6886c1a9844324681",
+        "Columns": {
+          "0": {
+            "Name": "TITULO",
+            "Index": -1,
+            "NameInSource": "TITULO",
+            "Alias": "TITULO",
+            "Type": "System.String"
+          },
+          "1": {
+            "Name": "SUBTITULO1",
+            "Index": -1,
+            "NameInSource": "SUBTITULO1",
+            "Alias": "SUBTITULO1",
+            "Type": "System.String"
+          },
+          "2": {
+            "Name": "SUBTITULO2",
+            "Index": -1,
+            "NameInSource": "SUBTITULO2",
+            "Alias": "SUBTITULO2",
+            "Type": "System.String"
+          },
+          "3": {
+            "Name": "OPCIONES",
+            "Index": -1,
+            "NameInSource": "OPCIONES",
+            "Alias": "OPCIONES",
+            "Type": "System.String"
+          },
+          "4": {
+            "Name": "TITULO_PATRIMONIO",
+            "Index": -1,
+            "NameInSource": "TITULO_PATRIMONIO",
+            "Alias": "TITULO_PATRIMONIO",
+            "Type": "System.String"
+          },
+          "5": {
+            "Name": "USUARIO",
+            "Index": -1,
+            "NameInSource": "USUARIO",
+            "Alias": "USUARIO",
+            "Type": "System.String"
+          },
+          "6": {
+            "Name": "RAZON_SOCIAL",
+            "Index": -1,
+            "NameInSource": "RAZON_SOCIAL",
+            "Alias": "RAZON_SOCIAL",
+            "Type": "System.String"
+          },
+          "7": {
+            "Name": "NOMBRE_FANTASIA",
+            "Index": -1,
+            "NameInSource": "NOMBRE_FANTASIA",
+            "Alias": "NOMBRE_FANTASIA",
+            "Type": "System.String"
+          },
+          "8": {
+            "Name": "CUIT",
+            "Index": -1,
+            "NameInSource": "CUIT",
+            "Alias": "CUIT",
+            "Type": "System.String"
+          },
+          "9": {
+            "Name": "NUMERO_HOJA",
+            "Index": -1,
+            "NameInSource": "NUMERO_HOJA",
+            "Alias": "NUMERO_HOJA",
+            "Type": "System.String"
+          },
+          "10": {
+            "Name": "MOSTRAR_FECHA",
+            "Index": -1,
+            "NameInSource": "MOSTRAR_FECHA",
+            "Alias": "MOSTRAR_FECHA",
+            "Type": "System.String"
+          },
+          "11": {
+            "Name": "MOSTRAR_COLUMNAS",
+            "Index": -1,
+            "NameInSource": "MOSTRAR_COLUMNAS",
+            "Alias": "MOSTRAR_COLUMNAS",
+            "Type": "System.String"
+          },
+          "12": {
+            "Name": "NIV_JERARQUIA",
+            "Index": -1,
+            "NameInSource": "NIV_JERARQUIA",
+            "Alias": "NIV_JERARQUIA",
+            "Type": "System.String"
+          },
+          "13": {
+            "Name": "MOSTRAR_CODIGO",
+            "Index": -1,
+            "NameInSource": "MOSTRAR_CODIGO",
+            "Alias": "MOSTRAR_CODIGO",
+            "Type": "System.String"
+          }
+        },
+        "NameInSource": "PROC_ENCAB_REPORT_CONTABLE"
+      },
+      "4": {
+        "Ident": "StiDataTableSource",
+        "Name": "LIST_LIBRO_IVA_COMPRA_ARG_FMT",
+        "Alias": "LIST_LIBRO_IVA_COMPRA_ARG_FMT",
+        "Key": "6c05265fba7d40eb87cbc90d1f9a1bac",
+        "Columns": {
+          "0": {
+            "Name": "TIPO_BANDA",
+            "Index": -1,
+            "NameInSource": "TIPO_BANDA",
+            "Alias": "TIPO_BANDA",
+            "Type": "System.String"
+          },
+          "1": {
+            "Name": "CONTADOR_REGISTROS",
+            "Index": -1,
+            "NameInSource": "CONTADOR_REGISTROS",
+            "Alias": "CONTADOR_REGISTROS",
+            "Type": "System.String"
+          },
+          "2": {
+            "Name": "FECHA",
+            "Index": -1,
+            "NameInSource": "FECHA",
+            "Alias": "FECHA",
+            "Type": "System.String"
+          },
+          "3": {
+            "Name": "CODIGO_TC",
+            "Index": -1,
+            "NameInSource": "CODIGO_TC",
+            "Alias": "CODIGO_TC",
+            "Type": "System.String"
+          },
+          "4": {
+            "Name": "NRO_COMPROBANTE",
+            "Index": -1,
+            "NameInSource": "NRO_COMPROBANTE",
+            "Alias": "NRO_COMPROBANTE",
+            "Type": "System.String"
+          },
+          "5": {
+            "Name": "RAZON_SOCIAL",
+            "Index": -1,
+            "NameInSource": "RAZON_SOCIAL",
+            "Alias": "RAZON_SOCIAL",
+            "Type": "System.String"
+          },
+          "6": {
+            "Name": "SIGLA",
+            "Index": -1,
+            "NameInSource": "SIGLA",
+            "Alias": "SIGLA",
+            "Type": "System.String"
+          },
+          "7": {
+            "Name": "CUIT",
+            "Index": -1,
+            "NameInSource": "CUIT",
+            "Alias": "CUIT",
+            "Type": "System.String"
+          },
+          "8": {
+            "Name": "NETO_IVA",
+            "Index": -1,
+            "NameInSource": "NETO_IVA",
+            "Alias": "NETO_IVA",
+            "Type": "System.String"
+          },
+          "9": {
+            "Name": "NO_GRAVADO",
+            "Index": -1,
+            "NameInSource": "NO_GRAVADO",
+            "Alias": "NO_GRAVADO",
+            "Type": "System.String"
+          },
+          "10": {
+            "Name": "EXENTO",
+            "Index": -1,
+            "NameInSource": "EXENTO",
+            "Alias": "EXENTO",
+            "Type": "System.String"
+          },
+          "11": {
+            "Name": "IMPUESTO",
+            "Index": -1,
+            "NameInSource": "IMPUESTO",
+            "Alias": "IMPUESTO",
+            "Type": "System.String"
+          },
+          "12": {
+            "Name": "TOTAL",
+            "Index": -1,
+            "NameInSource": "TOTAL",
+            "Alias": "TOTAL",
+            "Type": "System.String"
+          },
+          "13": {
+            "Name": "MONTO_ALICUOTA1",
+            "Index": -1,
+            "NameInSource": "MONTO_ALICUOTA1",
+            "Alias": "MONTO_ALICUOTA1",
+            "Type": "System.String"
+          },
+          "14": {
+            "Name": "MONTO_ALICUOTA2",
+            "Index": -1,
+            "NameInSource": "MONTO_ALICUOTA2",
+            "Alias": "MONTO_ALICUOTA2",
+            "Type": "System.String"
+          },
+          "15": {
+            "Name": "MONTO_ALICUOTA3",
+            "Index": -1,
+            "NameInSource": "MONTO_ALICUOTA3",
+            "Alias": "MONTO_ALICUOTA3",
+            "Type": "System.String"
+          },
+          "16": {
+            "Name": "MONTO_ALICUOTA4",
+            "Index": -1,
+            "NameInSource": "MONTO_ALICUOTA4",
+            "Alias": "MONTO_ALICUOTA4",
+            "Type": "System.String"
+          },
+          "17": {
+            "Name": "MONTO_ALICUOTA5",
+            "Index": -1,
+            "NameInSource": "MONTO_ALICUOTA5",
+            "Alias": "MONTO_ALICUOTA5",
+            "Type": "System.String"
+          },
+          "18": {
+            "Name": "MONTO_ALICUOTA6",
+            "Index": -1,
+            "NameInSource": "MONTO_ALICUOTA6",
+            "Alias": "MONTO_ALICUOTA6",
+            "Type": "System.String"
+          }
+        },
+        "NameInSource": "LIST_LIBRO_IVA_COMPRA_ARG_FMT"
+      }
+    }
+  },
+  "Pages": {
+    "0": {
+      "Ident": "StiPage",
+      "Name": "Page1",
+      "Guid": "4a19df909ad84e2fb7f7ec08d9d4a0bc",
+      "Interaction": {
+        "Ident": "StiInteraction"
+      },
+      "Border": ";;2;;;;;solid:Black",
+      "Brush": "solid:",
+      "Components": {
+        "0": {
+          "Ident": "StiPageHeaderBand",
+          "Name": "PageHeaderBand1",
+          "ClientRectangle": "0,0.4,27.69,1.4",
+          "Interaction": {
+            "Ident": "StiInteraction"
+          },
+          "Border": ";;;;;;;solid:Black",
+          "Brush": "solid:",
+          "Components": {
+            "0": {
+              "Ident": "StiText",
+              "Name": "Text6",
+              "Guid": "bc76a4dd2c8344289fa11ed63c2e28f3",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "23.6,0,4,0.6",
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "Text": {
+                "Value": "{PROC_ENCAB_REPORT_CONTABLE.NUMERO_HOJA + PageNumber - 1}"
+              },
+              "HorAlignment": "Right",
+              "VertAlignment": "Center",
+              "Border": ";0,0,0;;;;;;solid:0,0,0",
+              "Brush": "solid:",
+              "TextBrush": "solid:0,0,0",
+              "Type": "Expression"
+            },
+            "1": {
+              "Ident": "StiText",
+              "Name": "Text8",
+              "Guid": "af85e8d7af514043802e099bb381d08b",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "9.14,0.8,9.4,0.6",
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "Text": {
+                "Value": "{PROC_ENCAB_REPORT_CONTABLE.TITULO}"
+              },
+              "HorAlignment": "Center",
+              "VertAlignment": "Bottom",
+              "Font": ";10;Bold;",
+              "Border": ";0,0,0;;;;;;solid:0,0,0",
+              "Brush": "solid:",
+              "TextBrush": "solid:0,0,0",
+              "Type": "DataColumn"
+            },
+            "2": {
+              "Ident": "StiText",
+              "Name": "Text9",
+              "Guid": "8470860f5dd54b1eb165bc304bc183e8",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "23.6,0.6,4,0.4",
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "Text": {
+                "Value": "{INFO_EMPRESA.TIPO_DOCUMENTO_CUIT} : {PROC_ENCAB_REPORT_CONTABLE.CUIT}"
+              },
+              "HorAlignment": "Right",
+              "VertAlignment": "Bottom",
+              "Border": ";;;;;;;solid:Black",
+              "Brush": "solid:",
+              "TextBrush": "solid:Black",
+              "Type": "Expression"
+            },
+            "3": {
+              "Ident": "StiText",
+              "Name": "Text37",
+              "Guid": "669b1014f2df473c825350bb34a8a9ff",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "0.04,0,11.2,0.6",
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "Text": {
+                "Value": "{PROC_ENCAB_REPORT_CONTABLE.RAZON_SOCIAL}"
+              },
+              "VertAlignment": "Bottom",
+              "Font": ";10;Bold;",
+              "Border": ";0,0,0;;;;;;solid:0,0,0",
+              "Brush": "solid:",
+              "TextBrush": "solid:0,0,0",
+              "Type": "DataColumn"
+            }
+          }
+        },
+        "1": {
+          "Ident": "StiDataBand",
+          "Name": "Data",
+          "ClientRectangle": "0,2.6,27.69,0.4",
+          "Interaction": {
+            "Ident": "StiBandInteraction"
+          },
+          "Border": ";;;;;;;solid:Black",
+          "Brush": "solid:",
+          "Components": {
+            "0": {
+              "Ident": "StiText",
+              "Name": "Text20",
+              "Guid": "ceb600d94738498f9399c444af00fceb",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "0,0,1.6,0.4",
+              "Conditions": {
+                "0": {
+                  "Ident": "StiCondition",
+                  "Condition": "NotEqualTo",
+                  "DataType": "Numeric",
+                  "Column": "LIST_LIBRO_IVA_COMPRA_ARG_FMT.TIPO_BANDA",
+                  "Value1": "0",
+                  "TextColor": "0,0,0",
+                  "Font": ";5;Bold;",
+                  "BorderSides": "None"
+                },
+                "1": {
+                  "Ident": "StiCondition",
+                  "DataType": "Numeric",
+                  "Column": "LIST_LIBRO_IVA_COMPRA_ARG_FMT.TIPO_BANDA",
+                  "Value1": "7",
+                  "TextColor": "0,0,0",
+                  "Font": ";5;Bold;",
+                  "BorderSides": "Bottom"
+                }
+              },
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "Text": {
+                "Value": "{LIST_LIBRO_IVA_COMPRA_ARG_FMT.FECHA}"
+              },
+              "VertAlignment": "Bottom",
+              "Font": ";7;;",
+              "Border": ";;;;;;;solid:Black",
+              "Brush": "solid:",
+              "TextBrush": "solid:Black",
+              "Type": "DataColumn"
+            },
+            "1": {
+              "Ident": "StiText",
+              "Name": "Text21",
+              "Guid": "1f8f209382604cc7a13d0d7d78e0b37d",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "1.6,0,0.8,0.4",
+              "Conditions": {
+                "0": {
+                  "Ident": "StiCondition",
+                  "Condition": "NotEqualTo",
+                  "DataType": "Numeric",
+                  "Column": "LIST_LIBRO_IVA_COMPRA_ARG_FMT.TIPO_BANDA",
+                  "Value1": "0",
+                  "TextColor": "0,0,0",
+                  "Font": ";5;Bold;",
+                  "BorderSides": "None"
+                },
+                "1": {
+                  "Ident": "StiCondition",
+                  "DataType": "Numeric",
+                  "Column": "LIST_LIBRO_IVA_COMPRA_ARG_FMT.TIPO_BANDA",
+                  "Value1": "7",
+                  "TextColor": "0,0,0",
+                  "Font": ";5;Bold;",
+                  "BorderSides": "Bottom"
+                }
+              },
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "Text": {
+                "Value": "{LIST_LIBRO_IVA_COMPRA_ARG_FMT.CODIGO_TC}"
+              },
+              "HorAlignment": "Center",
+              "VertAlignment": "Bottom",
+              "Font": ";7;;",
+              "Border": ";;;;;;;solid:Black",
+              "Brush": "solid:",
+              "TextBrush": "solid:Black",
+              "Type": "DataColumn"
+            },
+            "2": {
+              "Ident": "StiText",
+              "Name": "Text22",
+              "Guid": "6c4390b0a9444f3da47f13071cc60b45",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "2.4,0,2.2,0.4",
+              "Conditions": {
+                "0": {
+                  "Ident": "StiCondition",
+                  "Condition": "NotEqualTo",
+                  "DataType": "Numeric",
+                  "Column": "LIST_LIBRO_IVA_COMPRA_ARG_FMT.TIPO_BANDA",
+                  "Value1": "0",
+                  "TextColor": "0,0,0",
+                  "Font": ";5;Bold;",
+                  "BorderSides": "None"
+                },
+                "1": {
+                  "Ident": "StiCondition",
+                  "DataType": "Numeric",
+                  "Column": "LIST_LIBRO_IVA_COMPRA_ARG_FMT.TIPO_BANDA",
+                  "Value1": "7",
+                  "TextColor": "0,0,0",
+                  "Font": ";5;Bold;",
+                  "BorderSides": "Bottom"
+                }
+              },
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "Text": {
+                "Value": "{LIST_LIBRO_IVA_COMPRA_ARG_FMT.NRO_COMPROBANTE}"
+              },
+              "VertAlignment": "Bottom",
+              "Font": ";7;;",
+              "Border": ";;;;;;;solid:Black",
+              "Brush": "solid:",
+              "TextBrush": "solid:Black",
+              "Type": "DataColumn"
+            },
+            "3": {
+              "Ident": "StiText",
+              "Name": "Text24",
+              "Guid": "39bb2c6e078b46c180385fed610827e5",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "4.6,0,4.2,0.4",
+              "Conditions": {
+                "0": {
+                  "Ident": "StiCondition",
+                  "Condition": "NotEqualTo",
+                  "DataType": "Numeric",
+                  "Column": "LIST_LIBRO_IVA_COMPRA_ARG_FMT.TIPO_BANDA",
+                  "Value1": "0",
+                  "TextColor": "0,0,0",
+                  "Font": ";5;Bold;",
+                  "BorderSides": "None"
+                },
+                "1": {
+                  "Ident": "StiCondition",
+                  "Condition": "Between",
+                  "DataType": "Numeric",
+                  "Column": "LIST_LIBRO_IVA_COMPRA_ARG_FMT.TIPO_BANDA",
+                  "Value1": "4",
+                  "Value2": "5",
+                  "TextColor": "0,0,0",
+                  "Font": ";5;Bold;",
+                  "BorderSides": "Top"
+                },
+                "2": {
+                  "Ident": "StiCondition",
+                  "Condition": "Between",
+                  "DataType": "Numeric",
+                  "Column": "LIST_LIBRO_IVA_COMPRA_ARG_FMT.TIPO_BANDA",
+                  "Value1": "2",
+                  "Value2": "3",
+                  "TextColor": "0,0,0",
+                  "Font": ";5;Bold;",
+                  "BorderSides": "Bottom"
+                },
+                "3": {
+                  "Ident": "StiCondition",
+                  "DataType": "Numeric",
+                  "Column": "LIST_LIBRO_IVA_COMPRA_ARG_FMT.TIPO_BANDA",
+                  "Value1": "7",
+                  "TextColor": "0,0,0",
+                  "Font": ";5;Bold;",
+                  "BorderSides": "Bottom"
+                }
+              },
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "Text": {
+                "Value": "{LIST_LIBRO_IVA_COMPRA_ARG_FMT.RAZON_SOCIAL}"
+              },
+              "VertAlignment": "Bottom",
+              "Font": ";7;;",
+              "Border": ";;;;;;;solid:Black",
+              "Brush": "solid:",
+              "TextBrush": "solid:Black",
+              "Type": "DataColumn"
+            },
+            "4": {
+              "Ident": "StiText",
+              "Name": "Text25",
+              "Guid": "7a404c1e7e6644f88bcd98d498329ea4",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "8.8,0,0.8,0.4",
+              "Conditions": {
+                "0": {
+                  "Ident": "StiCondition",
+                  "Condition": "NotEqualTo",
+                  "DataType": "Numeric",
+                  "Column": "LIST_LIBRO_IVA_COMPRA_ARG_FMT.TIPO_BANDA",
+                  "Value1": "0",
+                  "TextColor": "0,0,0",
+                  "Font": ";5;Bold;",
+                  "BorderSides": "None"
+                },
+                "1": {
+                  "Ident": "StiCondition",
+                  "Condition": "Between",
+                  "DataType": "Numeric",
+                  "Column": "LIST_LIBRO_IVA_COMPRA_ARG_FMT.TIPO_BANDA",
+                  "Value1": "4",
+                  "Value2": "5",
+                  "TextColor": "0,0,0",
+                  "Font": ";5;Bold;",
+                  "BorderSides": "Top"
+                },
+                "2": {
+                  "Ident": "StiCondition",
+                  "Condition": "Between",
+                  "DataType": "Numeric",
+                  "Column": "LIST_LIBRO_IVA_COMPRA_ARG_FMT.TIPO_BANDA",
+                  "Value1": "2",
+                  "Value2": "3",
+                  "TextColor": "0,0,0",
+                  "Font": ";5;;",
+                  "BorderSides": "Bottom"
+                },
+                "3": {
+                  "Ident": "StiCondition",
+                  "DataType": "Numeric",
+                  "Column": "LIST_LIBRO_IVA_COMPRA_ARG_FMT.TIPO_BANDA",
+                  "Value1": "7",
+                  "TextColor": "0,0,0",
+                  "Font": ";5;Bold;",
+                  "BorderSides": "Bottom"
+                }
+              },
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "Text": {
+                "Value": "{LIST_LIBRO_IVA_COMPRA_ARG_FMT.SIGLA}"
+              },
+              "HorAlignment": "Center",
+              "VertAlignment": "Bottom",
+              "Font": ";7;;",
+              "Border": ";;;;;;;solid:Black",
+              "Brush": "solid:",
+              "TextBrush": "solid:Black",
+              "Type": "DataColumn"
+            },
+            "5": {
+              "Ident": "StiText",
+              "Name": "Text26",
+              "Guid": "9b53e904bb7f4ba2a054c8a00d9c9de5",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "9.6,0,1.8,0.4",
+              "Conditions": {
+                "0": {
+                  "Ident": "StiCondition",
+                  "Condition": "NotEqualTo",
+                  "DataType": "Numeric",
+                  "Column": "LIST_LIBRO_IVA_COMPRA_ARG_FMT.TIPO_BANDA",
+                  "Value1": "0",
+                  "TextColor": "0,0,0",
+                  "Font": ";5;Bold;",
+                  "BorderSides": "None"
+                },
+                "1": {
+                  "Ident": "StiCondition",
+                  "Condition": "Between",
+                  "DataType": "Numeric",
+                  "Column": "LIST_LIBRO_IVA_COMPRA_ARG_FMT.TIPO_BANDA",
+                  "Value1": "4",
+                  "Value2": "5",
+                  "TextColor": "0,0,0",
+                  "Font": ";5;Bold;",
+                  "BorderSides": "Top"
+                },
+                "2": {
+                  "Ident": "StiCondition",
+                  "Condition": "Between",
+                  "DataType": "Numeric",
+                  "Column": "LIST_LIBRO_IVA_COMPRA_ARG_FMT.TIPO_BANDA",
+                  "Value1": "2",
+                  "Value2": "3",
+                  "TextColor": "0,0,0",
+                  "Font": ";5;;",
+                  "BorderSides": "Bottom"
+                },
+                "3": {
+                  "Ident": "StiCondition",
+                  "DataType": "Numeric",
+                  "Column": "LIST_LIBRO_IVA_COMPRA_ARG_FMT.TIPO_BANDA",
+                  "Value1": "7",
+                  "TextColor": "0,0,0",
+                  "Font": ";5;Bold;",
+                  "BorderSides": "Bottom"
+                }
+              },
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "Text": {
+                "Value": "{LIST_LIBRO_IVA_COMPRA_ARG_FMT.CUIT}"
+              },
+              "HorAlignment": "Center",
+              "VertAlignment": "Bottom",
+              "Font": ";7;;",
+              "Border": ";;;;;;;solid:Black",
+              "Brush": "solid:",
+              "TextBrush": "solid:Black",
+              "Type": "DataColumn"
+            },
+            "6": {
+              "Ident": "StiText",
+              "Name": "Text27",
+              "Guid": "ed886f0db4e54ecc993d789effc6d898",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "11.4,0,1.4,0.4",
+              "Conditions": {
+                "0": {
+                  "Ident": "StiCondition",
+                  "Condition": "NotEqualTo",
+                  "DataType": "Numeric",
+                  "Column": "LIST_LIBRO_IVA_COMPRA_ARG_FMT.TIPO_BANDA",
+                  "Value1": "0",
+                  "TextColor": "0,0,0",
+                  "Font": ";6;Bold;",
+                  "BorderSides": "None"
+                },
+                "1": {
+                  "Ident": "StiCondition",
+                  "Condition": "Between",
+                  "DataType": "Numeric",
+                  "Column": "LIST_LIBRO_IVA_COMPRA_ARG_FMT.TIPO_BANDA",
+                  "Value1": "4",
+                  "Value2": "5",
+                  "TextColor": "0,0,0",
+                  "Font": ";6;Bold;",
+                  "BorderSides": "Top"
+                },
+                "2": {
+                  "Ident": "StiCondition",
+                  "Condition": "Between",
+                  "DataType": "Numeric",
+                  "Column": "LIST_LIBRO_IVA_COMPRA_ARG_FMT.TIPO_BANDA",
+                  "Value1": "2",
+                  "Value2": "3",
+                  "TextColor": "0,0,0",
+                  "Font": ";6;Bold;",
+                  "BorderSides": "Bottom"
+                },
+                "3": {
+                  "Ident": "StiCondition",
+                  "DataType": "Numeric",
+                  "Column": "LIST_LIBRO_IVA_COMPRA_ARG_FMT.TIPO_BANDA",
+                  "Value1": "7",
+                  "TextColor": "0,0,0",
+                  "Font": ";6;Bold;",
+                  "BorderSides": "Bottom"
+                }
+              },
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "Text": {
+                "Value": "{LIST_LIBRO_IVA_COMPRA_ARG_FMT.NETO_IVA}"
+              },
+              "HorAlignment": "Right",
+              "VertAlignment": "Bottom",
+              "Font": ";7;;",
+              "Border": ";;;;;;;solid:Black",
+              "Brush": "solid:",
+              "TextBrush": "solid:Black",
+              "Type": "DataColumn"
+            },
+            "7": {
+              "Ident": "StiText",
+              "Name": "Text28",
+              "Guid": "ae0e4aed6c9f46d0aa6e55cc52e35c81",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "12.8,0,1.6,0.4",
+              "Conditions": {
+                "0": {
+                  "Ident": "StiCondition",
+                  "Condition": "NotEqualTo",
+                  "DataType": "Numeric",
+                  "Column": "LIST_LIBRO_IVA_COMPRA_ARG_FMT.TIPO_BANDA",
+                  "Value1": "0",
+                  "TextColor": "0,0,0",
+                  "Font": ";6;Bold;",
+                  "BorderSides": "None"
+                },
+                "1": {
+                  "Ident": "StiCondition",
+                  "Condition": "Between",
+                  "DataType": "Numeric",
+                  "Column": "LIST_LIBRO_IVA_COMPRA_ARG_FMT.TIPO_BANDA",
+                  "Value1": "4",
+                  "Value2": "5",
+                  "TextColor": "0,0,0",
+                  "Font": ";6;Bold;",
+                  "BorderSides": "Top"
+                },
+                "2": {
+                  "Ident": "StiCondition",
+                  "Condition": "Between",
+                  "DataType": "Numeric",
+                  "Column": "LIST_LIBRO_IVA_COMPRA_ARG_FMT.TIPO_BANDA",
+                  "Value1": "2",
+                  "Value2": "3",
+                  "TextColor": "0,0,0",
+                  "Font": ";6;Bold;",
+                  "BorderSides": "Bottom"
+                },
+                "3": {
+                  "Ident": "StiCondition",
+                  "DataType": "Numeric",
+                  "Column": "LIST_LIBRO_IVA_COMPRA_ARG_FMT.TIPO_BANDA",
+                  "Value1": "7",
+                  "TextColor": "0,0,0",
+                  "Font": ";6;Bold;",
+                  "BorderSides": "Bottom"
+                }
+              },
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "Text": {
+                "Value": "{LIST_LIBRO_IVA_COMPRA_ARG_FMT.NO_GRAVADO}"
+              },
+              "HorAlignment": "Right",
+              "VertAlignment": "Bottom",
+              "Font": ";7;;",
+              "Border": ";;;;;;;solid:Black",
+              "Brush": "solid:",
+              "TextBrush": "solid:Black",
+              "Type": "DataColumn"
+            },
+            "8": {
+              "Ident": "StiText",
+              "Name": "Text29",
+              "Guid": "7b2b146b900b4ed186090670ab62ce90",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "14.4,0,1.6,0.4",
+              "Conditions": {
+                "0": {
+                  "Ident": "StiCondition",
+                  "Condition": "NotEqualTo",
+                  "DataType": "Numeric",
+                  "Column": "LIST_LIBRO_IVA_COMPRA_ARG_FMT.TIPO_BANDA",
+                  "Value1": "0",
+                  "TextColor": "0,0,0",
+                  "Font": ";6;Bold;",
+                  "BorderSides": "None"
+                },
+                "1": {
+                  "Ident": "StiCondition",
+                  "Condition": "Between",
+                  "DataType": "Numeric",
+                  "Column": "LIST_LIBRO_IVA_COMPRA_ARG_FMT.TIPO_BANDA",
+                  "Value1": "4",
+                  "Value2": "5",
+                  "TextColor": "0,0,0",
+                  "Font": ";6;Bold;",
+                  "BorderSides": "Top"
+                },
+                "2": {
+                  "Ident": "StiCondition",
+                  "Condition": "Between",
+                  "DataType": "Numeric",
+                  "Column": "LIST_LIBRO_IVA_COMPRA_ARG_FMT.TIPO_BANDA",
+                  "Value1": "2",
+                  "Value2": "3",
+                  "TextColor": "0,0,0",
+                  "Font": ";6;Bold;",
+                  "BorderSides": "Bottom"
+                },
+                "3": {
+                  "Ident": "StiCondition",
+                  "DataType": "Numeric",
+                  "Column": "LIST_LIBRO_IVA_COMPRA_ARG_FMT.TIPO_BANDA",
+                  "Value1": "7",
+                  "TextColor": "0,0,0",
+                  "Font": ";6;Bold;",
+                  "BorderSides": "Bottom"
+                }
+              },
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "Text": {
+                "Value": "{LIST_LIBRO_IVA_COMPRA_ARG_FMT.EXENTO}"
+              },
+              "HorAlignment": "Right",
+              "VertAlignment": "Bottom",
+              "Font": ";7;;",
+              "Border": ";;;;;;;solid:Black",
+              "Brush": "solid:",
+              "TextBrush": "solid:Black",
+              "Type": "DataColumn"
+            },
+            "9": {
+              "Ident": "StiText",
+              "Name": "Text30",
+              "Guid": "136a07d430b74c79ba6418b50811fa31",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "24.4,0,1.4,0.4",
+              "Conditions": {
+                "0": {
+                  "Ident": "StiCondition",
+                  "Condition": "NotEqualTo",
+                  "DataType": "Numeric",
+                  "Column": "LIST_LIBRO_IVA_COMPRA_ARG_FMT.TIPO_BANDA",
+                  "Value1": "0",
+                  "TextColor": "0,0,0",
+                  "Font": ";6;Bold;",
+                  "BorderSides": "None"
+                },
+                "1": {
+                  "Ident": "StiCondition",
+                  "Condition": "Between",
+                  "DataType": "Numeric",
+                  "Column": "LIST_LIBRO_IVA_COMPRA_ARG_FMT.TIPO_BANDA",
+                  "Value1": "4",
+                  "Value2": "5",
+                  "TextColor": "0,0,0",
+                  "Font": ";6;Bold;",
+                  "BorderSides": "Top"
+                },
+                "2": {
+                  "Ident": "StiCondition",
+                  "Condition": "Between",
+                  "DataType": "Numeric",
+                  "Column": "LIST_LIBRO_IVA_COMPRA_ARG_FMT.TIPO_BANDA",
+                  "Value1": "2",
+                  "Value2": "3",
+                  "TextColor": "0,0,0",
+                  "Font": ";6;Bold;",
+                  "BorderSides": "Bottom"
+                },
+                "3": {
+                  "Ident": "StiCondition",
+                  "DataType": "Numeric",
+                  "Column": "LIST_LIBRO_IVA_COMPRA_ARG_FMT.TIPO_BANDA",
+                  "Value1": "7",
+                  "TextColor": "0,0,0",
+                  "Font": ";6;Bold;",
+                  "BorderSides": "Bottom"
+                }
+              },
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "Text": {
+                "Value": "{LIST_LIBRO_IVA_COMPRA_ARG_FMT.IMPUESTO}"
+              },
+              "HorAlignment": "Right",
+              "VertAlignment": "Bottom",
+              "Font": ";7;;",
+              "Border": ";;;;;;;solid:Black",
+              "Brush": "solid:",
+              "TextBrush": "solid:Black",
+              "Type": "DataColumn"
+            },
+            "10": {
+              "Ident": "StiText",
+              "Name": "Text32",
+              "Guid": "909e3d5ed0ae46fb837b7436e8a11a74",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "16,0,1.4,0.4",
+              "Conditions": {
+                "0": {
+                  "Ident": "StiCondition",
+                  "Condition": "NotEqualTo",
+                  "DataType": "Numeric",
+                  "Column": "LIST_LIBRO_IVA_COMPRA_ARG_FMT.TIPO_BANDA",
+                  "Value1": "0",
+                  "TextColor": "0,0,0",
+                  "Font": ";6;Bold;",
+                  "BorderSides": "None"
+                },
+                "1": {
+                  "Ident": "StiCondition",
+                  "Condition": "Between",
+                  "DataType": "Numeric",
+                  "Column": "LIST_LIBRO_IVA_COMPRA_ARG_FMT.TIPO_BANDA",
+                  "Value1": "4",
+                  "Value2": "5",
+                  "TextColor": "0,0,0",
+                  "Font": ";6;Bold;",
+                  "BorderSides": "Top"
+                },
+                "2": {
+                  "Ident": "StiCondition",
+                  "Condition": "Between",
+                  "DataType": "Numeric",
+                  "Column": "LIST_LIBRO_IVA_COMPRA_ARG_FMT.TIPO_BANDA",
+                  "Value1": "2",
+                  "Value2": "3",
+                  "TextColor": "0,0,0",
+                  "Font": ";6;Bold;",
+                  "BorderSides": "Bottom"
+                },
+                "3": {
+                  "Ident": "StiCondition",
+                  "DataType": "Numeric",
+                  "Column": "LIST_LIBRO_IVA_COMPRA_ARG_FMT.TIPO_BANDA",
+                  "Value1": "7",
+                  "TextColor": "0,0,0",
+                  "Font": ";6;Bold;",
+                  "BorderSides": "Bottom"
+                }
+              },
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "Text": {
+                "Value": "{LIST_LIBRO_IVA_COMPRA_ARG_FMT.MONTO_ALICUOTA1}"
+              },
+              "HorAlignment": "Right",
+              "VertAlignment": "Bottom",
+              "Font": ";7;;",
+              "Border": ";;;;;;;solid:Black",
+              "Brush": "solid:",
+              "TextBrush": "solid:Black",
+              "Type": "DataColumn"
+            },
+            "11": {
+              "Ident": "StiText",
+              "Name": "Text33",
+              "Guid": "4078ce8a063c48b0a9eb197864d48d20",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "17.4,0,1.4,0.4",
+              "Conditions": {
+                "0": {
+                  "Ident": "StiCondition",
+                  "Condition": "NotEqualTo",
+                  "DataType": "Numeric",
+                  "Column": "LIST_LIBRO_IVA_COMPRA_ARG_FMT.TIPO_BANDA",
+                  "Value1": "0",
+                  "TextColor": "0,0,0",
+                  "Font": ";6;Bold;",
+                  "BorderSides": "None"
+                },
+                "1": {
+                  "Ident": "StiCondition",
+                  "Condition": "Between",
+                  "DataType": "Numeric",
+                  "Column": "LIST_LIBRO_IVA_COMPRA_ARG_FMT.TIPO_BANDA",
+                  "Value1": "4",
+                  "Value2": "5",
+                  "TextColor": "0,0,0",
+                  "Font": ";6;Bold;",
+                  "BorderSides": "Top"
+                },
+                "2": {
+                  "Ident": "StiCondition",
+                  "Condition": "Between",
+                  "DataType": "Numeric",
+                  "Column": "LIST_LIBRO_IVA_COMPRA_ARG_FMT.TIPO_BANDA",
+                  "Value1": "2",
+                  "Value2": "3",
+                  "TextColor": "0,0,0",
+                  "Font": ";6;Bold;",
+                  "BorderSides": "Bottom"
+                },
+                "3": {
+                  "Ident": "StiCondition",
+                  "DataType": "Numeric",
+                  "Column": "LIST_LIBRO_IVA_COMPRA_ARG_FMT.TIPO_BANDA",
+                  "Value1": "7",
+                  "TextColor": "0,0,0",
+                  "Font": ";6;Bold;",
+                  "BorderSides": "Bottom"
+                }
+              },
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "Text": {
+                "Value": "{LIST_LIBRO_IVA_COMPRA_ARG_FMT.MONTO_ALICUOTA2}"
+              },
+              "HorAlignment": "Right",
+              "VertAlignment": "Bottom",
+              "Font": ";7;;",
+              "Border": ";;;;;;;solid:Black",
+              "Brush": "solid:",
+              "TextBrush": "solid:Black",
+              "Type": "DataColumn"
+            },
+            "12": {
+              "Ident": "StiText",
+              "Name": "Text34",
+              "Guid": "09942cefc97040f48635be058c00d21d",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "18.8,0,1.4,0.4",
+              "Conditions": {
+                "0": {
+                  "Ident": "StiCondition",
+                  "Condition": "NotEqualTo",
+                  "DataType": "Numeric",
+                  "Column": "LIST_LIBRO_IVA_COMPRA_ARG_FMT.TIPO_BANDA",
+                  "Value1": "0",
+                  "TextColor": "0,0,0",
+                  "Font": ";6;Bold;",
+                  "BorderSides": "None"
+                },
+                "1": {
+                  "Ident": "StiCondition",
+                  "Condition": "Between",
+                  "DataType": "Numeric",
+                  "Column": "LIST_LIBRO_IVA_COMPRA_ARG_FMT.TIPO_BANDA",
+                  "Value1": "4",
+                  "Value2": "5",
+                  "TextColor": "0,0,0",
+                  "Font": ";6;Bold;",
+                  "BorderSides": "Top"
+                },
+                "2": {
+                  "Ident": "StiCondition",
+                  "Condition": "Between",
+                  "DataType": "Numeric",
+                  "Column": "LIST_LIBRO_IVA_COMPRA_ARG_FMT.TIPO_BANDA",
+                  "Value1": "2",
+                  "Value2": "3",
+                  "TextColor": "0,0,0",
+                  "Font": ";6;Bold;",
+                  "BorderSides": "Bottom"
+                },
+                "3": {
+                  "Ident": "StiCondition",
+                  "DataType": "Numeric",
+                  "Column": "LIST_LIBRO_IVA_COMPRA_ARG_FMT.TIPO_BANDA",
+                  "Value1": "7",
+                  "TextColor": "0,0,0",
+                  "Font": ";6;Bold;",
+                  "BorderSides": "Bottom"
+                }
+              },
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "Text": {
+                "Value": "{LIST_LIBRO_IVA_COMPRA_ARG_FMT.MONTO_ALICUOTA3}"
+              },
+              "HorAlignment": "Right",
+              "VertAlignment": "Bottom",
+              "Font": ";7;;",
+              "Border": ";;;;;;;solid:Black",
+              "Brush": "solid:",
+              "TextBrush": "solid:Black",
+              "Type": "DataColumn"
+            },
+            "13": {
+              "Ident": "StiText",
+              "Name": "Text35",
+              "Guid": "cad72eb38a24445f81948be8fe0700ff",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "20.2,0,1.4,0.4",
+              "Conditions": {
+                "0": {
+                  "Ident": "StiCondition",
+                  "Condition": "NotEqualTo",
+                  "DataType": "Numeric",
+                  "Column": "LIST_LIBRO_IVA_COMPRA_ARG_FMT.TIPO_BANDA",
+                  "Value1": "0",
+                  "TextColor": "0,0,0",
+                  "Font": ";6;Bold;",
+                  "BorderSides": "None"
+                },
+                "1": {
+                  "Ident": "StiCondition",
+                  "Condition": "Between",
+                  "DataType": "Numeric",
+                  "Column": "LIST_LIBRO_IVA_COMPRA_ARG_FMT.TIPO_BANDA",
+                  "Value1": "4",
+                  "Value2": "5",
+                  "TextColor": "0,0,0",
+                  "Font": ";6;Bold;",
+                  "BorderSides": "Top"
+                },
+                "2": {
+                  "Ident": "StiCondition",
+                  "Condition": "Between",
+                  "DataType": "Numeric",
+                  "Column": "LIST_LIBRO_IVA_COMPRA_ARG_FMT.TIPO_BANDA",
+                  "Value1": "2",
+                  "Value2": "3",
+                  "TextColor": "0,0,0",
+                  "Font": ";6;Bold;",
+                  "BorderSides": "Bottom"
+                },
+                "3": {
+                  "Ident": "StiCondition",
+                  "DataType": "Numeric",
+                  "Column": "LIST_LIBRO_IVA_COMPRA_ARG_FMT.TIPO_BANDA",
+                  "Value1": "7",
+                  "TextColor": "0,0,0",
+                  "Font": ";6;Bold;",
+                  "BorderSides": "Bottom"
+                }
+              },
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "Text": {
+                "Value": "{LIST_LIBRO_IVA_COMPRA_ARG_FMT.MONTO_ALICUOTA4}"
+              },
+              "HorAlignment": "Right",
+              "VertAlignment": "Bottom",
+              "Font": ";7;;",
+              "Border": ";;;;;;;solid:Black",
+              "Brush": "solid:",
+              "TextBrush": "solid:Black",
+              "Type": "DataColumn"
+            },
+            "14": {
+              "Ident": "StiText",
+              "Name": "Text31",
+              "Guid": "b046adfa5cd24e41a3b13ea5b05341b4",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "25.8,0,1.8,0.4",
+              "Conditions": {
+                "0": {
+                  "Ident": "StiCondition",
+                  "Condition": "NotEqualTo",
+                  "DataType": "Numeric",
+                  "Column": "LIST_LIBRO_IVA_COMPRA_ARG_FMT.TIPO_BANDA",
+                  "Value1": "0",
+                  "TextColor": "0,0,0",
+                  "Font": ";6;Bold;",
+                  "BorderSides": "None"
+                },
+                "1": {
+                  "Ident": "StiCondition",
+                  "Condition": "Between",
+                  "DataType": "Numeric",
+                  "Column": "LIST_LIBRO_IVA_COMPRA_ARG_FMT.TIPO_BANDA",
+                  "Value1": "4",
+                  "Value2": "5",
+                  "TextColor": "0,0,0",
+                  "Font": ";6;Bold;",
+                  "BorderSides": "Top"
+                },
+                "2": {
+                  "Ident": "StiCondition",
+                  "Condition": "Between",
+                  "DataType": "Numeric",
+                  "Column": "LIST_LIBRO_IVA_COMPRA_ARG_FMT.TIPO_BANDA",
+                  "Value1": "2",
+                  "Value2": "3",
+                  "TextColor": "0,0,0",
+                  "Font": ";6;Bold;",
+                  "BorderSides": "Bottom"
+                },
+                "3": {
+                  "Ident": "StiCondition",
+                  "DataType": "Numeric",
+                  "Column": "LIST_LIBRO_IVA_COMPRA_ARG_FMT.TIPO_BANDA",
+                  "Value1": "7",
+                  "TextColor": "0,0,0",
+                  "Font": ";6;Bold;",
+                  "BorderSides": "Bottom"
+                }
+              },
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "Text": {
+                "Value": "{LIST_LIBRO_IVA_COMPRA_ARG_FMT.TOTAL}"
+              },
+              "HorAlignment": "Right",
+              "VertAlignment": "Bottom",
+              "Font": ";7;;",
+              "Border": ";;;;;;;solid:Black",
+              "Brush": "solid:",
+              "TextBrush": "solid:Black",
+              "Type": "DataColumn"
+            },
+            "15": {
+              "Ident": "StiText",
+              "Name": "Text1",
+              "Guid": "c9505a2c789a4dbaa56f40a021359123",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "21.6,0,1.4,0.4",
+              "Conditions": {
+                "0": {
+                  "Ident": "StiCondition",
+                  "Condition": "NotEqualTo",
+                  "DataType": "Numeric",
+                  "Column": "LIST_LIBRO_IVA_COMPRA_ARG_FMT.TIPO_BANDA",
+                  "Value1": "0",
+                  "TextColor": "0,0,0",
+                  "Font": ";6;Bold;",
+                  "BorderSides": "None"
+                },
+                "1": {
+                  "Ident": "StiCondition",
+                  "Condition": "Between",
+                  "DataType": "Numeric",
+                  "Column": "LIST_LIBRO_IVA_COMPRA_ARG_FMT.TIPO_BANDA",
+                  "Value1": "4",
+                  "Value2": "5",
+                  "TextColor": "0,0,0",
+                  "Font": ";6;Bold;",
+                  "BorderSides": "Top"
+                },
+                "2": {
+                  "Ident": "StiCondition",
+                  "Condition": "Between",
+                  "DataType": "Numeric",
+                  "Column": "LIST_LIBRO_IVA_COMPRA_ARG_FMT.TIPO_BANDA",
+                  "Value1": "2",
+                  "Value2": "3",
+                  "TextColor": "0,0,0",
+                  "Font": ";6;Bold;",
+                  "BorderSides": "Bottom"
+                },
+                "3": {
+                  "Ident": "StiCondition",
+                  "DataType": "Numeric",
+                  "Column": "LIST_LIBRO_IVA_COMPRA_ARG_FMT.TIPO_BANDA",
+                  "Value1": "7",
+                  "TextColor": "0,0,0",
+                  "Font": ";6;Bold;",
+                  "BorderSides": "Bottom"
+                }
+              },
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "Text": {
+                "Value": "{LIST_LIBRO_IVA_COMPRA_ARG_FMT.MONTO_ALICUOTA5}"
+              },
+              "HorAlignment": "Right",
+              "VertAlignment": "Bottom",
+              "Font": ";7;;",
+              "Border": ";;;;;;;solid:Black",
+              "Brush": "solid:",
+              "TextBrush": "solid:Black",
+              "Type": "DataColumn"
+            },
+            "16": {
+              "Ident": "StiText",
+              "Name": "Text2",
+              "Guid": "0245d356f398423a8411a8a6d188e58b",
+              "MinSize": "0,0",
+              "MaxSize": "0,0",
+              "ClientRectangle": "23,0,1.4,0.4",
+              "Conditions": {
+                "0": {
+                  "Ident": "StiCondition",
+                  "Condition": "NotEqualTo",
+                  "DataType": "Numeric",
+                  "Column": "LIST_LIBRO_IVA_COMPRA_ARG_FMT.TIPO_BANDA",
+                  "Value1": "0",
+                  "TextColor": "0,0,0",
+                  "Font": ";6;Bold;",
+                  "BorderSides": "None"
+                },
+                "1": {
+                  "Ident": "StiCondition",
+                  "Condition": "Between",
+                  "DataType": "Numeric",
+                  "Column": "LIST_LIBRO_IVA_COMPRA_ARG_FMT.TIPO_BANDA",
+                  "Value1": "4",
+                  "Value2": "5",
+                  "TextColor": "0,0,0",
+                  "Font": ";6;Bold;",
+                  "BorderSides": "Top"
+                },
+                "2": {
+                  "Ident": "StiCondition",
+                  "Condition": "Between",
+                  "DataType": "Numeric",
+                  "Column": "LIST_LIBRO_IVA_COMPRA_ARG_FMT.TIPO_BANDA",
+                  "Value1": "2",
+                  "Value2": "3",
+                  "TextColor": "0,0,0",
+                  "Font": ";6;Bold;",
+                  "BorderSides": "Bottom"
+                },
+                "3": {
+                  "Ident": "StiCondition",
+                  "DataType": "Numeric",
+                  "Column": "LIST_LIBRO_IVA_COMPRA_ARG_FMT.TIPO_BANDA",
+                  "Value1": "7",
+                  "TextColor": "0,0,0",
+                  "Font": ";6;Bold;",
+                  "BorderSides": "Bottom"
+                }
+              },
+              "Interaction": {
+                "Ident": "StiInteraction"
+              },
+              "Text": {
+                "Value": "{LIST_LIBRO_IVA_COMPRA_ARG_FMT.MONTO_ALICUOTA6}"
+              },
+              "HorAlignment": "Right",
+              "VertAlignment": "Bottom",
+              "Font": ";7;;",
+              "Border": ";;;;;;;solid:Black",
+              "Brush": "solid:",
+              "TextBrush": "solid:Black",
+              "Type": "DataColumn"
+            }
+          },
+          "DataSourceName": "LIST_LIBRO_IVA_COMPRA_ARG_FMT"
+        }
+      },
+      "Orientation": "Landscape",
+      "PageWidth": 29.69,
+      "PageHeight": 21.01,
+      "Watermark": {
+        "TextBrush": "solid:50,0,0,0"
+      },
+      "Margins": {
+        "Left": 1.0,
+        "Right": 1.0,
+        "Top": 1.5,
+        "Bottom": 1.5
+      }
+    }
+  }
+}

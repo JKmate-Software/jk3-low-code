@@ -1,0 +1,44 @@
+-- Change: fl-encuesta-conformidad-servicio-sepelio | Task: 1.1 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-03
+-- Change: fl-encuesta-conformidad-servicio-sepelio | Task: 1
+-- Catálogo reutilizable de escalas de respuesta cerrada (combos TIPO='Menu' del motor de
+-- checklists dinámicos JK3). Tablas nuevas, sin impacto sobre nada existente.
+-- Rollback (CREATE nuevo + INSERT de catálogo, sin archivo aparte):
+--   DELETE FROM ESCALAS_RESPUESTA_CERRADA_OPC WHERE COD_ESCALA IN (1, 2);
+--   DELETE FROM ESCALAS_RESPUESTA_CERRADA WHERE COD_ESCALA IN (1, 2);
+--   DROP TABLE ESCALAS_RESPUESTA_CERRADA_OPC;
+--   DROP TABLE ESCALAS_RESPUESTA_CERRADA;
+
+CREATE TABLE ESCALAS_RESPUESTA_CERRADA (
+    COD_ESCALA INTEGER NOT NULL,
+    DESCRIPCION VARCHAR(50) NOT NULL,
+    CONSTRAINT PK_ESCALAS_RESPUESTA_CERRADA PRIMARY KEY (COD_ESCALA)
+);
+
+CREATE TABLE ESCALAS_RESPUESTA_CERRADA_OPC (
+    COD_ESCALA INTEGER NOT NULL,
+    ORDEN INTEGER NOT NULL,
+    DESCRIPCION VARCHAR(50) NOT NULL,
+    CONSTRAINT PK_ESCALAS_RESP_CERRADA_OPC PRIMARY KEY (COD_ESCALA, ORDEN),
+    CONSTRAINT FK_ESCALAS_RESP_CERRADA_OPC FOREIGN KEY (COD_ESCALA) REFERENCES ESCALAS_RESPUESTA_CERRADA (COD_ESCALA)
+);
+
+-- COD_ESCALA=1: satisfacción 5 niveles. ORDEN ascendente = mejor (sirve de score en reportes,
+-- vía HIST_FORM_TEMAS_ITEMS_TEMAS.VALOR_NUM). El combo se muestra ORDER BY ORDEN DESC
+-- (Excelente primero), ver script 02.
+-- Nota de encoding: literales en español con tilde — base ISO8859_1 (ver .mcp.json
+-- firebird-desarrollo), el driver convierte en la conexión, no son literales de WHERE
+-- contra datos preexistentes (ver db-scripts/README.md, sección Rollback).
+INSERT INTO ESCALAS_RESPUESTA_CERRADA (COD_ESCALA, DESCRIPCION) VALUES (1, 'Satisfacción 5 niveles');
+
+INSERT INTO ESCALAS_RESPUESTA_CERRADA_OPC (COD_ESCALA, ORDEN, DESCRIPCION) VALUES (1, 1, 'Mala');
+INSERT INTO ESCALAS_RESPUESTA_CERRADA_OPC (COD_ESCALA, ORDEN, DESCRIPCION) VALUES (1, 2, 'Regular');
+INSERT INTO ESCALAS_RESPUESTA_CERRADA_OPC (COD_ESCALA, ORDEN, DESCRIPCION) VALUES (1, 3, 'Buena');
+INSERT INTO ESCALAS_RESPUESTA_CERRADA_OPC (COD_ESCALA, ORDEN, DESCRIPCION) VALUES (1, 4, 'Muy buena');
+INSERT INTO ESCALAS_RESPUESTA_CERRADA_OPC (COD_ESCALA, ORDEN, DESCRIPCION) VALUES (1, 5, 'Excelente');
+
+-- COD_ESCALA=2: Sí / Parcialmente / No. Mismo criterio de orden (3=mejor).
+INSERT INTO ESCALAS_RESPUESTA_CERRADA (COD_ESCALA, DESCRIPCION) VALUES (2, 'Sí / Parcialmente / No');
+
+INSERT INTO ESCALAS_RESPUESTA_CERRADA_OPC (COD_ESCALA, ORDEN, DESCRIPCION) VALUES (2, 1, 'No');
+INSERT INTO ESCALAS_RESPUESTA_CERRADA_OPC (COD_ESCALA, ORDEN, DESCRIPCION) VALUES (2, 2, 'Parcialmente');
+INSERT INTO ESCALAS_RESPUESTA_CERRADA_OPC (COD_ESCALA, ORDEN, DESCRIPCION) VALUES (2, 3, 'Sí');

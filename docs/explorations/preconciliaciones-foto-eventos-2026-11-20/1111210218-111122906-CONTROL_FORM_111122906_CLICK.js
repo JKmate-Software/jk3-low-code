@@ -1,0 +1,1 @@
+$("#MODAL_CONCIL").modal("hide");

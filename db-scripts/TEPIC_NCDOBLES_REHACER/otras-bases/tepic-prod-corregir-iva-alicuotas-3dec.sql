@@ -1,0 +1,95 @@
+-- Change: apt-tarea-6957-ajuste-asientos-nc-dobles | Task: 0.1 | Base: tepic-prod | Modo: firebird-clientes (execute-query)
+-- Aplicado: 2026-11-25, con ok del desarrollador. Pasos 0 a 3, una sentencia por llamada, con parametro change.
+-- Verificado: paso 0 = 1.743 NC / 3.695 filas / -2,537; respaldo TMP_NCD_ALI_3DEC_BKP = 3.695 filas / 1.743 NC /
+--   -2,537; MERGE corrigio las 3.695; control 3 = 0 filas. N-0002-00005602: 8,85 / 7,90 / 5,92 = 22,67 = IVA.
+--   Pendiente: reintentar el timbrado; DROP del respaldo (paso 5) cuando esten timbradas.
+-- Tarea 6957 | NC reemitidas fechadas 25/11/2026 que el PAC rechaza al timbrar (CFDI40119 / CFDI40221).
+-- Base destino: tepic-prod (firebird-clientes, base "tepic-prod"), SOLO con ok explicito del desarrollador.
+-- Causa: DET_COMPROBANTES_ALICUOTAS.IMPORTE (NUMERIC(18,3)) quedo con 3 decimales (ej. 7,902 / 5,924) mientras
+--   DET_COMPROBANTES.IVA_DISCRIMINADO y COMPROBANTES.IVA tienen 2. El XML suma las alicuotas: si
+--   ROUND(SUM(alicuotas), 2) <> COMPROBANTES.IVA el PAC rechaza el total (ej. N-0002-00005602: 8,85 + 7,902 +
+--   5,924 = 22,676 -> 22,68 vs IVA 22,67).
+-- Correccion: IMPORTE de la alicuota = IVA_DISCRIMINADO de su renglon (no ROUND: en 14 NC el IVA termina en 5 y
+--   ROUND lo sube, pero el renglon se grabo redondeado hacia abajo; con IVA_DISCRIMINADO la suma da C.IVA en
+--   todas). No toca renglones ni cabecera ni el asiento.
+-- Alcance (relevado 2026-11-25): NC no anuladas, FECHA >= 25/11/2026, talonarios 10279-10283, alicuotas de IVA
+--   de DET_COMPROBANTES con IMPORTE <> IVA_DISCRIMINADO y SIN timbrar (sin UUID en TIMBRADOS_XML_WS):
+--   1.743 NC / 3.695 filas, diferencia total -2,537, maxima 0,005 por fila.
+--   Las 21 NC ya timbradas (37 filas) quedan afuera: su XML ya se emitio (una, N-0004-00002431, timbro con
+--   alicuotas 8,045 vs IVA 8,04).
+-- Tabla sin triggers propios (solo CHECK_478/479 de FK). Idempotente: una segunda corrida no encuentra filas.
+-- Rollback: paso 4 (desde TMP_NCD_ALI_3DEC_BKP). Inverso del respaldo: DROP TABLE TMP_NCD_ALI_3DEC_BKP (paso 5).
+-- Orden: 1 -> 2 -> (control 3 da 0 filas) -> reintentar el timbrado. Cada sentencia por separado, parando al
+--   primer error.
+
+-- 0. Conteo previo (esperado: 1.743 NC / 3.695 filas, salvo que ya se hayan timbrado o corregido algunas)
+SELECT COUNT(DISTINCT A.COD_TALONARIO || '-' || A.NRO_COMPROBANTE) AS NCS, COUNT(*) AS FILAS,
+  SUM(A.IMPORTE - D.IVA_DISCRIMINADO) AS DIF_TOTAL
+FROM DET_COMPROBANTES_ALICUOTAS A
+INNER JOIN COMPROBANTES C ON C.COD_TALONARIO = A.COD_TALONARIO AND C.NRO_COMPROBANTE = A.NRO_COMPROBANTE
+  AND C.ANULADO = 0 AND C.FECHA >= '2026-11-25'
+INNER JOIN DET_COMPROBANTES D ON D.COD_TALONARIO = A.COD_TALONARIO AND D.NRO_COMPROBANTE = A.NRO_COMPROBANTE
+  AND D.ORDEN = A.ORDEN_DETALLE
+WHERE A.COD_TALONARIO IN (10279, 10280, 10281, 10282, 10283)
+  AND A.TABLA_DETALLE = 'DET_COMPROBANTES' AND A.ES_IVA = 1
+  AND A.IMPORTE <> D.IVA_DISCRIMINADO
+  AND NOT EXISTS (SELECT 1 FROM TIMBRADOS_XML_WS T WHERE T.COD_TALONARIO = C.COD_TALONARIO
+    AND T.NRO_COMPROBANTE = C.NRO_COMPROBANTE AND T.UUID IS NOT NULL);
+
+-- 1. Respaldo
+CREATE TABLE TMP_NCD_ALI_3DEC_BKP (
+  COD_TALONARIO   INTEGER NOT NULL,
+  NRO_COMPROBANTE VARCHAR(60) NOT NULL,
+  ORDEN           INTEGER NOT NULL,
+  IMPORTE_ANT     NUMERIC(18, 3) NOT NULL,
+  IMPORTE_NUEVO   NUMERIC(18, 3) NOT NULL,
+  FECHA_RESPALDO  TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT PK_TMP_NCD_ALI_3DEC_BKP PRIMARY KEY (COD_TALONARIO, NRO_COMPROBANTE, ORDEN)
+);
+
+INSERT INTO TMP_NCD_ALI_3DEC_BKP (COD_TALONARIO, NRO_COMPROBANTE, ORDEN, IMPORTE_ANT, IMPORTE_NUEVO)
+SELECT A.COD_TALONARIO, A.NRO_COMPROBANTE, A.ORDEN, A.IMPORTE, D.IVA_DISCRIMINADO
+FROM DET_COMPROBANTES_ALICUOTAS A
+INNER JOIN COMPROBANTES C ON C.COD_TALONARIO = A.COD_TALONARIO AND C.NRO_COMPROBANTE = A.NRO_COMPROBANTE
+  AND C.ANULADO = 0 AND C.FECHA >= '2026-11-25'
+INNER JOIN DET_COMPROBANTES D ON D.COD_TALONARIO = A.COD_TALONARIO AND D.NRO_COMPROBANTE = A.NRO_COMPROBANTE
+  AND D.ORDEN = A.ORDEN_DETALLE
+WHERE A.COD_TALONARIO IN (10279, 10280, 10281, 10282, 10283)
+  AND A.TABLA_DETALLE = 'DET_COMPROBANTES' AND A.ES_IVA = 1
+  AND A.IMPORTE <> D.IVA_DISCRIMINADO
+  AND NOT EXISTS (SELECT 1 FROM TIMBRADOS_XML_WS T WHERE T.COD_TALONARIO = C.COD_TALONARIO
+    AND T.NRO_COMPROBANTE = C.NRO_COMPROBANTE AND T.UUID IS NOT NULL);
+-- Control: SELECT COUNT(*), SUM(IMPORTE_ANT - IMPORTE_NUEVO) FROM TMP_NCD_ALI_3DEC_BKP;  (= paso 0)
+
+-- 2. Correccion (solo las filas respaldadas y que siguen con el valor respaldado)
+MERGE INTO DET_COMPROBANTES_ALICUOTAS A
+USING TMP_NCD_ALI_3DEC_BKP B
+ON A.COD_TALONARIO = B.COD_TALONARIO AND A.NRO_COMPROBANTE = B.NRO_COMPROBANTE AND A.ORDEN = B.ORDEN
+  AND A.IMPORTE = B.IMPORTE_ANT
+WHEN MATCHED THEN UPDATE SET A.IMPORTE = B.IMPORTE_NUEVO;
+
+-- 3. Control (esperado: 0 filas). NC del alcance cuya suma de alicuotas no da COMPROBANTES.IVA o con
+--    alguna alicuota con 3 decimales.
+SELECT TRIM(C.NRO_COMPROBANTE) AS NC, C.COD_TALONARIO, C.IVA, S.SUM_ALI, S.F3
+FROM COMPROBANTES C
+INNER JOIN (
+  SELECT A.COD_TALONARIO, A.NRO_COMPROBANTE, SUM(A.IMPORTE) AS SUM_ALI,
+    SUM(IIF(A.IMPORTE <> ROUND(A.IMPORTE, 2), 1, 0)) AS F3
+  FROM DET_COMPROBANTES_ALICUOTAS A
+  WHERE A.COD_TALONARIO IN (10279, 10280, 10281, 10282, 10283) AND A.ES_IVA = 1
+  GROUP BY A.COD_TALONARIO, A.NRO_COMPROBANTE
+) S ON S.COD_TALONARIO = C.COD_TALONARIO AND S.NRO_COMPROBANTE = C.NRO_COMPROBANTE
+WHERE C.ANULADO = 0 AND C.FECHA >= '2026-11-25'
+  AND (S.SUM_ALI <> C.IVA OR S.F3 > 0)
+  AND NOT EXISTS (SELECT 1 FROM TIMBRADOS_XML_WS T WHERE T.COD_TALONARIO = C.COD_TALONARIO
+    AND T.NRO_COMPROBANTE = C.NRO_COMPROBANTE AND T.UUID IS NOT NULL);
+
+-- 4. Rollback (solo si hace falta deshacer; no revierte filas que ya se timbraron despues)
+-- MERGE INTO DET_COMPROBANTES_ALICUOTAS A
+-- USING TMP_NCD_ALI_3DEC_BKP B
+-- ON A.COD_TALONARIO = B.COD_TALONARIO AND A.NRO_COMPROBANTE = B.NRO_COMPROBANTE AND A.ORDEN = B.ORDEN
+--   AND A.IMPORTE = B.IMPORTE_NUEVO
+-- WHEN MATCHED THEN UPDATE SET A.IMPORTE = B.IMPORTE_ANT;
+
+-- 5. Limpieza (cuando las NC esten timbradas y no haga falta el rollback)
+-- DROP TABLE TMP_NCD_ALI_3DEC_BKP;

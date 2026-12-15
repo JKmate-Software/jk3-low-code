@@ -1,0 +1,48 @@
+-- Change: ap-diot-tasa-cero-no-objeto | Tarea 6818 | Ticket 73822
+-- Base destino: tepic-prod, A MANO por el desarrollador, solo si hay que deshacer
+--   tepic-prod-correccion-tasa0-oct-nov-2026.sql (design.md D5).
+-- Que hace: por cada fila de alicuota con DETALLE 'IVA 0% AJUSTE T6818' (las que agrego la correccion),
+--   devuelve el NETO del renglon a EXENTO (renglon y cabecera) y borra esa fila. Las filas de alicuota
+--   102 que grabe la carga normal ('IVA 0%') no se tocan.
+-- Idempotente: sin filas con ese DETALLE no hace nada. Hacer COMMIT despues de revisar el paso 2.
+
+-- 1. Reversion
+SET TERM ^ ;
+
+EXECUTE BLOCK
+AS
+DECLARE VARIABLE V_COD_CP INTEGER;
+DECLARE VARIABLE V_ORDEN_ALIC INTEGER;
+DECLARE VARIABLE V_ORDEN INTEGER;
+DECLARE VARIABLE V_IMPORTE NUMERIC(18,3);
+BEGIN
+  FOR
+    SELECT D.COD_COMPROBANTE_PROVEEDOR, D.ORDEN, D.ORDEN_DETALLE, DC.NETO
+    FROM DET_COMPROBANTES_PROV_ALICUOTAS D
+    INNER JOIN DET_COMPROBANTES_PROVEEDORES DC ON DC.COD_COMPROBANTE_PROVEEDOR = D.COD_COMPROBANTE_PROVEEDOR
+      AND DC.ORDEN = D.ORDEN_DETALLE
+    WHERE D.DETALLE = 'IVA 0% AJUSTE T6818'
+    AND D.COD_ALICUOTA = 102
+    INTO :V_COD_CP, :V_ORDEN_ALIC, :V_ORDEN, :V_IMPORTE
+  DO
+  BEGIN
+    UPDATE DET_COMPROBANTES_PROVEEDORES DC
+    SET DC.EXENTO = :V_IMPORTE, DC.NETO = 0
+    WHERE DC.COD_COMPROBANTE_PROVEEDOR = :V_COD_CP AND DC.ORDEN = :V_ORDEN;
+
+    UPDATE COMPROBANTES_PROVEEDORES CP
+    SET CP.NETO = COALESCE(CP.NETO, 0) - :V_IMPORTE,
+        CP.EXENTO = COALESCE(CP.EXENTO, 0) + :V_IMPORTE
+    WHERE CP.COD_COMPROBANTE_PROVEEDOR = :V_COD_CP;
+
+    DELETE FROM DET_COMPROBANTES_PROV_ALICUOTAS D
+    WHERE D.COD_COMPROBANTE_PROVEEDOR = :V_COD_CP AND D.ORDEN = :V_ORDEN_ALIC;
+  END
+END^
+
+SET TERM ; ^
+
+-- 2. Verificacion antes del COMMIT: debe devolver 0.
+SELECT COUNT(*) FILAS FROM DET_COMPROBANTES_PROV_ALICUOTAS D WHERE D.DETALLE = 'IVA 0% AJUSTE T6818';
+
+-- COMMIT;

@@ -1,0 +1,31 @@
+-- Rollback de: db-scripts/ordenmedica/pendientes/proc-get-orden-medica-nuevos-campos.sql
+-- Change: gr-ordenmedica-ws-nuevos-campos | Tarea JKmate #6434
+-- Base: AREVALO64_FINISHED. Extraído el 2026-10-23 de RDB$PROCEDURE_SOURCE / RDB$PROCEDURE_PARAMETERS
+-- con firebird-lectura (jk3-DESARROLLO no conectado para extract_ddl).
+--
+-- El webservice getOrdenMedica (10000138) no cambia en este change: SQL
+--   select * from PROC_GET_ORDEN_MEDICA(@PCOD_ORDEN_MEDICA)
+
+SET TERM ^ ;
+
+CREATE OR ALTER PROCEDURE PROC_GET_ORDEN_MEDICA (
+    PCOD_ORDEN_MEDICA INTEGER)
+RETURNS (
+    COD_ORDEN_MEDICA INTEGER,
+    COD_TIPO_ORDEN_MEDICA INTEGER,
+    FECHA TIMESTAMP,
+    OBSERVACIONES BLOB SUB_TYPE 1 SEGMENT SIZE 80)
+AS
+BEGIN
+  FOR
+    SELECT O.COD_ORDEN_MEDICA, O.COD_TIPO_ORDEN_MEDICA, O.FECHA, O.OBSERVACIONES
+    FROM ORDENES_MEDICAS O
+    WHERE O.COD_ORDEN_MEDICA = :PCOD_ORDEN_MEDICA
+    INTO :COD_ORDEN_MEDICA, :COD_TIPO_ORDEN_MEDICA, :FECHA, :OBSERVACIONES
+  DO
+  BEGIN
+    SUSPEND;
+  END
+END^
+
+SET TERM ; ^

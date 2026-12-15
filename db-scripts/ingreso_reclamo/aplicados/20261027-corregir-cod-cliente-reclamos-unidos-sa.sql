@@ -1,0 +1,21 @@
+-- Change: fix-directo-reclamos-eventos-unidos-sa | Task: N/A | Base: desarrollo | Modo: manual | Aplicado: 2026-10-27
+-- Corrige COD_CLIENTE de tickets de RECLAMOS cargados por usuarios de UNIDOS SA (502055)
+-- que quedaron mal asignados a VALLES UNIDOS S.A. (501829). Afecta 981 filas.
+-- Usuarios involucrados: 10350 (JAVIER UNIDOS), 10351 (Richard Unidos), 15012 (JPECENTI).
+-- Respaldo previo en BK20261027_RECLAMOS_COD_CLIENTE (ver rollback/20261027-corregir-cod-cliente-reclamos-unidos-sa-rollback.sql).
+
+CREATE TABLE BK20261027_RECLAMOS_COD_CLIENTE (
+    COD_RECLAMO INTEGER NOT NULL PRIMARY KEY,
+    COD_CLIENTE_ORIGINAL INTEGER NOT NULL
+);
+
+INSERT INTO BK20261027_RECLAMOS_COD_CLIENTE (COD_RECLAMO, COD_CLIENTE_ORIGINAL)
+SELECT COD_RECLAMO, COD_CLIENTE
+FROM RECLAMOS
+WHERE COD_CLIENTE = 501829
+  AND COD_USUARIO IN (10350, 10351, 15012);
+
+UPDATE RECLAMOS
+SET COD_CLIENTE = 502055
+WHERE COD_CLIENTE = 501829
+  AND COD_USUARIO IN (10350, 10351, 15012);

@@ -1,0 +1,223 @@
+-- Change: apt-tarea-6854-dividir-renglon-comp-prov | Task: 1.3 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-18
+-- Objeto nuevo. Inverso: DROP PROCEDURE PRV_CALC_DIV_RENGLON_PROV;
+-- (borrar antes PROC_GET_CALC_DIV_RENG_PROV y PROC_INS_DIV_RENGLON_PROV, que dependen de este)
+-- Requiere: 01-semi-det-div-renglones-prov.sql y 02-prv-val-reng-orig-div-prov.sql
+
+SET TERM ^ ;
+
+CREATE OR ALTER PROCEDURE PRV_CALC_DIV_RENGLON_PROV (
+    P_COD_COMPROBANTE_PROVEEDOR INTEGER,
+    P_ORDEN                     INTEGER)
+RETURNS (
+    NRO_RENGLON         INTEGER,
+    COD_ARTICULO        VARCHAR(50),
+    DETALLE             VARCHAR(100),
+    TOTAL               NUMERIC(18,3),
+    NETO                NUMERIC(18,3),
+    IVA                 NUMERIC(18,3),
+    IMPUESTO            NUMERIC(18,3),
+    NO_GRAVADO          NUMERIC(18,3),
+    EXENTO              NUMERIC(18,3),
+    PERCEPCION_IVA      NUMERIC(18,3),
+    PERCEPCION_IMPUESTO NUMERIC(18,3),
+    IMPORTE             NUMERIC(18,3),
+    MENSAJE_ERROR       VARCHAR(500))
+AS
+/*
+  Nombre: PRV_CALC_DIV_RENGLON_PROV
+  Descripción: valida y calcula la división de un renglón de artículo de un comprobante de
+    proveedor en los artículos destino cargados en el staging SEMI_DET_DIV_RENGLONES_PROV
+    (tarea JKmate 6854). Revalida el renglón original con PRV_VAL_RENG_ORIG_DIV_PROV. No escribe
+    nada.
+  Precondiciones: los destinos del renglón están en SEMI_DET_DIV_RENGLONES_PROV con el mismo
+    COD_COMPROBANTE_PROVEEDOR y ORDEN (los carga PROC_SET_SEMI_DIV_RENG_PROV).
+  Postcondiciones: si la validación falla, devuelve una sola fila con MENSAJE_ERROR cargado y el
+    resto en NULL. Si pasa, una fila por destino, en orden de alta, con MENSAJE_ERROR NULL; la suma
+    de TOTAL es igual al TOTAL del renglón original y cada fila cumple
+    NETO + NO_GRAVADO + EXENTO + IVA + IMPUESTO + PERCEPCION_IVA + PERCEPCION_IMPUESTO = TOTAL.
+  Nota: no usa una excepción EX_ porque Firebird 3 no permite leer el texto de una excepción
+    atrapada, y los públicos necesitan devolverlo en MENSAJE_ERROR.
+  Última modificación: 2026-11-18
+*/
+DECLARE VARIABLE V_ERROR             VARCHAR(500);
+DECLARE VARIABLE V_COD_PROVEEDOR     INTEGER;
+DECLARE VARIABLE V_FECHA_IVA         DATE;
+DECLARE VARIABLE V_ART_ORIG          VARCHAR(50);
+DECLARE VARIABLE V_TOTAL_ORIG        NUMERIC(18,3);
+DECLARE VARIABLE V_NO_GRAV_ORIG      NUMERIC(18,3);
+DECLARE VARIABLE V_EXENTO_ORIG       NUMERIC(18,3);
+DECLARE VARIABLE V_PERC_IVA_ORIG     NUMERIC(18,3);
+DECLARE VARIABLE V_PERC_IMP_ORIG     NUMERIC(18,3);
+DECLARE VARIABLE V_CUENTA_ORIG       INTEGER;
+DECLARE VARIABLE V_TIENE_ASIENTO     INTEGER;
+DECLARE VARIABLE V_CANT              INTEGER;
+DECLARE VARIABLE V_SUMA              NUMERIC(18,3);
+DECLARE VARIABLE V_ACUM_NO_GRAV      NUMERIC(18,3);
+DECLARE VARIABLE V_ACUM_EXENTO       NUMERIC(18,3);
+DECLARE VARIABLE V_ACUM_PERC_IVA     NUMERIC(18,3);
+DECLARE VARIABLE V_ACUM_PERC_IMP     NUMERIC(18,3);
+DECLARE VARIABLE V_K                 DOUBLE PRECISION;
+DECLARE VARIABLE V_BASE              NUMERIC(18,3);
+DECLARE VARIABLE V_CALC_IVA          DOUBLE PRECISION;
+DECLARE VARIABLE V_CALC_IMP          DOUBLE PRECISION;
+DECLARE VARIABLE V_CALC_EXENTO       DOUBLE PRECISION;
+DECLARE VARIABLE V_CALC_NO_GRAV      DOUBLE PRECISION;
+BEGIN
+  MENSAJE_ERROR = NULL;
+
+  /* 1-2. Renglón original y dependencias */
+  SELECT FIRST 1 V.MENSAJE_ERROR
+  FROM PRV_VAL_RENG_ORIG_DIV_PROV(:P_COD_COMPROBANTE_PROVEEDOR, :P_ORDEN) V
+  INTO :V_ERROR;
+  IF (V_ERROR IS NOT NULL) THEN
+  BEGIN
+    MENSAJE_ERROR = V_ERROR;
+    SUSPEND;
+    EXIT;
+  END
+
+  SELECT C.COD_PROVEEDOR, C.FECHA_IVA
+  FROM COMPROBANTES_PROVEEDORES C
+  WHERE C.COD_COMPROBANTE_PROVEEDOR = :P_COD_COMPROBANTE_PROVEEDOR
+  INTO :V_COD_PROVEEDOR, :V_FECHA_IVA;
+
+  SELECT D.COD_ARTICULO, D.TOTAL,
+         COALESCE(D.NO_GRAVADO, 0), COALESCE(D.EXENTO, 0),
+         COALESCE(D.PERCEPCION_IVA, 0), COALESCE(D.PERCEPCION_IMPUESTO, 0)
+  FROM DET_COMPROBANTES_PROVEEDORES D
+  WHERE D.COD_COMPROBANTE_PROVEEDOR = :P_COD_COMPROBANTE_PROVEEDOR
+    AND D.ORDEN = :P_ORDEN
+  INTO :V_ART_ORIG, :V_TOTAL_ORIG,
+       :V_NO_GRAV_ORIG, :V_EXENTO_ORIG,
+       :V_PERC_IVA_ORIG, :V_PERC_IMP_ORIG;
+
+  /* 3. Destinos del staging: cantidad y totales */
+  V_CANT = 0;
+  V_SUMA = 0;
+  FOR SELECT S.COD_ARTICULO, S.TOTAL
+      FROM SEMI_DET_DIV_RENGLONES_PROV S
+      WHERE S.COD_COMPROBANTE_PROVEEDOR = :P_COD_COMPROBANTE_PROVEEDOR
+        AND S.ORDEN = :P_ORDEN
+      INTO :COD_ARTICULO, :TOTAL
+  DO
+  BEGIN
+    IF (COALESCE(TOTAL, 0) <= 0) THEN
+    BEGIN
+      MENSAJE_ERROR = 'El total del artículo ' || :COD_ARTICULO || ' debe ser mayor a 0.';
+      SUSPEND;
+      EXIT;
+    END
+    V_CANT = V_CANT + 1;
+    V_SUMA = V_SUMA + TOTAL;
+  END
+  COD_ARTICULO = NULL;
+  TOTAL = NULL;
+
+  IF (V_CANT < 2) THEN
+  BEGIN
+    MENSAJE_ERROR = 'Para dividir el renglón se necesitan al menos 2 artículos.';
+    SUSPEND;
+    EXIT;
+  END
+  /* 4. La suma tiene que coincidir con el original */
+  IF (V_SUMA <> V_TOTAL_ORIG) THEN
+  BEGIN
+    MENSAJE_ERROR = 'La suma de los totales (' || CAST(V_SUMA AS VARCHAR(30)) ||
+                    ') no coincide con el total del renglón (' || CAST(V_TOTAL_ORIG AS VARCHAR(30)) ||
+                    '). Diferencia: ' || CAST(V_TOTAL_ORIG - V_SUMA AS VARCHAR(30)) || '.';
+    SUSPEND;
+    EXIT;
+  END
+
+  /* 5. Misma cuenta de compra si el comprobante tiene asiento */
+  SELECT MAX(1) FROM ASIENTOS_MODULOS M
+  WHERE M.COD_COMPROBANTE_PROVEEDOR = :P_COD_COMPROBANTE_PROVEEDOR
+    AND COALESCE(M.COMPROBANTE_ANULADO, 0) = 0
+  INTO :V_TIENE_ASIENTO;
+
+  IF (V_TIENE_ASIENTO = 1) THEN
+  BEGIN
+    SELECT A.COD_CUENTA_COMPRA FROM ARTICULOS A WHERE A.COD_ARTICULO = :V_ART_ORIG INTO :V_CUENTA_ORIG;
+    SELECT FIRST 1 S.COD_ARTICULO
+    FROM SEMI_DET_DIV_RENGLONES_PROV S
+    INNER JOIN ARTICULOS A ON A.COD_ARTICULO = S.COD_ARTICULO
+    WHERE S.COD_COMPROBANTE_PROVEEDOR = :P_COD_COMPROBANTE_PROVEEDOR
+      AND S.ORDEN = :P_ORDEN
+      AND A.COD_CUENTA_COMPRA IS DISTINCT FROM :V_CUENTA_ORIG
+    ORDER BY S.COD_SEMI_DET_DIV_RENGLON_PROV
+    INTO :COD_ARTICULO;
+    IF (COD_ARTICULO IS NOT NULL) THEN
+    BEGIN
+      MENSAJE_ERROR = 'El comprobante tiene asiento y el artículo ' || :COD_ARTICULO ||
+                      ' no tiene la misma cuenta de compra que el artículo ' || :V_ART_ORIG || '.';
+      SUSPEND;
+      EXIT;
+    END
+  END
+
+  /* 6. Cálculo por destino, en orden de alta */
+  NRO_RENGLON = 0;
+  V_ACUM_NO_GRAV = 0; V_ACUM_EXENTO = 0; V_ACUM_PERC_IVA = 0; V_ACUM_PERC_IMP = 0;
+  FOR SELECT S.COD_ARTICULO, S.TOTAL, A.DESCRIPCION
+      FROM SEMI_DET_DIV_RENGLONES_PROV S
+      INNER JOIN ARTICULOS A ON A.COD_ARTICULO = S.COD_ARTICULO
+      WHERE S.COD_COMPROBANTE_PROVEEDOR = :P_COD_COMPROBANTE_PROVEEDOR
+        AND S.ORDEN = :P_ORDEN
+      ORDER BY S.COD_SEMI_DET_DIV_RENGLON_PROV
+      INTO :COD_ARTICULO, :TOTAL, :DETALLE
+  DO
+  BEGIN
+    NRO_RENGLON = NRO_RENGLON + 1;
+
+    /* 6a. Conceptos no gravados y percepciones: proporcionales, el último absorbe el resto */
+    IF (NRO_RENGLON = V_CANT) THEN
+    BEGIN
+      NO_GRAVADO = V_NO_GRAV_ORIG - V_ACUM_NO_GRAV;
+      EXENTO = V_EXENTO_ORIG - V_ACUM_EXENTO;
+      PERCEPCION_IVA = V_PERC_IVA_ORIG - V_ACUM_PERC_IVA;
+      PERCEPCION_IMPUESTO = V_PERC_IMP_ORIG - V_ACUM_PERC_IMP;
+    END
+    ELSE
+    BEGIN
+      V_K = CAST(TOTAL AS DOUBLE PRECISION) / CAST(V_TOTAL_ORIG AS DOUBLE PRECISION);
+      NO_GRAVADO = ROUND(V_NO_GRAV_ORIG * V_K, 2);
+      EXENTO = ROUND(V_EXENTO_ORIG * V_K, 2);
+      PERCEPCION_IVA = ROUND(V_PERC_IVA_ORIG * V_K, 2);
+      PERCEPCION_IMPUESTO = ROUND(V_PERC_IMP_ORIG * V_K, 2);
+    END
+    V_ACUM_NO_GRAV = V_ACUM_NO_GRAV + NO_GRAVADO;
+    V_ACUM_EXENTO = V_ACUM_EXENTO + EXENTO;
+    V_ACUM_PERC_IVA = V_ACUM_PERC_IVA + PERCEPCION_IVA;
+    V_ACUM_PERC_IMP = V_ACUM_PERC_IMP + PERCEPCION_IMPUESTO;
+
+    /* 6b. Base gravable e impuestos con la alícuota de compra del artículo para el proveedor */
+    V_BASE = TOTAL - NO_GRAVADO - EXENTO - PERCEPCION_IVA - PERCEPCION_IMPUESTO;
+    IVA = 0; IMPUESTO = 0;
+    IF (V_BASE > 0) THEN
+    BEGIN
+      V_CALC_IVA = NULL; V_CALC_IMP = NULL; V_CALC_EXENTO = NULL; V_CALC_NO_GRAV = NULL;
+      SELECT FIRST 1 I.IVA, I.IMPUESTO, I.EXENTO, I.NO_GRAVADO
+      FROM JKMT_TOTAL_IMP_ART_PROV_INV(:COD_ARTICULO, :V_BASE, :V_COD_PROVEEDOR,
+                                       CAST(:V_FECHA_IVA AS VARCHAR(12))) I
+      INTO :V_CALC_IVA, :V_CALC_IMP, :V_CALC_EXENTO, :V_CALC_NO_GRAV;
+
+      IF (COALESCE(V_CALC_EXENTO, 0) <> 0) THEN
+        EXENTO = EXENTO + V_BASE;
+      ELSE IF (COALESCE(V_CALC_NO_GRAV, 0) <> 0) THEN
+        NO_GRAVADO = NO_GRAVADO + V_BASE;
+      ELSE
+      BEGIN
+        IVA = ROUND(COALESCE(V_CALC_IVA, 0), 2);
+        IMPUESTO = ROUND(COALESCE(V_CALC_IMP, 0), 2);
+      END
+    END
+
+    /* 6c. El neto absorbe el redondeo: el renglón cierra exacto contra su total */
+    NETO = TOTAL - NO_GRAVADO - EXENTO - IVA - IMPUESTO - PERCEPCION_IVA - PERCEPCION_IMPUESTO;
+    IMPORTE = NETO + NO_GRAVADO + EXENTO;
+    MENSAJE_ERROR = NULL;
+    SUSPEND;
+  END
+END^
+
+SET TERM ; ^

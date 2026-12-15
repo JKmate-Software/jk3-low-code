@@ -1,0 +1,70 @@
+-- Tarea JKmate: 6754 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-11-10
+-- Agrega a PROC_GET_ENCUESTAS_CONF_SER_FUT las columnas COD_EXTINTO (SERVICIOS_SEPELIOS_EXTINTOS.COD_EXTINTO),
+-- COD_CLIENTE (SERVICIO_SEPELIO.COD_CLIENTE) y COD_SUCURSAL (SERVICIO_SEPELIO.COD_SUCURSAL). Las tres ya
+-- estaban disponibles via los JOIN existentes, solo faltaba seleccionarlas.
+-- Motivo: el boton "Ver servicio" de encuestasConfSerFut (abrirServicioSepelio) arma SERVICIO_SELECCIONADO
+-- en sesion con los datos de esta fila para imitar lo que hace consulta_serv_sepelio antes de abrir
+-- funeraria_formularios_checklist. Sin estos tres codigos, SERVICIO_SELECCIONADO queda incompleto para
+-- navegar desde el menu lateral de Funeraria (impresion_formularios, facturacion_serv_sepelio, etc. los
+-- necesitan via generadoresDeRutas en Plantillas/Funeraria Moderno/plantilla.js).
+-- No cambia parametros de entrada ni quita columnas existentes.
+-- Rollback: db-scripts/encuestas_conf_ser_fut/rollback/proc-get-encuestas-conf-ser-fut-cod-extinto-cliente-sucursal-rollback.sql
+
+SET TERM ^ ;
+
+CREATE OR ALTER PROCEDURE PROC_GET_ENCUESTAS_CONF_SER_FUT (
+    P_FECHA_DESDE DATE,
+    P_FECHA_HASTA DATE,
+    P_CODIGO_SERVICIO_SEPELIO VARCHAR(10)
+)
+RETURNS (
+    COD_SERVICIO_SEPELIO INTEGER,
+    CODIGO VARCHAR(10),
+    FALLECIDO VARCHAR(213),
+    FECHA_CIERRE TIMESTAMP,
+    SALA VARCHAR(100),
+    LOCALIDAD_SALA_SEP VARCHAR(100),
+    CLIENTE_NOMBRE VARCHAR(100),
+    CLIENTE_TELEFONO VARCHAR(50),
+    CLIENTE_TELEFONO_MOVIL VARCHAR(50),
+    COD_EXTINTO INTEGER,
+    COD_CLIENTE INTEGER,
+    COD_SUCURSAL INTEGER
+)
+AS
+DECLARE VARIABLE V_FECHA_HASTA TIMESTAMP;
+BEGIN
+  IF (P_FECHA_HASTA IS NOT NULL) THEN
+    V_FECHA_HASTA = CAST(P_FECHA_HASTA AS TIMESTAMP) + (23.0 / 24 + 59.0 / 1440 + 59.0 / 86400);
+
+  FOR
+    SELECT S.COD_SERVICIO_SEPELIO,
+           S.CODIGO,
+           EXX.APELLIDO_NOMBRE,
+           S.FECHA_HORA_FIN_SERV,
+           SAL.NOMBRE,
+           LOC.NOMBRE,
+           CLI.NOMBRE,
+           CLI.TELEFONO,
+           CLI.TELEFONO_MOVIL,
+           SE.COD_EXTINTO,
+           S.COD_CLIENTE,
+           S.COD_SUCURSAL
+    FROM SERVICIO_SEPELIO S
+    LEFT JOIN SERVICIOS_SEPELIOS_EXTINTOS SE ON SE.COD_SERVICIO_SEPELIO = S.COD_SERVICIO_SEPELIO
+    LEFT JOIN EXTINTOS EXX ON EXX.COD_EXTINTO = SE.COD_EXTINTO
+    LEFT JOIN SALAS_SEPELIO SAL ON SAL.COD_SALA = S.COD_SALA
+    LEFT JOIN LOCALIDADES LOC ON LOC.COD_LOCALIDAD = S.COD_LOCALIDAD_SALA_SEP
+    LEFT JOIN CLIENTES CLI ON CLI.COD_CLIENTE = S.COD_CLIENTE
+    WHERE S.FECHA_HORA_FIN_SERV IS NOT NULL
+      AND (:P_FECHA_DESDE IS NULL OR S.FECHA_HORA_FIN_SERV >= :P_FECHA_DESDE)
+      AND (:P_FECHA_HASTA IS NULL OR S.FECHA_HORA_FIN_SERV <= :V_FECHA_HASTA)
+      AND (:P_CODIGO_SERVICIO_SEPELIO IS NULL OR S.CODIGO = :P_CODIGO_SERVICIO_SEPELIO)
+    ORDER BY S.FECHA_HORA_FIN_SERV DESC
+    INTO :COD_SERVICIO_SEPELIO, :CODIGO, :FALLECIDO, :FECHA_CIERRE, :SALA, :LOCALIDAD_SALA_SEP,
+         :CLIENTE_NOMBRE, :CLIENTE_TELEFONO, :CLIENTE_TELEFONO_MOVIL, :COD_EXTINTO, :COD_CLIENTE, :COD_SUCURSAL
+  DO
+    SUSPEND;
+END^
+
+SET TERM ; ^

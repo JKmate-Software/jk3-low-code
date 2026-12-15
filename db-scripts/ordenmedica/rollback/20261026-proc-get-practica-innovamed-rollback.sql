@@ -1,0 +1,184 @@
+-- Rollback de: db-scripts/ordenmedica/pendientes/proc-get-practica-innovamed.sql
+-- Change: gr-ordenmedica-innovamed-practica | Tarea JKmate #6466
+-- Estado previo de PROC_GET_PRACTICA_INNOVAMED (ejemplo fijo), extraído con extract_ddl el 2026-10-26.
+
+SET TERM ^ ;
+
+CREATE OR ALTER PROCEDURE PROC_GET_PRACTICA_INNOVAMED (
+    P_COD_PRACTICA_MEDICA INTEGER
+)
+RETURNS (
+    CLIENTE_APP_ID INTEGER,
+    PACIENTE_APELLIDO VARCHAR(50),
+    PACIENTE_NOMBRE VARCHAR(50),
+    PACIENTE_TIPO_DOC VARCHAR(20),
+    PACIENTE_NRO_DOC VARCHAR(16),
+    PACIENTE_FECHA_NACIMIENTO DATE,
+    PACIENTE_SEXO CHAR(1),
+    PACIENTE_CUIL VARCHAR(13),
+    PACIENTE_EMAIL VARCHAR(100),
+    PACIENTE_TELEFONO VARCHAR(50),
+    PACIENTE_LOCALIDAD VARCHAR(200),
+    PACIENTE_PROVINCIA VARCHAR(200),
+    PACIENTE_PAIS VARCHAR(45),
+    PAC_DOM_CALLE VARCHAR(50),
+    PAC_DOM_NUMERO VARCHAR(6),
+    PAC_DOM_PISO VARCHAR(2),
+    PAC_DOM_DPTO VARCHAR(3),
+    PAC_DOM_CODIGO_POSTAL VARCHAR(8),
+    PAC_DOM_LOCALIDAD VARCHAR(200),
+    PAC_DOM_MUNICIPIO VARCHAR(50),
+    PAC_DOM_PROVINCIA VARCHAR(200),
+    PAC_DOM_PAIS VARCHAR(45),
+    PAC_DOM_OBSERVACION VARCHAR(200),
+    COBERTURA_ID_FINANCIADOR VARCHAR(9),
+    COBERTURA_PLAN VARCHAR(45),
+    COBERTURA_PLAN_ID INTEGER,
+    COBERTURA_NUMERO VARCHAR(40),
+    COBERTURA_DNI_TITULAR VARCHAR(16),
+    MEDICO_APELLIDO VARCHAR(50),
+    MEDICO_NOMBRE VARCHAR(50),
+    MEDICO_TIPO_DOC VARCHAR(20),
+    MEDICO_NRO_DOC VARCHAR(16),
+    MEDICO_SEXO CHAR(1),
+    MEDICO_FECHA_NACIMIENTO DATE,
+    MEDICO_EMAIL VARCHAR(100),
+    MEDICO_TELEFONO VARCHAR(45),
+    MEDICO_PAIS VARCHAR(80),
+    MEDICO_ID_TRIBUTARIO VARCHAR(13),
+    MEDICO_ID_REFEPS VARCHAR(20),
+    FIRMA_LINK VARCHAR(500),
+    MATRICULA_TIPO VARCHAR(2),
+    MATRICULA_NUMERO VARCHAR(20),
+    MATRICULA_PROVINCIA VARCHAR(50),
+    MATRICULA_PROFESION VARCHAR(80),
+    MATRICULA_ESPECIALIDAD VARCHAR(120),
+    SELLO_LINEA1 VARCHAR(40),
+    SELLO_LINEA2 VARCHAR(40),
+    SELLO_LINEA3 VARCHAR(25),
+    DIAGNOSTICO VARCHAR(500),
+    IMPRIMIR_DIAGNOSTICO CHAR(1),
+    INDICACIONES VARCHAR(1000),
+    OBSERVACIONES VARCHAR(1000),
+    FECHA_EMISION TIMESTAMP,
+    LUGAR_NOMBRE_CONSULTORIO VARCHAR(200),
+    LUGAR_DATOS_CONTACTO VARCHAR(100),
+    LUGAR_EMAIL VARCHAR(100),
+    LUGAR_LOGO VARCHAR(500),
+    LUG_DOM_CALLE VARCHAR(50),
+    LUG_DOM_NUMERO VARCHAR(6),
+    LUG_DOM_PISO VARCHAR(2),
+    LUG_DOM_DPTO VARCHAR(3),
+    LUG_DOM_CODIGO_POSTAL VARCHAR(8),
+    LUG_DOM_LOCALIDAD VARCHAR(200),
+    LUG_DOM_MUNICIPIO VARCHAR(50),
+    LUG_DOM_PROVINCIA VARCHAR(200),
+    LUG_DOM_PAIS VARCHAR(45),
+    LUG_DOM_OBSERVACION VARCHAR(200),
+    LUG_DOM_DIRECCION VARCHAR(150),
+    POSTDATADAS_CANTIDAD INTEGER,
+    POSTDATADAS_DIAS INTEGER,
+    SUBEMISOR_NOMBRE VARCHAR(200),
+    SUBEMISOR_CUIT VARCHAR(13),
+    SUBEMISOR_DIRECCION VARCHAR(200),
+    SUBEMISOR_LOGO_LINK VARCHAR(500),
+    EXTRA_SINIESTRO VARCHAR(50),
+    EXTRA_PRESTADOR VARCHAR(50)
+)
+AS
+BEGIN
+    /* ===== EJEMPLO HARDCODEADO (instructivo Innovamed) ===== */
+
+    CLIENTE_APP_ID            = 498;
+
+    PACIENTE_APELLIDO         = 'Tissera';
+    PACIENTE_NOMBRE           = 'Augusto';
+    PACIENTE_TIPO_DOC         = 'DNI';
+    PACIENTE_NRO_DOC          = '40123654';
+    PACIENTE_FECHA_NACIMIENTO = '2000-11-10';
+    PACIENTE_SEXO             = 'M';
+    PACIENTE_CUIL             = '20-40123654-7';
+    PACIENTE_EMAIL            = 'augtis@yomail.com';
+    PACIENTE_TELEFONO         = '3544 15123654';
+    PACIENTE_LOCALIDAD        = 'Córdoba Capital';
+    PACIENTE_PROVINCIA        = 'Córdoba';
+    PACIENTE_PAIS             = 'AR';
+
+    PAC_DOM_CALLE             = 'Calle paciente';
+    PAC_DOM_NUMERO            = '546';
+    PAC_DOM_PISO              = '8';
+    PAC_DOM_DPTO              = 'A';
+    PAC_DOM_CODIGO_POSTAL     = '5000';
+    PAC_DOM_LOCALIDAD         = 'Córdoba Capital';
+    PAC_DOM_MUNICIPIO         = 'Córdoba Capital';
+    PAC_DOM_PROVINCIA         = 'Córdoba';
+    PAC_DOM_PAIS              = 'AR';
+    PAC_DOM_OBSERVACION       = 'Entre calles X e Y';
+
+    /* Sin cobertura en el ejemplo. Para prescribir con cobertura:
+    COBERTURA_ID_FINANCIADOR  = '898';
+    COBERTURA_PLAN            = 'No posee';
+    COBERTURA_PLAN_ID         = NULL;
+    COBERTURA_NUMERO          = '20401236547';
+    COBERTURA_DNI_TITULAR     = NULL;
+    */
+    COBERTURA_ID_FINANCIADOR  = NULL;
+
+    MEDICO_APELLIDO           = 'Castro';
+    MEDICO_NOMBRE             = 'Juan';
+    MEDICO_TIPO_DOC           = 'DNI';
+    MEDICO_NRO_DOC            = '67887891';
+    MEDICO_SEXO               = 'M';
+    MEDICO_FECHA_NACIMIENTO   = '1991-11-25';
+    MEDICO_EMAIL              = 'doc.juan@yopmail.com';
+    MEDICO_TELEFONO           = '351-6592520';
+    MEDICO_PAIS               = 'AR';
+    MEDICO_ID_TRIBUTARIO      = '20-61257028-1';
+    MEDICO_ID_REFEPS          = '54067887891';
+    FIRMA_LINK                = 'https://1.bp.blogspot.com/-sffTqPYtaHY/Xl5hm6h8CQI/AAAAAAAAcew/KPScjjXwwgkQT-5spxLURf01P7RPbke8ACLcBGAsYHQ/s1600/12.png';
+    MATRICULA_TIPO            = 'MP';
+    MATRICULA_NUMERO          = '43243';
+    MATRICULA_PROVINCIA       = 'Buenos Aires';
+    MATRICULA_PROFESION       = 'Kinesiologo';
+    MATRICULA_ESPECIALIDAD    = 'Columna';
+    SELLO_LINEA1              = 'Lic. Juan Castro';
+    SELLO_LINEA2              = 'Kinesiologo';
+    SELLO_LINEA3              = 'MP 43243';
+
+    DIAGNOSTICO               = 'Fractura de rótula por golpe';
+    IMPRIMIR_DIAGNOSTICO      = 'S';
+    INDICACIONES              = 'Se recomienda hacer la menor cantidad de movimientos bruscos posibles';
+    OBSERVACIONES             = 'Solicitar colocación de yeso';
+    FECHA_EMISION             = NULL;   /* NULL = hoy. Solo para fecha futura */
+
+    LUGAR_NOMBRE_CONSULTORIO  = 'Consultorio Médico 142';
+    LUGAR_DATOS_CONTACTO      = '031-15418181324';
+    LUGAR_EMAIL               = 'emailEmisor@yomail.com';
+    LUGAR_LOGO                = NULL;
+    LUG_DOM_CALLE             = 'Calle atencion';
+    LUG_DOM_NUMERO            = '1345';
+    LUG_DOM_PISO              = '7';
+    LUG_DOM_DPTO              = 'D';
+    LUG_DOM_CODIGO_POSTAL     = '5000';
+    LUG_DOM_LOCALIDAD         = 'Córdoba Capital';
+    LUG_DOM_MUNICIPIO         = 'Córdoba Capital';
+    LUG_DOM_PROVINCIA         = 'Córdoba';
+    LUG_DOM_PAIS              = 'AR';
+    LUG_DOM_OBSERVACION       = 'Entre cañada y jujuy';
+    LUG_DOM_DIRECCION         = NULL;
+
+    POSTDATADAS_CANTIDAD      = 0;
+    POSTDATADAS_DIAS          = 0;
+
+    SUBEMISOR_NOMBRE          = NULL;
+    SUBEMISOR_CUIT            = NULL;
+    SUBEMISOR_DIRECCION       = NULL;
+    SUBEMISOR_LOGO_LINK       = NULL;
+
+    EXTRA_SINIESTRO           = '00000001234';
+    EXTRA_PRESTADOR           = 'ABC-123456';
+
+    SUSPEND;
+END^
+
+SET TERM ; ^

@@ -1,0 +1,66 @@
+-- Change: gr-ordenmedica-ws-nuevos-campos | Task: 2.2 | Server: firebird-escritura | Aplicado: 2026-10-23
+-- Change: gr-ordenmedica-ws-nuevos-campos | Tarea JKmate #6434
+-- PROC_INSERTA_DET_ORDEN_MEDICA (webservice setInsertaDetOrMed): PRACTICA y DIAGNOSTICO pasan de
+-- VARCHAR(100) a VARCHAR(200), y agrega COD_PRACTICA, COD_DIAGNOSTICO y CANTIDAD al final.
+-- COD_ARTICULO se sigue grabando como llega (abm/teleconsulta lo envía).
+-- El resto del cuerpo queda igual al actual.
+-- Destructivo sobre objeto existente: respaldo previo en
+--   db-scripts/ordenmedica/rollback/proc-inserta-det-orden-medica-nuevos-campos-rollback.sql
+-- Idempotente (CREATE OR ALTER).
+
+SET TERM ^ ;
+
+CREATE OR ALTER PROCEDURE PROC_INSERTA_DET_ORDEN_MEDICA (
+    COD_ORDEN_MEDICA INTEGER,
+    COD_ARTICULO VARCHAR(50),
+    PRACTICA VARCHAR(200),
+    DIAGNOSTICO VARCHAR(200),
+    OBSERVACIONES BLOB SUB_TYPE 1 SEGMENT SIZE 80,
+    COD_CODIGO_CIE INTEGER,
+    COD_PRACTICA INTEGER,
+    COD_DIAGNOSTICO INTEGER,
+    CANTIDAD INTEGER)
+RETURNS (
+    RESULTADO INTEGER,
+    ORDEN INTEGER)
+AS
+--DECLARE VARIABLE ORDEN INTEGER;
+BEGIN
+
+  RESULTADO = -1 ;
+
+  IF(:COD_ARTICULO = -1)THEN
+    COD_ARTICULO = null;
+
+  ORDEN= 0;
+
+  SELECT MAX(D.ORDEN)
+  FROM DET_ORDENES_MEDICAS D
+  WHERE D.COD_ORDEN_MEDICA = :COD_ORDEN_MEDICA
+  INTO :ORDEN;
+
+  IF(:ORDEN IS NULL) THEN
+  BEGIN
+    ORDEN = 0;
+  END
+
+  ORDEN=  :ORDEN +1;
+
+
+
+
+  INSERT INTO  DET_ORDENES_MEDICAS(
+   COD_ORDEN_MEDICA ,ORDEN ,COD_ARTICULO
+  , PRACTICA ,DIAGNOSTICO ,
+  OBSERVACIONES ,COD_CODIGO_CIE ,
+  COD_PRACTICA ,COD_DIAGNOSTICO ,CANTIDAD )
+  VALUEs(:COD_ORDEN_MEDICA, :ORDEN, :COD_ARTICULO, :PRACTICA,
+  :DIAGNOSTICO, :OBSERVACIONES, :COD_CODIGO_CIE,
+  :COD_PRACTICA, :COD_DIAGNOSTICO, :CANTIDAD);
+
+  RESULTADO = 1;
+  SUSPEND;
+
+END^
+
+SET TERM ; ^

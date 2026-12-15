@@ -1,0 +1,16 @@
+-- Tarea 7112 | Change: apt-tarea-7112-iva-bonif-cremacion-ajustes (design D1, Migration Plan paso 2)
+-- Base: tepic-prod. Con ok del desarrollador; cada INSERT con parametro `change`.
+-- Staging de la correccion. LO ARMA EL AGENTE en el apply con el resultado de tepic-test-11-calcular-correccion.sql:
+--   - TMP_T7112_CORR_CUENTA: por cada fila de A-NCD / A-NCP, dos filas:
+--       (ORIGEN, PERIODO, COD_CUENTA_ERR, -X) y (ORIGEN, PERIODO, COD_CUENTA_IVA, +X)
+--   - TMP_T7112_CORR_CC: por cada fila de B-NCD / B-NCP: (ORIGEN, PERIODO, COD_CUENTA_ERR, CC, SUCURSAL, -NETO_CC)
+-- Esperado: CORR_CUENTA 76 filas (NCD 32, NCP 44); suma por origen y periodo = 0.
+--   NCD: 4496 -575,13 / 4188 +575,13; 4526 -76,81 / 4178 +76,81.
+--   NCP: 4496 -2.565,18 / 4188 +2.565,18; 4526 -330,98 / 4178 +330,98.
+-- Antes de usarlo, PRE-2 de tepic-prod-15 compara sus sumas de control con las del script 11.
+-- Para recargar: DELETE FROM TMP_T7112_CORR_CC; DELETE FROM TMP_T7112_CORR_CUENTA; (solo si ningun asiento fue corregido).
+
+-- Formato (reemplazar con las filas reales):
+-- INSERT INTO TMP_T7112_CORR_CUENTA (ORIGEN, PERIODO, COD_CUENTA, DIF) VALUES ('NCD', 202601, 4496, -7.46);
+-- INSERT INTO TMP_T7112_CORR_CUENTA (ORIGEN, PERIODO, COD_CUENTA, DIF) VALUES ('NCD', 202601, 4188, 7.46);
+-- INSERT INTO TMP_T7112_CORR_CC (ORIGEN, PERIODO, COD_CUENTA, COD_CENTRO_COSTO, COD_SUCURSAL, DIF) VALUES ('NCD', 202601, 4496, <cc>, <suc>, <-neto_cc>);
