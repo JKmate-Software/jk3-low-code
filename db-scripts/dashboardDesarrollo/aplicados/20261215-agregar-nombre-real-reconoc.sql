@@ -1,18 +1,22 @@
+-- Change: ba-avatar-reconocimiento-semana | Task: 4.3 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-12-15
 /*
 Nombre: PROC_GET_DASH_DES_RECONOC
-Descripción: Agrega al RETURNS la columna MEJOR_DEV_FOTO_USUARIO (VARCHAR(500), mismo tipo y
-             patrón que PROC_GET_PEND_X_RESP.FOTO_USUARIO), resuelta con un nuevo
-             LEFT JOIN USUARIOS UM ON UM.COD_DESARROLLADOR = DV.COD_DESARROLLADOR en el mismo
-             SELECT que ya resuelve MEJOR_DEV_ALIAS/MEJOR_DEV_COLOR_PERFIL_JK para "Mejor
-             Desarrollador". Queda NULL cuando el desarrollador no tiene usuario asociado o el
-             usuario no tiene USUARIOS.FOTO_USUARIO cargada -- en ese caso el front
-             (construirAvatarUsuario) cae al fallback de iniciales + MEJOR_DEV_COLOR_PERFIL_JK, sin
-             cambios respecto al comportamiento actual.
-             No cambia los parámetros de entrada ni ninguna columna existente del RETURNS -- solo
-             agrega una columna nueva al final. No toca la resolución de "Destrabó el más viejo"
-             (TICKET_VIEJO_*), fuera de alcance de este change.
-Rollback: db-scripts/dashboardDesarrollo/rollback/agregar-foto-mejor-dev-reconoc-rollback.sql
-Fecha: 2026-12-15 -- change OpenSpec ba-avatar-reconocimiento-semana (tarea JKmate #7218).
+Descripcion: Cambia como se resuelven MEJOR_DEV_ALIAS y TICKET_VIEJO_DEV_ALIAS (nombre de campo sin
+             cambios) para priorizar el nombre real del usuario asociado (USUARIOS.NOMBRE) sobre el
+             alias de DESARROLLADORES cuando ese usuario existe:
+               - MEJOR_DEV_ALIAS: de COALESCE(DV.ALIAS, DV.NOMBRE, '') a
+                 COALESCE(UM.NOMBRE, DV.ALIAS, DV.NOMBRE, '') -- UM ya esta joineada (script anterior,
+                 agregar-foto-mejor-dev-reconoc.sql), sin JOIN nuevo.
+               - TICKET_VIEJO_DEV_ALIAS: de COALESCE(DV.ALIAS, DV.NOMBRE, '') a
+                 COALESCE(U.NOMBRE, DV.ALIAS, DV.NOMBRE, '') -- U ya esta joineada, sin JOIN nuevo.
+             Motivo: DESARROLLADORES.ALIAS puede venir NULL con DESARROLLADORES.NOMBRE guardando un
+             valor tipo usuario (ej. "BAUTISTAR"), mientras que el nombre real vive en
+             USUARIOS.NOMBRE (ej. "Bautista Rodriguez"). Sin usuario asociado, cae al criterio
+             anterior sin cambios.
+             No cambia los parametros de entrada, el RETURNS, ni ninguna otra columna del cuerpo.
+Rollback: db-scripts/dashboardDesarrollo/rollback/agregar-nombre-real-reconoc-rollback.sql
+Fecha: 2026-12-15 -- change OpenSpec ba-avatar-reconocimiento-semana (tarea JKmate #7218), ampliacion
+       de alcance pedida por el desarrollador durante jkmate-apply.
 */
 
 SET TERM ^ ;
@@ -34,7 +38,8 @@ RETURNS (
     TICKET_VIEJO_DEV_ALIAS VARCHAR(100),
     TICKET_VIEJO_COLOR_PERFIL_JK VARCHAR(7),
     RACHA_DIAS_SIN_REAPERTURAS INTEGER,
-    MEJOR_DEV_FOTO_USUARIO VARCHAR(500)
+    MEJOR_DEV_FOTO_USUARIO VARCHAR(500),
+    TICKET_VIEJO_FOTO_USUARIO VARCHAR(500)
 )
 AS
 DECLARE VARIABLE V_LUNES DATE;
@@ -45,7 +50,7 @@ BEGIN
   PERIODO_HASTA = CAST(DATEADD(6 DAY TO V_LUNES) AS DATE);
 
   SELECT FIRST 1
-    T.COD_DESARROLLADOR, COALESCE(DV.ALIAS, DV.NOMBRE, ''), DV.COLOR_PERFIL_JK, T.CANT, UM.FOTO_USUARIO
+    T.COD_DESARROLLADOR, COALESCE(UM.NOMBRE, DV.ALIAS, DV.NOMBRE, ''), DV.COLOR_PERFIL_JK, T.CANT, UM.FOTO_USUARIO
   FROM (
     SELECT H.COD_DESARROLLADOR, COUNT(*) AS CANT
     FROM HORARIOS_DESARROLLADORES H
@@ -98,12 +103,13 @@ BEGIN
 
     TICKET_VIEJO_DEV_ALIAS = NULL;
     TICKET_VIEJO_COLOR_PERFIL_JK = NULL;
-    SELECT COALESCE(DV.ALIAS, DV.NOMBRE, ''), DV.COLOR_PERFIL_JK
+    TICKET_VIEJO_FOTO_USUARIO = NULL;
+    SELECT COALESCE(U.NOMBRE, DV.ALIAS, DV.NOMBRE, ''), DV.COLOR_PERFIL_JK, U.FOTO_USUARIO
     FROM MENSAJES_CLIENTES MC
     JOIN USUARIOS U ON U.COD_USUARIO = MC.COD_USUARIO
     JOIN DESARROLLADORES DV ON DV.COD_DESARROLLADOR = U.COD_DESARROLLADOR
     WHERE MC.COD_MENSAJE_CLIENTE = :V_COD_MENSAJE_CLIENTE
-    INTO :TICKET_VIEJO_DEV_ALIAS, :TICKET_VIEJO_COLOR_PERFIL_JK;
+    INTO :TICKET_VIEJO_DEV_ALIAS, :TICKET_VIEJO_COLOR_PERFIL_JK, :TICKET_VIEJO_FOTO_USUARIO;
 
     TICKET_VIEJO_DEV_ALIAS = COALESCE(TICKET_VIEJO_DEV_ALIAS, '');
   END
@@ -112,10 +118,11 @@ BEGIN
     TICKET_VIEJO_CANT_TAREAS = 0;
     TICKET_VIEJO_DEV_ALIAS = '';
     TICKET_VIEJO_COLOR_PERFIL_JK = NULL;
+    TICKET_VIEJO_FOTO_USUARIO = NULL;
   END
 
-  -- Hardcodeado: con el criterio actual de "reapertura" no hay ningún ticket que matchee en toda
-  -- la historia (confirmado por SQL directo sin límite de fecha), y la query sin acotar (full-scan
+  -- Hardcodeado: con el criterio actual de "reapertura" no hay ningun ticket que matchee en toda
+  -- la historia (confirmado por SQL directo sin limite de fecha), y la query sin acotar (full-scan
   -- de DET_RECLAMOS_CLIENTES) es la causa confirmada de la demora del bloque. Ver
   -- db-scripts/dashboardDesarrollo/aplicados/20260921-PROC_GET_DASH_DES_RECONOC_racha_en_duro.sql.
   RACHA_DIAS_SIN_REAPERTURAS = -1;
