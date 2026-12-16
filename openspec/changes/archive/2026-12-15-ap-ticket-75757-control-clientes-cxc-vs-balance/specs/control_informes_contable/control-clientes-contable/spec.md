@@ -9,8 +9,10 @@ los asientos, el balance por tercero y las cuentas por cobrar, para conciliar la
 
 ### Requirement: Una fila por documento
 `PROC_GEN_CONTROL_INFORMES` SHALL cargar en `SEMI_CONTROL_INFORMES` una sola fila por cuenta y `NRO_DOC_TERCERO` (sin
-espacios al final), aunque los asientos o `PROC_CUENTAS_X_COBRAR_PLENITUD` traigan ese documento con varios nombres.
-`OPERATIVO` y `CUENTAS_POR_COBRAR` SHALL sumar todos los nombres, y `NOMBRE_TERCERO` SHALL ser uno de ellos.
+espacios al final), aunque los asientos, `PROC_CUENTAS_X_COBRAR_PLENITUD` o `PROC_CUENTAS_X_PAGAR_PLENITUD` traigan ese
+documento con varios nombres. `OPERATIVO`, `CUENTAS_POR_COBRAR` y `CUENTAS_POR_PAGAR` SHALL sumar todos los nombres, y
+`NOMBRE_TERCERO` SHALL ser uno de ellos. Las cuentas por cobrar y por pagar sin documento (`NULL`) SHALL quedar en una
+fila por nombre.
 
 #### Scenario: Documento con tres nombres
 - **WHEN** se corre el control con `P_ES_CLIENTE = 1` sobre la cuenta 13050501 y los asientos del documento 800192105
@@ -21,6 +23,15 @@ espacios al final), aunque los asientos o `PROC_CUENTAS_X_COBRAR_PLENITUD` traig
 #### Scenario: Documento con espacios al final
 - **WHEN** los asientos traen el documento `32409235` con y sin espacios al final
 - **THEN** `SEMI_CONTROL_INFORMES` tiene una sola fila para ese documento
+
+#### Scenario: Proveedor con dos razones sociales
+- **WHEN** se corre el control con `P_ES_CLIENTE = 0` y `PROC_CUENTAS_X_PAGAR_PLENITUD` trae el CUIT 20234309162 con dos
+  razones sociales y saldos 5.100.000 y 3.684.729,67
+- **THEN** `SEMI_CONTROL_INFORMES` tiene una fila para 20234309162, con `CUENTAS_POR_PAGAR` -8.784.729,67
+
+#### Scenario: Proveedores sin CUIT
+- **WHEN** `PROC_CUENTAS_X_PAGAR_PLENITUD` trae cuatro proveedores sin CUIT, con razones sociales distintas
+- **THEN** `SEMI_CONTROL_INFORMES` tiene una fila para cada uno
 
 #### Scenario: Controles de proveedores y pasivos
 - **WHEN** se corre `PROC_GEN_CONTROL_INFORMES` con `P_ES_CLIENTE` 0 o 2 antes y después del cambio, con los mismos datos

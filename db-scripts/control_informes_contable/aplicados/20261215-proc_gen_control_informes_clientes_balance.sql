@@ -1,3 +1,4 @@
+-- Change: ap-ticket-75757-control-clientes-cxc-vs-balance | Task: 2.1 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-12-15
 /* ============================================================================
  * Change....: openspec/changes/ap-ticket-75757-control-clientes-cxc-vs-balance
  * Tarea.....: #7261 | Ticket: #75757
@@ -9,6 +10,8 @@
  * Cambios:
  *   - OPERATIVO: una fila por cuenta y documento (antes, una por documento y nombre).
  *   - Clientes: CxC agrupada por documento (antes, por documento y nombre).
+ *   - Proveedores: CxP agrupada por documento (antes, por documento y razon social).
+ *   - CxC y CxP sin documento (NULL): siguen en una fila por nombre.
  *   - Clientes: DIFERENCIA_CUENTAS_POR_COBRAR = CUENTAS_POR_COBRAR - SALDOS_3RO, sin la excepcion CxC = 0.
  *   - Encabezado de comentario.
  * ========================================================================== */
@@ -34,7 +37,8 @@ AS
                SALDOS_3RO (balance de terceros), mas segun P_ES_CLIENTE:
                0 = cuentas por pagar, 1 = cuentas por cobrar, 2 = pasivos financieros de la cuenta
                (FONDOS_NETO y PASIVOS a P_FECHA_HASTA, con DIFERENCIA_FONDOS y DIFERENCIA_PASIVOS).
-               Una fila por documento, aunque los asientos o CxC traigan el tercero con varios nombres.
+               Una fila por documento, aunque los asientos, CxC o CxP traigan el tercero con varios nombres.
+               CxC y CxP sin documento van en una fila por nombre.
   Ultima modificacion: 2026-12-15 (ap-ticket-75757-control-clientes-cxc-vs-balance): una fila por
                documento y, en clientes, DIFERENCIA_CUENTAS_POR_COBRAR = CxC - SALDOS_3RO, tambien con
                CxC en 0.
@@ -131,7 +135,7 @@ BEGIN
     USING (
       SELECT TRIM(P.NRO_DOCUMENTO) AS NRO_DOCUMENTO, MAX(P.CLIENTE) AS CLIENTE, SUM(P.SALDO) AS SALDO
       FROM PROC_CUENTAS_X_COBRAR_PLENITUD(:P_FECHA_HASTA, NULL, 0, 0) P
-      GROUP BY TRIM(P.NRO_DOCUMENTO)
+      GROUP BY TRIM(P.NRO_DOCUMENTO), IIF(P.NRO_DOCUMENTO IS NULL, P.CLIENTE, NULL)
     ) L ON L.NRO_DOCUMENTO = T.NRO_DOC_TERCERO AND T.TRANSACCION = :FILTRO
     WHEN MATCHED THEN
       UPDATE SET T.CUENTAS_POR_COBRAR = L.SALDO
@@ -190,9 +194,9 @@ BEGIN
   BEGIN
     MERGE INTO SEMI_CONTROL_INFORMES T
     USING (
-      SELECT P.CUIT, P.RAZON_SOCIAL, SUM(P.SALDO) AS SALDO
+      SELECT TRIM(P.CUIT) AS CUIT, MAX(P.RAZON_SOCIAL) AS RAZON_SOCIAL, SUM(P.SALDO) AS SALDO
       FROM PROC_CUENTAS_X_PAGAR_PLENITUD(:P_FECHA_HASTA, NULL, NULL, NULL, 0, 0) P
-      GROUP BY P.CUIT, P.RAZON_SOCIAL
+      GROUP BY TRIM(P.CUIT), IIF(P.CUIT IS NULL, P.RAZON_SOCIAL, NULL)
     ) L ON L.CUIT = T.NRO_DOC_TERCERO AND T.TRANSACCION = :FILTRO
     WHEN MATCHED THEN
       UPDATE SET T.CUENTAS_POR_PAGAR = 0 - L.SALDO

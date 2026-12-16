@@ -30,10 +30,13 @@ migración 89), idéntica a `aplicados/20261210-05-proc-control-informes-pasivos
 2. **Agrupar CxC por documento.** Hoy, dos clientes con el mismo documento y distinto nombre darían dos filas de origen
    para el mismo `MERGE` y quedaría solo el último saldo. En la corrida de plenitud-prod no pasó (el total coincide con
    `PROC_CUENTAS_X_COBRAR_PLENITUD`), pero nada lo impide.
+   CxP tiene el mismo defecto y se agrupa igual: en DESARROLLO, el CUIT 20234309162 sale en dos filas (OMNI S.A. y NOMBRE
+   NOMBRE2 APELLIDO APELLIDO2). Lo que no tiene documento (`NULL`) no cruza con nada y sigue en una fila por nombre, para
+   no mezclar terceros distintos.
 3. **Comparar contra `SALDOS_3RO` y no contra `OPERATIVO`.** Es el informe contra el que concilia el cliente. Por
    documento los dos coinciden, así que no cambia el resultado donde ya estaba bien, y `DIFERENCIA_SALDOS_3RO` sigue
    avisando si dejan de coincidir.
-4. **Sacar la excepción `CUENTAS_POR_COBRAR = 0` solo en clientes.** En proveedores queda como está: no se relevó.
+4. **Sacar la excepción `CUENTAS_POR_COBRAR = 0` solo en clientes.** En proveedores esa regla queda como está: no se relevó.
 
 ## Risks / Trade-offs
 
@@ -43,8 +46,8 @@ migración 89), idéntica a `aplicados/20261210-05-proc-control-informes-pasivos
   -> `PROC_CUENTAS_X_COBRAR_PLENITUD` no filtra por cuenta. Queda fuera de alcance y documentado en proposal.md.
 - [La versión de plenitud-prod puede ser distinta de la de DESARROLLO] -> Compararla antes del pase y guardar ahí su
   rollback (tarea 3.2).
-- [`ap-ticket-75629-control-pasivos-contable` tiene pendientes las verificaciones 5.3 a 5.5 en Plenitud] -> Los importes
-  por documento no cambian. Solo puede bajar la cantidad de filas.
+- [`ap-ticket-75629-control-pasivos-contable` tiene pendientes las verificaciones 5.3 a 5.5 en Plenitud] -> En pasivos
+  los importes por documento no cambian. Solo puede bajar la cantidad de filas.
 - [Con `PRJ_PLENITUD`, el SP sigue ejecutando `PRV_AJUSTAR_FECHA_PAGO_CU_PROV`] -> Comportamiento existente, sin cambios.
 
 ## Migration Plan

@@ -19,8 +19,8 @@ La diferencia real, por documento, es de 277.568.246,80 netos y hoy hay que calc
 
 ## What Changes
 
-- El control arma **una fila por documento**, aunque los asientos o CxC traigan al tercero con varios nombres. Vale para
-  los tres controles (clientes, proveedores y pasivos), que comparten esa carga.
+- El control arma **una fila por documento**, aunque los asientos, CxC o CxP traigan al tercero con varios nombres. Vale
+  para los tres controles (clientes, proveedores y pasivos). CxC y CxP sin documento siguen en una fila por nombre.
 - En el control de clientes, `DIFERENCIA_CUENTAS_POR_COBRAR` pasa a ser `CUENTAS_POR_COBRAR - SALDOS_3RO`, también
   cuando `CUENTAS_POR_COBRAR` es 0. El check "Ver diferencias" de CxC/CxP muestra esos terceros.
 - Sin cambios en el formulario: usa las mismas columnas y checks.
@@ -54,7 +54,9 @@ requisitos no cambian)
   la lógica interna): solo `abm/control_informes_contable` (`FORM_SCRIPTS` y `BTNVERDETALLES_CLICK`). Delphi: no figura
   en el índice (2026-12-03); la búsqueda directa de `ap-ticket-75629-control-pasivos-contable` tampoco encontró usos.
 - **Change relacionado**: `ap-ticket-75629-control-pasivos-contable` modificó este mismo SP y sigue abierto. Este change
-  parte de esa versión. Los controles de proveedores y pasivos pueden mostrar menos filas, con los mismos totales.
+  parte de esa versión. Los controles de proveedores y pasivos pueden mostrar menos filas. Los totales
+  no cambian, salvo en proveedores cuando un documento con asientos tenía varias razones sociales en CxP: hoy queda solo
+  el último saldo y pasa a sumarlos.
 - **Tools MCP estructurales**: ninguna.
 - **Cambios de BD** (DESARROLLO): `CREATE OR ALTER` de `PROC_GEN_CONTROL_INFORMES`
   (`db-scripts/control_informes_contable/pendientes/proc_gen_control_informes_clientes_balance.sql`). Sin cambios de esquema.
