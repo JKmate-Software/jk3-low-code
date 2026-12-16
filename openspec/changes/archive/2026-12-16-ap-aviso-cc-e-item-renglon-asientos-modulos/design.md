@@ -13,6 +13,9 @@
 - `FORM_ONAFTERUPDATERECORD.js` solo ejecuta `PROC_IMPUTAC_DET_MOD_DESDESEMI` (síncrono), que restaura la
   distribución respaldada. Recién después de eso la base tiene el detalle y las imputaciones finales. Ahí está
   disponible `clave` (el `COD_ASIENTO`).
+- Al guardar, la plataforma llama a `FORM_ONAFTERUPDATERECORD` y enseguida recarga la página
+  (`location.href = ...`, `api/cABMForm.js:771-778`). `BSAlert` no frena esa recarga: un aviso mostrado en ese
+  evento desaparece casi al instante (el `alert` nativo sí la frenaba).
 - `CONTROL_FORM_5541_ANTESAGREGARFILAFORM.js` calcula `ultimoItem + 1` con el `ITEM` de la última fila no
   eliminada de `FuncionesGrillas.data("CONTROL_FORM_5541").fila`. Los valores de la grilla son texto, por eso
   concatena. Termina con `return false` después de `agregarFilaInline` (agrega la fila él mismo).
@@ -44,13 +47,22 @@
 2. **`validarGuardar` pasa a ser `avisarCentrosCostoPendientes(codAsiento)`, sin valor de retorno.**
    - Recibe la clave del evento, en lugar de leer `ABMForm.clave`.
    - Si la respuesta está vacía, no hace nada: no se espera respuesta vacía de un SP con `SUSPEND`. Si
-     `RESULTADO` es 0, muestra `BSAlert(MENSAJE_ERROR)`. Si falla el callback de error, muestra
-     `BSAlert("Error al validar los centros de costo: " + error)`.
+     `RESULTADO` es 0, deja `MENSAJE_ERROR` para mostrar después de la recarga (decisión 3). Si falla el callback
+     de error, deja "Error al validar los centros de costo: " + error.
    - La función vieja queda comentada con fecha. El nombre nuevo evita que alguien la vuelva a usar como
      validación bloqueante.
    - En `FORM_ONBEFOREUPDATERECORD.js`, `return validarGuardar();` pasa a `return true;`, con la línea vieja
      comentada y fechada.
-3. **Ítem nuevo = máximo numérico + 1.** `data.reduce((max, f) => Math.max(max, parseInt(f.ITEM, 10) || 0), 0) + 1`
+3. **El mensaje se guarda en `sessionStorage` y se muestra en `onLoad`.** `avisarCentrosCostoPendientes` deja
+   `{ codAsiento, mensaje }` en la clave `AVISO_CC_ASIENTO_MODULO`. `mostrarAvisoCentrosCosto()`, al final de
+   `FORM_ONLOAD.js`, la borra y muestra el mensaje con `BSAlert` si es del asiento abierto.
+   - Se ve una sola vez: refrescar la página no lo repite.
+   - *Alternativa descartada*: validar en `onLoad` cuando la URL trae `realizado=actualizado`. El aviso se
+     repetiría con cada refresco.
+   - Al recargar, la plataforma también llama a `BSAlert("Registro modificado correctamente")`, después de
+     `FORM_ONLOAD`. `BSAlert` ignora un segundo mensaje mientras hay uno abierto: cuando hay aviso de centros de
+     costo, se ve ese y no la confirmación de guardado.
+4. **Ítem nuevo = máximo numérico + 1.** `data.reduce((max, f) => Math.max(max, parseInt(f.ITEM, 10) || 0), 0) + 1`
    sobre las filas con `_ESTADO_ != 3`.
    - El filtro de eliminadas se mantiene como está hoy.
    - Con grilla vacía da 1.
@@ -69,4 +81,5 @@
 
 ## Migration Plan
 
-Sin migración de datos. Para volver atrás, se descomentan las líneas viejas de los tres eventos y se compila.
+Sin migración de datos. Para volver atrás, se descomentan las líneas viejas de los eventos, se quita la llamada a
+`mostrarAvisoCentrosCosto()` de `FORM_ONLOAD.js` y se compila.

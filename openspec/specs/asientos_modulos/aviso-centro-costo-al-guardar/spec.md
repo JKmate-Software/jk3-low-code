@@ -1,16 +1,18 @@
-# Spec Delta
+# aviso-centro-costo-al-guardar Specification
 
 ## Purpose
 
 Avisa al usuario de Asientos Módulos, después de guardar un asiento modificado, qué cuentas que asignan centro
 de costo quedaron sin distribuir o con una distribución que no suma 100 %, según lo efectivamente grabado.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: Aviso de centros de costo después de guardar
 Con el precompilador `PRJ_PLENITUD`, al terminar de guardar la modificación de un asiento, `onAfterUpdateRecord`
 SHALL ejecutar `PROC_VAL_CC_ASIENTO_MODULO` con el `COD_ASIENTO` guardado, después de
-`PROC_IMPUTAC_DET_MOD_DESDESEMI`, y, si devuelve `RESULTADO` 0, mostrar su `MENSAJE_ERROR` con `BSAlert`.
+`PROC_IMPUTAC_DET_MOD_DESDESEMI`, y, si devuelve `RESULTADO` 0, mostrar su `MENSAJE_ERROR` con `BSAlert`. Como la
+plataforma recarga la página al terminar `onAfterUpdateRecord`, el aviso se SHALL mostrar en `onLoad`, una sola vez
+y solo si el asiento abierto es el guardado.
 
 #### Scenario: Renglón con cuenta que asigna centro de costo sin distribuir
 - **WHEN** con `PRJ_PLENITUD` se guarda un asiento modificado con un renglón cuya cuenta tiene
@@ -33,6 +35,10 @@ SHALL ejecutar `PROC_VAL_CC_ASIENTO_MODULO` con el `COD_ASIENTO` guardado, despu
 #### Scenario: Instalación sin PRJ_PLENITUD
 - **WHEN** se guarda un asiento modificado en una instalación sin el precompilador `PRJ_PLENITUD`
 - **THEN** no se ejecuta `PROC_VAL_CC_ASIENTO_MODULO` ni se muestra el aviso
+
+#### Scenario: Refresco de la página después del aviso
+- **WHEN** después de ver el aviso se refresca la página del asiento
+- **THEN** el aviso no se vuelve a mostrar
 
 ### Requirement: El aviso no bloquea el guardado
 El aviso de centros de costo SHALL ser informativo: no impide ni revierte el guardado del asiento, y no se

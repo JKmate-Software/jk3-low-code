@@ -19,7 +19,7 @@ defectos previos:
 ## What Changes
 
 - El aviso de centros de costo pasa del momento previo al guardado al posterior: se calcula con los datos ya
-  grabados y se muestra con `BSAlert`. Sigue sin bloquear y sigue siendo solo para `PRJ_PLENITUD` y solo al
+  grabados y se muestra con `BSAlert` al recargarse la página después de guardar. Sigue sin bloquear y sigue siendo solo para `PRJ_PLENITUD` y solo al
   modificar un asiento (no en el alta).
 - Si la validación falla al ejecutarse, el error se muestra con `BSAlert`, en lugar del `alert` nativo actual.
 - El renglón agregado a la grilla del detalle recibe como ítem el máximo numérico de los renglones vigentes
@@ -40,10 +40,12 @@ defectos previos:
 ## Impact
 
 - **Código / formulario** (`JK3-ADA/Forms/1111111530-asientos_modulos/`, edición de eventos existentes):
-  - `eventos/1111111530-FORM_SCRIPTS.js`: `validarGuardar` (aviso con `BSAlert`, sin `return false` muertos).
+  - `eventos/1111111530-FORM_SCRIPTS.js`: `validarGuardar` se reemplaza por `avisarCentrosCostoPendientes` y
+    `mostrarAvisoCentrosCosto`.
   - `eventos/1111111530-FORM_ONBEFOREUPDATERECORD.js`: deja de llamar a `validarGuardar` (queda comentado).
   - `eventos/1111111530-FORM_ONAFTERUPDATERECORD.js`: llama a la validación después de
     `PROC_IMPUTAC_DET_MOD_DESDESEMI`.
+  - `eventos/1111111530-FORM_ONLOAD.js`: muestra el aviso después de la recarga que hace la plataforma al guardar.
   - `eventos/1111111530-5540-CONTROL_FORM_5541_ANTESAGREGARFILAFORM.js`: cálculo del ítem nuevo.
 - **Tools MCP**: ninguna estructural (no hay controles, columnas ni eventos nuevos); solo
   `compilar_y_previsualizar` después de editar los `.js`.
