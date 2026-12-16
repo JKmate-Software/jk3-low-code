@@ -8,6 +8,9 @@ Tablas y SP auxiliares de la conciliación CxC contra Balance por tercero. Autor
 | `TMP_75757_DOC` | Tabla | 16/12/2026 | Un registro por documento a clasificar (transacción 3722439), con importes por hipótesis y causa | Creada |
 | `TMP_75757_MOV` | Tabla | 16/12/2026 | Movimientos de esos documentos en la 13050501, ejercicio 20, hasta el 16/12/2026 (índice `TMP_75757_MOV_I1`) | Creada |
 | `TMP_75757_MOV25` | Tabla | 16/12/2026 | Movimientos de 2025 en la 13050501 de los documentos cuyo saldo viene de ese año | Creada |
+| `TMP_75757_DOC_REF` | Tabla | - | Documento de la factura por asiento (change `ap-tarea-7277-corregir-documento-terceros-2026`) | Planificada |
+| `TMP_75757_DOC_CORR` | Tabla | - | Plan y respaldo de la corrección de documentos de 2026: valor anterior y nuevo por línea. Sin ella no hay rollback | Planificada |
+| `EX_TMP_75757` | Excepción | - | Error de las validaciones de esa corrección | Planificada |
 
 ## Borrado al cerrar
 
@@ -19,6 +22,9 @@ SELECT RDB$PROCEDURE_NAME FROM RDB$PROCEDURES WHERE RDB$PROCEDURE_NAME STARTING 
 ```
 
 ```sql
+DROP TABLE TMP_75757_DOC_CORR;
+DROP TABLE TMP_75757_DOC_REF;
+DROP EXCEPTION EX_TMP_75757;
 DROP TABLE TMP_75757_MOV25;
 DROP TABLE TMP_75757_MOV;
 DROP TABLE TMP_75757_DOC;
