@@ -12,9 +12,10 @@ mismo estilo de scroll tendría que repetir ese bloque `<style>` control por con
 ## What Changes
 
 - Se agrega a `JK3-ADA/Plantillas/Portal de Tickets/plantilla.css` la regla de scrollbar personalizada
-  (ancho, pista, thumb y su estado `:hover`), scopeada bajo el selector `.scroll-personalizado` (no
-  global), para que aplique a cualquier contenedor con esa clase en cualquier formulario de la
-  plantilla sin afectar otros scrollbars nativos.
+  (ancho, pista, thumb y su estado `:hover`), bajo el selector `*::-webkit-scrollbar` (global, con
+  `!important` en cada propiedad), para que aplique a cualquier scrollbar de la plantilla sin
+  depender de que un elemento puntual lleve una clase. Ver `design.md` ("Decisions" y "Risks") por
+  qué se descartó la versión scopeada a `.scroll-personalizado`.
 - Se elimina del `TEXTO` del control HTMLBOX `CONTROL_FORM_1704234` (`detalleTicketInterno`) el bloque
   `<style>` de scrollbar que queda duplicado; las reglas de `.contenedor-texto-mensaje` (no son
   scrollbar) permanecen igual, en el mismo control.

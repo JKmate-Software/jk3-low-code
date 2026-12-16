@@ -25,12 +25,17 @@ ver comentarios `ba-scrollbar-vertical-topbar-portal` en el archivo), que esta m
 
 ## Decisions
 
-- **Scopear a `.scroll-personalizado` en vez de un `::-webkit-scrollbar` global**: el HTML del control
-  ya usa esa clase en el contenedor (`#ticket-card.scroll-personalizado`), así que scopear reutiliza una
-  convención ya presente sin arriesgar cambiar el aspecto de scrollbars nativas no relacionadas en el
-  resto de la plantilla (grillas, dropdowns, `.contenido`). Alternativa descartada: dejarlo global, igual
-  al código actual — se descartó porque afectaría todo scroll de la plantilla, no solo el pedido.
-  Confirmado con el desarrollador.
+- **`*::-webkit-scrollbar` global con `!important`, no scopeado a `.scroll-personalizado`**: la
+  primera versión scopeaba a `.scroll-personalizado` (incluso extendida a `.scroll-personalizado *`
+  para alcanzar al descendiente real con overflow, ver "Riesgo materializado" abajo), pero en el
+  navegador seguía mostrando la scrollbar nativa en `#ticket-card`/`#contenedor-mensajes` incluso
+  después de recompilar y descartar caché del navegador y de Firefox como causa. Sin un diagnóstico
+  concluyente de por qué el selector scopeado no tomaba efecto, el desarrollador pidió ir directo a
+  global + `!important` en vez de seguir investigando la causa puntual. Afecta todos los scrollbars
+  de la plantilla "Portal de Tickets" (no solo `.scroll-personalizado`) — revierte la decisión
+  original de esta sección, que descartaba lo global para no tocar otras scrollbars nativas
+  (grillas, dropdowns, `.contenido`); el desarrollador confirmó que ese alcance más amplio es
+  aceptable. Confirmado con el desarrollador (ambas decisiones, la original y el cambio posterior).
 - **Eliminar el `<style>` de scrollbar del control, no duplicarlo**: una vez que la regla vive en
   `plantilla.css`, mantenerla también en el control sería redundante y una futura edición de uno de los
   dos lugares quedaría desincronizada sin que nada lo avise. Alternativa descartada: dejarlo duplicado
@@ -47,3 +52,17 @@ ver comentarios `ba-scrollbar-vertical-topbar-portal` en el archivo), que esta m
   global de la plantilla)] → Mitigación: verificar visualmente con
   `capturar_vista_previa_formulario`/`abrir_vista_previa_formulario` después de aplicar ambos cambios,
   antes de dar la tarea por terminada.
+  **Riesgo materializado, primer intento de solución y solución final**: el elemento que lleva
+  `.scroll-personalizado` (`#ticket-card`) no es el que realmente scrollea — su hijo
+  `#contenedor-mensajes` (con `style="overflow-y: auto"` inline) es el que tiene el overflow real.
+  El `<style>` inline viejo "funcionaba" porque su `::-webkit-scrollbar` era global (sin scope) y
+  alcanzaba a cualquier scrollbar de la página. Al scopear a `.scroll-personalizado`, la regla dejó
+  de alcanzar al verdadero contenedor con scroll, y éste volvía a mostrar la scrollbar nativa del
+  navegador (confirmado con Claude in Chrome: `getComputedStyle(contenedor-mensajes,
+  '::-webkit-scrollbar')` daba `width: auto` en vez de `10px`). Primer intento: extender cada regla
+  a `.scroll-personalizado *` además del propio elemento con la clase, para cubrir el caso de un
+  descendiente con el overflow real. En una verificación posterior (recompilado, sin caché del
+  navegador, en Chrome/Edge) esa extensión seguía sin mostrar la scrollbar personalizada en el
+  navegador real. Solución final, a pedido del desarrollador: scrollbar global (`*::-webkit-scrollbar`
+  y derivados) con `!important` en cada propiedad — deja de depender de que el selector alcance al
+  elemento correcto. Sin tocar el HTML del control.
