@@ -90,10 +90,21 @@ Ver `proposal.md` - Why. Estado actual relevante (confirmado leyendo `form.json`
 
 ## Risks / Trade-offs
 
-- [Cambiar FECHA_INICIO/FECHA_FIN a tipo 27 no es la causa real del warning] → Investigar en
-  implementación cómo arma el framework el `data` de una celda de fecha en una fila inline antes de
-  dar la tarea por resuelta; no cerrar el criterio de aceptación solo por haber cambiado el tipo de
-  control.
+- [Cambiar FECHA_INICIO/FECHA_FIN a tipo 27 no es la causa real del warning] → **Confirmado en
+  implementación**: se probó el cambio de `COD_TIPO_CONTROL` 18 → 27 sobre `CONTROL_GRID_100201966_14`
+  y `_15`, y se verificó en `form.html` (tras `compilar_y_previsualizar`) que el compilador NO genera
+  un template distinto para una columna de grilla tipo 27 — el `HTML_CONTROL` compilado quedó
+  idéntico, con `"MACRO":"DATE"` igual que con tipo 18 (no existe, en ningún formulario montado en
+  esta instancia, un precedente de columna de grilla con tipo 27 que confirme un macro DATE2
+  distinto para `DATAGRID`/`SELGRID`). El warning de DataTables y el bug de texto sin escapar
+  (`&comilla;&comilla;` visible en el editor inline de la celda Fecha Fin, confirmado por captura del
+  desarrollador) son un problema preexistente de cómo `FuncionesGrillas.agregarFilaInline`/DataTables
+  arma el HTML de esa celda (el template de `MACRO:"DATE"` incluye un `<div>` anidado + `<script>`
+  para el botón de calendario, y el framework no sustituye `&comilla;` por comillas reales al
+  insertarlo inline) — es un bug del framework (fuera de este repo), no de la configuración de la
+  columna. **Se revirtió el tipo a 18** (valor original) porque el cambio no tenía efecto real y
+  mantenerlo en 27 sería engañoso. Queda fuera de alcance de este change arreglar el bug de
+  templating del framework.
 - [No existe una propiedad de grilla para ocultar el botón nativo de alta] → Documentar la
   limitación y resolver con un ocultamiento acotado por CSS/JS en el evento del formulario, dejando
   comentario con fecha y autor según convención del repo.
