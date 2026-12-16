@@ -1,3 +1,4 @@
+-- Change: ap-ticket-75757-cxc-nc-saldo-favor-resta | Task: 2.1 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-12-15
 /* ============================================================================
  * Change....: openspec/changes/ap-ticket-75757-cxc-nc-saldo-favor-resta
  * Tarea.....: #7261 | Ticket: #75757

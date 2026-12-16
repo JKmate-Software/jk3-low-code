@@ -49,7 +49,7 @@ acerca la cartera al balance.
 ## Migration Plan
 
 1. Script 107 en DESARROLLO: aplicado el 2026-12-15.
-2. Aplicar `db-scripts/cuentas_por_cobrar_plenitud/pendientes/proc_cuentas_x_cobrar_plenitud_nc_saldo_favor.sql`.
+2. Aplicado en DESARROLLO el 2026-12-15: `db-scripts/cuentas_por_cobrar_plenitud/aplicados/20261215-proc_cuentas_x_cobrar_plenitud_nc_saldo_favor.sql`.
 3. Subir por migraciones al archivar.
 
-Rollback: `db-scripts/cuentas_por_cobrar_plenitud/rollback/proc_cuentas_x_cobrar_plenitud_nc_saldo_favor-rollback.sql`.
+Rollback: `db-scripts/cuentas_por_cobrar_plenitud/rollback/20261215-proc_cuentas_x_cobrar_plenitud_nc_saldo_favor-rollback.sql`.
