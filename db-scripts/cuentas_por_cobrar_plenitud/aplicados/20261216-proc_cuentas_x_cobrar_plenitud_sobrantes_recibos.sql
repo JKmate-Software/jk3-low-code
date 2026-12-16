@@ -1,3 +1,4 @@
+-- Change: ap-ticket-75757-cxc-sobrantes-recibos-1305 | Task: 2.1 | Base: plenitud-prod | Modo: firebird-clientes | Aplicado: 2026-12-16
 /* ============================================================================
  * Change....: openspec/changes/ap-ticket-75757-cxc-sobrantes-recibos-1305
  * Tarea.....: #7261 | Ticket: #75757

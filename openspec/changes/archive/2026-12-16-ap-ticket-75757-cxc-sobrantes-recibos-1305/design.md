@@ -44,8 +44,8 @@ Cuentas en plenitud-prod: 13050501 "Clientes nacionales" y 23802001 "Reintegros 
 
 ## Migration Plan
 
-1. Aplicar en plenitud-prod `db-scripts/cuentas_por_cobrar_plenitud/pendientes/proc_cuentas_x_cobrar_plenitud_sobrantes_recibos.sql`,
+1. Aplicar en plenitud-prod `db-scripts/cuentas_por_cobrar_plenitud/aplicados/20261216-proc_cuentas_x_cobrar_plenitud_sobrantes_recibos.sql`,
    con el ok del desarrollador. Es la excepción a la regla de no aplicar scripts en bases de clientes.
 2. Llevarlo a DESARROLLO y a migraciones cuando termine la conciliación, para que una actualización no lo pise.
 
-Rollback: `db-scripts/cuentas_por_cobrar_plenitud/rollback/proc_cuentas_x_cobrar_plenitud_sobrantes_recibos-rollback.sql`.
+Rollback: `db-scripts/cuentas_por_cobrar_plenitud/rollback/20261216-proc_cuentas_x_cobrar_plenitud_sobrantes_recibos-rollback.sql`.

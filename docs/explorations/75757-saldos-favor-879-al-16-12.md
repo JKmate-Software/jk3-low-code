@@ -86,3 +86,23 @@ qué no lo hacen. Antes de tocar el SP hay que correr `JKMT_DONDE_SE_USA`.
 1. Contabilidad: DIAN, SBS, LORDUY, LINEA DIRECTA y los demás saldos de 2025.
 2. Nómina: aplicar las deducciones pendientes de septiembre a noviembre.
 3. Facturación: los 2 créditos sin factura y los 2 clientes con facturas en 0.
+
+## Resultado de aplicar la corrección (16/12/2026)
+
+Aplicada en plenitud-prod con el change `ap-ticket-75757-cxc-sobrantes-recibos-1305`. Control corrido antes y después, el
+mismo día y con tolerancia de 1.000:
+
+| | Antes (3724747) | Después (3724754) |
+|---|---|---|
+| Documentos que no concilian | 1.545 | 1.037 |
+| Suma de diferencias, sin signo | 356.333.026 | 320.103.696 |
+| Saldo a favor en el Balance y CxC en 0 | 1.065 (115.536.585) | 559 (82.792.346) |
+
+- Pasan a conciliar 512 documentos, por 35,7 millones.
+- Deja de conciliar 1, y no es por el cambio: 890905055 recibió el recibo R-1012-00026125 (150.026) entre las dos corridas,
+  todavía sin asiento.
+- Los números de "antes" no son los 879 del principio: durante el día se cargaron movimientos nuevos.
+- La diferencia neta pasó de -25,1 a -64,5 millones. Es esperable: los sobrantes compensaban en parte diferencias de
+  signo contrario.
+- En 4 documentos que ya no conciliaban, la diferencia creció más de 1.000: 800020449 (614.700), 32735499 (50.800),
+  39446310 (42.800) y 890922487 (3.002). El sobrante está en la 13050501, así que tienen además otra causa por revisar.
