@@ -103,6 +103,12 @@ movimientos que muestra `GRID_CUENTAS_DETALLE`.
 - **THEN** el reporte abre y lista los mismos movimientos, con los mismos totales de Debe y Haber, que
   `GRID_CUENTAS_DETALLE`
 
+#### Scenario: Excel sin columnas de control
+
+- **WHEN** el usuario presiona Exportar a Excel (`BTN_EXPORTA_EXCEL_CLICK`)
+- **THEN** `MayorFondos.xlsx` no tiene las columnas `RESULTADO` ni `MENSAJE_ERROR` que devuelve
+  `PROC_LIST_MAYOR_FONDOS_JK3`, y sí tiene el resto de las columnas con los mismos datos
+
 #### Scenario: Imprimir sin filtros
 
 - **WHEN** el usuario no tilda ningún filtro y presiona Reporte
