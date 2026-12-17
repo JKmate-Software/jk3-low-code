@@ -1,3 +1,4 @@
+-- Change: rg-ticket-75737-cuotas-periodicas-fmt | Task: 1.1 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-12-17
 /*
   Change: rg-ticket-75737-cuotas-periodicas-fmt (Ticket JKmate #75737)
   Objeto: PROC_GET_CUOTAS_PERIODICAS_FMT (SP nuevo, solo lectura)
