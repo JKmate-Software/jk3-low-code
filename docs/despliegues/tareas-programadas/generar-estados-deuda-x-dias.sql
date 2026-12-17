@@ -1,0 +1,20 @@
+-- Generador: estados de deuda por dias de atraso (ESTADOS_DEUDAS.DIAS_VENCIDOS_DESDE / HASTA).
+-- Clientes: Zunda y cualquiera que cargue rangos en abm/estados_deudas.
+-- Lo invoca actualizar-estados-deuda.bat (no ejecutar suelto). Contrato en README.md.
+-- Replica el filtro de PROC_ACT_EST_DEU_X_DIAS: si ese SP cambia su WHERE, actualizar este archivo.
+-- Requiere PROC_ACT_EST_DEU_DIAS_X_CODCF en la base.
+
+SET HEADING OFF;
+SET COUNT OFF;
+SET LIST OFF;
+
+SELECT 'EXECUTE PROCEDURE PROC_ACT_EST_DEU_DIAS_X_CODCF(' || CO.COD_CONFIGURACION || '); COMMIT;'
+FROM ESTADOS_DEUDAS E
+INNER JOIN CONFIG_CUOTAS_PERIODICAS CO ON CO.COD_ESTADO_DEUDA = E.COD_ESTADO_DEUDA
+WHERE E.DIAS_VENCIDOS_DESDE IS NOT NULL
+  AND CO.FECHA_BAJA IS NULL
+ORDER BY CO.COD_CONFIGURACION;
+
+-- Resumen al final del log: solicitudes vigentes por estado automatico despues de la corrida.
+SELECT 'SELECT E.ESTADO, COUNT(*) AS SOLICITUDES FROM ESTADOS_DEUDAS E INNER JOIN CONFIG_CUOTAS_PERIODICAS CO ON CO.COD_ESTADO_DEUDA = E.COD_ESTADO_DEUDA WHERE E.DIAS_VENCIDOS_DESDE IS NOT NULL AND CO.FECHA_BAJA IS NULL GROUP BY E.ESTADO;'
+FROM RDB$DATABASE;
