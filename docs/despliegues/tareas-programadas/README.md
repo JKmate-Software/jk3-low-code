@@ -13,6 +13,7 @@ Change de origen: `fl-ticket-72649-tarea-programada-estados-deuda` (ticket 72649
 | `actualizar-estados-deuda.bat` | Común a todos los clientes. No se edita por cliente. |
 | `generar-estados-deuda-x-dias.sql` | Generador para clientes con estados por días de atraso (`abm/estados_deudas` con rangos). Zunda. |
 | `generar-estados-deuda-honduras.sql` | Generador de Honduras (su propia política, `PROC_ACT_EST_DEU_CUOPER_X_CODCF`). |
+| `config-local.ejemplo.bat` | Plantilla de `config-local.bat`: contraseña de la base y opciones. El `config-local.bat` real existe solo en el server y nunca se sube a git. |
 
 ## Cómo funciona
 
@@ -29,7 +30,7 @@ Códigos de salida (el *Resultado de la última ejecución* del Programador de t
 | Código | Significado |
 |---|---|
 | 0 | Terminó OK, o no había solicitudes para procesar. |
-| 1 | No se pudo generar el script: faltan parámetros, `ISC_PASSWORD`, isql o el generador, o el generador falló (por ejemplo, no conecta a la base). **No se ejecutó nada.** El motivo está en `corridas.log` o en el `ejecutar_*.sql`. |
+| 1 | No se pudo generar el script: faltan parámetros, `config-local.bat` (o su `ISC_PASSWORD`), isql o el generador, o el generador falló (por ejemplo, no conecta a la base). **No se ejecutó nada.** El motivo está en `corridas.log` o en el `ejecutar_*.sql`. |
 | 2 | Terminó con errores. Buscar `Statement failed` en el `.log`: la línea anterior dice en qué solicitud falló. Las demás se procesaron. |
 
 ## Generador de un cliente (contrato)
@@ -52,31 +53,37 @@ decilo en el encabezado, para mantenerlos iguales.
 
 1. **Base**: aplicar las migraciones del change, que traen el SP por solicitud. Para días de
    atraso son la `codScript` 144 y la de este change (`PROC_ACT_EST_DEU_DIAS_X_CODCF`).
-2. **Carpeta**: copiar el `.bat` y el generador del cliente a una carpeta fija del server, por
-   ejemplo `C:\jakemate\tareas\estados-deuda\`. Ahí se crea `logs\`.
-3. **Variables de entorno** de la cuenta que va a ejecutar la tarea. Nunca van en el `.bat`.
-   Desde una consola de esa cuenta:
+Todo se hace desde una consola **como administrador** (Inicio, `cmd`, clic derecho, "Ejecutar como
+administrador"). Los ejemplos usan la carpeta `D:\jakemate\base\CLIENTE\TAREAS` y la base
+`D:\jakemate\base\CLIENTE.fdb`: reemplazalas por las del cliente.
+
+2. **Carpeta**: copiar el `.bat`, el generador del cliente y `config-local.ejemplo.bat` a una
+   carpeta fija del server, una por base (por ejemplo, al lado de la base). Ahí se crea `logs\`.
+3. **Contraseña**: copiar `config-local.ejemplo.bat` como `config-local.bat` y, adentro, reemplazar
+   `CAMBIAR_POR_LA_PASSWORD` por la contraseña de SYSDBA de esa base. Si isql no está en
+   `C:\Program Files\Firebird\Firebird_3_0\isql.exe`, completar también `JK_ISQL`.
+   - El `.bat` lo lee dentro de su propio proceso: la contraseña **no** queda en variables de
+     Windows ni afecta a otras bases o programas del server. No usar `setx /M`.
+   - Dejarlo legible solo para administradores y SYSTEM:
+     ```
+     icacls D:\jakemate\base\CLIENTE\TAREAS\config-local.bat /inheritance:r /grant:r *S-1-5-32-544:F *S-1-5-18:F
+     ```
+     (`S-1-5-32-544` = Administradores, `S-1-5-18` = SYSTEM; los SID sirven en Windows en español
+     o en inglés.)
+4. **Prueba a mano**, con la base como la escribe isql (`127.0.0.1:<ruta del .fdb>`):
    ```
-   setx ISC_USER SYSDBA
-   setx ISC_PASSWORD <password>
-   ```
-   Si isql no está en `C:\Program Files\Firebird\Firebird_3_0\isql.exe`:
-   `setx JK_ISQL "<ruta>\isql.exe"`. Si se quiere otra retención de logs, `setx JK_LOG_DIAS 60`.
-   `setx` no afecta a la consola que ya está abierta: probar en una consola nueva.
-4. **Prueba a mano** (consola nueva de esa cuenta), con la base como la escribe isql:
-   ```
-   cd /d C:\jakemate\tareas\estados-deuda
-   actualizar-estados-deuda.bat 127.0.0.1:D:\Bases\CLIENTE.FDB generar-estados-deuda-x-dias.sql
+   cd /d D:\jakemate\base\CLIENTE\TAREAS
+   actualizar-estados-deuda.bat 127.0.0.1:D:\jakemate\base\CLIENTE.fdb generar-estados-deuda-x-dias.sql
    echo %errorlevel%
    ```
-   Revisar el `.log` y el resumen del final.
-5. **Tarea programada**, todas las noches a las 02:00, con la misma cuenta (pide su password):
+   Tiene que terminar con `Fin OK` y `0`. Revisar el `.log` y el resumen del final.
+5. **Tarea programada**, todas las noches a las 02:00, como SYSTEM (no pide contraseña de Windows),
+   en una sola línea. Si hay varias bases, usar un nombre de tarea por base:
    ```
-   schtasks /Create /TN "JK\Estados de deuda" /SC DAILY /ST 02:00 /RU <dominio\usuario> /RP * ^
-     /TR "\"C:\jakemate\tareas\estados-deuda\actualizar-estados-deuda.bat\" 127.0.0.1:D:\Bases\CLIENTE.FDB generar-estados-deuda-x-dias.sql"
+   schtasks /Create /TN "JK\Estados de deuda CLIENTE" /SC DAILY /ST 02:00 /RU SYSTEM /RL HIGHEST /TR "\"D:\jakemate\base\CLIENTE\TAREAS\actualizar-estados-deuda.bat\" 127.0.0.1:D:\jakemate\base\CLIENTE.fdb generar-estados-deuda-x-dias.sql"
    ```
-   - Correrla una vez para probarla: `schtasks /Run /TN "JK\Estados de deuda"`.
-   - Ver el resultado: `schtasks /Query /TN "JK\Estados de deuda" /V /FO LIST`, campo *Último
+   - Correrla una vez para probarla: `schtasks /Run /TN "JK\Estados de deuda CLIENTE"`.
+   - Ver el resultado: `schtasks /Query /TN "JK\Estados de deuda CLIENTE" /V /FO LIST`, campo *Último
      resultado*.
    - El Programador de tareas no inicia una segunda instancia mientras corre la anterior (es la
      opción por defecto). No ejecutes el `.bat` a mano mientras corre la tarea.
@@ -85,7 +92,7 @@ decilo en el encabezado, para mantenerlos iguales.
 
 ## Rollback
 
-- Quitar la tarea: `schtasks /Delete /TN "JK\Estados de deuda" /F`. Sin ella no se recalcula nada
+- Quitar la tarea: `schtasks /Delete /TN "JK\Estados de deuda CLIENTE" /F`. Sin ella no se recalcula nada
   más.
 - Los estados ya asignados quedan como están. Para volver atrás los de un cliente, seguir el rollback
   de su despliegue (Zunda: `docs/despliegues/zunda/fl-72649-README.md`).

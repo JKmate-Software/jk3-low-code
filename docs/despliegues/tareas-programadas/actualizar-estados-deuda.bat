@@ -8,7 +8,9 @@ REM Uso:
 REM   actualizar-estados-deuda.bat <base> <generador.sql>
 REM   ej.: actualizar-estados-deuda.bat 127.0.0.1:D:\Bases\ZUNDA.FDB generar-estados-deuda-x-dias.sql
 REM
-REM Variables de entorno:
+REM Configuracion: config-local.bat en esta misma carpeta (solo en el server, nunca
+REM en git; ver config-local.ejemplo.bat). Se lee dentro de este proceso: las
+REM variables no quedan en la maquina ni afectan a otras bases del server.
 REM   ISC_PASSWORD  obligatoria (nunca escribirla en este archivo)
 REM   ISC_USER      opcional, por defecto SYSDBA
 REM   JK_ISQL       opcional, ruta de isql.exe (por defecto Firebird 3)
@@ -31,6 +33,8 @@ set "GEN=%~2"
 if "%DB%"=="" goto :uso
 if "%GEN%"=="" goto :uso
 
+if exist "%~dp0config-local.bat" call "%~dp0config-local.bat"
+
 set "ISQL=%JK_ISQL%"
 if "%ISQL%"=="" set "ISQL=C:\Program Files\Firebird\Firebird_3_0\isql.exe"
 set "LOG_DIAS=%JK_LOG_DIAS%"
@@ -42,7 +46,7 @@ cd /d "%~dp0"
 if not exist logs mkdir logs
 
 if "%ISC_PASSWORD%"=="" (
-    call :msg "ERROR: falta la variable de entorno ISC_PASSWORD."
+    call :msg "ERROR: falta ISC_PASSWORD. Crear config-local.bat en esta carpeta (ver config-local.ejemplo.bat)."
     exit /b 1
 )
 if not exist "%ISQL%" (
