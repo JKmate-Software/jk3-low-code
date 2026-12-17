@@ -1,4 +1,4 @@
--- Change: rg-ticket-75293-administrador-asientos-personal | Task: 1.8
+-- Change: rg-ticket-75293-administrador-asientos-personal | Task: 1.8 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-12-16
 -- Modifica un objeto existente. Respaldo: rollback/05-proc-borrar-asientos-personal-rollback.sql
 -- Cambia la salida (RESULTADO INTEGER -> RESULTADO SMALLINT + MENSAJE_ERROR).
 -- Sin consumidores (JKMT_DONDE_SE_USA vacío, sin uso en Delphi).

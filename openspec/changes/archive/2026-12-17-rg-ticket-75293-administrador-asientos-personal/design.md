@@ -45,8 +45,10 @@ Fuentes definidas con Andrés Peláez (reunión 2026-12-16). No se usa el pedido
    - Panel "Filtrar liquidaciones" (39) con contenedor (12/13):
      - `selTipoLiquidacion` (17): `PROC_GET_DOMINIO('TIPO_LIQUIDACION')`, clave y descripción
        `CADENA`.
-     - `selAnio` (17): `PROC_GET_ANIOS_PERIODOS_LIQ(@selTipoLiquidacion)`.
-     - `selPeriodo` (17): `PROC_GET_PERIODOS_LIQ_X_TIPO(@selTipoLiquidacion, @selAnio)`.
+     - `selAnio` (17): `PROC_GET_ANIOS_PERIODOS_LIQ(@P_TIPO_LIQUIDACION)`, `CAMPO_FILTRO`
+       `P_TIPO_LIQUIDACION`.
+     - `selPeriodo` (17): `PROC_GET_PERIODOS_LIQ_X_TIPO(@P_TIPO_LIQUIDACION, @P_ANIO)`,
+       `CAMPO_FILTRO` `P_TIPO_LIQUIDACION;P_ANIO`.
      - `txtMes`, `txtInicioPeriodo`, `txtFinPeriodo`: INPUT TEXT de solo lectura, que se llenan en
        `onSelectItem` de `selPeriodo` con el webservice `PROC_GET_PERIODO_LIQUI_X_COD`.
      - `selEmpresa` (17): `PROC_GET_EMPRESAS`.
@@ -61,10 +63,10 @@ Fuentes definidas con Andrés Peláez (reunión 2026-12-16). No se usa el pedido
    - `spinner` (38), `modalAsiento` (33) con HTMLBOX `htmlAsiento` que contiene el iframe
      `abmFrame`.
 
-   Los datasets dependientes usan `@<ID>` como `ddlTal` de `generar_traslado_anticipo_cl`
-   (`PROC_GET_TALONARIOS_ACT_X_TC(@COD_TIPO_COMPROBANTE)`). Al aplicar se confirma cómo resuelve el
-   parámetro. Si no toma el ID del control, se llenan `selAnio`/`selPeriodo` con webservice en el
-   `onSelectItem` del combo padre.
+   Los combos dependientes siguen el patrón de `COD_TALONARIO` en `movimientosfondosV2`: el
+   dataset usa `@<PARAMETRO>`, la propiedad `CAMPO_FILTRO` lista esos parámetros separados por `;`
+   y el `onSelectItem` del combo padre carga `$("#<hijo>").SelectJKMT().filtros = {PARAMETRO: valor}`
+   (confirmado en la aplicación del 2026-12-16).
 
 3. **Flujo de llamadas como Ventas, con una sola carga del filtro**:
    - Generar, eliminar e imprimir arman la lista de claves separadas por `|` y llaman una vez a
@@ -100,13 +102,29 @@ Fuentes definidas con Andrés Peláez (reunión 2026-12-16). No se usa el pedido
    `P_CENTRO` y `P_CON_CUENTA` (1 / 0 / -1 = ambos), así el JS no filtra datos (BD-01). Empresa vacía
    se envía como -1 (todas), como Ventas. Rango de fechas: NULL (el desktop no lo usa).
 
-8. **JS** (`jk3-javascript-conventions` y `preferencias-formularios.md`):
-   - Funciones en `FORM_SCRIPTS` y eventos que solo llaman funciones.
-   - Fechas en `ONPINTARCELDA` (EVT-03), total con `jk_Numero` sin formateo por código (GRID-02,
-     EVT-01).
-   - Parámetros nulos como `undefined` (EVT-05) y un objeto de parámetros por llamada (EVT-02).
-   - Cada `callbackError` y cada `RESULTADO != 1` con `BSAlert`; nunca `alert`.
-   - Período sin filas: aviso explícito.
+8. **JS con la estructura y sintaxis de `abm/administradorAsientosVentas` (1002011618) y
+   `abm/generadorAsientosCompras` (1002011603)** (pedido del desarrollador, 2026-12-16):
+   - `BTNACTUALIZAR_CLICK` con la carga inline, como Ventas: objeto `params` armado con un `if` por
+     radio, `$("#spinner").show()`, `WebserviceJKMT.Ejecutar` con `function(resultados)` /
+     `function(error)`, y un `for (let i in resultados)` que formatea las fechas con `moment` y pone
+     en los datos los íconos ✓/✗ (`CON_ASIENTO`, `BALANCEADO`, `CONTABILIZADO`, `CENTRO`,
+     `CON_CUENTA`) y el ojo `VER_ASIENTO`. Después `FuncionesGrillas.llenarGrilla` y
+     `modoMultiseleccion(true, ...)`.
+   - Sin `ONPINTARCELDA`: el formateo queda en el loop, como Ventas. Esto se aparta de EVT-03 de
+     `preferencias-formularios.md` por pedido explícito del desarrollador.
+   - `FORM_SCRIPTS` con las funciones de Ventas: `abrirAsiento`, `generarAsientoXFila` (`BSConfirm`,
+     filtra las filas sin asiento, valida el asiento modelo de cada fila contra el combo) que sigue
+     en `generarAsientosBD(codigo)`, `eliminarAsiento` que sigue en `borrarAsientosBD(codigo)`,
+     `imprimirAsiento`; el filtro se arma con `PROC_LLENAR_TABLA_TEMP_FILTRO` (decisión 3).
+   - Clicks: Generar llama `generarAsientoXFila();`; Eliminar e Imprimir validan la selección en el
+     click (y Eliminar confirma con `BSConfirm`), como Ventas, y llaman a su función.
+   - Refresco con `$("#btnActualizar").click()` en el callback del `BSAlert` de éxito.
+   - `FORM_ONLOAD` como Ventas: radios por defecto, `activarBuscador` y `modoMultiseleccion(1, ...)`;
+     además, Año y Período deshabilitados hasta elegir el combo padre.
+   - Sintaxis: `function () {}` (sin arrow functions), `for (let i in ...)`, nombres como Ventas.
+   - Se mantiene lo que difiere a propósito de Ventas: contrato `RESULTADO`/`MENSAJE_ERROR` de los
+     SPs de este change (decisión 6), `BSAlert` siempre (nunca `alert`), nulos como `undefined`
+     (EVT-05), total con `jk_Numero`, y aviso explícito si el período no trae filas.
 
 ## Risks / Trade-offs
 
@@ -117,8 +135,10 @@ Fuentes definidas con Andrés Peláez (reunión 2026-12-16). No se usa el pedido
   queda fuera de alcance y se documenta.
 - [Indicador de centros poco confiable (bug de `ESTADO_ASIENTOS_PERSONAL`)] → se mantiene igual que
   el desktop por decisión explícita.
-- [Dataset dependiente con `@ID`] → verificación en la implementación, con fallback por webservice
-  (decisión 2).
+- [`modificar_control` con solo `CAMPO_FILTRO` guarda una versión del control sin `DATASET`,
+  `CAMPO_CLAVE_DATASET` ni `CAMPO_DESC_DATASET`] → pasó con `selAnio`/`selPeriodo` el 2026-12-16
+  y se restauró; esas cuatro propiedades se mandan siempre juntas y se verifica la última versión
+  (`COD_MODIFICACION`) en `PROCESOS_SISTEMAS_CONTROLES`.
 - [Fixtures sobre datos reales de DESARROLLO (dos períodos y dos asientos modelo)] → script de
   limpieza `99-limpieza-...` y estado previo documentado.
 

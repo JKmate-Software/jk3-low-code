@@ -1,8 +1,8 @@
--- Change: rg-ticket-75293-administrador-asientos-personal | Task: 1.6
--- Modifica un objeto existente. Respaldo: rollback/03-proc-traer-asientos-personal-rollback.sql
--- Agrega filtros P_CON_ASIENTO / P_CENTRO / P_CON_CUENTA (-1 o NULL = ambos) y las columnas
--- COD_ASIENTO_MODELO / ASIENTO_MODELO. Sin consumidores (JKMT_DONDE_SE_USA vacío, sin uso en Delphi).
--- El cálculo de CENTRO queda el de ESTADO_ASIENTOS_PERSONAL, igual que el desktop.
+-- Change: rg-ticket-75293-administrador-asientos-personal | Task: 1.9 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-12-16
+-- Modifica un objeto existente. Respaldo: rollback/06-proc-traer-asientos-personal-datos-liq-rollback.sql
+-- Corrige TOTAL, FECHA_CONTABLE, NRO_COMPROBANTE y DEPARTAMENTO en las filas con asiento: los toma de
+-- LIQUIDACIONES/EMPLEADOS en lugar de ESTADO_ASIENTOS_PERSONAL (que no los asigna en esas filas y
+-- arrastra los de la fila anterior). Hallado en la prueba 5.5 (CLAUDIA CAROLINA: 2.459.574 -> 1.820.000).
 
 SET TERM ^ ;
 
@@ -47,14 +47,22 @@ AS
                Filtros P_CON_ASIENTO / P_CENTRO / P_CON_CUENTA: 1 = solo con, 0 = solo sin,
                -1 o NULL = ambos. COD_ASIENTO_MODELO: el del asiento si existe, si no el
                asociado al período (PERIODOS_LIQUIDACIONES.COD_ASIENTO_ASOCIADO).
+               TOTAL, FECHA_CONTABLE, NRO_COMPROBANTE y DEPARTAMENTO se leen de la liquidación:
+               ESTADO_ASIENTOS_PERSONAL no los asigna en las filas con asiento y repite los de la
+               fila anterior.
   Ultima modificacion: 2026-12-16
 */
 BEGIN
   FOR
      SELECT EAP.COD_LIQUIDACION, EAP.ETIQUETA, EAP.INICIO_PERIODO, EAP.FIN_PERIODO,
-            EAP.TIPO_LIQUIDACION, EAP.COD_EMPLEADO, EAP.DEPARTAMENTO, EAP.NOMBRE_EMPLEADO,
+            EAP.TIPO_LIQUIDACION, EAP.COD_EMPLEADO,
+            (SELECT D.DESCRIPCION FROM EMPLEADOS E
+             INNER JOIN DEPARTAMENTOS D ON D.COD_DEPARTAMENTO = E.COD_DEPARTAMENTO
+             WHERE E.COD_EMPLEADO = L.COD_EMPLEADO),
+            EAP.NOMBRE_EMPLEADO,
             EAP.FECHA_ASIENTO, EAP.XCOD_ASIENTO, EAP.CON_ASIENTO, EAP.CONTABILIZADO, EAP.BALANCEADO,
-            EAP.CENTRO, EAP.CON_CUENTA, EAP.TOTAL, EAP.FECHA_CONTABLE, EAP.NRO_COMPROBANTE,
+            EAP.CENTRO, EAP.CON_CUENTA, L.TOTAL, L.FECHA_CONTABLE,
+            ('L-0001-' || LPAD(L.COD_LIQUIDACION, 8, '0')),
             COALESCE(AM.COD_ASIENTO_MODELO, PL.COD_ASIENTO_ASOCIADO)
      FROM ESTADO_ASIENTOS_PERSONAL(:COD_PERIODO, :COD_LIQUIDACION_ING, :COD_EMPRESA,
                                    :FECHA_DESDE, :FECHA_HASTA) EAP
