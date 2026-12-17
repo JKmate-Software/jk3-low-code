@@ -1,0 +1,30 @@
+-- Tarea 7306 | Ticket 75757 | Change: ap-tarea-7306-conciliar-cxc-tanda-1
+-- Base: plenitud-prod (nunca DESARROLLO). Con ok del desarrollador; una sentencia por vez, con parametro change.
+-- Control de clientes al 15/12/2026, cuenta 13050501, ejercicio 2026. Correr la sentencia 1 antes de aplicar (base) y al final.
+-- ESCRIBE: agrega una TRANSACCION en SEMI_CONTROL_INFORMES y ejecuta PRV_AJUSTAR_FECHA_PAGO_CU_PROV, igual que el formulario
+-- control_informes_contable. Alternativa: generarlo desde ese formulario y anotar el numero de transaccion.
+
+-- 1. Corrida. Devuelve FILTRO = TRANSACCION. Esperado: RESULTADO 1
+SELECT FILTRO, RESULTADO, MENSAJE_ERROR
+FROM PROC_GEN_CONTROL_INFORMES(NULL, 20, '2026-01-01', '2026-12-15', 4057, 1);
+
+-- 2. Resumen. Reemplazar :BASE y :FINAL por las transacciones de antes y despues
+SELECT S.TRANSACCION, SUM(IIF(ABS(S.DIFERENCIA_CUENTAS_POR_COBRAR) > 1000, 1, 0)) AS NO_CONCILIAN,
+  SUM(ABS(S.DIFERENCIA_CUENTAS_POR_COBRAR)) AS SIN_SIGNO, SUM(S.DIFERENCIA_CUENTAS_POR_COBRAR) AS NETO
+FROM SEMI_CONTROL_INFORMES S
+WHERE S.TRANSACCION IN (:BASE, :FINAL)
+GROUP BY S.TRANSACCION;
+
+-- 3. Documentos cuya diferencia cambio. Esperado: solo los de los scripts 02, 04 y 06, o movimientos cargados entre las corridas
+SELECT B.NRO_DOC_TERCERO, B.DIFERENCIA_CUENTAS_POR_COBRAR AS DIF_BASE, F.DIFERENCIA_CUENTAS_POR_COBRAR AS DIF_FINAL
+FROM SEMI_CONTROL_INFORMES B
+JOIN SEMI_CONTROL_INFORMES F ON F.TRANSACCION = :FINAL AND F.NRO_DOC_TERCERO = B.NRO_DOC_TERCERO
+WHERE B.TRANSACCION = :BASE
+  AND ABS(B.DIFERENCIA_CUENTAS_POR_COBRAR - F.DIFERENCIA_CUENTAS_POR_COBRAR) > 1
+ORDER BY ABS(B.DIFERENCIA_CUENTAS_POR_COBRAR - F.DIFERENCIA_CUENTAS_POR_COBRAR) DESC;
+
+-- 4. Proxima tanda: las 10 mayores diferencias que quedan
+SELECT FIRST 10 F.NRO_DOC_TERCERO, F.NOMBRE_TERCERO, F.SALDOS_3RO, F.CUENTAS_POR_COBRAR, F.DIFERENCIA_CUENTAS_POR_COBRAR
+FROM SEMI_CONTROL_INFORMES F
+WHERE F.TRANSACCION = :FINAL
+ORDER BY ABS(F.DIFERENCIA_CUENTAS_POR_COBRAR) DESC;
