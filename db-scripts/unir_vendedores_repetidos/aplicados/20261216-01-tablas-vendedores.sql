@@ -1,3 +1,4 @@
+-- Change: ap-unir-vendedores-fk-faltantes | Task: 1.3 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-12-16
 -- Change: ap-unir-vendedores-fk-faltantes | Tarea JKmate #7296
 --
 -- Crea en DESARROLLO las 3 tablas que usa UNIR_VENDEDORES de Tepic y que no existen aca.

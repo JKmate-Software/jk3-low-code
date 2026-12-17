@@ -1,3 +1,4 @@
+-- Change: ap-unir-vendedores-fk-faltantes | Task: 1.4 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-12-16
 -- Change: ap-unir-vendedores-fk-faltantes | Tarea JKmate #7296
 --
 -- Lleva UNIR_VENDEDORES de DESARROLLO a la version de tepic-prod (leida de RDB$PROCEDURE_SOURCE el 2026-12-16),

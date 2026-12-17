@@ -1,3 +1,4 @@
+-- Change: ap-unir-vendedores-fk-faltantes | Task: 2.2 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-12-16
 -- Change: ap-unir-vendedores-fk-faltantes | Tarea JKmate #7296
 --
 -- Version de Tepic (script 02) mas la reasignacion de CALL_CENTER_LLAMADAS_ARTICULOS antes del DELETE de
