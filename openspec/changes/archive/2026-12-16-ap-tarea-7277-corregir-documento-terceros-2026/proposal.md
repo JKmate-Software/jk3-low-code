@@ -18,8 +18,10 @@ a esa misma fecha (la del Excel):
 | Qué se corrige | Comprobantes | Líneas | 13050501 debe | 13050501 haber |
 |---|---:|---:|---:|---:|
 | Asientos de facturas | 95 | 280 | 76.987.014 | 0 |
-| Asientos de recibos | 275 | 281 | 311.500 | 73.518.769 |
-| Detalle de movimientos de fondos | 48 | 91 | - | - |
+| Asientos de recibos | 272 | 278 | 311.500 | 73.242.603 |
+| Detalle de movimientos de fondos | 45 | 85 | - | - |
+
+El plan inicial tenía 3 recibos más (9 líneas). Se aplicaron y se revirtieron el mismo día: ver la última exclusión.
 
 - En los asientos de facturas se corrigen también las líneas de ingresos e IVA que tienen el mismo documento equivocado.
 - En los otros 227 recibos el movimiento ya tiene el documento de la factura; solo está mal el asiento.
@@ -35,6 +37,7 @@ Casos que quedan afuera, confirmados por el desarrollador el 16/12/2026:
 | Facturas con documento "0" | M-0012-00540467 y 00541512 | No es un documento |
 | Facturas con una letra al final del documento | M-0012-00671323 (y su recibo R-1012-00023411) y 00671475 | Parece provisorio: falta el número correcto |
 | Recibo del 01/01/2026 | X-0010-00176321 | Período cerrado |
+| Recibos que pagan dos facturas de documentos distintos | X-0010-00317722, R-1012-00019053 y X-0010-00283363 | El documento que tenían era el de la primera factura, por el mismo importe. Detectado al comparar el control; revertidos con el script 06 |
 
 Fuera de alcance:
 
@@ -62,7 +65,7 @@ Ninguna.
 - **Cambios de BD**: sin cambios de esquema del sistema. En plenitud-prod se actualizan `DET_ASIENTOS`
   (`NRO_DOCUMENTO_CALC`, `TERCERO`) y `DET_MOVIMIENTOS_FONDOS` (`NRO_DOCUMENTO`, `TERCERO`), y se crean dos tablas y una
   excepción temporales `TMP_75757_*`. No se aplica nada en DESARROLLO ni se sube por migraciones.
-- **Scripts**: `db-scripts/PLENITUD_TERCEROS_DOC_T7277/otras-bases/`, numerados 01 a 05.
+- **Scripts**: `db-scripts/PLENITUD_TERCEROS_DOC_T7277/otras-bases/`, numerados 01 a 06.
 - **Dependencias nuevas** en `dependencias.json`: ninguna.
 - **Informes ya presentados**: si Plenitud ya presentó información por tercero de 2026 (exógena, certificados), los números
   por documento van a cambiar. Lo tiene que tener en cuenta la contadora.

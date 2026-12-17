@@ -4,6 +4,7 @@
 -- Ejercicio 20 = 2026. COD_CUENTA 4057 = 13050501.
 -- Quedan afuera (design D3): asientos del 01/01/2026 (periodo cerrado), recibos que pagan algun comprobante de 2025,
 -- facturas cuyo documento no es un numero de 4 o mas digitos, y M-0012-00526857 (comparte recibo con facturas de 2025).
+-- No reusar sin corregir: no excluye los recibos que pagan facturas de documentos distintos (3 casos, script 06).
 -- Para recargar, solo si ninguna fila tiene APLICADO: DELETE FROM TMP_75757_DOC_CORR; DELETE FROM TMP_75757_DOC_REF;
 
 -- 1. Facturas de 2026. Esperado: 95

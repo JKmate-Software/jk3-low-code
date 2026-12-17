@@ -47,6 +47,9 @@ El script 02 excluye por condición: fecha del asiento 01/01/2026, recibo que pa
 sea un número de 4 o más dígitos. La única excepción por número es M-0012-00526857. Si se decide incluir un caso, se cambia la
 condición y se actualizan las cantidades esperadas.
 
+La regla no contempló los recibos que pagan facturas de documentos distintos: en 3 casos reemplazó un documento correcto. Se
+revirtieron con el script 06, y el plan aplicado quedó en 643 líneas.
+
 ### D4. El documento se copia tal como está en la factura
 
 Sin agregar ni quitar el dígito de verificación. Es lo que pidió la contadora.
@@ -74,4 +77,5 @@ Es la fecha de los datos que revisó la contadora. Lo posterior no está revisad
 1. Crear las tablas (01), cargar el plan (02) y controlarlo (04, C1 a C5).
 2. Mostrar el plan y pedir el ok para escribir. Aplicar (03).
 3. Controlar (04, C5 a C8) y comparar el control de informes antes y después.
-4. Para revertir: 05, mientras exista `TMP_75757_DOC_CORR`.
+4. Revertir los 3 recibos compartidos (06).
+5. Para revertir el resto: 05 (espera 643 líneas), mientras exista `TMP_75757_DOC_CORR`.

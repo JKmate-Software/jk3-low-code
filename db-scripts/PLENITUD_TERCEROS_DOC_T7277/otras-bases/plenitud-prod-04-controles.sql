@@ -1,5 +1,6 @@
 -- Tarea 7277 | Ticket 75757 | Change: ap-tarea-7277-corregir-documento-terceros-2026
 -- Base: plenitud-prod (nunca DESARROLLO). Con ok del desarrollador; una sentencia por vez, con parametro `change`.
+-- C1 y C6 a C8 esperan el estado previo al script 06. Despues del 06, C6 y C7 cuentan solo las lineas aplicadas (643).
 -- Solo SELECT. C1 a C5 despues del script 02 y antes del 03; C5 a C8 despues del 03.
 
 -- C1. Totales del plan. Esperado: FAC 280 lineas / 95 claves / 13050501 debe 76.987.014, haber 0;
@@ -35,7 +36,7 @@ WHERE A.COD_DATO_EJERCICIO = 20 AND A.FECHA <= '2026-12-16' AND D.COD_CUENTA = 4
 SELECT COUNT(*) AS MAL_ASIENTO
 FROM TMP_75757_DOC_CORR P
 JOIN DET_ASIENTOS D ON D.COD_ASIENTO = P.CLAVE AND D.COD_CUENTA = P.COD_CUENTA AND D.ITEM = P.ITEM
-WHERE P.ORIGEN IN ('FAC', 'REC')
+WHERE P.ORIGEN IN ('FAC', 'REC') AND P.APLICADO IS NOT NULL
   AND (D.NRO_DOCUMENTO_CALC IS DISTINCT FROM P.DOC_NUE OR D.TERCERO IS DISTINCT FROM P.TERCERO_NUE
     OR D.DEBE IS DISTINCT FROM P.DEBE OR D.HABER IS DISTINCT FROM P.HABER);
 
@@ -44,7 +45,7 @@ SELECT COUNT(*) AS MAL_MOVIMIENTO
 FROM TMP_75757_DOC_CORR P
 JOIN DET_MOVIMIENTOS_FONDOS D ON D.COD_MOVIMIENTO_FONDO = P.CLAVE AND D.COD_CUENTA = P.COD_CUENTA
   AND D.COD_USUARIO = P.COD_USUARIO AND D.ITEM = P.ITEM
-WHERE P.ORIGEN = 'MOV'
+WHERE P.ORIGEN = 'MOV' AND P.APLICADO IS NOT NULL
   AND (D.NRO_DOCUMENTO IS DISTINCT FROM P.DOC_NUE OR D.TERCERO IS DISTINCT FROM P.TERCERO_NUE);
 
 -- C8. Facturas de 2026 con documento cargado cuyo asiento sigue con otro. (Las que no tienen documento no se comparan.)

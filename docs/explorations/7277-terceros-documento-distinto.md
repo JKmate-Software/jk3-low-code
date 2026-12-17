@@ -25,6 +25,32 @@ Hay **217 casos**, con 547 comprobantes y 468 recibos o movimientos. Los asiento
 
 El neto no es la diferencia de la conciliación: es la suma de las líneas listadas.
 
+## Corrección aplicada (2026)
+
+Aplicada en plenitud-prod el 16/12/2026 con el change `ap-tarea-7277-corregir-documento-terceros-2026`. Las cifras de arriba
+son anteriores a la corrección.
+
+| Qué se corrigió | Comprobantes | Líneas | 13050501 debe | 13050501 haber |
+|---|---:|---:|---:|---:|
+| Asientos de facturas | 95 | 280 | 76.987.014 | 0 |
+| Asientos de recibos | 272 | 278 | 311.500 | 73.242.603 |
+| Detalle de movimientos de fondos | 45 | 85 | - | - |
+
+El saldo de la 13050501 no cambió: debe 31.631.495.824,47 y haber 29.127.688.887,22.
+
+**Exclusiones:** las de `proposal.md`. Tres recibos se corrigieron y se revirtieron el mismo día, porque pagan dos facturas de
+documentos distintos y ya tenían el de la primera: X-0010-00317722, R-1012-00019053 y X-0010-00283363. Sus segundas facturas
+(M-0012-00778017, R-0022-00097233 y M-0012-00778028) siguen con diferencia, por 102.000, 14.632 y 102.574.
+
+**Efecto en la conciliación** (transacciones 3724790, antes, y 3724813, después): 183 documentos pasan a conciliar y 24 dejan
+de hacerlo. Está descontada la reversión de los 3 recibos, que se verificó por saldo sin repetir el control.
+
+| Documentos que dejan de conciliar | Cantidad | Motivo |
+|---|---:|---|
+| De los 13 clientes con otro documento en Cuentas por Cobrar | 16 | Previsto. Quedan 11 documentos de factura con diferencia, por 22.661.700 |
+| Recibos con la factura del 16/12/2026 todavía sin asiento | 3 | La diferencia ya existía en el documento anterior |
+| Ajenos a la corrección | 5 | Cambió Cuentas por Cobrar entre las dos corridas (377.483). No se verificó por qué |
+
 ## Control de la extracción
 
 | Cruce | Medido en la propuesta | Extraído | Nota |
