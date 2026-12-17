@@ -1,0 +1,34 @@
+-- Tarea 7261 | Ticket 75757
+-- Base: plenitud-prod (nunca DESARROLLO). Con ok del desarrollador; una sentencia por vez. Todo o nada.
+-- Borra el ajuste manual C-0101-00002338 (17/12/2026): comprobante, movimiento 1706187 y asiento 3137602, con sus 10 lineas.
+-- Usa TMP_BORRAR_MOVIMIENTO_COD, que ya existe en la base. Se detiene si el ajuste cambio desde la revision.
+-- Respaldo: workspace/Plenitud/T-75757/respaldo-C-0101-00002338.md (tiene nombres: no se versiona).
+-- Esperado: QUEDAN 0. Despues de correrlo, el script 19 tiene que esperar 61 lineas y no 62.
+SET TERM ^ ;
+EXECUTE BLOCK
+RETURNS (QUEDAN INTEGER)
+AS
+DECLARE VARIABLE V_LINEAS INTEGER;
+DECLARE VARIABLE V_DEBE NUMERIC(18, 3);
+BEGIN
+  IF (NOT EXISTS (SELECT 1 FROM MOVIMIENTOS_FONDOS M
+                  WHERE M.COD_MOVIMIENTO_FONDO = 1706187 AND M.COD_TALONARIO = 179
+                    AND M.NRO_COMPROBANTE = 'C-0101-00002338' AND M.COD_ASIENTO_CONTABLE = 3137602)) THEN
+    EXCEPTION EX_TMP_75757 'El movimiento no es el revisado';
+
+  SELECT COUNT(*), SUM(D.DEBE) FROM DET_ASIENTOS D WHERE D.COD_ASIENTO = 3137602 INTO :V_LINEAS, :V_DEBE;
+  IF (V_LINEAS <> 10 OR V_DEBE IS DISTINCT FROM 10252023.915) THEN
+    EXCEPTION EX_TMP_75757 'El asiento cambio desde la revision: ' || V_LINEAS || ' lineas';
+
+  EXECUTE PROCEDURE TMP_BORRAR_MOVIMIENTO_COD(1706187);
+
+  SELECT (SELECT COUNT(*) FROM COMPROBANTES C WHERE C.COD_TALONARIO = 179 AND C.NRO_COMPROBANTE = 'C-0101-00002338')
+    + (SELECT COUNT(*) FROM MOVIMIENTOS_FONDOS M WHERE M.COD_MOVIMIENTO_FONDO = 1706187)
+    + (SELECT COUNT(*) FROM ASIENTOS A WHERE A.COD_ASIENTO = 3137602)
+    + (SELECT COUNT(*) FROM DET_ASIENTOS D WHERE D.COD_ASIENTO = 3137602)
+  FROM RDB$DATABASE INTO :QUEDAN;
+  IF (QUEDAN <> 0) THEN
+    EXCEPTION EX_TMP_75757 'No se borro completo: ' || QUEDAN;
+  SUSPEND;
+END^
+SET TERM ; ^
