@@ -1,11 +1,11 @@
-# Spec Delta
+# centro-costo-renglon-asiento Specification
 
 ## Purpose
 
 Define cuándo un renglón de `abm/asientos_modulos` lleva centro de costo, cómo se carga su distribución durante la
 edición del asiento y qué pasa con ella cuando cambia la cuenta del renglón.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: Criterio único de cuenta con centro de costo
 El botón "C.C" de la grilla `CONTROL_FORM_5541` (`PROC_GET_RESULTO_IMP_CC`) y el modal `MODAL_CENTRO_COSTO`
@@ -67,10 +67,6 @@ de los renglones que existen en `DET_ASIENTOS_MODULOS` con el mismo `COD_ASIENTO
 - **WHEN** se cambia la cuenta de un renglón con distribución y se guarda el asiento sin abrir el modal
 - **THEN** no quedan filas de la cuenta anterior en `IMPUTACIONES_DET_MOD` para ese renglón y, si la cuenta nueva asigna
   centros de costo, el botón "C.C" queda en rojo
-
-#### Scenario: Renglón eliminado
-- **WHEN** se elimina un renglón con distribución y se guarda el asiento
-- **THEN** la distribución de los demás renglones se conserva
 
 #### Scenario: Asiento sin cambios de cuenta
 - **WHEN** se guarda un asiento sin cambiar cuentas ni eliminar renglones

@@ -1,3 +1,4 @@
+-- Change: ap-ticket-73822-centro-costo-al-cambiar-cuenta | Task: 1.2 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-12-15
 -- Change: ap-ticket-73822-centro-costo-al-cambiar-cuenta (tarea #7257, ticket #73822)
 -- Cambio: el renglon se busca por (COD_ASIENTO, ITEM), sin exigir que la cuenta recibida sea la grabada.
 -- Misma firma. Rollback: db-scripts/asientos_modulos/rollback/PROC_GET_RESULTO_IMP_CC-rollback.sql

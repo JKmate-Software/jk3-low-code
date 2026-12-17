@@ -1,3 +1,4 @@
+-- Change: ap-ticket-73822-centro-costo-al-cambiar-cuenta | Task: 1.4 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-12-15
 -- Change: ap-ticket-73822-centro-costo-al-cambiar-cuenta (tarea #7257, ticket #73822)
 -- Cambio: no se restaura la distribucion de un renglon eliminado ni la de la cuenta anterior
 --   de un renglon cuya cuenta cambio (quedaba huerfana en IMPUTACIONES_DET_MOD).

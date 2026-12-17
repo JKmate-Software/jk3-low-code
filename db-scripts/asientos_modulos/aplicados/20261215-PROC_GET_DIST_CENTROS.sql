@@ -1,3 +1,4 @@
+-- Change: ap-ticket-73822-centro-costo-al-cambiar-cuenta | Task: 1.3 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-12-15
 -- Change: ap-ticket-73822-centro-costo-al-cambiar-cuenta (tarea #7257, ticket #73822)
 -- Cambio: el renglon se busca por (COD_ASIENTO, ITEM) y no se exige CUENTAS.ASIGNA_CENTRO_COSTO = 1
 --   (los centros siguen saliendo de ASIGNACION_CENTROS_CUENTAS).
