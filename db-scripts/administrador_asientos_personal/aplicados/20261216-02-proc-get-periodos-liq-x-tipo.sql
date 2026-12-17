@@ -1,4 +1,4 @@
--- Change: rg-ticket-75293-administrador-asientos-personal | Task: 1.5
+-- Change: rg-ticket-75293-administrador-asientos-personal | Task: 1.5 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-12-16
 -- Objeto nuevo. Inverso: DROP PROCEDURE PROC_GET_PERIODOS_LIQ_X_TIPO;
 
 SET TERM ^ ;

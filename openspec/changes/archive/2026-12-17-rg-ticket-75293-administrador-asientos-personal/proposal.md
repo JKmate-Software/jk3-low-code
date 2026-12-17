@@ -1,3 +1,4 @@
+**Tarea JKmate:** #7284 -- Administrador web de asientos de liquidaciones de sueldos (Personal) - Cortes
 **Ticket JKmate:** #75293 -- Administrador de asientos de liquidaciones de sueldos (módulo Personal)
 
 ## Why
