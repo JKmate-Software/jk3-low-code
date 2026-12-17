@@ -1,3 +1,4 @@
+**Tarea JKmate:** #6608 -- Corregir filtros y formato de importes del Mayor de Cuentas de Fondos (abm/mayordecuentasfondos)
 **Ticket JKmate:** #75123 -- configurar los comprobantes de debitos automaticos
 
 ## Why
