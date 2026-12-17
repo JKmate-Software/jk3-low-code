@@ -1,11 +1,11 @@
-# Spec Delta
+# importes-grilla-centro-costos Specification
 
 ## Purpose
 
 Define cómo se muestran los montos y porcentajes de la grilla de distribución en centros de costo del frame
 `frame_centro_costos_asientos_modulos`, según el formato numérico de la empresa.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: Columnas numéricas de GRILLA_CENTRO_COSTOS con jk_Numero
 Las columnas Monto (`CONTROL_GRID_100845836_3`, `MONTO_ASIGNADO`) y Porcentaje (`CONTROL_GRID_100845836_4`,
@@ -33,3 +33,12 @@ ni lo que se graba en `IMPUTACIONES_DET_MOD`.
 #### Scenario: Editar porcentaje
 - **WHEN** se tipea un porcentaje en la columna Porcentaje
 - **THEN** el monto se recalcula sobre el total a imputar y la suma no supera el 100 %
+
+### Requirement: Salir de Porcentaje sin editar no cambia el monto
+Al perder el foco la columna Porcentaje, el evento `CONTROL_GRID_100845836_4_BLUR` SHALL recalcular
+`MONTO_ASIGNADO` solo si el porcentaje es distinto del que tenía el control al recibir el foco.
+
+#### Scenario: Recorrer Porcentaje sin editarlo
+- **WHEN** una fila tiene `MONTO_ASIGNADO` 470000.50 sobre un total de 1410000, la columna Porcentaje muestra 33,33 y
+  el usuario entra y sale de esa columna sin cambiar el valor
+- **THEN** `MONTO_ASIGNADO` sigue en 470000.50 y los totales no cambian

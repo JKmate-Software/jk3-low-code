@@ -17,7 +17,13 @@ en los dos formularios que tocó el change `ap-ticket-73822-centro-costo-al-camb
 
 - La columna Monto (`CONTROL_GRID_100845836_3`, `MONTO_ASIGNADO`) pasa de `jk_Moneda` a `jk_Numero`.
 - La columna Porcentaje (`CONTROL_GRID_100845836_4`, `PORCENTAJE`) pasa de `text-right` a `text-right jk_Numero`.
-- Sin cambios de JS. Los eventos del frame ya no formatean por código: el formateo de `ONPINTARCELDA` está
+- Salir de Porcentaje sin editarlo deja de recalcular el monto. `CONTROL_GRID_100845836_4_BLUR` siempre lo
+  recalculaba desde el porcentaje visible, que con `jk_Numero` queda recortado a los decimales de la empresa: un
+  monto de 470.000,50 sobre 1.410.000 (33,333 %) pasaba a 469.953,00.
+  - Evento nuevo `focus` en la columna Porcentaje: guarda en el control el valor que tenía al entrar. Hace falta
+    porque la grilla graba el valor tipeado en la fila antes de ejecutar el BLUR, así que la fila no sirve para comparar.
+  - `CONTROL_GRID_100845836_4_BLUR`: si el porcentaje es el mismo que al entrar, solo recalcula los totales.
+- El resto del JS no cambia. Los eventos del frame ya no formatean por código: el formateo de `ONPINTARCELDA` está
   comentado y los `ONOBTENERVALOR` devuelven `valor`.
 
 ## Capabilities
@@ -34,6 +40,8 @@ en los dos formularios que tocó el change `ap-ticket-73822-centro-costo-al-camb
 - **Código / formulario**: `JK3-ADA/Forms/100841367-frame_centro_costos_asientos_modulos/`, columnas
   `CONTROL_GRID_100845836_3` y `CONTROL_GRID_100845836_4` de `GRILLA_CENTRO_COSTOS`. Entre los formularios
   montados, el frame solo se usa en `1111111530-asientos_modulos` (`FRAME_CENTRO_COSTO`).
-- **Tools MCP**: `modificar_columna_grilla` (con `POSICION` explícito: 3 y 4) y `compilar_y_previsualizar`.
+- **Eventos**: `CONTROL_GRID_100845836_4_FOCUS` (nuevo) y `CONTROL_GRID_100845836_4_BLUR` (modificado).
+- **Tools MCP**: `modificar_columna_grilla` (con `POSICION` explícito: 3 y 4), `crear_evento_columna_grilla` y
+  `compilar_y_previsualizar`.
 - **BD**: sin cambios de esquema.
 - **Dependencias**: ninguna nueva.
