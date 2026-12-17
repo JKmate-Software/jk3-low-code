@@ -44,3 +44,9 @@ Decisión del 16/12/2026: no se deshabilita nada por ahora.
 - Otros formularios del menú editan la solicitud completa y no se revisó si permiten cambiar el cliente:
   `abm/abm_config_cuotas_periodicas` (27590 y 28700), y en Delphi `TABMCuotasPeriodicas` (27112 y 28024) y
   `TABMCuotasPeriodicasCompleto` (27116 y 28503).
+
+## Resultado de la corrección
+
+Aplicada en plenitud-prod el 17/12/2026 con `plenitud-prod-07-cliente-movimiento.sql`: 5 movimientos de fondos y 5 asientos.
+Factura, recibo y asiento tienen el mismo cliente, documento y tercero en los 5. Con cliente distinto al de la factura quedan
+solo los 3 recibos que pagan dos facturas. Rollback: `plenitud-prod-09-rollback-cliente.sql`.
