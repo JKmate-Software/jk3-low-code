@@ -8,6 +8,12 @@ const { abrirFormulario, loadConfig } = require('../helpers/login');
 const INSTANCIA = 'CREAR';
 const FORMULARIO = '170421183-misTareas';
 
+// Change: apc-tarea-7303-horarios-sin-tarea-al-detener. Con el viewport por defecto (1280 px) las
+// columnas FINALIZA DESARROLLO y FINALIZADA del kanban quedan fuera de pantalla (x > 1280) y los
+// drags hacia ellas (arrastrarTarjeta usa coordenadas de mouse) se sueltan afuera sin abrir
+// modal-detener. A 1920 px entran todas las columnas.
+test.use({ viewport: { width: 1920, height: 1080 } });
+
 // Detecta cuántas veces se invocó un método de webservice puntual (por `_nombreMetodo_` en el
 // body POST url-encoded), sin alterar la respuesta real - mismo patrón que
 // frame_medios_cobros.spec.js (espiarLlamadaWebservice), pero contando en vez de solo un booleano
@@ -20,7 +26,9 @@ function espiarLlamadaWebservice(page, nombreMetodo) {
     if (request.method() === 'POST' && postData.includes(`_nombreMetodo_=${nombreMetodo}`)) {
       llamadas++;
     }
-    await route.continue();
+    // fallback, no continue: con varios espías registrados, continue() manda directo a la red y
+    // los anteriores nunca ven la llamada (apc-tarea-7303).
+    await route.fallback();
   });
   return () => llamadas;
 }
@@ -254,7 +262,8 @@ function capturarLlamadaWebservice(page, nombreMetodo) {
     if (request.method() === 'POST' && postData.includes(`_nombreMetodo_=${nombreMetodo}`)) {
       llamadas.push(new URLSearchParams(postData));
     }
-    await route.continue();
+    // fallback, no continue: ver espiarLlamadaWebservice (apc-tarea-7303).
+    await route.fallback();
   });
   return llamadas;
 }
@@ -427,6 +436,77 @@ test('con dos o más tareas activas, el selector "Motivo de pausa" no aparece (r
     message: 'esperando la llamada a SET_DESCANSO_HORARIOS_DESA',
   }).toBeGreaterThan(0);
   expect(llamadas[0].has('COD_ASIGNACION_JK3_PAUSA')).toBe(false);
+});
+
+// Change: apc-tarea-7303-horarios-sin-tarea-al-detener (spec: misTareas/horarios-siempre-con-tarea).
+// SET_DESCANSO_HORARIOS_DESA ahora rechaza (RESULTADO = 0 + MENSAJE, sin grabar) si no quedaría
+// ninguna tarea ni descanso en curso y no vino motivo de pausa. El rechazo real depende del estado
+// del tablero compartido (típicamente desactualizado), así que se simula la respuesta del SP: así
+// tampoco se cierra ningún horario real al confirmar "Detener".
+function simularSetDescansoHorarios(page, fila) {
+  const llamadas = [];
+  page.route('**/webservice/wsmetodo', async (route) => {
+    const postData = route.request().postData() || '';
+    if (postData.includes('_nombreMetodo_=SET_DESCANSO_HORARIOS_DESA')) {
+      llamadas.push(new URLSearchParams(postData));
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ resultado: { Table: [fila] }, codError: 0, error: '', tipo: 'dataset' }),
+      });
+      return;
+    }
+    // fallback (no continue): el resto sigue a los handlers registrados antes (espía de recargas).
+    await route.fallback();
+  });
+  return llamadas;
+}
+
+async function detenerPrimeraEnCursoConRespuestaSimulada(page, fila) {
+  await abrirMisTareas(page);
+  // Con 2 activas no aparece el selector "Motivo de pausa" (caso del registro sin tarea, #7303).
+  await asegurarCantidadDeActivas(page, 2);
+  // Orden importante: Playwright corre primero la última ruta registrada, y el espía ('**/*') hace
+  // route.continue() (va directo a la red, sin pasar por otros handlers). El mock va último para
+  // atender SET_DESCANSO_HORARIOS_DESA antes que el espía.
+  const contarRecargas = espiarLlamadaWebservice(page, 'GET_ASIGNACION_DESARROLLADORES');
+  const llamadas = simularSetDescansoHorarios(page, fila);
+
+  const modalDetener = page.locator('#modal-detener');
+  await arrastrarHastaQue(
+    page,
+    () => tarjetasEnColumna(page, 'EN_CURSO').first(),
+    columnaKanban(page, 'FINALIZA DESARROLLO'),
+    () => expect(modalDetener).toBeVisible({ timeout: 3000 })
+  );
+  await fijarPorcentajeAvance(page, 100);
+  await modalDetener.locator('#CONTROL_FORM_17042411').click();
+
+  await expect.poll(() => llamadas.length, {
+    message: 'esperando la llamada a SET_DESCANSO_HORARIOS_DESA',
+  }).toBeGreaterThan(0);
+  return { modalDetener, contarRecargas };
+}
+
+test('si SET_DESCANSO_HORARIOS_DESA rechaza la detención, se muestra su MENSAJE y se recarga el tablero', async ({ page }) => {
+  const MENSAJE = 'Prueba #7303: no quedaría ninguna tarea ni descanso en curso.';
+  const { modalDetener, contarRecargas } = await detenerPrimeraEnCursoConRespuestaSimulada(page, { RESULTADO: 0, MENSAJE });
+
+  await expect(page.getByText(MENSAJE)).toBeVisible();
+  await expect(modalDetener).toBeHidden();
+  await expect.poll(() => contarRecargas(), {
+    message: 'esperando recargarTareas() (GET_ASIGNACION_DESARROLLADORES) después del rechazo',
+  }).toBeGreaterThan(0);
+});
+
+test('si SET_DESCANSO_HORARIOS_DESA responde RESULTADO = 1, el modal se cierra sin aviso', async ({ page }) => {
+  const { modalDetener, contarRecargas } = await detenerPrimeraEnCursoConRespuestaSimulada(page, { RESULTADO: 1, MENSAJE: '' });
+
+  await expect(modalDetener).toBeHidden();
+  await expect.poll(() => contarRecargas(), {
+    message: 'esperando recargarTareas() (GET_ASIGNACION_DESARROLLADORES) después de detener',
+  }).toBeGreaterThan(0);
+  await expect(page.getByText('No se pudo detener la tarea')).toHaveCount(0);
 });
 
 // Change: ba-kanban-drag-finalizar-forzar-100 (spec: misTareas/finalizar-drag-columna-terminal).
