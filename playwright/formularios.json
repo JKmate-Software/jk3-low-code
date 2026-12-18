@@ -10282,7 +10282,7 @@
       "modulos": [],
       "excluirDelRitualGenerico": false,
       "motivoExclusion": null,
-      "specPuntual": null
+      "specPuntual": "funerariaDatosGenerales.spec.js"
     },
     {
       "codProcesoSistema": 100384967,
