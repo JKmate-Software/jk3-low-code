@@ -1,44 +1,25 @@
 const { test, expect } = require('@playwright/test');
-const { abrirFormulario, loadConfig } = require('../helpers/login');
+const { abrirFormulario, entornoActivo } = require('../helpers/login');
 
-const INSTANCIA = 'PLENITEST';
 const FORMULARIO = '1118515015-funeraria_datos_generales';
 
-// Servicio real de PLENITEST con Tipo de Servicio cargado -- CONSULTA_SERV_SEPELIOS_FECHA2 (detrás
-// de Get_Serv_Sep_Fecha) hace INNER JOIN TIPO_SERVICIO, así que cualquier servicio que aparezca ahí
-// ya tiene COD_TIPO_SERVICIO no nulo. Mismo servicio ya usado como fixture real conocido por
-// funerariaDestinoFinal.spec.js.
-const COD_SERVICIO_SEPELIO = '60646';
+// Cualquier servicio existente sirve: el estado (terminado o no) y el precompilador se simulan en
+// cada test. Si el entorno no tiene este servicio, el test se omite con motivo.
+const COD_SERVICIO_SEPELIO = '20772';
 
-// FORM_ONLOAD.js resuelve el servicio actual vía WebserviceJKMT.Sesion.obtener("PCOD_SERVICIO_SEPELIO", ...)
-// -- misma sesión server-side que funerariaDestinoFinal.spec.js, no querystring.
-async function sembrarServicioSeleccionado(page, baseUrl, codServicioSepelio) {
-  await page.request.post(`${baseUrl}/sesiones/guardarSesion`, {
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    data: `index=PCOD_SERVICIO_SEPELIO&data=${codServicioSepelio}&_external_=0`,
-  });
-}
+const WS_GRABACION = [
+  'UPD_DATOS_GENERALES_SERV_SEP',
+  'PROC_INS_ENTID_PRES_X_SERV',
+  'PROC_DEL_ENTID_PRES_X_SERV',
+];
 
-// cargarDatos() (FORM_SCRIPTS.js) es la que llama a Get_Serv_Sep_Fecha y recién ahí hace
-// JKSelectInstances["ddlTipSer"].selectItem(...) con el COD_TIPO_SERVICIO/TIPO_SERVICIO real del
-// servicio -- hay que esperar esa respuesta antes de mirar el control, si no todavía está vacío.
-async function abrirServicio(page, codServicioSepelio) {
-  const { baseUrl } = loadConfig(INSTANCIA);
-  await sembrarServicioSeleccionado(page, baseUrl, codServicioSepelio);
-  const datosCargados = page.waitForResponse((resp) =>
-    resp.url().includes('/webservice/wsmetodo') &&
-    (resp.request().postData() || '').includes('_nombreMetodo_=Get_Serv_Sep_Fecha'));
-  await abrirFormulario({ page, instancia: INSTANCIA, formulario: FORMULARIO });
-  await datosCargados;
-}
+const SELECTS = ['ddlTipSer', 'ddlVendedor', 'ddlSuc'];
 
-// existePrecompilador() solo llama a _PRECOMPILADORES.indexOf(index) (api/apiJKMT.js) -- mismo
-// mecanismo ya usado en funerariaDestinoFinal.spec.js para simular la ausencia de un precompilador
-// sin depender de una segunda instancia real.
+// existePrecompilador() solo llama a _PRECOMPILADORES.indexOf(index) (api/apiJKMT.js): se reemplaza
+// para simular la instalación sin depender de otro entorno.
 async function forzarPrecompiladores(page, lista) {
   await page.addInitScript((valores) => {
-    const real = [];
-    const proxy = new Proxy(real, {
+    const proxy = new Proxy([], {
       get(target, prop, receiver) {
         if (prop === 'indexOf') {
           return (needle) => (valores.includes(needle) ? 0 : -1);
@@ -54,36 +35,116 @@ async function forzarPrecompiladores(page, lista) {
   }, lista);
 }
 
-// change fl-bloquear-tipo-servicio-plenitud (tarea JKmate #6130).
-//
-// El input `#ddlTipSer_JKSEARCH` de un select ajax es SIEMPRE readonly/disabled en el markup base
-// de JK3 (es de solo click, nunca de tipeo libre) -- confirmado con un spec de debug: ese atributo
-// no cambia con o sin PRJ_PLENITUD, así que no sirve como señal de "bloqueado". El bloqueo real de
-// JKSelectInstances[...].disabled() (skills/api/api-selectores.md) actúa sobre los botones
-// `#..._JKBTNCARET` (abre el desplegable) y `#..._JKBTNCLEAN` (limpia la selección) -- confirmado
-// contra la instancia real: con el bloqueo activo el caret queda `disabled` y clickearlo no abre
-// `#ddlTipSer_JKMENU`; sin el bloqueo, el caret está habilitado y el click sí lo llena de opciones.
-//
-// PRJ_PLENITUD está activo de forma REAL en esta instancia (confirmado contra
-// TABLA_PRECOMPILADORES) -- no hace falta forzarlo para el caso positivo.
-test('en PRJ_PLENITUD, Tipo de Servicio queda bloqueado y sigue mostrando el valor cargado', async ({ page }) => {
-  await abrirServicio(page, COD_SERVICIO_SEPELIO);
+// Abre el servicio con los precompiladores y la fecha de finalización indicados. Los webservices de
+// grabación se cortan siempre: el test nunca escribe en la base. Devuelve los que se intentaron.
+async function abrirServicio(page, { precompiladores, fechaFinalizo = null }) {
+  const grabaciones = [];
+  let sinDatos = false;
 
-  await expect(page.locator('#ddlTipSer_JKBTNCARET')).toBeDisabled();
-  await expect(page.locator('#ddlTipSer_JKBTNCLEAN')).toBeDisabled();
-  await expect(page.locator('#ddlTipSer_JKSEARCH')).not.toHaveValue('');
+  await forzarPrecompiladores(page, precompiladores);
+  await page.route('**/webservice/wsmetodo**', async (route) => {
+    const cuerpo = route.request().postData() || '';
+    const grabacion = WS_GRABACION.find((ws) => cuerpo.includes(`_nombreMetodo_=${ws}`));
+    if (grabacion) {
+      grabaciones.push(grabacion);
+      await route.abort();
+      return;
+    }
+    if (!cuerpo.includes('_nombreMetodo_=Get_Serv_Sep_Fecha')) {
+      await route.continue();
+      return;
+    }
+    const respuesta = await route.fetch();
+    const datos = await respuesta.json();
+    const filas = (datos.resultado && datos.resultado.Table) || [];
+    sinDatos = filas.length === 0;
+    filas.forEach((fila) => {
+      fila.FECHA_HORA_FINALIZO = fechaFinalizo;
+    });
+    await route.fulfill({ response: respuesta, json: datos });
+  });
 
-  await page.locator('#ddlTipSer_JKBTNCARET').click({ force: true });
-  await expect(page.locator('#ddlTipSer_JKMENU')).toBeEmpty();
+  // FORM_ONLOAD lee el servicio de la sesión del servidor, no del querystring. La primera apertura
+  // garantiza la sesión iniciada; recién después se siembra el servicio.
+  await abrirFormulario({ page, formulario: FORMULARIO });
+  await page.request.post(`${entornoActivo().baseUrl}/sesiones/guardarSesion`, {
+    form: { index: 'PCOD_SERVICIO_SEPELIO', data: COD_SERVICIO_SEPELIO, _external_: '0' },
+  });
+  await page.reload({ waitUntil: 'networkidle' });
+
+  test.skip(sinDatos, `El entorno no tiene el servicio ${COD_SERVICIO_SEPELIO}`);
+  await expect(page.locator('#nroregis')).toHaveValue(COD_SERVICIO_SEPELIO);
+  await expect(page.locator('#FECHA_HORA_FINALIZO')).toHaveValue(
+    fechaFinalizo ? /\d{2}\/\d{2}\/\d{4}/ : 'Sin fecha'
+  );
+  return grabaciones;
+}
+
+async function esperarEditable(page) {
+  for (const id of SELECTS) {
+    await expect(page.locator(`#${id}_JKBTNCARET`)).toBeEnabled();
+    await expect(page.locator(`#${id}_JKBTNCLEAN`)).toBeEnabled();
+  }
+  await expect(page.locator('#obsservsep')).toBeEditable();
+  await expect(page.locator('#BTN_CONTINUAR')).toBeEnabled();
+  await expect(page.locator('#plus')).toBeVisible();
+  await expect(page.locator('#minus')).toBeVisible();
+}
+
+// El input `#<ID>_JKSEARCH` de un select ajax con valor siempre está disabled, con o sin bloqueo: la
+// señal real son los botones de abrir (CARET) y limpiar (CLEAN).
+test.describe('funeraria_datos_generales - bloqueo de Tipo de Servicio en PRJ_PLENITUD', () => {
+  test('con PRJ_PLENITUD queda bloqueado y muestra el valor cargado', async ({ page }) => {
+    await abrirServicio(page, { precompiladores: ['PRJ_PLENITUD'] });
+
+    await expect(page.locator('#ddlTipSer_JKBTNCARET')).toBeDisabled();
+    await expect(page.locator('#ddlTipSer_JKBTNCLEAN')).toBeDisabled();
+    await expect(page.locator('#ddlTipSer_JKSEARCH')).not.toHaveValue('');
+    await expect(page.locator('#ddlVendedor_JKBTNCARET')).toBeEnabled();
+  });
 });
 
-test('sin PRJ_PLENITUD, Tipo de Servicio sigue editable', async ({ page }) => {
-  await forzarPrecompiladores(page, []);
-  await abrirServicio(page, COD_SERVICIO_SEPELIO);
+test.describe('funeraria_datos_generales - bloqueo por servicio terminado en PRJ_FUTURO', () => {
+  test('terminado con PRJ_FUTURO: solo lectura y sin grabaciones', async ({ page }) => {
+    const grabaciones = await abrirServicio(page, {
+      precompiladores: ['PRJ_FUTURO'],
+      fechaFinalizo: '2026-12-06T11:36:00',
+    });
 
-  await expect(page.locator('#ddlTipSer_JKBTNCARET')).toBeEnabled();
-  await expect(page.locator('#ddlTipSer_JKBTNCLEAN')).toBeEnabled();
+    for (const id of SELECTS) {
+      await expect(page.locator(`#${id}_JKBTNCARET`)).toBeDisabled();
+      await expect(page.locator(`#${id}_JKBTNCLEAN`)).toBeDisabled();
+    }
+    await expect(page.locator('#ddlTipSer_JKSEARCH')).not.toHaveValue('');
+    await expect(page.locator('#obsservsep')).not.toBeEditable();
+    await expect(page.locator('#BTN_CONTINUAR')).toBeDisabled();
+    await expect(page.locator('#BTN_CONSULTA_SERV')).toBeEnabled();
+    await expect(page.locator('#plus')).toBeHidden();
+    await expect(page.locator('#minus')).toBeHidden();
+    await expect(page.locator('#GRILLA_ENTIDAD_PREST')).toBeVisible();
 
-  await page.locator('#ddlTipSer_JKBTNCARET').click();
-  await expect(page.locator('#ddlTipSer_JKMENU li').first()).toBeVisible();
+    // Segunda barrera: aunque se llame a las funciones, avisan y no graban.
+    await page.evaluate(() => {
+      window.avisos = [];
+      window.BSAlert = (mensaje) => window.avisos.push(mensaje);
+      guardarContinuar();
+      agregarEntidadPrest();
+      eliminarEntidadPres();
+      insertarEntidadPres();
+    });
+    const avisos = await page.evaluate(() => window.avisos);
+    expect(avisos).toHaveLength(4);
+    expect(avisos.every((aviso) => aviso.includes('terminado'))).toBe(true);
+    expect(grabaciones).toEqual([]);
+  });
+
+  test('no terminado con PRJ_FUTURO: editable', async ({ page }) => {
+    await abrirServicio(page, { precompiladores: ['PRJ_FUTURO'] });
+    await esperarEditable(page);
+  });
+
+  test('terminado sin PRJ_FUTURO: editable', async ({ page }) => {
+    await abrirServicio(page, { precompiladores: [], fechaFinalizo: '2026-12-06T11:36:00' });
+    await esperarEditable(page);
+  });
 });
