@@ -2,7 +2,7 @@
 -- Base: plenitud-prod (nunca DESARROLLO). Con ok del desarrollador; una sentencia por vez, con parametro `change`.
 -- SOLO PARA REVERTIR, con ok. Devuelve documento y nombre anteriores desde TMP_75757_DOC_CORR. Todo o nada.
 -- Se detiene si alguna linea ya no tiene el valor que dejo el script 03. No usar despues de borrar las tablas TMP_75757_.
--- Esperado: LINEAS_ASIENTO 558, LINEAS_MOVIMIENTO 85. Son 643 y no 652 porque el script 06 ya revirtio 9 lineas.
+-- Esperado: LINEAS_ASIENTO 555, LINEAS_MOVIMIENTO 85. Son 640 y no 652: el script 06 revirtio 9 y el 13, 3 (La Luz).
 SET TERM ^ ;
 EXECUTE BLOCK
 RETURNS (LINEAS_ASIENTO INTEGER, LINEAS_MOVIMIENTO INTEGER)
@@ -23,8 +23,8 @@ BEGIN
   LINEAS_MOVIMIENTO = 0;
 
   SELECT COUNT(*) FROM TMP_75757_DOC_CORR WHERE APLICADO IS NOT NULL INTO :V_TOTAL;
-  IF (V_TOTAL <> 643) THEN
-    EXCEPTION EX_TMP_75757 'Lineas aplicadas en el plan, se esperaban 643: ' || V_TOTAL;
+  IF (V_TOTAL <> 640) THEN
+    EXCEPTION EX_TMP_75757 'Lineas aplicadas en el plan, se esperaban 640: ' || V_TOTAL;
 
   FOR SELECT ORIGEN, CLAVE, COD_CUENTA, COD_USUARIO, ITEM, DOC_ANT, TERCERO_ANT, DOC_NUE, TERCERO_NUE
       FROM TMP_75757_DOC_CORR

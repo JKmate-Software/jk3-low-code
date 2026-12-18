@@ -3,3 +3,4 @@ test-results/
 playwright-report/
 local/
 .runtime/
+test-results-*/
