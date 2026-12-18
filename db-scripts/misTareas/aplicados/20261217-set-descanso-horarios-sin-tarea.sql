@@ -1,3 +1,4 @@
+-- Change: apc-tarea-7303-horarios-sin-tarea-al-detener | Task: 1.2 | Base: desarrollo | Modo: firebird-desarrollo | Aplicado: 2026-12-17
 -- Change: apc-tarea-7303-horarios-sin-tarea-al-detener
 -- Tarea JKmate: #7303 -- SET_DESCANSO_HORARIOS_DESA genera registros de horas sin tarea al detener
 -- una tarea con otra en curso (misTareas/horarios-siempre-con-tarea).
