@@ -12,6 +12,7 @@ Tablas y SP auxiliares de la conciliación CxC contra Balance por tercero. Autor
 | `TMP_75757_DOC_CORR` | Tabla | 16/12/2026 | Plan y respaldo de la corrección de documentos de 2026: valor anterior y nuevo por línea. Sin ella no hay rollback. También la usa el rollback de las 4 notas de crédito (script 11) | Creada |
 | `TMP_75757_CLI_PLAN` | Tabla | 17/12/2026 | Plan y respaldo de las correcciones de clientes (scripts 12 a 19 de `PLENITUD_TERCEROS_DOC_T7277`) | Creada |
 | `TMP_75757_CLI_RESP` | Tabla | 17/12/2026 | Respaldo de los maestros 4794489 y 7534047 (datos personales) | Creada |
+| `TMP_75757_DEV_RESP` | Tabla | 17/12/2026 | Estado previo de los 1.102 saldos a favor devueltos del Excel de diciembre (change `ap-ticket-75757-devolucion-saldos-favor-xls-dic`). Sin ella no hay rollback | Creada |
 | `EX_TMP_75757` | Excepción | 16/12/2026 | Error de las validaciones de esa corrección | Creada |
 
 ## Borrado al cerrar
@@ -24,6 +25,7 @@ SELECT RDB$PROCEDURE_NAME FROM RDB$PROCEDURES WHERE RDB$PROCEDURE_NAME STARTING 
 ```
 
 ```sql
+DROP TABLE TMP_75757_DEV_RESP;
 DROP TABLE TMP_75757_CLI_PLAN;
 DROP TABLE TMP_75757_CLI_RESP;
 DROP TABLE TMP_75757_DOC_CORR;
@@ -35,5 +37,12 @@ DROP TABLE TMP_75757_DOC;
 ```
 
 Además, las corridas del control dejaron datos en `SEMI_CONTROL_INFORMES` (transacciones 3722409, 3722439, 3724747, 3724754,
-3724790, 3724813, 3725124, 3728034 y 3728096). Es la tabla
+3724790, 3724813, 3725124, 3728034, 3728096, 3728395 y 3728621). Es la tabla
 de trabajo normal del informe: no se borran sin decidirlo aparte.
+
+## Mantenimiento nocturno (`TABLAS_A_BORRAR`)
+
+Revisado el 17/12/2026: el mantenimiento (`JKMT_BUSCAR_SEMI_TEMP`) vacía las tablas listadas en `TABLAS_A_BORRAR`. Ni
+`SEMI_CONTROL_INFORMES` ni las `TMP_75757_*` están en la lista, así que no se quitó nada. Sí se vacían `TABLA_TEMPORAL_FILTRO`,
+`TABLA_TEMPORAL_FILTRO_ART` y `TABLA_TEMPORAL_FILTRO_COMP`, que se usaron en los pasajes: no hacen falta, porque los asientos creados
+quedan identificados por su rango (3140371 a 3143051).
