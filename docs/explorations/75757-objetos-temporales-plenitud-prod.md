@@ -9,7 +9,9 @@ Tablas y SP auxiliares de la conciliación CxC contra Balance por tercero. Autor
 | `TMP_75757_MOV` | Tabla | 16/12/2026 | Movimientos de esos documentos en la 13050501, ejercicio 20, hasta el 16/12/2026 (índice `TMP_75757_MOV_I1`) | Creada |
 | `TMP_75757_MOV25` | Tabla | 16/12/2026 | Movimientos de 2025 en la 13050501 de los documentos cuyo saldo viene de ese año | Creada |
 | `TMP_75757_DOC_REF` | Tabla | 16/12/2026 | Documento de la factura por asiento (change `ap-tarea-7277-corregir-documento-terceros-2026`) | Creada |
-| `TMP_75757_DOC_CORR` | Tabla | 16/12/2026 | Plan y respaldo de la corrección de documentos de 2026: valor anterior y nuevo por línea. Sin ella no hay rollback | Creada |
+| `TMP_75757_DOC_CORR` | Tabla | 16/12/2026 | Plan y respaldo de la corrección de documentos de 2026: valor anterior y nuevo por línea. Sin ella no hay rollback. También la usa el rollback de las 4 notas de crédito (script 11) | Creada |
+| `TMP_75757_CLI_PLAN` | Tabla | 17/12/2026 | Plan y respaldo de las correcciones de clientes (scripts 12 a 19 de `PLENITUD_TERCEROS_DOC_T7277`) | Creada |
+| `TMP_75757_CLI_RESP` | Tabla | 17/12/2026 | Respaldo de los maestros 4794489 y 7534047 (datos personales) | Creada |
 | `EX_TMP_75757` | Excepción | 16/12/2026 | Error de las validaciones de esa corrección | Creada |
 
 ## Borrado al cerrar
@@ -22,6 +24,8 @@ SELECT RDB$PROCEDURE_NAME FROM RDB$PROCEDURES WHERE RDB$PROCEDURE_NAME STARTING 
 ```
 
 ```sql
+DROP TABLE TMP_75757_CLI_PLAN;
+DROP TABLE TMP_75757_CLI_RESP;
 DROP TABLE TMP_75757_DOC_CORR;
 DROP TABLE TMP_75757_DOC_REF;
 DROP EXCEPTION EX_TMP_75757;
@@ -30,5 +34,6 @@ DROP TABLE TMP_75757_MOV;
 DROP TABLE TMP_75757_DOC;
 ```
 
-Además, las corridas del control dejaron datos en `SEMI_CONTROL_INFORMES` (transacciones 3722409, 3722439, 3724790 y 3724813). Es la tabla
+Además, las corridas del control dejaron datos en `SEMI_CONTROL_INFORMES` (transacciones 3722409, 3722439, 3724747, 3724754,
+3724790, 3724813, 3725124, 3728034 y 3728096). Es la tabla
 de trabajo normal del informe: no se borran sin decidirlo aparte.
